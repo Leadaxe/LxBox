@@ -28,7 +28,8 @@ final class AiProvider {
   /// берут никогда: туда уходит ключ человека.
   final String baseUrl;
 
-  /// Проверенные нами модели; первая — по умолчанию.
+  /// Проверенные нами модели. В этом же порядке их пробует автоматический
+  /// выбор: новая модель — новая строка.
   final List<String> models;
 
   /// Страница, где человек получает ключ.
@@ -62,6 +63,19 @@ const kAiProviders = [
   ),
 ];
 
+/// Вместо имени модели: приложение само пробует [AiProvider.models] по очереди.
+const kAiAutoModel = 'auto';
+
+/// Модель словами: имя или «Автоматически».
+String aiModelLabel(String model) =>
+    model == kAiAutoModel ? getLocalText.s("Automatic") : model;
+
+/// До какой модели дошла очередь: внутри ответа на одно сообщение продолжает
+/// ответившая, к отказавшим не возвращаемся.
+class AiModelQueue {
+  int at = 0;
+}
+
 /// «Своя модель»: поставщик, ключ человека и имя модели.
 final class AiOwnModel {
   const AiOwnModel({
@@ -73,7 +87,16 @@ final class AiOwnModel {
 
   final AiProvider provider;
   final String key;
+
+  /// Имя у поставщика или [kAiAutoModel].
   final String model;
+
+  bool get isAuto => model == kAiAutoModel;
+
+  /// Чем назваться серверу чата.
+  Map<String, Object?> get forServer => isAuto
+      ? {'model': provider.models.first, 'auto': true}
+      : {'model': model};
 
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
@@ -192,6 +215,7 @@ class AiModelCaller {
       Duration(seconds: 10),
       Duration(seconds: 20),
     ],
+    this.silence = const Duration(seconds: 45),
   }) : _newClient = client ?? _ModelClient.new;
 
   final http.Client Function() _newClient;
@@ -238,31 +262,86 @@ class AiModelCaller {
     }
   }
 
-  /// Выполнить запрос сервера. Нет ответа — `status: 0`.
+  /// Сколько ждать молчащую модель, если за ней есть следующая.
+  final Duration silence;
+
+  /// Выполнить запрос сервера. Нет ответа — `status: 0`. При автоматическом
+  /// выборе отказавшую модель сменяет следующая, меняется только имя; отказ —
+  /// когда отказали все.
   Future<Map<String, Object?>> ask(
     AiOwnModel own,
     Map<String, dynamic> request, {
     bool retry = true,
     String? conversation,
+    AiModelQueue? queue,
+  }) async {
+    final body = request['body'];
+    if (!own.isAuto || body is! Map) {
+      return (await _askOne(own, request, retry, conversation)).answer;
+    }
+    final models = own.provider.models;
+    final place = queue ?? AiModelQueue();
+    final generation = _generation;
+    for (var i = place.at.clamp(0, models.length - 1);; i++) {
+      final last = i == models.length - 1;
+      final r = await _askOne(
+          own,
+          {
+            ...request,
+            'body': {...body, 'model': models[i]},
+          },
+          retry,
+          conversation,
+          limit: last ? null : silence);
+      if (last || !r.next || generation != _generation) return r.answer;
+      // Запросов бывает несколько разом: очередь идёт только вперёд.
+      if (place.at <= i) place.at = i + 1;
+      AppLog.I.info('[ai-chat] model ${models[i]} refused '
+          '(${r.answer['status']}), next: ${models[i + 1]}');
+    }
+  }
+
+  /// Поможет ли другая модель: лимит, перегрузка, нет такой, не тот запрос.
+  /// Негодный ключ не примет ни одна.
+  static bool _another(int status, String body) =>
+      status == 429 ||
+      status == 404 ||
+      status >= 500 ||
+      status == 400 && !_aboutKey.hasMatch(body);
+
+  /// Те же признаки, что у сервера чата.
+  static final _aboutKey = RegExp(
+      r'UNAUTHENTICATED|API_KEY_INVALID|\b(api|auth)[ _-]?key\b|invalid_api_key',
+      caseSensitive: false);
+
+  /// Один запрос одной модели. `next` — стоит спросить следующую.
+  Future<({Map<String, Object?> answer, bool next})> _askOne(
+    AiOwnModel own,
+    Map<String, dynamic> request,
+    bool retry,
+    String? conversation, {
+    Duration? limit,
   }) async {
     final id = request['id'];
-    final none = {'id': id, 'status': 0, 'body': null};
+    final none = (
+      answer: <String, Object?>{'id': id, 'status': 0, 'body': null},
+      next: false,
+    );
     final url = own.endpoint(request['path']);
     if (url == null) {
       AppLog.I.warning('[ai-chat] model: the path of the request is refused');
       return none;
     }
     final ms = request['timeout_ms'];
-    final limit = Duration(
+    final asked = Duration(
         milliseconds: ms is num ? ms.toInt().clamp(1000, 300000) : 120000);
+    final wait = limit != null && limit < asked ? limit : asked;
     final body = jsonEncode(request['body']);
-    void used(int tokens) => onUsed?.call(
-        switch (request['body']) {
-          {'model': final String m} => m,
-          _ => own.model,
-        },
-        tokens,
-        conversation);
+    final model = switch (request['body']) {
+      {'model': final String m} => m,
+      _ => own.model,
+    };
+    void used(int tokens) => onUsed?.call(model, tokens, conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();
     _lostPath = null;
@@ -280,14 +359,22 @@ class AiModelCaller {
         final r = await () async {
           return http.Response.fromStream(await client.send(post));
         }()
-            .timeout(limit - clock.elapsed);
+            .timeout(wait - clock.elapsed);
         _lostPath = null;
         _lastTook = clock.elapsed;
-        AppLog.I.info('[ai-chat] model ${own.model} → ${r.statusCode}, '
+        AppLog.I.info('[ai-chat] model $model → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
         final answer = _body(own, r);
         used(_tokensOf(answer));
-        return {'id': id, 'status': r.statusCode, 'body': answer};
+        return (
+          answer: <String, Object?>{
+            'id': id,
+            'status': r.statusCode,
+            'body': answer,
+          },
+          next: _another(
+              r.statusCode, utf8.decode(r.bodyBytes, allowMalformed: true)),
+        );
       } catch (e) {
         if (!_notConnected(client, e)) used(0);
         // Путь — сразу: позже могут выбрать другой сервер. Ждать его незачем.
@@ -295,15 +382,16 @@ class AiModelCaller {
             ? _lostPath ?? findPath(own.provider.baseUrl)
             : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
-        AppLog.I.warning('[ai-chat] model ${own.model}: '
+        AppLog.I.warning('[ai-chat] model $model: '
             '${_lostPath == null ? 'no answer' : 'no connection'} '
             '(${e.runtimeType})');
         if (e is TimeoutException ||
             !retry ||
             i >= retryDelays.length ||
             generation != _generation ||
-            clock.elapsed + retryDelays[i] >= limit) {
-          return none;
+            clock.elapsed + retryDelays[i] >= wait) {
+          // Соединение было, а ответа нет: молчит модель, а не сеть.
+          return (answer: none.answer, next: _lostPath == null);
         }
       } finally {
         _open.remove(client);

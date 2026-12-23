@@ -9041,6 +9041,9 @@
       "other": "%d 词元"
     }
   },
+  "Automatic": {
+    "value": "自动"
+  },
   "Own model": {
     "value": "自己的模型"
   },

@@ -509,6 +509,175 @@ void main() {
     expect([r['status'], r['body'], hits], [200, {'slow': true}, 1]);
   });
 
+  group('автоматический выбор', () {
+    final three = AiProvider(
+        id: 'google',
+        name: 'Google',
+        baseUrl: _google.baseUrl,
+        models: const ['a', 'b', 'c'],
+        keyPage: '',
+        limitsPage: '',
+        keySteps: () => const []);
+    late List<String> tried;
+    late List<(String, int)> spent;
+
+    /// Спросить очередь: что отвечает каждая модель.
+    Future<Map<String, Object?>> ask(
+        FutureOr<http.Response> Function(String model) reply,
+        {AiModelQueue? queue,
+        AiModelCaller? caller,
+        String model = kAiAutoModel}) {
+      tried = [];
+      spent = [];
+      final c = caller ??
+          AiModelCaller(
+            retryDelays: const [Duration.zero],
+            silence: const Duration(milliseconds: 30),
+            findPath: (_) async => const AiModelPath(AiPathKind.vpnOff),
+            client: () => MockClient((r) async {
+              final body = jsonDecode(r.body) as Map;
+              expect(body['q'], 1); // меняется только имя
+              tried.add('${body['model']}');
+              return reply('${body['model']}');
+            }),
+          );
+      c.onUsed = (m, t, _) => spent.add((m, t));
+      return c.ask(AiOwnModel(provider: three, key: _key, model: model), {
+        'id': 'm1',
+        'path': 'chat/completions',
+        'timeout_ms': 1000,
+        'body': {'model': 'a', 'q': 1},
+      }, queue: queue);
+    }
+
+    http.Response said(int status, [String body = '{"error":"x"}']) =>
+        http.Response(body, status);
+
+    test('отказ каждого вида — следующая; расход у той, кому ушло', () async {
+      for (final reply in <FutureOr<http.Response> Function()>[
+        () => said(429),
+        () => said(500),
+        () => said(503),
+        () => said(404),
+        () => said(400, '{"error":{"message":"Unsupported tool"}}'),
+        () => Completer<http.Response>().future, // молчит
+        () => throw http.ClientException('cut'), // соединение было
+      ]) {
+        final r = await ask((m) => m == 'a'
+            ? reply()
+            : said(200, '{"model":"b","usage":{"prompt_tokens":7}}'));
+        expect(tried.toSet(), {'a', 'b'});
+        expect([r['id'], r['status'], (r['body'] as Map)['model']],
+            ['m1', 200, 'b']);
+        expect(spent.last, ('b', 7));
+        expect(spent.first, ('a', 0));
+      }
+    });
+
+    test('отказали все — отказ последней', () async {
+      final r = await ask((m) => said({'a': 429, 'b': 404, 'c': 503}[m]!));
+      expect([tried, r['status']], [['a', 'b', 'c'], 503]);
+      expect([for (final s in spent) s.$1], ['a', 'b', 'c']);
+    });
+
+    test('негодный ключ и нет связи — без перебора', () async {
+      for (final (status, body) in [
+        (401, ''),
+        (403, ''),
+        (400, '[{"error":{"message":"Please pass a valid API key."}}]'),
+        (400, '{"error":{"message":"Invalid Auth key."}}'),
+        (400, '{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}'),
+      ]) {
+        final r = await ask((_) => said(status, body));
+        expect([tried, r['status']], [['a'], status]);
+      }
+      final r = await ask((_) => throw const SocketException('no route'));
+      expect([tried.toSet(), r['status'], spent], [{'a'}, 0, isEmpty]);
+    });
+
+    test('продолжает ответившая; отказала — дальше вниз', () async {
+      final queue = AiModelQueue();
+      final bad = {'a'};
+      Future<Map<String, Object?>> next() =>
+          ask((m) => said(bad.contains(m) ? 429 : 200, '{}'), queue: queue);
+      await next();
+      expect(tried, ['a', 'b']);
+      bad.clear();
+      await next();
+      expect(tried, ['b']);
+      bad.add('b');
+      await next();
+      expect(tried, ['b', 'c']);
+      bad.add('c');
+      expect((await next())['status'], 429);
+      expect(tried, ['c']);
+    });
+
+    test('выбрана вручную — отказ без перебора', () async {
+      final r = await ask((_) => said(429), model: 'a');
+      expect([tried, r['status']], [['a'], 429]);
+    });
+
+    test('прервано посередине: следующую не спрашивают', () async {
+      late AiModelCaller caller;
+      final asked = <String>[];
+      caller = AiModelCaller(
+          client: () => MockClient((r) async {
+                asked.add('${(jsonDecode(r.body) as Map)['model']}');
+                caller.cancel();
+                return said(503);
+              }));
+      await ask((_) => said(200), caller: caller);
+      expect(asked, ['a']);
+    });
+
+    test('разговор: сервер знает о выборе, новое сообщение — с первой',
+        () async {
+      await activated();
+      await chat.setOwnModelName(kAiAutoModel);
+      expect((await store.read()).own!.isAuto, isTrue);
+      final names = _google.models;
+      List<String> models() =>
+          [for (final a in asked) '${(jsonDecode(a.body) as Map)['model']}'];
+      provider = (_, r) =>
+          (jsonDecode(r.body) as Map)['model'] == names.first
+              ? said(429)
+              : said(200, '{}');
+      server
+        ..rounds = [1, 1]
+        ..finals = [
+          {
+            'items': [
+              {
+                'type': 'request',
+                'id': 'r1',
+                'label': 'Read',
+                'method': 'GET',
+                'api': '/state',
+              },
+            ],
+            'done': false,
+          },
+          _says('one', model: names[1]),
+          _says('two', model: names[1]),
+        ];
+      await chat.send('hi');
+      await idle();
+      expect(answer(), 'one');
+      // Первая отказала один раз: и круги, и следующий шаг ведёт вторая.
+      expect(models(), [names[0], names[1], names[1], names[1], names[1]]);
+      for (final s in server.steps) {
+        expect(s['own_model'], {'model': names.first, 'auto': true});
+      }
+      expect(chat.usedTodayByModel[names[0]]!.requests, 1);
+      expect(chat.usedTodayByModel[names[1]]!.requests, 4);
+
+      asked = [];
+      await chat.send('again');
+      expect(models().take(2), names.take(2));
+    });
+  });
+
   group('расход', () {
     http.Response spent(int p, int c) => http.Response(
         jsonEncode({'usage': {'prompt_tokens': p, 'completion_tokens': c}}), 200);

@@ -798,11 +798,13 @@ class AiNoticeCard extends StatelessWidget {
                 child: Text(getLocalText.s("Undo all")),
               ),
             if (e.modelLimit && chat.ownOn) ...[
-              TextButton(
-                style: link,
-                onPressed: chat.busy ? null : () => _otherModel(context),
-                child: Text(getLocalText.s("Choose another model")),
-              ),
+              // Автоматический выбор уже перебрал все.
+              if (!chat.ownModel!.isAuto)
+                TextButton(
+                  style: link,
+                  onPressed: chat.busy ? null : () => _otherModel(context),
+                  child: Text(getLocalText.s("Choose another model")),
+                ),
               TextButton(
                 style: link,
                 onPressed: () => ul.UrlLauncher.open(

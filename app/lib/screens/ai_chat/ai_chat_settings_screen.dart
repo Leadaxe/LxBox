@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
+import '../../services/ai_chat/own_model.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/dpad_radio_group.dart';
@@ -92,7 +93,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               : getLocalText.s("Own model")),
           subtitle: Text(own == null
               ? getLocalText.s("Your Google API key, no promo code.")
-              : '${own.provider.name}, ${own.model}'),
+              : '${own.provider.name}, ${aiModelLabel(own.model)}'),
           secondary: own == null
               ? null
               : IconButton(
@@ -202,7 +203,7 @@ class AiChatSettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const AiOwnModelIcon(),
                   title: Text(getLocalText.s("Model")),
-                  subtitle: Text(chat.ownModel!.model),
+                  subtitle: Text(aiModelLabel(chat.ownModel!.model)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => pickAiModel(context, chat),
                 )

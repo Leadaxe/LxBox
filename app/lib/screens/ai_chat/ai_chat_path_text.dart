@@ -165,9 +165,12 @@ class AiLinkCheckView extends StatelessWidget {
     }
     return _line(context, tools == true,
         [getLocalText.s("%s: answers", m), ...took, ...via].join(' · '),
-        note: tools == true
-            ? null
-            : getLocalText.s("It cannot perform actions. Choose another model."));
+        // Какая ответила: при автоматическом выборе это видно только здесь.
+        note: [
+          if (r.reply.check?['model'] case final String name) name,
+          if (tools != true)
+            getLocalText.s("It cannot perform actions. Choose another model."),
+        ].join('\n'));
   }
 
   /// [ok] нет — ещё идёт.

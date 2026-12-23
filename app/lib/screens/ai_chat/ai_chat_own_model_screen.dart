@@ -35,8 +35,8 @@ Future<bool> pickAiModel(BuildContext context, AiChatController chat) async {
             title: Text(getLocalText.s("Model"),
                 style: Theme.of(ctx).textTheme.titleMedium),
           ),
-          for (final m in own.provider.models)
-            RadioListTile<String>(value: m, title: Text(m)),
+          for (final m in [kAiAutoModel, ...own.provider.models])
+            RadioListTile<String>(value: m, title: Text(aiModelLabel(m))),
         ]),
       ),
     ),
@@ -65,7 +65,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   late AiProvider _provider = _draft?.provider ?? kAiProviders.first;
   // Модель, которой в списке больше нет, — на модель по умолчанию.
   late String _model = _provider.models.firstWhere((m) => m == _draft?.model,
-      orElse: () => _provider.models.first);
+      orElse: () => kAiAutoModel);
   bool _showKey = false;
   bool _touched = false;
   final _scroll = ScrollController();
@@ -240,7 +240,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
                 : (p) => _edited(() {
                       if (p == null || p == _provider) return;
                       _provider = p;
-                      _model = p.models.first;
+                      _model = kAiAutoModel;
                     }),
           ),
           Theme(
@@ -310,8 +310,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
               border: const OutlineInputBorder(),
             ),
             items: [
-              for (final m in _provider.models)
-                DropdownMenuItem(value: m, child: Text(m)),
+              for (final m in [kAiAutoModel, ..._provider.models])
+                DropdownMenuItem(value: m, child: Text(aiModelLabel(m))),
             ],
             onChanged:
                 _busy ? null : (m) => _pickModel(m ?? _model),

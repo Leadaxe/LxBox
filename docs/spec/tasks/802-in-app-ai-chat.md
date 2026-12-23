@@ -657,6 +657,28 @@ The look is by the mockups, approved by AI PM: «смотреть не хочу 
   and not in «This conversation».
 - Kept next to the key, outside backups. Turning the AI chat off erases it.
 
+## The own model is chosen automatically (owner, 2026-12-24)
+
+«сделай такую логику автоматическую: а приложение имеет внутри список моделей и по очереди
+пробует. отказ принимается если все отказали.» The order is the owner's, the rest is decided
+by AI PM.
+
+- The list is `kAiProviders[].models`, one line per model. A model gets into it after one
+  change with a card has been tried on it.
+- *Automatic* is the first line of the choice and the default of a new connection. A model
+  chosen by hand is asked alone; a saved name counts as chosen by hand.
+- The next model gets the same request with another `model` when the one before it answers
+  429, 5xx, 404, 400 that is not about the key, or is silent for 45 seconds (the last one
+  has the time of the server). The key is not accepted (401, 403, 400 about the key) or there
+  is no connection to the provider — the others are not asked.
+- Within the answer to one message the model that answered goes on; it refuses — further down
+  the list. A new message starts from the first one. Refusals are not remembered.
+- A new conversation, another mode, the chat turned off stop the queue at once.
+- All refused: one card with the reason of the last; the log has the refusal of each. Usage
+  counts every request for the model it went to.
+- The server is told `own_model: {model: <first>, auto: true}`; the name under an answer is
+  the model that gave it, *Check connection* shows it too.
+
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 
 The owner: «Надо бы точечно действовать, а не переписывать весь список». The

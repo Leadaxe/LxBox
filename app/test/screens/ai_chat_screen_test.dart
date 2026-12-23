@@ -321,6 +321,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(screen, findsNothing);
     expect(find.text('gemini-3.1-flash-lite'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Automatic')).dy,
+        lessThan(tester.getTopLeft(find.text('gemini-3.1-flash-lite')).dy));
     await tester.tapAt(const Offset(20, 100));
     await tester.pumpAndSettle();
 

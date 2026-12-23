@@ -818,7 +818,7 @@ class AiChatController extends ChangeNotifier {
     if (own == null) {
       final was = _device.ownDraft;
       if (was == null && typed.key.isEmpty &&
-              typed.model == typed.provider.models.first ||
+              typed.model == kAiAutoModel ||
           _same(was, typed)) {
         return;
       }
@@ -918,6 +918,7 @@ class AiChatController extends ChangeNotifier {
           seq: 1,
           answers: {},
           models: _checks,
+          queue: AiModelQueue(),
           checking: true,
           current: () => run == _checkRun,
         ) ??
@@ -1806,17 +1807,23 @@ class AiChatController extends ChangeNotifier {
     });
   }
 
-  Future<AiChatReply?> _post(_Step step, bool Function() current) =>
-      _exchange(
+  /// Очередь моделей ответа на последнее сообщение человека.
+  var _queue = AiModelQueue();
+
+  Future<AiChatReply?> _post(_Step step, bool Function() current) {
+    if (step.isStart || step.events.any(_isMessage)) _queue = AiModelQueue();
+    return _exchange(
         step.body,
         mode: () => _mode,
         conversation: _conversation,
         seq: _seq,
         answers: step.answers,
         models: _models,
+        queue: _queue,
         patient: step.carriesPhoneAnswer,
         current: current,
       );
+  }
 
   /// Сколько раз за шаг телефон спрашивает модель и сколько раз начинает
   /// заново шаг, который сервер потерял.
@@ -1832,6 +1839,7 @@ class AiChatController extends ChangeNotifier {
     required int seq,
     required Map<String, Map<String, Object?>> answers,
     required AiModelCaller models,
+    required AiModelQueue queue,
     required bool Function() current,
     bool patient = false,
     bool checking = false,
@@ -1859,7 +1867,7 @@ class AiChatController extends ChangeNotifier {
                 'seq': seq,
                 'app': _app,
                 'delimiter': _labels.delimiter,
-                'own_model': {'model': own!.model},
+                'own_model': own!.forServer,
                 'events': const <Object?>[],
                 'model_results': results,
               }),
@@ -1891,7 +1899,7 @@ class AiChatController extends ChangeNotifier {
             final known = answers[asks[i]] ?? failed.remove(asks[i]);
             if (known != null) return {...known, 'id': q['id']};
             final a = await models.ask(asked, q,
-                retry: !checking, conversation: conversation);
+                retry: !checking, conversation: conversation, queue: queue);
             if (a['status'] case final int s when s >= 200 && s < 300) {
               answers[asks[i]] = a;
             }
@@ -1907,7 +1915,7 @@ class AiChatController extends ChangeNotifier {
   static String _withOwn(String body, AiOwnModel? own) => own == null
       ? body
       : '${body.substring(0, body.length - 1)},'
-          '"own_model":${jsonEncode({'model': own.model})}}';
+          '"own_model":${jsonEncode(own.forServer)}}';
 
   /// Один запрос серверу. [patient] — в нём ответы телефона или модели:
   /// потерять их жалко, обрыв повторяется сам.
@@ -1998,6 +2006,7 @@ class AiChatController extends ChangeNotifier {
             'own_model_missing' ||
             'own_model_failed':
         keep();
+        _queue = AiModelQueue(); // «Повторить» — снова с первой
         final wait = reply.error['retry_after_s'];
         final path = lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
