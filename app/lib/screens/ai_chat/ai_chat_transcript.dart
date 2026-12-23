@@ -37,6 +37,8 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
                 '· ${getLocalText.s("Cancelled")}',
             ].join(' '),
         ].join('\n'));
+      case AiVpnBackEntry():
+        out.add(aiVpnBackText(e));
       case AiAsksFirstEntry():
         out.add('✓ ${aiAsksFirstText()}');
       case AiSavedEntry():

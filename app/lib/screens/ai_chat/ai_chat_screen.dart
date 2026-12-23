@@ -310,6 +310,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiRunEntry() => AiRunCard(entry: e, chat: _chat),
         AiAsksFirstEntry() => AiServiceLine(
             text: aiAsksFirstText(), state: AiCardState.done),
+        AiVpnBackEntry() => AiServiceLine(
+            text: aiVpnBackText(e),
+            state: AiCardState.done,
+            ok: e.error == null),
         AiSavedEntry() => AiServiceLine(
             text: aiSavedText(e), state: AiCardState.done),
         AiUndoneEntry() => AiUndoneLine(entry: e),

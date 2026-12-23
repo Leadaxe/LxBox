@@ -73,7 +73,13 @@ class _System extends AiStepSystem {
   void Function()? edit; // «человек правит» посреди пачки
   @override
   Future<AiVpnMark> vpnMark() async =>
-      (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
+      (reloadsSent: 0, reloadsDone: 0, status: vpn);
+  TunnelStatus vpn = TunnelStatus.connected;
+
+  /// Остался ли VPN выключенным: человек его не трогал.
+  bool leftOff = true;
+  @override
+  Future<bool> vpnLeftOff(Object? starts) async => starts != null && leftOff;
   @override
   Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async {
     settles++;
@@ -115,6 +121,8 @@ void main() {
   // Что случается, пока сервер думает (номер запроса) и пока идёт вызов API.
   FutureOr<void> Function(int n)? onChat;
   FutureOr<void> Function(String call)? onApi;
+  String? seenWait; // `wait` последнего вызова
+  DebugResponse? Function(String call)? apiReply; // вместо обычного ответа
   Map<String, Object?>? item; // ответ любого GET вместо обычного
 
   AiChatController create() {
@@ -167,7 +175,9 @@ void main() {
         ]) {
           router.mount(p, (req, ctx) async {
             calls.add('${req.method} ${req.path}');
+            seenWait = req.query['wait'];
             await onApi?.call(calls.last);
+            if (apiReply?.call(calls.last) case final r?) return r;
             if (req.method == 'GET' && item != null) {
               return JsonResponse(item!);
             }
@@ -212,6 +222,7 @@ void main() {
     onChat = null;
     onApi = null;
     item = null;
+    apiReply = null;
     chat = create();
   });
   tearDown(() {
@@ -606,6 +617,117 @@ void main() {
       expect(calls, ['POST /subs']);
       expect(chat.entries.whereType<AiRunEntry>().last.state,
           AiCardState.waiting);
+    });
+  });
+
+  group('пачка оборвалась с выключенным VPN', () {
+    Future<Map> run(List<Map<String, Object?>> list, Map<String, int> failing,
+        {Map<String, Object?> body = const {'error': {'message': 'broken'}}}) async {
+      apiReply = (call) => failing[call] == null
+          ? null
+          : JsonResponse(body, status: failing[call]!);
+      await activated();
+      replies = [runs(list), says('ok')];
+      await chat.send('go');
+      return event(1);
+    }
+
+    final whole = [
+      c('POST /action/stop-vpn'),
+      c('POST /rules', {'a': 1}),
+      c('POST /action/start-vpn-headless?wait=20'),
+    ];
+    Iterable<AiVpnBackEntry> lines() =>
+        chat.entries.whereType<AiVpnBackEntry>();
+
+    test('ошибка между выключением и включением: VPN включён, связь '
+        'проверяется после', () async {
+      var pinged = 0;
+      onApi = (call) {
+        if (call.contains('start-vpn')) pinged = pings;
+      };
+      final r = await run(whole, {'POST /rules': 400});
+      expect(calls, [
+        'POST /action/stop-vpn',
+        'POST /rules',
+        'POST /action/start-vpn-headless',
+      ]);
+      expect(pinged, lessThan(pings));
+      expect([r['vpn_restored'], r.containsKey('vpn_restore_error')],
+          [true, false]);
+      expect(r['rolled_back'], isNot(true));
+      expect(system.log, isNot(contains('restore ai_step')));
+      expect([for (final x in r['results'] as List) (x as Map)['status']],
+          [200, 400, 0]);
+      expect(lines().single.error, isNull);
+      await chat.saved;
+      chat.dispose();
+      chat = create();
+      await chat.open();
+      expect(lines().single.error, isNull);
+    });
+
+    test('включить не удалось: одна попытка, причина', () async {
+      apiReply = null;
+      final r = await run(whole, {
+        'POST /rules': 400,
+        'POST /action/start-vpn-headless': 504,
+      });
+      expect(calls.where((x) => x.contains('start-vpn')), hasLength(1));
+      expect([r['vpn_restored'], r['vpn_restore_error']], [false, 'broken']);
+      expect(lines().single.error, 'broken');
+    });
+
+    test('возвращать нечего или нельзя', () async {
+      Future<void> none(List<Map<String, Object?>> list, Map<String, int> failing,
+          {Map<String, Object?>? body}) async {
+        calls.clear();
+        apiReply = (call) => failing[call] == null
+            ? null
+            : JsonResponse(body ?? const {'error': 'x'},
+                status: failing[call]!);
+        replies = [runs(list), says('ok')];
+        await chat.send('go');
+        final results = sent.last['events'] as List;
+        expect('$results', isNot(contains('vpn_restored')));
+        expect(calls.where((x) => x.contains('start-vpn')),
+            failing.isEmpty ? hasLength(1) : isEmpty);
+        expect(lines(), isEmpty);
+      }
+
+      await activated();
+      // Прошла целиком.
+      await none(whole, {});
+      // В пачке нет включения.
+      await none(whole.sublist(0, 2), {'POST /rules': 400});
+      // VPN был выключен до пачки: по отметке и по ответу остановки.
+      system.vpn = TunnelStatus.disconnected;
+      await none(whole, {'POST /rules': 400});
+      system.vpn = TunnelStatus.connected;
+      // Человек трогал VPN сам, либо остановка не удалась и он включён.
+      system.leftOff = false;
+      await none(whole, {'POST /rules': 400});
+      await none(whole, {'POST /action/stop-vpn': 504});
+    });
+
+    test('остановка ответила «уже выключен» — включал не помощник', () async {
+      apiReply = (call) => switch (call) {
+            'POST /action/stop-vpn' =>
+              const JsonResponse({'ok': true, 'already_stopped': true}),
+            'POST /rules' => const JsonResponse({'error': 'x'}, status: 400),
+            _ => null,
+          };
+      await activated();
+      replies = [runs(whole), says('ok')];
+      await chat.send('go');
+      expect(event(1).containsKey('vpn_restored'), isFalse);
+    });
+
+    test('без wait — тридцать секунд', () async {
+      await run([
+        whole[0], whole[1], c('POST /action/start-vpn'), //
+      ], {'POST /rules': 400});
+      expect(seenWait, '30');
     });
   });
 

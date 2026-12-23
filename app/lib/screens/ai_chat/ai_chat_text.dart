@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/secret_labels.dart';
 import '../../services/format_utils.dart' show formatDayMonthTime, formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
@@ -15,6 +16,11 @@ String aiSecretName(AiSecret s) => switch (s.origin) {
       AiSecretOrigin.message => getLocalText.s("from your message"),
       AiSecretOrigin.other => getLocalText.s("saved in the app"),
     };
+
+/// Строка «VPN включило приложение».
+String aiVpnBackText(AiVpnBackEntry e) => e.error == null
+    ? getLocalText.s("The changes stopped on an error. The app turned the VPN back on.")
+    : getLocalText.s("The VPN did not turn back on: %s", e.error!);
 
 /// Текст с метками → текст для экрана.
 String aiPresent(AiSecretLabels labels, String text) => labels.present(

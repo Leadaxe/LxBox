@@ -705,6 +705,22 @@ the limit; `already_stopped`, `waited_ms`, 504 `not_stopped`. Before, it answere
 the owner's trial the probe of a folder right after it got «VPN is running», the batch
 stopped and the phone stayed without the VPN.
 
+### The VPN after a batch that stopped half-way (owner, 2026-12-23)
+
+«делаем да!» A batch may turn the VPN off, do its work and turn it on again. When it stops on
+an error before its own start call, the app runs that call itself. All four must hold: the
+VPN was on before the batch; the batch turned it off and has a start call further on; it
+stopped on an error before that call; nobody touched the VPN meanwhile (the count of
+connections has not moved, no other VPN has taken the slot).
+
+- First the VPN, then the check of the link and the decision about a restore. The other
+  changes are not undone because of it.
+- The same call (`start-vpn`, `start-vpn-headless`, `reconnect`) with its `wait`, 30 s without
+  one, one attempt. In `results`: `vpn_restored`, on a failure `vpn_restore_error`.
+- In the chat: «The changes stopped on an error. The app turned the VPN back on.» or «The VPN
+  did not turn back on: …».
+- The app was closed in the middle — the VPN is not started, the late check works as before.
+
 ## Snapshots and the way back (owner, 2026-12-23)
 
 A change by the assistant may cut the person off from the assistant itself. The

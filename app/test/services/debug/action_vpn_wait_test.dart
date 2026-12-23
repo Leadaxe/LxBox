@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -219,6 +220,35 @@ void main() {
       expect(called, isNot(contains('stopVPN')));
       stopped.complete(true);
     });
+  });
+
+  test('остался ли VPN выключенным: человек включал, чужой VPN, остановка идёт',
+      () async {
+    const system = AiStepSystem();
+    var status = 'Stopped';
+    var foreign = false;
+    native['getVpnStatus'] = () => {'status': status};
+    native['isForeignVpnActive'] = () => foreign;
+    event('Started');
+    event('Stopped');
+    final mark = system.vpnStarts();
+    expect(await system.vpnLeftOff(mark), isTrue);
+    expect(await system.vpnLeftOff(null), isFalse);
+    foreign = true;
+    expect(await system.vpnLeftOff(mark), isFalse);
+    foreign = false;
+    status = 'Stopping';
+    final f = system.vpnLeftOff(mark);
+    await settle(300);
+    status = 'Stopped';
+    expect(await f, isTrue);
+    status = 'Starting'; // человек как раз включает
+    expect(await system.vpnLeftOff(mark), isFalse);
+    status = 'Stopped'; // включил и снова выключил
+    event('Starting');
+    event('Started');
+    event('Stopped');
+    expect(await system.vpnLeftOff(mark), isFalse);
   });
 
   test('старт говорит, был ли VPN уже включён или подключается', () async {

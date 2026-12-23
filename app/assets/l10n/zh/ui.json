@@ -8864,6 +8864,12 @@
   "You can bring it back with “Undo all”.": {
     "value": "可以用“全部撤销”恢复。"
   },
+  "The changes stopped on an error. The app turned the VPN back on.": {
+    "value": "更改因错误而停止。应用已重新开启 VPN。"
+  },
+  "The VPN did not turn back on: %s": {
+    "value": "VPN 未能重新开启：%s"
+  },
   "Own model": {
     "value": "自己的模型"
   },

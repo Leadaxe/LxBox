@@ -104,6 +104,13 @@ final class AiRunEntry extends AiChatEntry {
   bool get undoReturns => calls.every((c) => aiUndoReturns(c.method, c.path));
 }
 
+/// Пачка выключила VPN и оборвалась раньше, чем включила: включило приложение.
+/// [error] — не вышло.
+final class AiVpnBackEntry extends AiChatEntry {
+  AiVpnBackEntry([this.error]);
+  final String? error;
+}
+
 /// Подключили свою модель: изменения теперь только после вопроса.
 final class AiAsksFirstEntry extends AiChatEntry {}
 
@@ -1169,6 +1176,7 @@ class AiChatController extends ChangeNotifier {
               },
         AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
         AiAsksFirstEntry() => {'t': 'asks_first'},
+        AiVpnBackEntry() => {'t': 'vpn_back', 'error': ?e.error},
         AiSavedEntry() => {
             't': 'saved',
             'until': ?e.until?.millisecondsSinceEpoch,
@@ -1307,6 +1315,8 @@ class AiChatController extends ChangeNotifier {
         return e;
       case 'asks_first':
         return AiAsksFirstEntry();
+      case 'vpn_back':
+        return AiVpnBackEntry(j['error'] as String?);
       case 'saved':
         return AiSavedEntry(_time(j['until']));
       case 'undone':
@@ -2216,22 +2226,34 @@ class AiChatController extends ChangeNotifier {
       _keep();
       await _saving; // отметка «не проверено» — на диске раньше изменений
     }
+    Object? starts; // отметка после остановки VPN
     Future<List<AiCallResult>> run() => _runner.run(
           e.calls,
           consent: _granted,
           approved: e.changes,
           disable: disable,
           onResult: (i, x) {
+            if (e.results[i] == null && _stopsVpn.contains(e.calls[i].path)) {
+              starts = system.vpnStarts();
+            }
             e.results[i] = x;
             notifyListeners();
           },
         );
     AiVpnMark? mark;
+    AiVpnBackEntry? back;
+    Future<void> vpnBack() async {
+      if (mark?.status == TunnelStatus.connected) {
+        back = await _vpnBack(e, starts);
+      }
+    }
+
     try {
       if (held case final h?) {
         mark = await system.vpnMark();
         r = await system.watched(() async {
           final done = await run();
+          await vpnBack();
           // Сразу: дальше ждём VPN, и правка за это время — уже человека.
           h.print ??= await system.fingerprint();
           _keep();
@@ -2250,6 +2272,7 @@ class AiChatController extends ChangeNotifier {
         for (final (i, done) in e.results.indexed)
           e.results[i] = done ?? AiCallResult(500, {'error': '${x.runtimeType}'}),
       ];
+      if (back == null) await vpnBack();
     }
     if (held case final h?) {
       if (linked) {
@@ -2259,8 +2282,68 @@ class AiChatController extends ChangeNotifier {
       }
     }
     e.state = AiCardState.done;
-    if (epoch == _epoch) _results(e.id, r, extra);
+    if (epoch == _epoch) {
+      if (back case final b?) {
+        entries.add(b);
+        extra = {
+          ...extra,
+          'vpn_restored': b.error == null,
+          'vpn_restore_error': ?b.error,
+        };
+      }
+      _results(e.id, r, extra);
+    }
     notifyListeners();
+  }
+
+  static const _stopsVpn = {'/action/stop-vpn', '/action/force-stop-vpn'};
+  static const _startsVpn = {
+    '/action/start-vpn',
+    '/action/start-vpn-headless',
+    '/action/reconnect',
+  };
+
+  /// Пачка [e] выключила VPN и встала на ошибке, не дойдя до своего
+  /// включения: выполнить его. Одна попытка. `null` — возвращать нечего или
+  /// VPN уже трогал человек.
+  Future<AiVpnBackEntry?> _vpnBack(AiRunEntry e, Object? starts) async {
+    final failed = e.results.indexWhere(
+        (r) => r != null && !r.skipped && !r.ok);
+    if (failed < 0) return null;
+    final stop = e.calls.lastIndexWhere(
+        (c) => _stopsVpn.contains(c.path), failed);
+    if (stop < 0) return null;
+    if (e.results[stop]?.body case {'already_stopped': true}) return null;
+    final start = e.calls
+        .indexWhere((c) => _startsVpn.contains(c.path), failed + 1);
+    if (start < 0 || !await system.vpnLeftOff(starts)) return null;
+    final c = e.calls[start];
+    final wait = Uri.parse(c.api).queryParameters.containsKey('wait');
+    AppLog.I.info('[ai-chat] the batch stopped with the VPN off: starting it');
+    try {
+      final r = (await _runner.run([
+        AiCall(
+            label: c.label,
+            method: c.method,
+            api: wait ? c.api : '${c.api}${c.api.contains('?') ? '&' : '?'}wait=30',
+            body: c.body),
+      ], consent: _granted, approved: true))
+          .single;
+      final bad = r.rebuild != null && r.rebuild!.status >= 400
+          ? r.rebuild!.body
+          : r.ok
+              ? null
+              : r.body;
+      if (r.ok && bad == null) return AiVpnBackEntry();
+      return AiVpnBackEntry(switch (bad) {
+        {'reason': final String s} => s,
+        {'error': {'message': final String s}} => s,
+        {'error': final String s} => s,
+        _ => 'HTTP ${r.status}',
+      });
+    } catch (x) {
+      return AiVpnBackEntry('${x.runtimeType}');
+    }
   }
 
   /// Пачку не начинали.

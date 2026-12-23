@@ -73,6 +73,31 @@ class AiStepSystem {
         status: await BoxVpnClient().getVpnStatus(),
       );
 
+  /// Отметка «сколько раз VPN подключался» — чтобы узнать, не включал ли его
+  /// потом человек.
+  Object? vpnStarts() {
+    final home = DebugRegistry.I.home;
+    return (home, home?.connectCount ?? 0);
+  }
+
+  /// Остался ли VPN выключенным с отметки [starts]: сейчас выключен, никто его
+  /// не включал и чужой VPN не занял место. Идущую остановку дождаться.
+  Future<bool> vpnLeftOff(Object? starts) async {
+    final vpn = BoxVpnClient();
+    var status = await vpn.getVpnStatus();
+    for (var i = 0; i < 50 && status == TunnelStatus.stopping; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      status = await vpn.getVpnStatus();
+    }
+    if (status != TunnelStatus.disconnected) return false;
+    if (starts is! (HomeController?, int)) return false;
+    final home = DebugRegistry.I.home;
+    // Импорт бэкапа пересоздаёт главный экран: у нового счёт с нуля.
+    final before = identical(home, starts.$1) ? starts.$2 : 0;
+    return (home?.connectCount ?? 0) == before &&
+        !await vpn.isForeignVpnActive();
+  }
+
   /// Дождаться, пока VPN поднимется, остановится или кончит перезапуск,
   /// заказанный после [mark]. Ответ — менялось ли с VPN что-нибудь.
   /// [starting] — старт заказан: выключенный VPN — ещё не итог.
