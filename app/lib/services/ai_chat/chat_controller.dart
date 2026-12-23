@@ -2310,6 +2310,14 @@ class AiChatController extends ChangeNotifier {
   static bool _isStillOffline(AiChatEntry e) =>
       e is AiNoticeEntry && e.kind == AiNoticeKind.stillOffline;
 
+  /// Вместо «нет связи с сервером»: кнопка у них одна и та же.
+  void _sayStillOffline() {
+    entries
+      ..removeWhere(
+          (e) => e is AiNoticeEntry && e.kind == AiNoticeKind.offline)
+      ..add(AiNoticeEntry(AiNoticeKind.stillOffline));
+  }
+
   static bool _isUndoNotice(AiChatEntry e) =>
       e is AiNoticeEntry &&
       const {
@@ -2360,7 +2368,7 @@ class AiChatController extends ChangeNotifier {
       _keep(); // дальше ждать связи, приложение могут закрыть
       _setPhase(AiGuardPhase.checking);
       if (await _checkLink() == AiLink.lost) {
-        entries.add(AiNoticeEntry(AiNoticeKind.stillOffline));
+        _sayStillOffline();
       }
       return extra;
     } catch (x) {
@@ -2561,7 +2569,7 @@ class AiChatController extends ChangeNotifier {
             ..ask = true;
           _askUndo(edited: await _editedSince(h));
         } else {
-          entries.add(AiNoticeEntry(AiNoticeKind.stillOffline));
+          _sayStillOffline();
         }
       }
     } catch (x) {

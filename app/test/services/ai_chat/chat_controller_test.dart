@@ -1336,6 +1336,21 @@ void main() {
         expect(system.log.last, 'restore ai_step');
       });
 
+      test('откатил по плашке, а связи всё нет: «Повторить» одно', () async {
+        await bad();
+        replies = [rule('b1'), says('ok')];
+        await chat.send('do');
+        broken = system.live = true;
+        system.onRestore = null;
+        replies = [null, null, null, null, null, null];
+        await chat.send('hello');
+        await until(() => has(AiNoticeKind.undoAskPlain));
+        expect(has(AiNoticeKind.offline), isTrue);
+        await chat.undoStep();
+        expect(has(AiNoticeKind.stillOffline), isTrue);
+        expect(has(AiNoticeKind.offline), isFalse);
+      });
+
       test('между шагами включил VPN, ничего не правил: спрашивает без слов о '
           'правках', () async {
         await bad();
