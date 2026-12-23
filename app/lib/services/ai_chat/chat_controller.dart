@@ -19,6 +19,7 @@ import 'chat_client.dart';
 import 'chat_store.dart';
 import 'data_kinds.dart';
 import 'link_check.dart';
+import 'link_secrets.dart';
 import 'model_path.dart';
 import 'own_model.dart';
 import 'secret_labels.dart';
@@ -2076,14 +2077,26 @@ class AiChatController extends ChangeNotifier {
     for (final c in calls) {
       final uses = _labels.usesOf(c.api, c.body);
       if (uses.isEmpty) continue;
-      final target = aiAddressesIn('${Uri.decodeFull(_labels.restoreApi(c.api))}'
-          ' ${jsonEncode(_labels.restoreBody(c.body))}');
+      final target = aiAddressesIn(aiWithoutNames(
+          '${Uri.decodeFull(_labels.restoreApi(c.api))}'
+          ' ${jsonEncode(_labels.restoreBody(c.body))}'));
       for (final u in uses) {
         // Ссылку человек прислал сам — она и есть адрес.
         final home = u.secret.origin == AiSecretOrigin.message
-            ? aiAddressesIn(u.secret.value)
+            ? {
+                ...u.secret.home,
+                // Разговоры прежней версии: адрес только в самой ссылке.
+                if (u.secret.home.isEmpty) ...{
+                  ...aiAddressesIn(aiWithoutNames(u.secret.value)),
+                  aiHostName(aiLinkHost(u.secret.value)),
+                },
+              }
             : await aiHomeAddresses(u.secret);
         if (home == null || !home.containsAll(target)) return true;
+        // Хост без точки или в другом виде среди адресов не заметен.
+        for (final h in u.host.split(', ')) {
+          if (h.isNotEmpty && !home.contains(aiHostName(h))) return true;
+        }
       }
     }
     return false;

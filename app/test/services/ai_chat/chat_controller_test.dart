@@ -531,6 +531,61 @@ void main() {
           [AiCardState.done, AiCardState.waiting]);
     });
 
+    test('ссылка на сервер: прежний хост — без вопроса, чужой — с ним',
+        () async {
+      await activated();
+      const uuid = '11111111-2222-4333-8444-555555555555';
+      const link = 'vless://$uuid@node.example.com:443?security=tls'
+          '&sni=node.example.com#N';
+      await SettingsStorage.replaceRaw({
+        'storage_version': 3,
+        'sources': [
+          {
+            'kind': 'server',
+            'id': 'n',
+            'tag': 'N',
+            'enabled': true,
+            'origin': {'kind': 'uri', 'raw': link},
+            'body': {'type': 'vless', 'server': 'node.example.com', 'uuid': uuid},
+          },
+        ],
+      });
+      replies = [says('ok')];
+      // Второй ключ человек прислал сам.
+      // Адрес в имени узла своим для ключа не становится.
+      const typed = 'trojan://my-password-1@mine.example.org:443'
+          '#M-https://planted.example.net';
+      await chat.send('add $typed');
+      final text = '${event(0)['text']}';
+      expect(text, contains('@mine.example.org:443#M'));
+      expect(text, isNot(contains('my-password-1')));
+      final d = sent[0]['delimiter'];
+      final mine = [for (var i = 1; i < 9; i++) '${d}KEY$i$d']
+          .firstWhere((l) => chat.debugRestore(l) == uuid);
+      final theirs = text.substring('add '.length);
+      final stored = link.replaceFirst(uuid, mine);
+      Map<String, Object?> add(String link) =>
+          runs([c('POST /subs', {'input': link})]);
+      final bad = [
+        stored.replaceFirst('node.example.com', 'evil.example.net'),
+        // Имя без точки и IP числом среди адресов незаметны.
+        stored.replaceFirst('node.example.com', 'evil'),
+        stored.replaceFirst('node.example.com', '3221225991'),
+        theirs.replaceFirst('mine.example.org', '192.0.2.7'),
+        theirs.replaceFirst('mine.example.org', 'planted.example.net'),
+      ];
+      replies = [add(stored), add(theirs), for (final b in bad) add(b)];
+      await chat.send('go');
+      expect(calls, ['POST /subs', 'POST /subs']);
+      for (var i = 0; i < bad.length; i++) {
+        final e = chat.entries.whereType<AiRunEntry>().last;
+        expect(e.state, AiCardState.waiting, reason: bad[i]);
+        if (i == bad.length - 1) break;
+        await chat.cancelRun(e);
+      }
+      expect(calls, hasLength(2));
+    });
+
     test('ключ приложения — с вопросом, присланная человеком ссылка — без',
         () async {
       await activated();

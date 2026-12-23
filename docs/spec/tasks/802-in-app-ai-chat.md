@@ -369,9 +369,23 @@ and puts the secret back in the model's calls before running them.
    the chat is labelled before sending, and the model adds it with
    `POST /subs` and the label — no separate input field.
    Plain replacement misses a secret that is **encoded**. So:
-   - fields that hold a source as text — `origin.raw`, `raw`, `uri`, a
-     subscription body — get one label for the whole value (a `vmess://` link
-     is base64: the key inside it is not found as a string);
+   - fields that hold a source as text — `origin.raw`, `raw`, `uri` — and
+     links in any text are taken apart, and only the keys get labels (owner,
+     2026-12-23: «Мы положили ключ в справочник — теперь справочник
+     применяется ко всем данным которые ходят туда сюда»). The model sees host, port,
+     SNI and name and can change them. The key is found by its place in the
+     link, not by searching for its value: a short password cannot be
+     searched for, and one equal to the host would spoil the link. Every key
+     of the parsed node must be found and the link put back together must
+     give the same node; otherwise — `vmess`, `ss` and other base64 forms, an
+     unreadable link — one label for the whole value;
+   - of a subscription link the host is visible, the path and the parameters
+     are one label. In a message any web link with a path or parameters is
+     treated so;
+   - in a WireGuard INI the keys get labels;
+   - a label inside a server link gets its value back URL-encoded. The host
+     on the card is the one the app's own parser reads. A key that goes to a
+     host its record does not have is always asked about;
    - each secret is also searched for in its URL-encoded and JSON-escaped
      forms;
    - in every URL the user-info (`user:password@`) gets a label. The query

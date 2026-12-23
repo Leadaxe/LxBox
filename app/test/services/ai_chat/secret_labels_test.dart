@@ -64,9 +64,19 @@ void main() {
         }
 
         walk(json);
-        // Обратно встаёт то же самое.
-        expect(jsonDecode(jsonEncode(labels.restoreBody(jsonDecode(text)))),
-            json);
+        // Обратно встаёт то же самое; у ссылки кодировка URL может быть полнее.
+        Object? plain(Object? v) => switch (v) {
+              final Map m => {for (final e in m.entries) e.key: plain(e.value)},
+              final List l => [for (final x in l) plain(x)],
+              final String s when s.contains('://') => Uri.decodeFull(s)
+                  .replaceAll(RegExp('%2F', caseSensitive: false), '/')
+                  .replaceAll(RegExp('%3D', caseSensitive: false), '=')
+                  .replaceAll(RegExp('%2B', caseSensitive: false), '+'),
+              _ => v,
+            };
+        expect(
+            plain(jsonDecode(jsonEncode(labels.restoreBody(jsonDecode(text))))),
+            plain(json));
       });
     }
 
@@ -109,7 +119,7 @@ void main() {
     expect(labels.maskText('не идёт https://youtube.com', message: true),
         'не идёт https://youtube.com');
     expect(labels.maskText('добавь https://p.io/s/abc?x=1.', message: true),
-        'добавь ${d}KEY1$d.');
+        'добавь https://p.io/${d}KEY1$d.');
     expect(labels.maskText('GET https://u:pw@h.io/x'),
         'GET https://${d}KEY2$d@h.io/x');
   });
@@ -150,7 +160,8 @@ void main() {
       'name': 'Provider',
       'url': 'https://p.example/s/abc',
     });
-    final own = labels.usesOf('/subs', {'url': '${d}KEY1$d'}).single;
+    final own = labels
+        .usesOf('/subs', {'url': 'https://p.example/${d}KEY1$d'}).single;
     expect((own.secret.ownerName, own.host), ('Provider', 'p.example'));
     final foreign = labels.usesOf('/assistant/check-url',
         {'url': 'https://evil.example/?k=${d}KEY1$d'}).single;

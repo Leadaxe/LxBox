@@ -9,8 +9,8 @@ The AI chat is an optional screen. It works only after the person enters a promo
 a language model on the L×Box chat server answers in text, asks for data it needs, or proposes actions. Every piece of
 data goes out as a visible line or card in the chat. What the assistant may do without asking is set in the chat
 settings: by default it reads and changes the settings by itself, and it always asks before deleting data or sending
-a stored key to a new address. Keys, passwords and subscription links are cut out of the settings and configs: the app replaces them with
-labels before sending. Logs are sent as they are. The server never executes anything on the phone; it only returns
+a stored key to a new address. Keys and passwords are cut out of the settings and configs, also from inside server and subscription links: the app
+replaces them with labels before sending. Logs are sent as they are. The server never executes anything on the phone; it only returns
 text and a list of calls, and the app decides what to do with them.
 
 ## What leaves the phone, and when
@@ -55,7 +55,7 @@ stays agreed until the end of the conversation.
 
 | Kind | What it contains |
 |---|---|
-| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys, passwords and subscription links are replaced by labels |
+| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent |
 | `logs` | The error log, as it is. It may contain addresses of sites and servers |
 | `apps` | Installed apps: package name and title |
 | `device` | Device model, Android version, app and core version, battery optimisation state |
@@ -64,8 +64,21 @@ stays agreed until the end of the conversation.
 ### Secrets
 
 Before settings, configs or a message leave the phone, the app collects every secret it knows (server credentials and private keys,
-subscription links, account data, its own API token) and replaces each with a label such as `⟦q7x⟧KEY1⟦q7x⟧`. The table
-that maps labels back to values lives only in the app's memory, for one conversation.
+account data, its own API token) and replaces each with a label such as `⟦q7x⟧KEY1⟦q7x⟧`. The table that maps labels
+back to values stays on the phone, for one conversation.
+
+Links keep everything that is not a key:
+
+| What | What is sent |
+|---|---|
+| Server link (`vless`, `trojan`, `hysteria2`, `tuic`, `anytls`, `wireguard`, `masque`, `ssh`, `socks`, `http`, `naive`) | `vless://<label>@host:443?…&sni=…#name`: the keys are labels, the rest is visible |
+| A link with the key inside base64 (`vmess`, `ss`, `tt`, `vpn`, base64 forms of the others), a link the app cannot read | one label for the whole link |
+| WireGuard and AmneziaWG INI | labels for `PrivateKey`, `PresharedKey`, `HeaderProtectionKey` |
+| Subscription link; in a message, any web link with a path or parameters | `https://host/<label>`: the path and the parameters are one label |
+
+What counts as a key is set by the protocol registry; the public key of REALITY and WireGuard is not one. A link with
+labels can be changed — another host, port, SNI or name — and sent back in a call: the app puts the keys in, encoded for a
+URL. The card names the host each key goes to, as the app itself reads the link.
 
 Labels are turned back into real values in one case only: inside a change the person has approved on the change card. A link the person pasted in the chat is the exception: it
 is added without a card if changes are allowed and it goes to its own address.

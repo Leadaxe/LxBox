@@ -36,16 +36,6 @@ Map<String, Object?> aiNodeJson(NodeSpec n) => {
       if (n.rawSource.isNotEmpty) 'raw': n.rawSource,
     };
 
-final _addressRe = RegExp(
-    r'(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?![a-z0-9-])'
-    r'|\d{1,3}(?:\.\d{1,3}){3}'
-    r'|(?:[0-9a-f]{0,4}:){2,}[0-9a-f]{0,4}',
-    caseSensitive: false);
-
-/// Все адреса в тексте: имена, IPv4, IPv6.
-Set<String> aiAddressesIn(String text) =>
-    {for (final m in _addressRe.allMatches(text)) m[0]!.toLowerCase()};
-
 /// Адреса рядом с ключом [secret] — из записи сервера или подписки, которой
 /// он принадлежит; `null` — ключ не из них.
 Future<Set<String>?> aiHomeAddresses(AiSecret secret,
