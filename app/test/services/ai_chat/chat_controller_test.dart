@@ -44,6 +44,10 @@ void main() {
 
   late DateTime clock;
 
+  // Что случается, пока сервер думает (номер запроса) и пока идёт вызов API.
+  FutureOr<void> Function(int n)? onChat;
+  FutureOr<void> Function(String call)? onApi;
+
   AiChatController create() {
     final own = store;
     return AiChatController(
@@ -63,6 +67,7 @@ void main() {
           if (req.url.path != '/v1/chat' && replies.isEmpty) {
             return http.Response('{"v":1,"ok":true}', 200);
           }
+          await onChat?.call(sent.length);
           final r = replies.removeAt(0);
           if (r == null) throw const SocketException('cut');
           return http.Response.bytes(
@@ -77,6 +82,7 @@ void main() {
         for (final p in ['/rules', '/subs', '/state', '/logs', '/help']) {
           router.mount(p, (req, ctx) async {
             calls.add('${req.method} ${req.path}');
+            await onApi?.call(calls.last);
             return JsonResponse(req.path == '/help'
                 ? {
                     'endpoints': [
@@ -112,6 +118,8 @@ void main() {
     DebugRegistry.I.home = HomeController();
     DebugRegistry.I.sub = SubscriptionController();
     clock = DateTime(2026, 12, 23, 14);
+    onChat = null;
+    onApi = null;
     chat = create();
   });
   tearDown(() {
@@ -527,6 +535,242 @@ void main() {
       expect(chat.entries.whereType<AiDataEntry>().single.state,
           AiCardState.cancelled);
       expect(event(1)['text'], 'b');
+    });
+  });
+
+  group('сообщение, пока помощник работает', () {
+    List<Object?> types(int i) =>
+        [for (final e in sent[i]['events'] as List) (e as Map)['type']];
+    List<Object?> texts() => [
+          for (final s in sent)
+            for (final e in s['events'] as List? ?? const [])
+              if ((e as Map)['type'] == 'message') e['text'],
+        ];
+    /// Отправить один раз, когда сработает крючок.
+    void Function(Object) once(Object at, List<String> what) {
+      var done = false;
+      return (x) {
+        if (done || x != at) return;
+        done = true;
+        expect(chat.canWrite, isTrue);
+        for (final t in what) {
+          unawaited(chat.send(t));
+        }
+      };
+    }
+
+    test('идёт пачка после кнопки: результаты и сообщение одним шагом',
+        () async {
+      await activated();
+      await chat.setPermissions(
+          const AiPermissions(bypass: false, change: false));
+      replies = [
+        runs([c('POST /rules', {'a': 1}), c('PATCH /rules/x', {'b': 2})]),
+        says('ok'),
+      ];
+      await chat.send('do');
+      onApi = once('POST /rules', ['and one more', 'please']);
+      await chat.approveRun(chat.entries.last as AiRunEntry);
+      await idle();
+      // Начатое доделано, ответы раньше слов человека.
+      expect(calls, ['POST /rules', 'PATCH /rules/x']);
+      expect(sent, hasLength(2));
+      expect(types(1), ['results', 'message', 'message']);
+      expect(((sent[1]['events'] as List).first as Map)['results'],
+          hasLength(2));
+      expect(texts(), ['do', 'and one more', 'please']);
+      expect([for (final e in chat.entries.whereType<AiUserEntry>()) e.text],
+          ['do', 'and one more', 'please']);
+    });
+
+    test('помощник читает сам: так же, следующие просьбы не выполняются',
+        () async {
+      await activated();
+      replies = [
+        {
+          'items': [
+            {'type': 'run', 'id': 'b1', 'calls': [c('GET /state')]},
+            {'type': 'run', 'id': 'b2', 'calls': [c('POST /rules', {})]},
+          ],
+          'done': false,
+        },
+        says('ok'),
+      ];
+      onApi = once('GET /state', ['stop']);
+      await chat.send('do');
+      await idle();
+      expect(calls, ['GET /state']);
+      expect(types(1), ['results', 'message']);
+    });
+
+    test('ждём сервер: уходит следующим шагом, изменения ответа не идут',
+        () async {
+      await activated();
+      replies = [
+        runs([c('POST /rules', {'a': 1})]),
+        says('ok'),
+      ];
+      onChat = once(1, ['wait', 'no']);
+      await chat.send('do');
+      await idle();
+      expect(calls, isEmpty);
+      expect([types(0), types(1)], [
+        ['message'],
+        ['message', 'message'],
+      ]);
+      expect(texts(), ['do', 'wait', 'no']);
+      expect(chat.entries.whereType<AiRunEntry>(), isEmpty);
+    });
+
+    test('обрыв: сообщение из очереди уходит один раз при повторе', () async {
+      await activated();
+      replies = [null];
+      onChat = once(1, ['second']);
+      await chat.send('first');
+      await idle();
+      expect((chat.entries.last as AiNoticeEntry).kind, AiNoticeKind.offline);
+      replies = [says('1'), says('2')];
+      await chat.retry();
+      expect(sent[1]['events'], sent[0]['events']);
+      expect(texts(), ['first', 'first', 'second']);
+    });
+
+    test('закрыли приложение посреди пачки: сообщение цело', () async {
+      await activated();
+      await chat.setPermissions(
+          const AiPermissions(bypass: false, change: false));
+      replies = [runs([c('POST /rules', {'a': 1})])];
+      await chat.send('do');
+      final hold = Completer<void>();
+      onApi = (x) {
+        once('POST /rules', ['later'])(x);
+        return hold.future;
+      };
+      final run = chat.approveRun(chat.entries.last as AiRunEntry);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await chat.saved;
+      final left = store.written.last;
+      hold.complete();
+      replies = [says('gone')];
+      await run;
+      await idle();
+      await chat.saved;
+      chat.dispose();
+      await store.writeConversation(left);
+      onApi = null;
+      sent.clear();
+      calls.clear();
+      chat = create();
+      await chat.load();
+      expect((chat.entries.last as AiNoticeEntry).kind, AiNoticeKind.upstream);
+      replies = [says('ok')];
+      await chat.retry();
+      expect(calls, isEmpty);
+      expect(types(0), ['results', 'message']);
+      expect(texts(), ['later']);
+    });
+
+    test('закрыли приложение посреди чтений: карточка не держит сообщение',
+        () async {
+      await activated();
+      replies = [runs([c('GET /state')]), says('x')];
+      final hold = Completer<void>();
+      onApi = (x) {
+        once('GET /state', ['later'])(x);
+        return hold.future;
+      };
+      final talk = chat.send('do');
+      for (var i = 0; i < 100 && calls.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      await chat.saved;
+      final left = store.written.last;
+      hold.complete();
+      await talk;
+      await idle();
+      await chat.saved;
+      chat.dispose();
+      await store.writeConversation(left);
+      onApi = null;
+      sent.clear();
+      chat = create();
+      await chat.load();
+      expect((chat.entries.last as AiNoticeEntry).kind, AiNoticeKind.upstream);
+      replies = [says('ok')];
+      await chat.retry();
+      expect(texts(), ['later']);
+    });
+
+    test('лимит: сообщение из очереди ждёт вместе с первым', () async {
+      await activated();
+      final soon = DateTime.now().add(const Duration(milliseconds: 100));
+      replies = [
+        fails('rate_limited', {'retry_at': soon.millisecondsSinceEpoch ~/ 1000 + 1}),
+      ];
+      onChat = once(1, ['second']);
+      await chat.send('first');
+      await idle();
+      expect(chat.canWrite, isFalse);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      replies = [says('ok')];
+      await chat.retry();
+      expect(texts(), ['first', 'first', 'second']);
+    });
+
+    test('код отозван: чат закрыт, как для обычного сообщения', () async {
+      await activated();
+      replies = [fails('code_revoked')];
+      onChat = once(1, ['second']);
+      await chat.send('first');
+      await idle();
+      expect([chat.closed, chat.canWrite, sent.length], [true, false, 1]);
+    });
+
+    test('сервер не принял шаг насовсем: следующее сообщение уходит', () async {
+      await activated();
+      replies = [fails('too_large'), says('ok')];
+      onChat = once(1, ['short']);
+      await chat.send('long');
+      await idle();
+      expect(texts(), ['long', 'short']);
+    });
+
+    test('приветствие ещё идёт, связи нет: сообщение не застревает', () async {
+      await chat.open();
+      replies = [<String, Object?>{'ok': true}, null, says('ok')];
+      onChat = once(2, ['hi']);
+      await chat.activate('A');
+      await idle();
+      expect(texts(), ['hi']);
+    });
+
+    test('во время оценки: сообщение уходит обычным шагом', () async {
+      await activated();
+      replies = [says('ok')];
+      await chat.send('x');
+      replies = [
+        <String, Object?>{'items': <Object?>[], 'done': true},
+        runs([c('GET /state')]),
+        says('done'),
+      ];
+      onChat = once(2, ['more']);
+      expect(await chat.rate(AiRatingEntry(), good: true), isTrue);
+      await idle();
+      expect([types(1), types(2), types(3)], [
+        ['rating'],
+        ['message'],
+        ['results'],
+      ]);
+    });
+
+    test('больше двадцати событий в шаг не кладётся', () async {
+      await activated();
+      replies = [says('1'), says('2'), says('3')];
+      onChat = once(1, [for (var i = 0; i < 25; i++) 'm$i']);
+      await chat.send('do');
+      await idle();
+      expect([types(1).length, types(2).length], [19, 6]);
+      expect(texts(), ['do', for (var i = 0; i < 25; i++) 'm$i']);
     });
   });
 

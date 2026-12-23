@@ -137,6 +137,10 @@ tell the server what to expect, the app decides by itself.
 | `report` | `seq` of the answer | the person reported an answer |
 | `help` | `routes[]` — the app's own API description with a class for every route | only when the server asks for it (`need_help`) |
 
+One step carries at most 20 events. The person may write while the phone is still working: the answers of the phone
+(`results`, `data`, `run_cancelled`) then go first and one or more `message` events after them, in the same step. The
+server closes the requests left without an answer.
+
 **Answer**
 
 ```

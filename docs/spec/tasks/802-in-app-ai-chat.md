@@ -508,6 +508,22 @@ itself. The person may write at that time: the message stops the work.
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
 
+## Writing while the assistant works (owner, 2026-12-23)
+
+«Не получается сенд нажать после карточки»: the Send button was closed while a
+batch ran and while the server was thinking. Now it is closed only with an empty
+field, a limit or an inactive code.
+
+- The message is in the conversation at once and waits in the queue. A batch that
+  has started is finished; its results and the message go in one step, the
+  results first. Requests not started yet are dropped, the server closes them.
+- While the server is answering, the message goes in the next step. A card or a
+  batch from that answer is neither shown nor run.
+- Several messages go in the order they were written. A step carries at most 19
+  events (the server takes 20, one place is for the API description).
+- Broken connection, closed app, a limit: the queue is kept on the phone and goes
+  once, with Try again.
+
 ## A batch that survives a broken connection (owner, 2026-12-23)
 
 The server and the model are often reached through the VPN that the batch turns
