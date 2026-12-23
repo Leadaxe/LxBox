@@ -105,3 +105,7 @@ after the test`, `Route depends on your rules`, `n/a`.
   сервер Selectel (RU) — после теста `Via: direct-out`, Upload `n/a`, в
   истории `↑n/a`; Cloudflare — `Via: <узел>`, Upload в Мбит/с; Hostkey
   (Frankfurt) — Upload в Мбит/с, без `Failed`.
+
+## Дополнение 23.12.2026: загрузка без результата
+
+Тело ответа с кодом 400 и выше не считается скачанным: тест переходит к следующему серверу. Если не скачалось ниоткуда, экран показывает «Failed», история — «↓—».

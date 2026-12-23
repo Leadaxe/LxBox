@@ -541,6 +541,18 @@
 
 ### Fixed
 
+- **Small display fixes.** Server names with flags and Cyrillic no longer turn
+  into garbage when the subscription server does not name the encoding.
+  «Errors (N)» on the home screen no longer opens an empty log. Speed Test shows
+  Failed instead of 0.0 Mbps when nothing was downloaded, and goes on to the next
+  server when the chosen one refuses. The notification says Auto, as the home
+  screen does. (RU: Мелкие исправления показа. Имена серверов с флагами и
+  кириллицей больше не превращаются в кракозябры, если сервер подписки не
+  назвал кодировку. «Errors (N)» на главном больше не ведёт в пустой журнал.
+  Speed Test показывает Failed вместо 0.0 Mbps, если ничего не скачалось, и
+  переходит к следующему серверу, если выбранный отказал. Уведомление пишет
+  Auto, как главный экран.)
+
 - **"Block everything else" brought by a backup stays a block.** Default traffic
   set to `reject` or `drop` in the launcher went through the VPN after the import;
   now it is blocked, and `direct` goes directly. (RU: «Блокировать всё остальное»

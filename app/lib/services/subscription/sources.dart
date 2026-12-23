@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:http/http.dart' as http;
 
@@ -13,6 +14,7 @@ import '../parser/engine/decoders.dart' show decodeUtf8Lenient;
 import '../app_log.dart';
 import '../parser/parse_all.dart';
 import '../parser/text_lines.dart';
+import '../utf8_decode.dart';
 import 'http_cache.dart';
 import 'input_helpers.dart' show isFileSubscription;
 import 'subscription_identity.dart';
@@ -208,6 +210,16 @@ Future<FetchResult> fetchSourceSnapshot(String url,
   return fetchRaw(UrlSource(url, identity: identity), client: client);
 }
 
+/// Тело ответа как текст. Без `charset` в Content-Type пакет http читает байты
+/// как latin1, и флаги с кириллицей в именах узлов портятся; подписки пишут в
+/// UTF-8. Байты, которые UTF-8 не являются, читаются как раньше.
+@visibleForTesting
+String subscriptionBodyText(http.Response resp) {
+  final type = resp.headers['content-type'] ?? '';
+  if (type.toLowerCase().contains('charset=')) return resp.body;
+  return utf8DecodeOrNull(resp.bodyBytes) ?? resp.body;
+}
+
 Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async {
   switch (source) {
     case UrlSource(
@@ -265,7 +277,7 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
           if (resp.statusCode >= 500) {
             throw HttpException('HTTP ${resp.statusCode} for $shown');
           }
-          return FetchResult(resp.body, _metaFromHeaders(resp.headers),
+          return FetchResult(subscriptionBodyText(resp), _metaFromHeaders(resp.headers),
               Map<String, String>.from(resp.headers));
         } on HttpException catch (e) {
           lastErr = e;

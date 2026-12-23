@@ -187,7 +187,7 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
       final dlSpeed = await _testDownload();
       if (!mounted) return;
       setState(() {
-        _downloadMbps = dlSpeed;
+        _downloadMbps = dlSpeed > 0 ? dlSpeed : -1;
         _progress = hasUpload ? 0.65 : 1.0;
         if (hasUpload) _status = getLocalText.s("Testing upload...");
       });
@@ -292,7 +292,9 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
           // Download
           _buildGauge(
             getLocalText.s("Download"),
-            '${_downloadMbps.toStringAsFixed(1)} Mbps',
+            _downloadMbps < 0
+                ? getLocalText.s("Failed")
+                : '${_downloadMbps.toStringAsFixed(1)} Mbps',
             Icons.arrow_downward,
             cs.tertiary,
           ),
@@ -450,7 +452,9 @@ class _SpeedTestScreenState extends State<SpeedTestScreen>
           ),
           const SizedBox(width: 12),
           Text(
-            '↓${r.download.toStringAsFixed(1)}',
+            r.download < 0
+                ? '↓—' // l10n-exempt: nothing was downloaded
+                : '↓${r.download.toStringAsFixed(1)}',
             style: theme.textTheme.bodySmall?.copyWith(color: cs.tertiary),
           ),
           const SizedBox(width: 8),

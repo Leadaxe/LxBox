@@ -1152,11 +1152,32 @@ class HomeController extends ChangeNotifier
     final lines = notificationLines(
       routeFinal: RouteConfig.finalTag(_state.activeConfigRaw),
       selectedGroup: _state.selectedGroup,
-      activeInGroup: _state.activeInGroup,
+      activeInGroup: _nodeLabelForNotification(_state.activeInGroup),
       directionLabels: _directionLabels,
     );
     await _vpn.setNotificationTitle(lines.title);
     await _vpn.setNotificationText(lines.text);
+  }
+
+  /// Имя узла в шторке — как в списке на главном: Направление своим названием,
+  /// автогруппа Направления и direct — словом «Auto» / «Direct», прочее тегом.
+  String? _nodeLabelForNotification(String? tag) {
+    if (tag == null) return null;
+    final direction = _directionLabels[tag];
+    if (direction != null) return direction;
+    final type = _state.activeModel[tag]?.type;
+    final (role, fallback) = switch (type) {
+      'urltest' when isDirectionAutoTag(tag) => ('auto', 'Auto'),
+      'direct' => ('direct', 'Direct'),
+      'block' => ('block', 'Block'),
+      _ => ('', ''),
+    };
+    if (role.isEmpty) return tag;
+    final title = TemplateLoader.cachedOrNull()
+        ?.groupTemplates
+        .magicNodes[role]
+        ?.title;
+    return title == null || title.isEmpty ? fallback : title;
   }
 
   /// Строки шторки без побочных эффектов (см. [_pushNotificationLabels]).

@@ -107,6 +107,13 @@ class SpeedTester {
         ..headers['User-Agent'] = resolveAppUserAgent();
       final response =
           await client.send(request).timeout(const Duration(seconds: 15));
+      if (response.statusCode >= 400) {
+        // Тело отказа (429, 403) — не замер: считалось бы как «0.0 Mbps», и до
+        // следующего сервера не доходило.
+        AppLog.I
+            .debug('[speedtest] download rejected: HTTP ${response.statusCode}');
+        return;
+      }
       await for (final chunk in response.stream) {
         add(chunk.length);
       }

@@ -78,6 +78,18 @@ class AppLog extends ChangeNotifier {
   /// Только память процесса: после перезапуска счёт идёт с нуля.
   int _errorsSeenAt = 0;
 
+  /// Посчитанные ошибки, которые ещё лежат в буфере (newest-first).
+  final Map<DebugSource, ListQueue<DebugEntry>> _countedInBuffer = {
+    for (final s in DebugSource.values) s: ListQueue<DebugEntry>(),
+  };
+
+  /// Посчитанные ошибки, которые из буфера вытеснил поток debug/info. Без них
+  /// «Errors (N)» вёл бы в пустой журнал. Newest-first, все старше буфера.
+  final Map<DebugSource, ListQueue<DebugEntry>> _keptErrors = {
+    for (final s in DebugSource.values) s: ListQueue<DebugEntry>(),
+  };
+  static const int _maxKeptErrors = 100;
+
   /// Ошибки с момента последнего открытия журнала (или с запуска).
   int get errorsSinceSeen => _errorsTotal - _errorsSeenAt;
 
@@ -119,8 +131,8 @@ class AppLog extends ChangeNotifier {
   /// (k = число sources, n ≤ sum of caps). Пренебрежимо в нашем масштабе.
   List<DebugEntry> get entries {
     // ListQueue → fixed-size List один раз для k-way merge с index access.
-    final lists = _entriesBySource.values
-        .map((q) => q.toList(growable: false))
+    final lists = _entriesBySource.keys
+        .map(_withKept)
         .where((l) => l.isNotEmpty)
         .toList(growable: false);
     return _mergeByTime(lists);
@@ -129,7 +141,10 @@ class AppLog extends ChangeNotifier {
   /// Только entries указанного source'а — без merge'а, direct lookup.
   /// Используется в `/logs?source=...` фильтре.
   List<DebugEntry> entriesForSource(DebugSource source) =>
-      List.unmodifiable(_entriesBySource[source] ?? const <DebugEntry>[]);
+      List.unmodifiable(_withKept(source));
+
+  List<DebugEntry> _withKept(DebugSource source) =>
+      [...?_entriesBySource[source], ...?_keptErrors[source]];
 
   // ─── Persistent init ──────────────────────────────────────────
 
@@ -236,19 +251,26 @@ class AppLog extends ChangeNotifier {
     DebugLevel level,
     String line,
   ) {
-    queue.addFirst(DebugEntry(
+    final entry = DebugEntry(
       time: DateTime.now(),
       source: source,
       level: level,
       message: line,
-    ));
-    final cap = _maxEntriesPerSource[source]!;
-    while (queue.length > cap) {
-      queue.removeLast();
-    }
+    );
+    queue.addFirst(entry);
+    final counted = _countedInBuffer[source]!;
     if (level == DebugLevel.error &&
         !(_coreTeardown && source == DebugSource.core)) {
       _errorsTotal++;
+      counted.addFirst(entry);
+    }
+    final cap = _maxEntriesPerSource[source]!;
+    while (queue.length > cap) {
+      final evicted = queue.removeLast();
+      if (counted.isEmpty || !identical(counted.last, evicted)) continue;
+      counted.removeLast();
+      final kept = _keptErrors[source]!..addFirst(evicted);
+      if (kept.length > _maxKeptErrors) kept.removeLast();
     }
     if (kDebugMode) {
       // ignore: avoid_print
@@ -309,6 +331,8 @@ class AppLog extends ChangeNotifier {
     for (final list in _entriesBySource.values) {
       list.clear();
     }
+    DebugSource.values.forEach(_dropErrors);
+    _errorsSeenAt = _errorsTotal;
     for (final prev in _persistedPrev.values) {
       prev.clear();
     }
@@ -323,10 +347,21 @@ class AppLog extends ChangeNotifier {
     final list = _entriesBySource[source];
     if (list == null) return;
     list.clear();
+    _dropErrors(source);
+    final left = [
+      for (final s in DebugSource.values)
+        _countedInBuffer[s]!.length + _keptErrors[s]!.length,
+    ].fold(0, (a, b) => a + b);
+    if (errorsSinceSeen > left) _errorsSeenAt = _errorsTotal - left;
     _persistedPrev[source]!.clear();
     _persistDirty.add(source);
     _schedulePersistWrite();
     notifyListeners();
+  }
+
+  void _dropErrors(DebugSource source) {
+    _countedInBuffer[source]!.clear();
+    _keptErrors[source]!.clear();
   }
 
   // ─── Persistent file management ───────────────────────────────
@@ -362,7 +397,7 @@ class AppLog extends ChangeNotifier {
   Future<void> _writePersistent(DebugSource source) async {
     try {
       final f = await _persistFile(source);
-      final list = _entriesBySource[source]!;
+      final list = _withKept(source);
       // list newest-first. Строки этого запуска (warn/error), за ними —
       // строки прошлых запусков из файла (задача 798), до лимитов. Потом
       // reverse для chronological-file-order.
@@ -452,6 +487,7 @@ class AppLog extends ChangeNotifier {
 
   @visibleForTesting
   void resetForTesting() {
+    DebugSource.values.forEach(_dropErrors);
     for (final list in _entriesBySource.values) {
       list.clear();
     }
