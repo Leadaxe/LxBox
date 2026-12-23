@@ -78,6 +78,7 @@ const kAiProviders = [
     name: 'Google',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
     groups: {
+      AiLevel.medium: ['gemini-3-flash-preview'],
       AiLevel.low: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
     },
     keyPage: 'https://aistudio.google.com/apikey',

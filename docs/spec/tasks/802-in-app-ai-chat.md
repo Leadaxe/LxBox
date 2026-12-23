@@ -672,6 +672,11 @@ The look is by the mockups, approved by AI PM: «смотреть не хочу 
 | Medium | gemini-3.8-flash, gemini-3.6-flash, gemini-3-flash-preview |
 | Low | gemini-3.5-flash-lite, gemini-3.1-flash-lite |
 
+Tried on 2026-12-24, 01:50–02:10 Moscow time, one read and one change each: gemini-3-flash-preview
+passed; gemini-4-hydrogen read the settings and was silent for 120 s on the change;
+gemini-3.8-flash answered 503 and then was silent; gemini-3.6-flash was silent on the read. Only
+the first is in the list.
+
 - The list, the groups and the order are `kAiProviders[].groups`. A model gets there after
   one change with a card has been tried on it; until then it is in this table only.
 - At the top of the chat stands the figure of the level, as with a promo code, with a small G
