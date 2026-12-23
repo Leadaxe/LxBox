@@ -100,9 +100,11 @@ class AiLinkCheckView extends StatelessWidget {
   /// Причина отказа модели словами сервера.
   final String Function(AiModelProbe)? failure;
 
-  static String _sec(Duration d) => getLocalText.s("%s s",
-      NumberFormat('0.0', LocaleController.I.effectiveTag)
-          .format(d.inMilliseconds / 1000));
+  /// Число и единица не расходятся по строкам.
+  static String _sec(Duration d) => getLocalText
+      .s("%s s", NumberFormat('0.0', LocaleController.I.effectiveTag)
+          .format(d.inMilliseconds / 1000))
+      .replaceAll(' ', '\u00A0');
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(

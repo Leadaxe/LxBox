@@ -56,8 +56,8 @@ void main() {
 
   testWidgets('обе работают, пути разные', (tester) async {
     expect(await shown(tester), [
-      'L×Box server: connected · 0.4 s · via Direct',
-      'Google model: answers · 1.2 s · via Netherlands',
+      'L×Box server: connected · 0.4\u00A0s · via Direct',
+      'Google model: answers · 1.2\u00A0s · via Netherlands',
     ]);
   });
 
@@ -76,7 +76,7 @@ void main() {
         ok: true, url: 'srv', took: Duration(seconds: 1), backup: true);
     paths['srv'] = const AiModelPath(AiPathKind.vpnOff);
     expect(await shown(tester, promo: true), [
-      'L×Box server: connected by the backup address · 1.0 s · without VPN',
+      'L×Box server: connected by the backup address · 1.0\u00A0s · without VPN',
     ]);
   });
 
@@ -108,7 +108,7 @@ void main() {
         );
     model = refused({'model_status': 401});
     expect((await shown(tester)).skip(1),
-        ['Google model: refused · 0.3 s · via Netherlands', 'Bad key']);
+        ['Google model: refused · 0.3\u00A0s · via Netherlands', 'Bad key']);
     model = refused({});
     expect((await shown(tester)).skip(1),
         ['Google model: could not be checked', 'Bad key']);
@@ -119,7 +119,7 @@ void main() {
       lostPath: null,
     );
     expect((await shown(tester)).skip(1), [
-      'Google model: answers · 2.0 s · via Netherlands',
+      'Google model: answers · 2.0\u00A0s · via Netherlands',
       'gemini-x\nIt cannot perform actions.',
     ]);
   });
