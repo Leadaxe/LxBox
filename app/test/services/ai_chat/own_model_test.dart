@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_transcript.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
@@ -52,7 +53,13 @@ class _System extends AiStepSystem {
   @override
   Future<void> delete(String name) async {}
   @override
-  Future<void> vpnSettled() async {}
+  Future<AiVpnMark> vpnMark() async =>
+      (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
+  @override
+  Future<bool> vpnSettled(AiVpnMark mark) async => false;
+  @override
+  Future<T> watched<T>(Future<T> Function() body, void Function() onEdit) =>
+      body();
   @override
   Future<bool> hasNetwork() async => true;
   @override
@@ -213,6 +220,7 @@ void main() {
         times: const AiGuardTimes(
           pingEvery: Duration(milliseconds: 2),
           pingFor: Duration(milliseconds: 10),
+          vpnGrace: Duration(milliseconds: 2),
         ),
         retryDelays: const [Duration.zero, Duration.zero],
         runner: (labels, collect) => AiBatchRunner(
