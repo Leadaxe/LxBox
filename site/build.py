@@ -157,10 +157,11 @@ CSS = BASE_CSS + _css('home.css')
 e = html.escape
 UI = json.loads((pathlib.Path(__file__).parent / 'content/ui.json').read_text(encoding='utf-8'))
 SHOTS = json.loads((pathlib.Path(__file__).parent / 'content/shots.json').read_text(encoding='utf-8'))
+AI = json.loads((pathlib.Path(__file__).parent / 'content/assistant.json').read_text(encoding='utf-8'))
 PICK = json.loads((pathlib.Path(__file__).parent / 'content/picker.json').read_text(encoding='utf-8'))
 ART = articles.load()
 # В <head> каждой страницы: тема до первой отрисовки и общий скрипт
-HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=2"></script>'
+HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=3"></script>'
 
 CMP = json.loads((pathlib.Path(__file__).parent / 'content/compare.json').read_text(encoding='utf-8')) if (pathlib.Path(__file__).parent / 'content/compare.json').exists() else None
 
@@ -190,6 +191,14 @@ def easy(k):
     li = ''.join(f'<li><b>{e(a)}</b><p>{e(b)}</p></li>' for a, b in t['steps'])
     more = '' if k == 'zh' else f' <a href="{t["slug"]}/">{e(t["more"])}</a>'
     return f'<section class="easy"><div class="w"><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><ol class="e3">{li}</ol><p class="ew">{e(t["warp"])}{more}</p></div></section>\n'
+
+def figs(items, k, up):
+    li = {'en': 0, 'ru': 1, 'zh': 2}[k]
+    return ''.join(f'<figure data-t="{e(h["t"][li])}"><img src="{up}assets/shots/{h["f"]}.webp" width="540" height="1200" loading="lazy" alt="{e(h["t"][li])}: {e(h["c"][li])}"><figcaption><b>{e(h["t"][li])}</b> {e(h["c"][li])}</figcaption></figure>\n' for h in items)
+
+def assistant(k, up):
+    t = AI['text'][k]
+    return f'<section class="ai" id="assistant"><div class="w"><p class="tag">{e(t["tag"])}</p><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><div class="shots" tabindex="0">\n{figs(AI["shots"], k, up)}</div></div></section>\n'
 
 def picker(k):
     if k not in PICK['text']: return ''
@@ -258,8 +267,7 @@ def page(k):
     x = articles.T[k]; cup = up if k == 'zh' else ''
     more = lambda s: f'<p class="more"><a href="{cup}{s}/">{x["read"]}</a></p>' if s else ''
     uses = ''.join(f'<li><h3>{e(h)}</h3><p>{e(p)}</p><p class="r">' + ' '.join(f'<span>{e(v)}</span>' for v in r) + f'</p>{more(s)}</li>\n' for (h, p, r), s in zip(t['uses'], USE_CASE))
-    li = {'en': 0, 'ru': 1, 'zh': 2}[k]
-    shots = ''.join(f'<figure data-t="{e(h["t"][li])}"><img src="{up}assets/shots/{h["f"]}.webp" width="540" height="1200" loading="lazy" alt="{e(h["t"][li])}: {e(h["c"][li])}"><figcaption><b>{e(h["t"][li])}</b> {e(h["c"][li])}</figcaption></figure>\n' for h in SHOTS)
+    shots = figs(SHOTS, k, up)
     num = ''.join(f'<tr><th scope="row">{e(a)}</th><td>{e(b)}</td></tr>\n' for a, b in t['num'])
     eco = ''.join(f'<div><h3><a href="{u}">{e(n)}</a></h3><p>{e(d)}</p></div>\n' for n, u, d in t['eco'])
     links = ''.join(f'<li><a href="{u}">{e(n)}</a></li>' for n, u in t['links'])
@@ -308,7 +316,7 @@ def page(k):
 </div>
 <figure class="dg">{diagram(t['dg'])}<figcaption>{e(t['dg']['cap'])}</figcaption></figure>
 </section>
-{easy(k)}{picker(k)}<section class="w">
+{easy(k)}{assistant(k, up)}{picker(k)}<section class="w">
 <h2>{e(t['uses_h'])}</h2>
 <ul class="uses">
 {uses}</ul>

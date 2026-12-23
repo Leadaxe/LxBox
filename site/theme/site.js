@@ -113,8 +113,8 @@
   }
 
   // ---------- страница кейсов: поиск и темы ----------
-  function gallery() {
-    var box = doc.getElementById('shots'); if (!box) return;
+  function gallery() { all('.shots').forEach(gal); }
+  function gal(box) {
     var figs = all('figure', box), nav = el('div', { 'class': 'shn' }), lock = 0;
     var btns = figs.map(function (f, i) {
       var b = el('button', { type: 'button' }, f.getAttribute('data-t'));

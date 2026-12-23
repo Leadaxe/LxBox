@@ -46,3 +46,6 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .e3 p{color:var(--soft);margin-top:6px}
 .ew{margin-top:20px;color:var(--soft);max-width:46em}
 @media (min-width:760px){.e3{grid-template-columns:repeat(3,1fr)}}
+.ai{padding-block:44px;background:var(--panel);border-block:1px solid var(--line)}
+.ai .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--link);border:1px solid var(--link);border-radius:999px;padding:3px 10px;margin-bottom:12px}
+.ai .ep{color:var(--soft);margin-top:10px;font-size:18px;max-width:44em}
