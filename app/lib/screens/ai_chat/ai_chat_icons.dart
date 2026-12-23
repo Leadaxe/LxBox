@@ -30,7 +30,8 @@ class AiLevelIcon extends StatelessWidget {
   }
 }
 
-/// Своя модель — гранёная G.
+/// Своя модель — буква G. Контур взят из шрифта Outfit (Medium), лицензия OFL,
+/// см. LICENSING.md; сам шрифт в приложение не входит.
 class AiOwnModelIcon extends StatelessWidget {
   const AiOwnModelIcon({super.key});
 
@@ -47,28 +48,45 @@ class _LetterPainter extends CustomPainter {
 
   final Color color;
 
+  /// Поле 24×24.
+  static final _g = Path()
+    ..moveTo(12.11, 21)
+    ..quadraticBezierTo(10.31, 21, 8.71, 20.3)
+    ..quadraticBezierTo(7.11, 19.6, 5.91, 18.36)
+    ..quadraticBezierTo(4.71, 17.12, 4.03, 15.49)
+    ..quadraticBezierTo(3.34, 13.85, 3.34, 11.97)
+    ..quadraticBezierTo(3.34, 10.1, 4.03, 8.47)
+    ..quadraticBezierTo(4.71, 6.85, 5.93, 5.61)
+    ..quadraticBezierTo(7.14, 4.38, 8.78, 3.69)
+    ..quadraticBezierTo(10.41, 3, 12.31, 3)
+    ..quadraticBezierTo(14.39, 3, 16.16, 3.8)
+    ..quadraticBezierTo(17.94, 4.6, 19.14, 6.07)
+    ..lineTo(17.19, 8.02)
+    ..quadraticBezierTo(16.41, 6.92, 15.11, 6.34)
+    ..quadraticBezierTo(13.81, 5.75, 12.31, 5.75)
+    ..quadraticBezierTo(10.51, 5.75, 9.15, 6.54)
+    ..quadraticBezierTo(7.79, 7.32, 7.04, 8.72)
+    ..quadraticBezierTo(6.29, 10.12, 6.29, 11.97)
+    ..quadraticBezierTo(6.29, 13.82, 7.05, 15.24)
+    ..quadraticBezierTo(7.81, 16.65, 9.11, 17.45)
+    ..quadraticBezierTo(10.41, 18.25, 12.06, 18.25)
+    ..quadraticBezierTo(13.81, 18.25, 15.08, 17.61)
+    ..quadraticBezierTo(16.34, 16.98, 17.01, 15.71)
+    ..quadraticBezierTo(17.69, 14.45, 17.69, 12.6)
+    ..lineTo(19.49, 13.9)
+    ..lineTo(12.01, 13.9)
+    ..lineTo(12.01, 11.28)
+    ..lineTo(20.66, 11.28)
+    ..lineTo(20.66, 11.67)
+    ..quadraticBezierTo(20.66, 14.8, 19.55, 16.88)
+    ..quadraticBezierTo(18.44, 18.95, 16.51, 19.98)
+    ..quadraticBezierTo(14.59, 21, 12.11, 21)
+    ..close();
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
-    final line = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(
-        Path()
-          ..moveTo(18.8, 7.6)
-          ..lineTo(15.2, 4)
-          ..lineTo(8.8, 4)
-          ..lineTo(4.8, 8)
-          ..lineTo(4.8, 16)
-          ..lineTo(8.8, 20)
-          ..lineTo(15.2, 20)
-          ..lineTo(19.2, 16)
-          ..lineTo(19.2, 12.4)
-          ..lineTo(13, 12.4),
-        line);
+    canvas.drawPath(_g, Paint()..color = color);
   }
 
   @override

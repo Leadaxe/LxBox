@@ -183,6 +183,25 @@ class AiModelCaller {
     }
   }
 
+  static const _pingTimeout = Duration(seconds: 8);
+
+  /// Доступен ли поставщик: годится любой ответ, ключ не уходит.
+  Future<bool> ping(AiProvider provider) async {
+    final client = _newClient();
+    var ok = false;
+    try {
+      await client.get(Uri.parse(provider.baseUrl), headers: {
+        'user-agent': resolveAppUserAgent(),
+      }).timeout(_pingTimeout);
+      ok = true;
+    } catch (_) {
+    } finally {
+      client.close();
+    }
+    AppLog.I.info('[ai-chat] model ping → ${ok ? 'ok' : 'no answer'}');
+    return ok;
+  }
+
   /// Выполнить запрос сервера. Нет ответа — `status: 0`.
   Future<Map<String, Object?>> ask(
     AiOwnModel own,

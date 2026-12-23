@@ -15,10 +15,12 @@ import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
+import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/router.dart';
+import 'package:lxbox/services/workspaces/workspace_store.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
@@ -36,6 +38,27 @@ Map<String, Object?> _says(String t, {String? model}) => {
 
 /// Сервер чата: шаг со своей моделью проходит [rounds] кругов по столько
 /// запросов и кончается [finals].
+/// Приложение под откатом.
+class _System extends AiStepSystem {
+  final log = <String>[];
+  @override
+  Future<void> take(String name) async => log.add('take $name');
+  @override
+  Future<String?> restore(String name) async {
+    log.add('restore $name');
+    return null;
+  }
+
+  @override
+  Future<void> delete(String name) async {}
+  @override
+  Future<void> vpnSettled() async {}
+  @override
+  Future<bool> hasNetwork() async => true;
+  @override
+  Future<String> fingerprint() async => 'p';
+}
+
 class _Server {
   List<int> rounds = [1];
   List<Map<String, Object?>> finals = [];
@@ -141,6 +164,12 @@ void main() {
   late List<({Uri url, String? auth, String body})> asked;
   late FutureOr<http.Response> Function(int n, http.Request r) provider;
   late int statistics;
+  late _System system;
+  late List<String> calls;
+
+  /// Проверки связи с поставщиком: их заголовки и ответит ли он.
+  late List<Map<String, String>> pings;
+  late bool Function(int n) google;
 
   /// Обрывы запросов серверу: номер → до него или после.
   late Map<int, bool> cuts;
@@ -149,6 +178,7 @@ void main() {
   AiChatController create() => AiChatController(
         client: AiChatClient(
           client: () => MockClient((req) async {
+            if (req.url.path == '/health') return http.Response('{"ok":true}', 200);
             if (req.method == 'GET') return http.Response('no', 404);
             server.raw.add(req.body);
             if (req.url.host == 'script.google.com') {
@@ -167,6 +197,11 @@ void main() {
         models: () => AiModelCaller(
           retryDelays: const [Duration.zero, Duration.zero],
           client: () => MockClient((r) async {
+            if (r.method == 'GET') {
+              pings.add(r.headers);
+              if (google(pings.length)) return http.Response('', 404);
+              throw const SocketException('cut');
+            }
             asked.add(
                 (url: r.url, auth: r.headers['authorization'], body: r.body));
             return provider(asked.length, r);
@@ -174,6 +209,11 @@ void main() {
         ),
         store: () async => store,
         turnStatisticsOn: () async => statistics++,
+        system: system,
+        times: const AiGuardTimes(
+          pingEvery: Duration(milliseconds: 2),
+          pingFor: Duration(milliseconds: 10),
+        ),
         retryDelays: const [Duration.zero, Duration.zero],
         runner: (labels, collect) => AiBatchRunner(
           labels: labels,
@@ -182,6 +222,10 @@ void main() {
             ..mount('/state', (_, _) async => const JsonResponse({'ok': true}))
             ..mount('/logs', (_, _) async => const JsonResponse({'ok': true}))
             ..mount('/subs', (_, _) async => const JsonResponse({'ok': true}))
+            ..mount('/dns', (r, _) async {
+              calls.add('${r.method} ${r.path}');
+              return const JsonResponse({'ok': true});
+            })
             ..mount('/rules', (_, _) async => const JsonResponse({'ok': true})),
         ),
       );
@@ -200,6 +244,10 @@ void main() {
     cuts = {};
     chatCalls = 0;
     statistics = 0;
+    system = _System();
+    calls = [];
+    pings = [];
+    google = (_) => true;
     provider = (n, r) => http.Response('{"choices":[],"n":$n}', 200);
     DebugRegistry.I.home = HomeController();
     DebugRegistry.I.sub = SubscriptionController();
@@ -741,6 +789,137 @@ void main() {
       expect((await chat.connectOwn(own()))!.ok, isFalse);
       expect((await chat.checkOwn(own())).ok, isFalse);
       expect([chat.active, statistics], [false, 0]);
+    });
+  });
+
+  Map<String, Object?> changesDns() => {
+        'items': [
+          {
+            'type': 'run',
+            'id': 'b1',
+            'calls': [
+              {'label': 'DNS', 'method': 'PUT', 'api': '/dns/rules', 'body': {}},
+            ],
+          },
+        ],
+        'done': false,
+      };
+
+  group('права при подключении', () {
+    Future<void> promoChat(AiPermissions p) async {
+      await store.write(AiChatDeviceState(
+          token: 't' * 43, active: true, code: 'AB2C', permissions: p));
+      await chat.open();
+    }
+
+    List<bool> p() => [
+          for (final x in [chat.permissions])
+            ...[x.bypass, x.change, x.logs, x.config, x.api],
+        ];
+
+    test('чат уже работал: спрашивает о каждом изменении, говорит об этом один '
+        'раз; дальше решает человек', () async {
+      await promoChat(const AiPermissions());
+      await chat.connectOwn(own());
+      expect(p(), [false, false, true, true, true]);
+      expect(chat.entries.single, isA<AiAsksFirstEntry>());
+
+      // Смена DNS ждёт карточку, хотя чтения идут сами.
+      server.finals = [changesDns(), _says('ok')];
+      await chat.send('fix dns');
+      final card = chat.entries.last as AiRunEntry;
+      expect([card.state, calls], [AiCardState.waiting, isEmpty]);
+      await chat.approveRun(card);
+      expect(calls, ['PUT /dns/rules']);
+
+      await chat.setPermissions(const AiPermissions());
+      await chat.setOwnModelName(_google.models[1]);
+      await chat.connectOwn(own(key: 'AIzaSyANOTHER-key'));
+      await chat.setOwnOn(false);
+      await chat.setOwnOn(true);
+      await chat.activate('AB2C');
+      await chat.setOwnOn(true);
+      expect(p(), everyElement(isTrue));
+      expect(chat.entries.whereType<AiAsksFirstEntry>(), hasLength(1));
+      // Строка переживает перезапуск.
+      await chat.saved;
+      chat.dispose();
+      chat = create();
+      await chat.open();
+      expect(chat.entries.whereType<AiAsksFirstEntry>(), hasLength(1));
+    });
+
+    test('оба уже выключены — без строки', () async {
+      await promoChat(const AiPermissions(bypass: false, change: false));
+      await chat.connectOwn(own());
+      expect(chat.entries, isEmpty);
+    });
+
+    test('чат включён сразу своей моделью', () async {
+      await chat.open();
+      server
+        ..rounds = []
+        ..finals = [_says('Hello')];
+      await chat.connectOwn(own());
+      await idle();
+      expect(p(), [false, false, true, true, true]);
+      expect(chat.entries.single, isA<AiAnswerEntry>());
+    });
+
+    test('промокод: умолчание прежнее', () async {
+      await chat.open();
+      server.regular = [_says('Hello')];
+      await chat.activate('AB2C');
+      await idle();
+      expect(p(), everyElement(isTrue));
+    });
+  });
+
+  group('откат', () {
+    Map results() => (server.steps
+            .lastWhere((s) => s['model_results'] == null)['events'] as List)
+        .single as Map;
+
+    test('сервер отвечает, поставщик нет: изменение отменено, ключ и модель '
+        'прежние', () async {
+      await activated();
+      final before = await store.file.readAsString();
+      google = (n) => n == 1;
+      server.finals = [changesDns(), _says('ok')];
+      await chat.send('do');
+      expect(system.log, ['take ai_start', 'take ai_step', 'restore ai_step']);
+      expect([results()['rolled_back'], results()['rollback_reason']],
+          [true, 'no_connection']);
+      for (final h in pings) {
+        expect('$h', isNot(contains(_key)));
+        expect(h.keys, isNot(contains('authorization')));
+      }
+      expect([chat.ownModel!.key, chat.ownModel!.model, chat.ownOn],
+          [_key, _google.models.first, true]);
+      Object? saved(String s) => (jsonDecode(s) as Map)['own_model'];
+      expect(saved(await store.file.readAsString()), saved(before));
+      // Снапшоты приложения берут состав слота; файла чата в нём нет.
+      for (final e in WorkspaceStore.kSlotEntries) {
+        expect(e.name, isNot(contains('ai_chat')));
+      }
+      // Возможности приложения сервер видит и в этом режиме.
+      for (final s in server.steps.where((s) => s['model_results'] == null)) {
+        expect([s['snapshots'], s['delete_choice'], s['own_model'] != null],
+            [true, true, true]);
+      }
+      server.finals = [_says('fine')];
+      await chat.undoAll();
+      await chat.send('next');
+      expect(server.steps.any((s) => (s['events'] as List)
+          .any((e) => (e as Map)['type'] == 'undone_all')), isTrue);
+    });
+
+    test('обычный режим поставщика не спрашивает', () async {
+      await activated(on: false);
+      google = (_) => false;
+      server.regular = [changesDns(), _says('ok')];
+      await chat.send('do');
+      expect([pings, system.log.contains('restore ai_step')], [isEmpty, false]);
     });
   });
 

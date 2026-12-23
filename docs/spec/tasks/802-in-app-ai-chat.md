@@ -584,6 +584,13 @@ api ключ и указать поставщика»; «пока работае
 - A refusal shows the server's words, the words of the provider, the time of the
   retry; for a used-up limit also **Choose another model** and a link to the limits at
   the provider. The app does not switch the mode or the model by itself.
+- Connecting an own model turns off *Bypass permissions* and *Change configuration*, so
+  every change waits for a card: a light model rewrote the DNS rules by itself in the
+  owner's trial. Once, at connecting; a new model, a new key or a promo code do not touch
+  the person's choice. In a chat already on, a line in the conversation says so.
+- The link check around a change asks the provider's address too (any HTTP answer, no key):
+  a change that cuts Google off is undone like one that cuts our server off. The key
+  and the model are not part of a snapshot.
 - The way to the model is that of any request of the app: with the VPN on it goes
   into the tunnel, in the allow-list mode too, and the routing rules choose the
   server. It goes past the VPN when L×Box itself is in the deny-list or a rule sends

@@ -8908,5 +8908,8 @@
   },
   "Use the promo code": {
     "value": "改用优惠码"
+  },
+  "Your own model will ask before every change. You can change this in the chat settings.": {
+    "value": "您自己的模型会在每次更改前询问。可在聊天设置中修改。"
   }
 }

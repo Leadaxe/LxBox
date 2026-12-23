@@ -373,6 +373,9 @@ String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.restoring => getLocalText.s("Undoing the changes…"),
     };
 
+String aiAsksFirstText() =>
+    getLocalText.s("Your own model will ask before every change. You can change this in the chat settings.");
+
 String aiSavedText(AiSavedEntry e) => switch (e.until) {
       null => getLocalText.s("Settings saved. You can bring them back with Undo all."),
       final at =>

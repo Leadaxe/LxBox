@@ -9253,5 +9253,8 @@
   },
   "Use the promo code": {
     "value": "Перейти на промокод"
+  },
+  "Your own model will ask before every change. You can change this in the chat settings.": {
+    "value": "Своя модель будет спрашивать перед каждым изменением. Поменять это можно в настройках чата."
   }
 }

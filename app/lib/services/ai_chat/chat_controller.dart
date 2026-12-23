@@ -93,6 +93,9 @@ final class AiRunEntry extends AiChatEntry {
   bool get deletes => calls.any((c) => c.method == 'DELETE');
 }
 
+/// Подключили свою модель: изменения теперь только после вопроса.
+final class AiAsksFirstEntry extends AiChatEntry {}
+
 /// Снят снапшот, к которому возвращает «Откатить всё»; [until] — когда его
 /// не стало, `null` — он ещё есть.
 final class AiSavedEntry extends AiChatEntry {
@@ -700,9 +703,17 @@ class AiChatController extends ChangeNotifier {
       final r = await _register(null);
       if (r.errorCode != null || !r.ok) return r;
     }
+    // Своя модель слабее: каждое изменение — после карточки. Один раз, при
+    // подключении; дальше решает человек.
+    final first = !talking || _device.own == null;
+    final free = permissions.bypass || permissions.change;
     await _save(_device.copyWith(
-        active: true, ownOnly: talking ? null : true, own: own.turned(on: true)));
+        active: true,
+        ownOnly: talking ? null : true,
+        permissions: first ? permissions.copyWith(bypass: false, change: false) : null,
+        own: own.turned(on: true)));
     if (talking) {
+      if (first && free) entries.add(AiAsksFirstEntry());
       _modeChanged(restart: !was);
     } else {
       await _welcome();
@@ -1009,6 +1020,7 @@ class AiChatController extends ChangeNotifier {
                 ],
               },
         AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
+        AiAsksFirstEntry() => {'t': 'asks_first'},
         AiSavedEntry() => {
             't': 'saved',
             'until': ?e.until?.millisecondsSinceEpoch,
@@ -1142,6 +1154,8 @@ class AiChatController extends ChangeNotifier {
           }
         }
         return e;
+      case 'asks_first':
+        return AiAsksFirstEntry();
       case 'saved':
         return AiSavedEntry(_time(j['until']));
       case 'undone':
@@ -1373,7 +1387,10 @@ class AiChatController extends ChangeNotifier {
         if (!current()) return false;
         final reply = await _post(step, current);
         if (!current()) return false;
-        if (reply != null) _linkIsBack(applied: live);
+        // Отказ своей модели ничего не говорит о связи с её поставщиком.
+        if (reply != null && (!ownOn || reply.errorCode == null)) {
+          _linkIsBack(applied: live);
+        }
         final last = reply?.items.lastOrNull;
         _status = last?['type'] == 'status'
             ? '${last!['text'] ?? ''}'.trim()
@@ -1978,7 +1995,7 @@ class AiChatController extends ChangeNotifier {
     // VPN с этими изменениями.
     final live = e.changes && _held != null && await system.applied();
     // Была ли связь до изменений: не было — откат её не вернёт.
-    final linked = e.changes && !e.noRollback && await _client.ping(_address);
+    final linked = e.changes && !e.noRollback && await _reachable();
     // Чат могут выключить посреди пачки: дальше — только с этой записью.
     _Held? held;
     if (e.changes) {
@@ -2186,12 +2203,22 @@ class AiChatController extends ChangeNotifier {
     _keep();
   }
 
+  /// Ответит ли помощник: сервер, а со своей моделью ещё и её поставщик.
+  Future<bool> _reachable() async {
+    final own = _mode;
+    final alive = await Future.wait([
+      _client.ping(_address),
+      if (own != null) _models.ping(own.provider),
+    ]);
+    return !alive.contains(false);
+  }
+
   /// Ждать ответа помощника. Нет сети вовсе — ждать её, но не дольше срока.
   Future<AiLink> _checkLink() async {
     var clock = Stopwatch()..start();
     var tries = 0;
     while (true) {
-      if (await _client.ping(_address)) return AiLink.ok;
+      if (await _reachable()) return AiLink.ok;
       if (!await system.hasNetwork()) {
         _setPhase(AiGuardPhase.waitingNetwork);
         var waited = Duration.zero;
