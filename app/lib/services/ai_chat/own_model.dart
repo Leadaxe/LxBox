@@ -203,6 +203,10 @@ class AiModelCaller {
   Future<AiModelPath>? get lostPath => _lostPath;
   Future<AiModelPath>? _lostPath;
 
+  /// Сколько шёл последний ответ поставщика.
+  Duration? get lastTook => _lastTook;
+  Duration? _lastTook;
+
   /// Соединения не было вовсе. Поддельный клиент тестов о соединении не
   /// говорит — там хватает вида ошибки.
   static bool _notConnected(http.Client client, Object e) =>
@@ -265,6 +269,7 @@ class AiModelCaller {
     final generation = _generation;
     final clock = Stopwatch()..start();
     _lostPath = null;
+    _lastTook = null;
     for (var i = 0;; i++) {
       final client = _newClient();
       _open.add(client);
@@ -280,6 +285,7 @@ class AiModelCaller {
         }()
             .timeout(limit - clock.elapsed);
         _lostPath = null;
+        _lastTook = clock.elapsed;
         AppLog.I.info('[ai-chat] model ${own.model} → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
         return {'id': id, 'status': r.statusCode, 'body': _body(own, r)};

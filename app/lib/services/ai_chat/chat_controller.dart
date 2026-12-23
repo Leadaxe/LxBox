@@ -18,6 +18,7 @@ import 'batch_runner.dart';
 import 'chat_client.dart';
 import 'chat_store.dart';
 import 'data_kinds.dart';
+import 'link_check.dart';
 import 'model_path.dart';
 import 'own_model.dart';
 import 'secret_labels.dart';
@@ -842,6 +843,15 @@ class AiChatController extends ChangeNotifier {
           current: () => true,
         ) ??
         const AiChatReply(ok: false);
+  }
+
+  /// Две проверки для экранов чата: сервер и, со своей моделью, она сама.
+  AiLinkCheck newLinkCheck() =>
+      AiLinkCheck(probeServer: () => _client.probe(_address));
+
+  Future<AiModelProbe> probeOwn(AiOwnModel own) async {
+    final r = await checkOwn(own);
+    return (reply: r, took: _checks.lastTook, lostPath: checkLostPath(r));
   }
 
   /// Путь, которым «Проверить» не дошла до поставщика; `null` — дошла.

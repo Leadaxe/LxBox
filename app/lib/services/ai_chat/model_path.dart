@@ -39,7 +39,16 @@ final class AiModelPath {
 
   /// Проверка пути — та же, что у `/assistant/check-url`: сервер и направление
   /// берутся в момент вызова, поэтому звать её надо сразу после обрыва.
-  static Future<AiModelPath> find(String url) async {
+  static Future<AiModelPath> find(String url) {
+    // Проверка в приложении одна: вторая разом получила бы «занято».
+    final r = _queue.then((_) => _find(url));
+    _queue = r;
+    return r;
+  }
+
+  static Future<void> _queue = Future.value();
+
+  static Future<AiModelPath> _find(String url) async {
     try {
       final client = BoxVpnClient.I;
       if (!(await client.getVpnStatus()).isUp) {

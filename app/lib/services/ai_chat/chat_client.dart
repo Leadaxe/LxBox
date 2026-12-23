@@ -7,6 +7,7 @@ import 'package:http/io_client.dart';
 
 import '../app_log.dart';
 import '../subscription/user_agent.dart';
+import 'link_check.dart';
 
 /// Адрес сервера чата по умолчанию.
 const kAiChatServer = String.fromEnvironment(
@@ -196,6 +197,37 @@ class AiChatClient {
     final ok = await done.future;
     AppLog.I.info('[ai-chat] ping → ${ok ? 'ok' : 'no answer'}');
     return ok;
+  }
+
+  /// Сколько ждать основной адрес, когда запасной уже ответил.
+  static const _directGrace = Duration(seconds: 2);
+
+  /// То же для показа человеку: какой путь ответил и за сколько.
+  Future<AiServerProbe> probe(AiChatAddress at) async {
+    final direct = '${at.server}/health';
+    final clock = Stopwatch()..start();
+    Future<Duration?> timed(String url) async =>
+        await _alive(url) ? clock.elapsed : null;
+    AiServerProbe good(String url, Duration took, {bool backup = false}) =>
+        AiServerProbe(ok: true, url: url, took: took, backup: backup);
+
+    final first = _regionBlocked && at.relay.isNotEmpty
+        ? Future<Duration?>.value()
+        : timed(direct);
+    final second =
+        at.relay.isEmpty ? Future<Duration?>.value() : timed(at.relay);
+    // Основной ответил — он и показан, хотя бы запасной и был быстрее.
+    final early = await Future.any([
+      first,
+      second.then((r) => r == null
+          ? first
+          : first.timeout(_directGrace, onTimeout: () => null)),
+    ]);
+    if (early != null) return good(direct, early);
+    if (await second case final took?) {
+      return good(at.relay, took, backup: true);
+    }
+    return AiServerProbe(ok: false, url: direct, took: clock.elapsed);
   }
 
   /// Страница входа в сеть или заглушка провайдера — не ответ.
