@@ -9065,6 +9065,9 @@
   "Bad": {
     "value": "Плохо"
   },
+  "What did you like? (optional)": {
+    "value": "Что понравилось? (необязательно)"
+  },
   "What went wrong? (optional)": {
     "value": "Что было не так? (необязательно)"
   },

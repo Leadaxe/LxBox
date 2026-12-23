@@ -310,8 +310,14 @@ void main() {
     expect(aiChatTranscript(chat), contains('(asked later, 14:07):\nDid it open?'));
     await tester.tap(find.text('Bad'));
     await tester.pumpAndSettle();
+    expect(find.text('What went wrong? (optional)'), findsOneWidget);
+    // У хорошей оценки тоже есть поле для слов.
+    await tester.tap(find.text('Good'));
+    await tester.pumpAndSettle();
+    expect(find.text('What went wrong? (optional)'), findsNothing);
     await tester.enterText(
-        find.widgetWithText(TextField, 'What went wrong? (optional)'), 'slow');
+        find.widgetWithText(TextField, 'What did you like? (optional)'),
+        'quick');
     replies = [{'items': <Object?>[], 'done': true}];
     await act(tester, () async {
       await tester.tap(find.text('Send'));
@@ -319,6 +325,7 @@ void main() {
     });
     await tester.pump();
     expect(find.text('Thank you, the rating is sent'), findsOneWidget);
+    expect(find.byIcon(Icons.thumb_up), findsOneWidget);
   });
 
   testWidgets('чтение без согласия — не красная строка', (tester) async {

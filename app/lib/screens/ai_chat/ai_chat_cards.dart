@@ -504,7 +504,8 @@ class AiRatingCard extends StatefulWidget {
 
 class _AiRatingCardState extends State<AiRatingCard> {
   final _note = TextEditingController();
-  bool _bad = false;
+  /// Выбранная оценка: под ней поле для слов; null — ещё не выбрана.
+  bool? _good;
   bool _sending = false;
 
   @override
@@ -513,16 +514,31 @@ class _AiRatingCardState extends State<AiRatingCard> {
     super.dispose();
   }
 
-  Future<void> _send(bool good) async {
+  Future<void> _send() async {
+    final good = _good;
+    if (good == null) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _sending = true);
-    final ok = await widget.chat
-        .rate(widget.entry, good: good, note: good ? '' : _note.text);
+    final ok =
+        await widget.chat.rate(widget.entry, good: good, note: _note.text);
     if (mounted) setState(() => _sending = false);
     if (!ok) {
       messenger.showSnackBar(SnackBar(
           content: Text(getLocalText.s("The rating was not sent. Try again later."))));
     }
+  }
+
+  /// Кнопка оценки; повторное нажатие на выбранную убирает выбор.
+  Widget _choice(
+      bool good, IconData on, IconData off, String label, bool free) {
+    final chosen = _good == good;
+    final tap =
+        free ? () => setState(() => _good = chosen ? null : good) : null;
+    return chosen
+        ? FilledButton.icon(
+            icon: Icon(on, size: 18), label: Text(label), onPressed: tap)
+        : OutlinedButton.icon(
+            icon: Icon(off, size: 18), label: Text(label), onPressed: tap);
   }
 
   @override
@@ -547,24 +563,12 @@ class _AiRatingCardState extends State<AiRatingCard> {
       Text(getLocalText.s("How was the conversation?")),
       const SizedBox(height: 10),
       Wrap(spacing: 10, runSpacing: 8, children: [
-        OutlinedButton.icon(
-          icon: const Icon(Icons.thumb_up_outlined, size: 18),
-          label: Text(getLocalText.s("Good")),
-          onPressed: free ? () => _send(true) : null,
-        ),
-        _bad
-            ? FilledButton.icon(
-                icon: const Icon(Icons.thumb_down, size: 18),
-                label: Text(getLocalText.s("Bad")),
-                onPressed: () => setState(() => _bad = false),
-              )
-            : OutlinedButton.icon(
-                icon: const Icon(Icons.thumb_down_outlined, size: 18),
-                label: Text(getLocalText.s("Bad")),
-                onPressed: free ? () => setState(() => _bad = true) : null,
-              ),
+        _choice(true, Icons.thumb_up, Icons.thumb_up_outlined,
+            getLocalText.s("Good"), free),
+        _choice(false, Icons.thumb_down, Icons.thumb_down_outlined,
+            getLocalText.s("Bad"), free),
       ]),
-      if (_bad) ...[
+      if (_good case final good?) ...[
         const SizedBox(height: 12),
         TextField(
           controller: _note,
@@ -573,13 +577,15 @@ class _AiRatingCardState extends State<AiRatingCard> {
           maxLength: 1000,
           textCapitalization: TextCapitalization.sentences,
           decoration: InputDecoration(
-            hintText: getLocalText.s("What went wrong? (optional)"),
+            hintText: good
+                ? getLocalText.s("What did you like? (optional)")
+                : getLocalText.s("What went wrong? (optional)"),
             border: const OutlineInputBorder(),
           ),
         ),
         _buttons([
           FilledButton(
-            onPressed: free ? () => _send(false) : null,
+            onPressed: free ? _send : null,
             child: Text(getLocalText.s("Send")),
           ),
         ]),

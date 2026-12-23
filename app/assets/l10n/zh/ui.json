@@ -8720,6 +8720,9 @@
   "Bad": {
     "value": "不好"
   },
+  "What did you like? (optional)": {
+    "value": "喜欢哪些地方？（可选）"
+  },
   "What went wrong? (optional)": {
     "value": "哪里不好？（可选）"
   },
