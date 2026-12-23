@@ -28,6 +28,10 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
   late final Set<String> _selected;
   bool _loading = true;
   bool _showSystem = false;
+
+  /// Снятые в этом заходе: строка системного приложения остаётся на месте,
+  /// чтобы галочку, снятую по ошибке, можно было вернуть.
+  final Set<String> _unticked = {};
   bool _popped = false; // guard от двойного Navigator.pop
   String _search = '';
 
@@ -94,7 +98,14 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
   }
 
   List<AppInfo> get _filtered {
-    var list = _allApps.where((a) => _showSystem || !a.isSystem).toList();
+    // Отмеченные видны всегда, в том числе системные при скрытых системных.
+    var list = _allApps
+        .where((a) =>
+            _showSystem ||
+            !a.isSystem ||
+            _selected.contains(a.packageName) ||
+            _unticked.contains(a.packageName))
+        .toList();
     if (_search.isNotEmpty) {
       final q = _search.toLowerCase();
       list = list.where((a) =>
@@ -119,6 +130,7 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
   void _invert() => setState(() {
     final visible = _filtered.map((a) => a.packageName).toSet();
     final newSel = visible.difference(_selected);
+    _unticked.addAll(visible.intersection(_selected));
     _selected.removeAll(visible);
     _selected.addAll(newSel);
   });
@@ -185,7 +197,10 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
                   case 'invert': _invert();
                   case 'export': unawaited(_exportToClipboard());
                   case 'import': unawaited(_importFromClipboard());
-                  case 'system': setState(() => _showSystem = !_showSystem);
+                  case 'system': setState(() {
+                    _showSystem = !_showSystem;
+                    _unticked.clear();
+                  });
                 }
               },
               itemBuilder: (_) => [
@@ -274,6 +289,7 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
                                   _selected.add(app.packageName);
                                 } else {
                                   _selected.remove(app.packageName);
+                                  _unticked.add(app.packageName);
                                 }
                               });
                             },

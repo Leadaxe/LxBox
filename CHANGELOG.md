@@ -541,6 +541,12 @@
 
 ### Fixed
 
+- **The app picker always shows the ticked apps.** A ticked system app stays in
+  the list while system apps are hidden; before, it was counted as selected but
+  not shown. (RU: Выбор приложений всегда показывает отмеченные. Отмеченное
+  системное приложение остаётся в списке и при скрытых системных; раньше оно
+  считалось выбранным, но не показывалось.)
+
 - **Small display fixes.** Server names with flags and Cyrillic no longer turn
   into garbage when the subscription server does not name the encoding.
   «Errors (N)» on the home screen no longer opens an empty log. Speed Test shows

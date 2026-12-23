@@ -30,6 +30,9 @@ class _AppMultiPickerState extends State<AppMultiPicker> {
   List<AppInfo> _apps = [];
   bool _loading = true;
   bool _showSystem = false;
+
+  /// Снятые в этом заходе: строка системного приложения остаётся на месте.
+  final Set<String> _unticked = {};
   String _search = '';
 
   @override
@@ -52,7 +55,14 @@ class _AppMultiPickerState extends State<AppMultiPicker> {
   }
 
   List<AppInfo> get _filtered {
-    var list = _apps.where((a) => _showSystem || !a.isSystem).toList();
+    // Отмеченные видны всегда, в том числе системные при скрытых системных.
+    var list = _apps
+        .where((a) =>
+            _showSystem ||
+            !a.isSystem ||
+            widget.selected.contains(a.packageName) ||
+            _unticked.contains(a.packageName))
+        .toList();
     if (_search.isNotEmpty) {
       final q = _search.toLowerCase();
       list = list
@@ -100,7 +110,10 @@ class _AppMultiPickerState extends State<AppMultiPicker> {
                 _showSystem ? Icons.visibility : Icons.visibility_off,
                 size: 20,
               ),
-              onPressed: () => setState(() => _showSystem = !_showSystem),
+              onPressed: () => setState(() {
+                _showSystem = !_showSystem;
+                _unticked.clear();
+              }),
             ),
           ],
         ),
@@ -167,8 +180,10 @@ class _AppMultiPickerState extends State<AppMultiPicker> {
                         }
                         return CheckboxListTile(
                           value: checked,
-                          onChanged: (v) =>
-                              widget.onToggle(a.packageName, v ?? false),
+                          onChanged: (v) {
+                            if (v != true) _unticked.add(a.packageName);
+                            widget.onToggle(a.packageName, v ?? false);
+                          },
                           controlAffinity: ListTileControlAffinity.leading,
                           dense: true,
                           contentPadding:
