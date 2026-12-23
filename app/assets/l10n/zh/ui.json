@@ -8834,6 +8834,9 @@
   "Your Google API key, no promo code.": {
     "value": "使用您的 Google API 密钥，无需优惠码。"
   },
+  "open the settings of your model": {
+    "value": "打开自己的模型设置"
+  },
   "Own model": {
     "value": "自己的模型"
   },

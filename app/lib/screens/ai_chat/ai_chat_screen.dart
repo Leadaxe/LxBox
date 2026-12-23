@@ -153,10 +153,26 @@ class _AiChatScreenState extends State<AiChatScreen> {
             actions: [
               if (_chat.active) ...[
                 if (_chat.ownOn)
-                  IconButton(
-                    icon: const AiOwnModelIcon(),
-                    tooltip: '${getLocalText.s("Model")}: ${_chat.ownModel!.model}',
-                    onPressed: () => pickAiModel(context, _chat),
+                  // Подсказку долгое нажатие не показывает: оно открывает экран.
+                  // Для TalkBack это одна кнопка с двумя действиями.
+                  MergeSemantics(
+                    child: Tooltip(
+                      message:
+                          '${getLocalText.s("Model")}: ${_chat.ownModel!.model}',
+                      triggerMode: TooltipTriggerMode.manual,
+                      child: Semantics(
+                        onLongPressHint:
+                            getLocalText.s("open the settings of your model"),
+                        child: IconButton(
+                          icon: const AiOwnModelIcon(),
+                          onPressed: () => pickAiModel(context, _chat),
+                          onLongPress: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      AiChatOwnModelScreen(chat: _chat))),
+                        ),
+                      ),
+                    ),
                   )
                 else
                   IconButton(

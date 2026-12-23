@@ -9179,6 +9179,9 @@
   "Your Google API key, no promo code.": {
     "value": "Ваш API-ключ Google, промокод не нужен."
   },
+  "open the settings of your model": {
+    "value": "открыть настройки своей модели"
+  },
   "Own model": {
     "value": "Своя модель"
   },

@@ -526,6 +526,17 @@ field, a limit or an inactive code.
 - Broken connection, closed app, a limit: the queue is kept on the phone and goes
   once, with Try again.
 
+## Own model screen: nothing is lost on leaving (owner, 2026-12-23)
+
+- The model of a connected provider is saved when it is picked, the same way as in
+  the list under the G button; before, only *Connect* saved it. «выбор модели в
+  настройках не сохранился».
+- A changed key waits for *Connect*. Leaving with it asks the common question
+  *Unsaved changes*: Discard, Keep, Save (= Connect). An empty field or the same key
+  does not ask. The first connection is as before.
+- A long press on G opens this screen, a short one the list of models; TalkBack
+  names both.
+
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 
 The owner: «Надо бы точечно действовать, а не переписывать весь список». The

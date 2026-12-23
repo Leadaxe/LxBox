@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Router;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -19,6 +20,7 @@ import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/ai_chat/secret_labels.dart';
 import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -59,7 +61,8 @@ void main() {
 
   setUpAll(loadTestRegistry);
 
-  Future<void> start(WidgetTester tester, {AiPermissions? permissions}) async {
+  Future<void> start(WidgetTester tester,
+      {AiPermissions? permissions, AiOwnModel? own}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -69,7 +72,7 @@ void main() {
       final store = AiChatStore(dir);
       if (permissions != null) {
         await store.write(AiChatDeviceState(
-            token: 't' * 43, active: true, permissions: permissions));
+            token: 't' * 43, active: true, permissions: permissions, own: own));
       }
       replies = [];
       DebugRegistry.I.home = HomeController();
@@ -252,6 +255,131 @@ void main() {
     expect(chat.ownOn, isTrue);
     await tap('Promo code');
     expect(chat.ownOn, isFalse);
+  });
+
+  testWidgets('подключённая модель: выбор сохраняется сразу, ключ — по Connect',
+      (tester) async {
+    await start(tester,
+        permissions: const AiPermissions(),
+        own: AiOwnModel(
+            provider: kAiProviders.first,
+            key: 'AIza-12345678',
+            model: 'gemini-3.5-flash-lite'));
+    Future<void> settle() async {
+      for (var i = 0; i < 4; i++) {
+        await act(tester,
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    final screen = find.text('How to get a Google key');
+    Future<void> open() async {
+      await tester.longPress(find.byType(AiOwnModelIcon));
+      await tester.pumpAndSettle();
+      expect(screen, findsOneWidget);
+    }
+
+    Future<void> pick(String model) async {
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(model).last);
+      await settle();
+    }
+
+    /// Что лежит на диске. Каждый шаг записи ждёт кадра теста.
+    Future<void> expectSaved(List<String> want) async {
+      var got = const <String>[];
+      for (var i = 0; i < 30 && got.join() != want.join(); i++) {
+        await act(tester, () async {
+          final own = (await AiChatStore(dir).read()).own!;
+          got = [own.model, own.key];
+        });
+      }
+      expect(got, want);
+    }
+
+    // Короткое нажатие — список, долгое — экран; TalkBack называет оба.
+    final g = tester
+        .getSemantics(find.ancestor(
+            of: find.byType(AiOwnModelIcon),
+            matching: find.byType(MergeSemantics)).first)
+        .getSemanticsData();
+    expect(g.tooltip, 'Model: gemini-3.5-flash-lite');
+    expect([for (final a in [SemanticsAction.tap, SemanticsAction.longPress]) g.hasAction(a)],
+        [true, true]);
+    expect([
+      for (final id in g.customSemanticsActionIds ?? const <int>[])
+        CustomSemanticsAction.getAction(id)?.hint,
+    ], ['open the settings of your model']);
+    expect(find.byTooltip('Model: gemini-3.5-flash-lite'), findsOneWidget);
+    await tester.tap(find.byType(AiOwnModelIcon));
+    await tester.pumpAndSettle();
+    expect(screen, findsNothing);
+    expect(find.text('gemini-3.1-flash-lite'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 100));
+    await tester.pumpAndSettle();
+
+    // Сменил модель и вышел назад — вопроса нет, она уже выбрана и записана.
+    await open();
+    await pick('gemini-3.1-flash-lite');
+    await tester.pageBack();
+    await settle();
+    expect(screen, findsNothing);
+    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-12345678']);
+
+    // Ключ пустой или прежний — вопроса нет.
+    for (final same in ['', ' AIza-1234 5678 ']) {
+      await open();
+      await tester.enterText(find.byType(TextField).last, same);
+      await tester.pump();
+      await tester.pageBack();
+      await settle();
+      expect([screen.evaluate().length, chat.ownModel!.key],
+          [0, 'AIza-12345678']);
+    }
+
+    // Новый ключ и модель: модель — сразу; проверка ключа ничего не меняет.
+    await open();
+    await tester.enterText(find.byType(TextField).last, 'AIza-new-key');
+    await pick('gemini-3.5-flash-lite');
+    await expectSaved(['gemini-3.5-flash-lite', 'AIza-12345678']);
+    replies = [
+      {'error': {'code': 'own_model_key', 'message': 'Bad key'}},
+    ];
+    await tester.ensureVisible(find.text('Check model'));
+    await tester.pumpAndSettle();
+    await act(tester, () => tester.tap(find.text('Check model')));
+    await settle();
+    expect(find.text('Bad key'), findsOneWidget);
+    await expectSaved(['gemini-3.5-flash-lite', 'AIza-12345678']);
+
+    Future<void> back(String answer) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Unsaved changes'), findsOneWidget);
+      await act(tester, () => tester.tap(find.text(answer)));
+      // Пока ключ пишется на диск, на кнопке крутится индикатор.
+      for (var i = 0;
+          i < 30 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+          i++) {
+        await act(tester,
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+      await settle();
+    }
+
+    await back('Keep');
+    expect(screen, findsOneWidget);
+    await back('Discard');
+    expect([screen.evaluate().length, chat.ownModel!.key], [0, 'AIza-12345678']);
+    await open();
+    await tester.enterText(find.byType(TextField).last, 'AIza-new-key');
+    await tester.pump();
+    await back('Save');
+    expect(screen, findsNothing);
+    await expectSaved(['gemini-3.5-flash-lite', 'AIza-new-key']);
   });
 
   testWidgets('таблица ответа — строками без разметки', (tester) async {
