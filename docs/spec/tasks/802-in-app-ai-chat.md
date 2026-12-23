@@ -601,6 +601,11 @@ On the screen:
   sign in the same place. After «Undo all» a line «All changes were undone.» is
   added and the button leaves the card. The assistant learns about it with the
   next step: `{"type":"undone_all","runs":["b1","b2"]}`, the runs that were undone.
+  With `"reason":"no_connection"` it is a late restore by the app itself, for the named
+  runs only. If the results of such a run have not been answered yet, the mark of the
+  restore is written into them as well: a step that never arrived must not say that the
+  changes are in force. Batches with changes written before a restore are not started
+  (409); a waiting card is cancelled, also after a restart of the app.
   The event does not go on its own and stands before the messages.
   A late restore of one step uses the same event with `reason: "no_connection"`.
   It is sent only after a restore that worked; what did not come back is named in
