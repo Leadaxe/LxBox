@@ -43,6 +43,11 @@ onlyMissing) вместо bool. Решение по узлу одно на вс�
 **Граф связей групп:** член папки со своим detour через папочный не идёт, и
 ребра у него нет в любом режиме; настоящее кольцо через его detour ловится.
 
+**Главное Направление:** переход на Replace existing проходит ту же проверку, что
+выбор цели (`mainDirectionDetourCheck`), отказ и текст те же, прежний режим
+остаётся. Add to all и Only where missing серверов со своей цепочкой через
+Направление не переводят, проверка им не нужна.
+
 **Проверка:** `app/test/subscription/detour_chain_modes_test.dart` (таблица,
 хранение, бэкап, читатели), `app/test/screens/detour_chain_modes_screen_test.dart`,
 `app/test/services/debug/subs_raw_handler_test.dart`.

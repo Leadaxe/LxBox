@@ -577,6 +577,14 @@
 
 ### Fixed
 
+- **Replace existing no longer leaves the main direction without servers.** When
+  the chosen outbound is the main direction and this choice would send every
+  server in it through itself, the app refuses with the same message as when you
+  pick the outbound, and the previous choice stays. (RU: Replace existing больше не
+  оставляет главное Направление без серверов. Если выбранный исходящий — главное
+  Направление и все его серверы пошли бы через него самого, приложение отказывает
+  с тем же сообщением, что и при выборе исходящего, прежний вариант остаётся.)
+
 - **A folder member with its own Detour server no longer gets a false "leads back
   here".** With Add detour → Add to all, the window that picks servers for an auto
   group treated such a member as going through the folder's outbound. (RU: Член
