@@ -935,6 +935,26 @@ void main() {
       expect(card().undone, isFalse);
     });
 
+    test('строка «настройки сохранены»: одна на снимок, перед карточкой',
+        () async {
+      await activated();
+      replies = [change(), change('b2'), says('ok')];
+      await chat.send('do');
+      final saved = chat.entries.whereType<AiSavedEntry>().single;
+      final first = chat.entries.whereType<AiRunEntry>().first;
+      expect(chat.entries.indexOf(saved), chat.entries.indexOf(first) - 1);
+      expect(saved.until, isNull);
+      // Кнопки больше нет — строка её не обещает, и после перезапуска тоже.
+      await chat.undoAll();
+      expect(saved.until, clock);
+      await reopen();
+      expect(chat.entries.whereType<AiSavedEntry>().single.until, clock);
+      replies = [change('b3'), says('ok')];
+      await chat.send('more');
+      expect([for (final e in chat.entries.whereType<AiSavedEntry>()) e.until],
+          [clock, null]);
+    });
+
     test('чтения ничего не снимают и связь не проверяют', () async {
       await activated();
       system.log.clear();
@@ -1002,6 +1022,7 @@ void main() {
       await chat.send('do');
       expect(calls, isEmpty);
       expect(((results(1)['results'] as List).single as Map)['status'], 507);
+      expect(chat.entries.whereType<AiSavedEntry>(), isEmpty);
       expect(card().state, AiCardState.done);
     });
 

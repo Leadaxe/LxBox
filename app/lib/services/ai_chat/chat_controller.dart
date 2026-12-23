@@ -89,6 +89,13 @@ final class AiRunEntry extends AiChatEntry {
   bool get deletes => calls.any((c) => c.method == 'DELETE');
 }
 
+/// Снят снапшот, к которому возвращает «Откатить всё»; [until] — когда его
+/// не стало, `null` — он ещё есть.
+final class AiSavedEntry extends AiChatEntry {
+  AiSavedEntry([this.until]);
+  DateTime? until;
+}
+
 /// Изменения отменены: приложением, когда пропала связь, или человеком — все
 /// ([all]). [note] — чего вернуть не удалось.
 final class AiUndoneEntry extends AiChatEntry {
@@ -377,6 +384,7 @@ class AiChatController extends ChangeNotifier {
       return;
     }
     _undo = null;
+    _savedIsGone();
     _drop(SnapshotService.aiStart);
     if (_unchecked == null) _drop(SnapshotService.aiStep);
     _keep();
@@ -386,11 +394,19 @@ class AiChatController extends ChangeNotifier {
   /// Разговор кончился: снапшоты чата больше не нужны.
   void _forgetUndo() {
     _undo = null;
+    _savedIsGone(); // код отозван: переписка остаётся на экране
     _unchecked = null;
     _lateTimer?.cancel();
     _undoTimer?.cancel();
     _drop(SnapshotService.aiStart);
     _drop(SnapshotService.aiStep);
+  }
+
+  /// Строка «настройки сохранены» не должна обещать кнопку, которой нет.
+  void _savedIsGone() {
+    for (final e in entries) {
+      if (e is AiSavedEntry) e.until ??= now();
+    }
   }
 
   void _drop(String name) => unawaited(system.delete(name).then((_) {},
@@ -764,6 +780,10 @@ class AiChatController extends ChangeNotifier {
                 ],
               },
         AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
+        AiSavedEntry() => {
+            't': 'saved',
+            'until': ?e.until?.millisecondsSinceEpoch,
+          },
         AiLaterEntry() => {
             't': 'later',
             'text': e.text,
@@ -888,6 +908,8 @@ class AiChatController extends ChangeNotifier {
           }
         }
         return e;
+      case 'saved':
+        return AiSavedEntry(_time(j['until']));
       case 'undone':
         return AiUndoneEntry(
             all: j['all'] == true, note: j['note'] as String);
@@ -1555,7 +1577,13 @@ class AiChatController extends ChangeNotifier {
     // Была ли связь до изменений: не было — откат её не вернёт.
     final linked = e.changes && !e.noRollback && await _client.ping(_address);
     if (e.changes) {
+      final fresh = _undo == null;
       final failed = await _takeSnapshots();
+      if (fresh && _undo != null) {
+        final at = entries.indexOf(e);
+        entries.insert(at < 0 ? entries.length : at, AiSavedEntry());
+        notifyListeners();
+      }
       if (failed != null) {
         r = [
           for (var i = 0; i < e.calls.length; i++)
@@ -1806,6 +1834,7 @@ class AiChatController extends ChangeNotifier {
       entries.add(AiUndoneEntry(all: true, note: note ?? ''));
       _next.add({'type': 'undone_all', 'runs': u.runs, 'error': ?note});
       _undo = null;
+      _savedIsGone();
       _unchecked = null;
       _lateTimer?.cancel();
       _drop(SnapshotService.aiStart);

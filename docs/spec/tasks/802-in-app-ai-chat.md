@@ -574,6 +574,9 @@ off one batch, always with a card.
    100 s, plus the restore with a VPN restart. The phone has no network at all →
    no restore: the check waits for the network. The network is there but neither
    the server nor the relay answers → restore, even if the change is not to blame.
+   With the person's own model (`Own model`) the assistant is alive only when both
+   the chat server and the address of the model answer: the ping checks both. Any
+   HTTP answer of the model's address will do, the key is not sent.
 5. **What comes back.** Settings, sources, rules, rule sets, subscription cache,
    picks, VPN on or off: also after deletions, an imported backup. Another
    Workspace loaded inside the batch: the mark of the current Workspace comes back
@@ -588,6 +591,12 @@ off one batch, always with a card.
 
 On the screen:
 
+- «Ну в чате должно быть сообщение» (owner): when `ai_start` is taken, a service
+  line stands right before the card of the first change: «Settings saved. You can
+  bring them back with Undo all.» One line for one `ai_start`; nothing for
+  `ai_step`. When its time is over the line says «The settings were kept until
+  HH:MM.» The state could not be saved → the changes do not start, the error is on
+  the card and in the results.
 - After any restore the green ticks of the undone calls become a gray «undone»
   sign in the same place. After «Undo all» a line «All changes were undone.» is
   added and the button leaves the card. The assistant learns about it with the
