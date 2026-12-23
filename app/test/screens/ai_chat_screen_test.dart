@@ -628,6 +628,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.undo), findsAtLeastNWidgets(2));
     visible(3);
+    // Срок «Откатить всё» после ухода с экрана.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(minutes: 11));
   });
 
   testWidgets('таблица ответа — строками без разметки', (tester) async {
