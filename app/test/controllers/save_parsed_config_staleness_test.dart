@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/haptic_service.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -48,6 +49,7 @@ void main() {
     messenger.setMockMethodCallHandler(methods, (call) async {
       switch (call.method) {
         case 'saveConfig':
+        case 'startVPN':
           return true;
         case 'getAutoRedirect':
           return false;
@@ -146,5 +148,31 @@ void main() {
     controller.markConfigChangedNeedRestart();
     await controller.debugReconcileRestartFlag();
     expect(controller.state.configChangedNeedRestart, isTrue);
+  });
+
+  // Служба при поднятом VPN команду старта не исполняет: ядро остаётся на
+  // прежнем конфиге, и отметку снимает только настоящий запуск.
+  test('Start при поднятом VPN флаг не снимает', () async {
+    controller.debugSetRunningConfigRaw('{"outbounds":[]}');
+    expect(await controller.saveParsedConfig(saved), isTrue);
+    expect(controller.state.tunnelUp, isTrue);
+
+    await controller.start();
+    expect(controller.state.configChangedNeedRestart, isTrue);
+  });
+
+  test('повторное «подключено» флаг не снимает, новый запуск снимает',
+      () async {
+    TunnelStatusEvent event(TunnelStatus s) =>
+        TunnelStatusEvent(status: s, raw: s.name);
+    controller.debugSetRunningConfigRaw('{"outbounds":[]}');
+    controller.markConfigChangedNeedRestart();
+
+    controller.debugHandleStatusEvent(event(TunnelStatus.connected));
+    expect(controller.state.configChangedNeedRestart, isTrue);
+
+    controller.debugHandleStatusEvent(event(TunnelStatus.connecting));
+    controller.debugHandleStatusEvent(event(TunnelStatus.connected));
+    expect(controller.state.configChangedNeedRestart, isFalse);
   });
 }

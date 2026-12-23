@@ -681,7 +681,9 @@ class HomeController extends ChangeNotifier
       _emit(_state.copyWith(
         tunnel: tunnel,
         connectedSince: DateTime.now(),
-        configChangedNeedRestart: false,
+        // На дубле connected ядро то же и конфиг у него прежний.
+        configChangedNeedRestart: prevTunnel == TunnelStatus.connected &&
+            _state.configChangedNeedRestart,
         // §311 — новая сессия ядра → старый снапшот протух; захват ниже.
         // На ДУБЛЕ connected (broadcast + §187-pull) НЕ сбрасываем: сессия та
         // же, иначе теряли бы уже захваченный снапшот и слали лишний RPC.
@@ -1110,8 +1112,8 @@ class HomeController extends ChangeNotifier
   //
   // Дизайн (после sink-fix в BoxVpnClient + blocking stopVPN на native):
   //   - `_stopInternal` / `_startInternal` — внутренние примитивы, делают
-  //     один native call + intent-based reset `configChangedNeedRestart=false`
-  //     на успехе. Без busy-management.
+  //     один native call, без busy-management. `_stopInternal` на успехе
+  //     снимает `configChangedNeedRestart`.
   //   - `stop` / `start` — public, оборачивают internal в `busy=true/false`
   //     try/finally + error surfacing в `lastError`.
   //   - `reconnect` — композиция `_stopInternal` → `_startInternal` под
@@ -1120,10 +1122,10 @@ class HomeController extends ChangeNotifier
   //     control только после `setStatus(Stopped)`.
   //
   // Почему intent-based reset `configChangedNeedRestart=false` в _stopInternal
-  // и _startInternal (а не только в _handleStatusEvent на Stopped/Started):
-  //   1. Семантическая чистота. Юзер явно применил namерение (stop = "туннель
-  //      прекращается, saved больше не vs running"; start = "running теперь
-  //      и есть saved"). Флаг сбрасывается по причине, а не по следствию.
+  // (а не только в _handleStatusEvent на Stopped/Started):
+  //   1. Семантическая чистота. Юзер явно применил намерение (stop = "туннель
+  //      прекращается, saved больше не vs running"). Старт так не умеет: при
+  //      поднятом VPN служба его не исполняет, флаг снимает `connected`.
   //   2. Broadcast-канал остаётся unreliable-by-design на системном уровне
   //      (Doze, OOM, process kill) — intent reset не зависит от доставки.
   //   3. `_handleStatusEvent` reset (строки 101/127) остаётся как defense
@@ -1216,7 +1218,7 @@ class HomeController extends ChangeNotifier
     return (title: title, text: text);
   }
 
-  /// Atomic start: native call + intent-based sticky reset.
+  /// Atomic start: native call; флаг «нужен перезапуск» снимет `connected`.
   /// Returns true если startVPN принят (reached Starting), false иначе.
   /// Фича 478 — ожидание ИСХОДА реального старта. `startVPN()` отвечает лишь
   /// «принято к исполнению», а вердикт ядра приходит асинхронно событием
@@ -1331,12 +1333,10 @@ class HomeController extends ChangeNotifier
     if (!await _staleConfigGate()) return false;
     await _pushNotificationLabels();
     final ok = await _vpn.startVPN(guarded: guarded);
+    // Флаг «нужен перезапуск» здесь не снимаем: `true` значит «команда
+    // принята», а при поднятом VPN служба её не исполняет, и ядро остаётся на
+    // прежнем конфиге. Снимает `connected` нового запуска.
     _addDebug(DebugSource.app, '[vpn] startVPN returned $ok');
-    if (ok) {
-      // Intent-based reset: running теперь = saved (или станет через
-      // мгновение на Started). Плашка "нужен restart" неактуальна.
-      _emit(_state.copyWith(configChangedNeedRestart: false));
-    }
     return ok;
   }
 
@@ -1524,7 +1524,7 @@ class HomeController extends ChangeNotifier
     try {
       ok = await _vpn.reloadVPN();
       _addDebug(DebugSource.app, '[vpn] reload → ok=$ok');
-      // §323 — intent-based reset, как в `_startInternal()`: ядро перечитало
+      // §323 — intent-based reset, как в `_stopInternal()`: ядро перечитало
       // конфиг с диска (`ConfigManager.load()` → `startOrReloadService`), значит
       // running == saved и плашка «restart to apply» неактуальна. Раньше флаг
       // выживал успешный reload, и юзер видел плашку над уже применённым

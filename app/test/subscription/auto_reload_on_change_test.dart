@@ -204,7 +204,9 @@ void main() {
       expect(await controller.applyIfAutoReload(), isFalse);
       expect(controller.autoApplyRetryPendingForTesting, isTrue);
       // За время ожидания туннель перезапустили вручную: новый `connected`
-      // гасит флаг (§323 intent-based reset).
+      // гасит флаг.
+      controller.debugHandleStatusEvent(const TunnelStatusEvent(
+          status: TunnelStatus.connecting, raw: 'connecting'));
       controller.debugHandleStatusEvent(const TunnelStatusEvent(
           status: TunnelStatus.connected, raw: 'connected'));
       expect(controller.state.configChangedNeedRestart, isFalse);
