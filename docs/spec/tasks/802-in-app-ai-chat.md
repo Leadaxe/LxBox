@@ -538,6 +538,95 @@ off, so the batch has to finish on the phone alone.
   the connection, so the next call of the batch goes through the new VPN.
 - The step says `safe_batches: true`: both are understood.
 
+## Snapshots and the way back (draft, 2026-12-23, waits for the owner's yes)
+
+A change by the assistant may cut the person off from the assistant itself. The
+app then puts everything back on its own.
+
+**Order of a batch with changes.** Ping → snapshot `ai_step` → the batch → ping.
+No answer after it while there was one before → restore `ai_step`. No answer
+before the batch → nothing is restored. `no_rollback: true` takes the protection
+off one batch, always with a card.
+
+1. **Quiet restore.** The files are those of a Workspaces slot (`kSlotEntries`),
+   copied by the same code of `WorkspaceStore`, but kept in a separate folder, so
+   Workspaces does not list them. Added to them: the built config, the picks, VPN
+   on or off. The write goes through `runExternalWrite`: old controllers go stale,
+   `HomeScreen` is recreated under the open screens. What changes is only the hook
+   that closes screens: it closes those above the chat and leaves the chat. The
+   chat then takes the screens for its buttons from the new `HomeScreen`, not from
+   the closed one. The VPN is not stopped by the restore of files.
+2. **Picks.** VPN on: the current member of every selector is read from the core.
+   VPN off: from the settings and `PendingGroupPicks`. On restore they are written
+   as `PendingGroupPicks` pairs for the restored config; the VPN service gives them
+   to the core after a start or a restart. `cache.db` is not copied.
+3. **The app was closed in the middle.** `ai_step` has a mark on disk «not checked»,
+   set before the batch and taken off after a good ping. A mark found at the next
+   start of the app → ping → restore if there is no answer. While the app is
+   closed nothing happens.
+4. **Time.** Ping: directly and through the relay at once, 8 s. After the batch:
+   first wait until the VPN has connected or failed (up to 60 s), then ping every
+   3 s for 30 s. Usual price of a step — about a second; the longest wait — about
+   100 s, plus the restore with a VPN restart. The phone has no network at all →
+   no restore: the check waits for the network. The network is there but neither
+   the server nor the relay answers → restore, even if the change is not to blame.
+5. **What comes back.** Settings, sources, rules, rule sets, subscription cache,
+   picks, VPN on or off: also after deletions, an imported backup. Another
+   Workspace loaded inside the batch: the mark of the current Workspace comes back
+   too, the slots themselves stay as they were saved. Not back: what was sent out
+   (Taildrop, a WARP registration, statistics), saved files, cleared logs, closed
+   connections. Tailscale: the node returns; its login returns if its state folder
+   is still there, so the clean-up of unused folders counts snapshots as users.
+6. **Cut in the middle.** A journal «restoring X» is written before the first file
+   and removed after the last; the steps can be repeated, as in `recover()` of
+   Workspaces. Found at start → finished before the settings are read. A failed
+   copy leaves the snapshot in place, the chat offers to try again.
+
+On the screen:
+
+- After any restore the green ticks of the undone calls become a gray «undone»
+  sign in the same place. After «Undo all» a line «All changes were undone.» is
+  added and the button leaves the card. The assistant learns about it with the
+  next step: `{"type":"undone_all","runs":["b1","b2"]}`, the runs that were undone.
+  The event does not go on its own and stands before the messages.
+  It is sent only after a restore that worked; what did not come back is named in
+  `error`. `runs` holds only the runs after this `ai_start` and may be empty. While
+  a batch is running «Undo all» does not work. The server must know the event
+  before a build with it is given to people: an unknown event refuses the step.
+- While a check or a restore is going, «Undo all» does not work and a new batch
+  does not start; a message waits in the queue.
+- No network on the phone at all: the line «Waiting for the network to check the
+  connection…» for up to 30 s. Then the wait ends without a restore: the step
+  stays «not checked», the usual notice «No connection to the chat server» with
+  «Try again» appears and «Undo all» works again. The check runs, and restores if
+  needed, when the network is back or on «Try again».
+
+**A late check** (the network came back after the 30 s, the app was started again)
+does not erase the person's own edits. At the end of the batch the app keeps a
+fingerprint of the settings, the picks and VPN on or off; before a late restore it
+compares. The same → restore as usual. Different → a notice with «Undo», the
+choice is the person's. Left out of the fingerprint are the fields the app writes
+by itself: `meta`, `lastUpdated`, `lastUpdateAttempt`, `lastUpdateStatus`,
+`lastNodeCount`, `totalNodeCount`, `consecutiveFails`, `disabledHashes`,
+`nodeWarnings` of subscriptions, `last_seen` of Wi-Fi networks. A field missed in
+this list costs one extra question and never a lost edit.
+
+With the chat server: the step says `snapshots: true` (a restore of `ai_step`,
+`no_rollback`, `wait` and `/snapshots`), only when all of it is in the build.
+`safe_batches` and `always` go away. The event `results` carries, next to `run` and
+`results`, `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection`,
+`was_offline`) and `rollback_error`.
+
+The moment of `ai_start` is not decided yet: the owner said «при запуске сессии»,
+and the text of the confirmation depends on it. Proposed: it is taken before the
+first batch with changes of a conversation, not at its opening: a conversation without changes costs nothing. It lives until a new
+conversation, turning the chat off, or 10 minutes after the person left the chat
+screen; coming back within them keeps it.
+
+API: `POST /snapshots {"name"}`, `GET /snapshots`, `POST /snapshots/{name}/restore`,
+`DELETE /snapshots/{name}`; `ai_step` and `ai_start` belong to the app, through the
+API they are listed and restored only.
+
 ## The Debug API follows the screens (owner, 2026-12-23)
 
 The assistant can do only what the Debug API can: «вкладку диагностика сделать в
