@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/screens/diagnostics/diagnostics_screen.dart';
+import 'package:lxbox/screens/routing_screen.dart';
+import 'package:lxbox/screens/stats_screen.dart';
 import 'package:lxbox/services/nudges/nudge_nav.dart';
 
 /// §357 — парсер `lxbox://action:payload` и резолвабельность действий.
@@ -31,6 +34,38 @@ void main() {
       expect(NudgeLinkAction.parse('lxbox://:dns'), isNull,
           reason: 'пустое действие');
       expect(NudgeLinkAction.parse(''), isNull);
+    });
+  });
+
+  group('вкладки экранов', () {
+    test('номер вкладки совпадает с порядком на экране', () {
+      expect(kNudgeRouteTabs['routing'], hasLength(RoutingTab.values.length));
+      expect(kNudgeRouteTabs['diagnostics'],
+          hasLength(DiagnosticsTab.values.length));
+      expect(kNudgeRouteTabs['stats'], hasLength(StatsTab.values.length));
+      expect(nudgeRouteTabIndex('routing', 'rules'), RoutingTab.rules.index);
+      expect(nudgeRouteTabIndex('routing', 'dns'), RoutingTab.dns.index);
+      expect(nudgeRouteTabIndex('stats', 'live'), StatsTab.live.index);
+      expect(nudgeRouteTabIndex('vpn-settings', 'mode'), 2);
+      expect(nudgeRouteTabIndex('app-settings', 'diagnostics'), 3);
+    });
+
+    test('без вкладки и с незнакомой — первая', () {
+      for (final t in [null, 'nope']) {
+        expect(nudgeRouteTabIndex('app-settings', t), 0);
+        expect(nudgeRouteTabIndex('servers', t), 0);
+      }
+    });
+
+    test('каждая цель из перечня открывается', () {
+      expect(nudgeRouteTargets(),
+          containsAll(['vpn-settings', 'vpn-settings/mode', 'about/donate']));
+      for (final t in nudgeRouteTargets()) {
+        expect(
+            isResolvableNudgeAction(NudgeLinkAction.parse('lxbox://route:$t')!),
+            isTrue,
+            reason: t);
+      }
     });
   });
 

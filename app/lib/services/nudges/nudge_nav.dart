@@ -61,6 +61,40 @@ const kNudgeRouteScreens = <String>{
   'profiler',
 };
 
+/// Вкладки экранов: второй сегмент `route:<screen>/<tab>`. Первая в списке
+/// открывается и без него; незнакомая — тоже первая. Разбирает
+/// `_buildNudgeScreen` главного экрана.
+const kNudgeRouteTabs = <String, List<String>>{
+  'routing': ['directions', 'presets', 'rules', 'dns', 'tunnel-apps'],
+  'vpn-settings': ['system', 'core', 'mode'],
+  'app-settings': [
+    'general',
+    'appearance',
+    'subscriptions',
+    'diagnostics',
+    'automation',
+  ],
+  'diagnostics': ['url-check', 'stun', 'network-quality', 'speed-test', 'path-mtu'],
+  'stats': ['overview', 'connections', 'live'],
+  'debug': ['logs', 'crashes', 'oom', 'profiling'],
+  'about': ['', 'donate'],
+};
+
+/// Всё, что открывает кнопка-ссылка: экраны и их вкладки.
+List<String> nudgeRouteTargets() => [
+      for (final s in kNudgeRouteScreens) ...[
+        s,
+        for (final t in kNudgeRouteTabs[s] ?? const <String>[])
+          if (t.isNotEmpty) '$s/$t',
+      ],
+    ];
+
+/// Номер вкладки [tab] экрана [screen]; незнакомая — 0.
+int nudgeRouteTabIndex(String screen, String? tab) {
+  final i = kNudgeRouteTabs[screen]?.indexOf(tab ?? '') ?? -1;
+  return i < 0 ? 0 : i;
+}
+
 /// `route:<screen>[/<tab>[/…]]` → сегменты payload'а.
 List<String> routeSegments(NudgeLinkAction a) => a.payload.split('/');
 

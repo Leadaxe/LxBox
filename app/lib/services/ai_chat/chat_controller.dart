@@ -992,7 +992,7 @@ class AiChatController extends ChangeNotifier {
                     classifyAiCall(m, '${e['path']}'.split('?').first).name,
               }..remove('auth'),
       ],
-      'screens': kNudgeRouteScreens.toList(),
+      'screens': nudgeRouteTargets(),
     };
   }
 
