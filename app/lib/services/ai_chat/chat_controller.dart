@@ -847,6 +847,9 @@ class AiChatController extends ChangeNotifier {
       _undo = (since: _time(u['since'])!, runs: (u['runs'] as List).cast());
       _leftAt = _time(u['left']) ?? saved; // закрыли прямо на экране чата
     }
+    // Карточка, ждущая с прошлого запуска, могла быть написана до отката.
+    _outdated = _next.any((e) =>
+        e['type'] == 'undone_all' || e['rolled_back'] == true);
     if (j['unchecked'] case final Map u) {
       _unchecked = (run: u['run'] as String, print: u['print'] as String?);
     }
@@ -1931,10 +1934,23 @@ class AiChatController extends ChangeNotifier {
   /// дополняются, об остальных помощник узнаёт отдельным событием.
   Future<void> _rollBackLate(String run) async {
     final extra = await _rollBack(run);
-    final sent = _next.lastWhereOrNull(
-        (e) => e['type'] == 'results' && e['run'] == run);
-    if (sent != null) {
-      sent.addAll(extra);
+    bool mine(_Event e) => e['type'] == 'results' && e['run'] == run;
+    final waiting = _next.lastWhereOrNull(mine);
+    // Шаг без ответа уходит заново — уже с отметкой. Мог и дойти, только ответ
+    // пропал: тогда сервер повторит прежний, и нужно ещё событие.
+    final step = _step;
+    final inStep = step?.events.lastWhereOrNull(mine);
+    if (step != null && inStep != null) {
+      final events = [
+        for (final e in step.events)
+          identical(e, inStep) ? {...e, ...extra} : e,
+      ];
+      final body = await _encode(
+          [if (step.withHelp) await _help(), ...events]);
+      _step = _Step(events, body)..withHelp = step.withHelp;
+    }
+    if (waiting != null) {
+      _next[_next.indexOf(waiting)] = {...waiting, ...extra};
     } else if (extra['rolled_back'] == true) {
       _next.add({
         'type': 'undone_all',
