@@ -9107,6 +9107,15 @@
   "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
     "value": "После изменений помощника связи с ним нет. С тех пор настройки менялись: откат отменит и эти правки."
   },
+  "You can disable it instead and enable it again later.": {
+    "value": "Можно не удалять, а выключить: потом получится включить снова."
+  },
+  "The other changes will be applied.": {
+    "value": "Остальные изменения применятся."
+  },
+  "Disabled": {
+    "value": "Выключено"
+  },
   "What did you like? (optional)": {
     "value": "Что понравилось? (необязательно)"
   },

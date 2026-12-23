@@ -105,6 +105,7 @@ Authorization: Bearer <token>
   "several_asks": true,
   "progress_steps": true,
   "follow_ups": true,
+  "delete_choice": true,
   "snapshots": true,
   "recent": ["c_71hd02kq"],
   "level": "high",
@@ -117,7 +118,8 @@ Authorization: Bearer <token>
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
 server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `follow_ups` says that the app can
-ask a question later, see `later`. `snapshots` says that the app puts its
+ask a question later, see `later`. `delete_choice` says that on a card with one deletion the person
+may choose to disable the thing instead, see `results`. `snapshots` says that the app puts its
 settings back when a batch of changes cuts it off from the server, takes `no_rollback` in a batch (see `run`), `wait` in the calls that
 bring the VPN up, and has `/snapshots`. `recent` — up to five past
 conversations of this phone, the newest first: the server gives the assistant its short notes about these and no others. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
@@ -131,7 +133,7 @@ tell the server what to expect, the app decides by itself.
 | `message` | `text` | the person wrote a message |
 | `data` | one field per kind: `config`, `logs`, `apps`, `device`, `network` | the kinds are allowed in the settings, or the person pressed **Send** |
 | `data_declined` | `what[]` | the person pressed **Decline** |
-| `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run. After changes also `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection` — the server stopped answering; `was_offline` — it did not answer before the batch either, nothing was put back), `rollback_error` | a batch was run |
+| `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run; `{status:0, skipped:true, user_choice:"disable", deleted:false, disable:{status, body}}` in place of a deletion when the person chose **Disable**. After changes also `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection` — the server stopped answering; `was_offline` — it did not answer before the batch either, nothing was put back), `rollback_error` | a batch was run |
 | `undone_all` | `runs[]`, `error` | the person pressed **Undo all**: the settings are as before the first change of the conversation. With `reason: "no_connection"` — the app itself put back only the listed runs, later than their `results` were sent. Goes with the next step, before the messages |
 | `run_cancelled` | `run` | the person pressed **Cancel** on a card |
 | `rating` | `value` (`good`, `bad`), `note` | the person rated the conversation; the app asks once, after 30 minutes of silence |

@@ -47,7 +47,7 @@ void main() {
   AiBatchRunner fake({int max = kAiMaxResultBytes}) {
     final router = Router();
     for (final p in ['/rules', '/subs', '/action', '/config', '/logs',
-      '/files', '/assistant', '/device']) {
+      '/files', '/assistant', '/device', '/folders']) {
       router.mount(p, (req, ctx) async {
         final body = utf8.decode(req.body);
         seen.add('${req.method} ${req.uri}${body.isEmpty ? '' : ' $body'}');
@@ -113,6 +113,73 @@ void main() {
       {'status': 0, 'skipped': true},
     ]);
     expect(seen, hasLength(2));
+  });
+
+  group('выключить вместо удаления', () {
+    DebugResponse Function(String) body(Object o) => (_) => JsonResponse(o);
+
+    test('предлагается только для включённого, что можно выключить', () async {
+      answers['GET /subs/s'] =
+          body({'enabled': true, 'kind': 'SubscriptionServers'});
+      answers['GET /subs/u'] = body({'enabled': true, 'kind': 'UserServer'});
+      answers['GET /subs/off'] = body({'enabled': false, 'kind': 'UserServer'});
+      answers['GET /subs/f'] = body({'enabled': true, 'kind': 'FolderServers'});
+      answers['GET /subs/gone'] = conflict;
+      answers['GET /rules/r'] = body({'enabled': true});
+      answers['GET /rules/lock'] =
+          body({'enabled': true, 'preset': {'locked': true}});
+      answers['GET /folders/f'] = body({
+        'members': [{'enabled': false}, {'enabled': true}],
+      });
+      final can = {
+        for (final x in [
+          'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /subs/off',
+          'DELETE /subs/f', 'DELETE /subs/gone', 'DELETE /rules/r',
+          'DELETE /rules/lock', 'DELETE /folders/f', 'DELETE /folders/f/members/0',
+          'DELETE /folders/f/members/1', 'DELETE /folders/f/members/7',
+          'DELETE /workspaces/w', 'PATCH /subs/s',
+        ])
+          if (await fake().canDisable(call(x))) x,
+      };
+      expect(can, {
+        'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /rules/r',
+        'DELETE /folders/f/members/1',
+      });
+    });
+
+    test('выключает на месте удаления, остальные идут; ключи метками',
+        () async {
+      const url = 'https://sub.example.com/private-path/abcdef';
+      labels.maskText(url, message: true);
+      answers['PATCH /subs/s'] = (_) {
+        SettingsStorage.configDirty = true;
+        return const JsonResponse({'url': url});
+      };
+      answers['POST /action/rebuild-config'] = clean;
+      final r = await fake().run(
+          [call('POST /rules'), call('DELETE /subs/s'), call('POST /rules')],
+          consent: all, approved: true, disable: true);
+      expect(seen, [
+        'POST /rules', 'PATCH /subs/s {"enabled":false}', 'POST /rules',
+        'POST /action/rebuild-config',
+      ]);
+      final j = r[1].toJson();
+      expect([j['status'], j['skipped'], j['user_choice'], j['deleted']],
+          [0, true, 'disable', false]);
+      expect((j['disable'] as Map)['status'], 200);
+      expect(jsonEncode(j), isNot(contains('private-path')));
+      expect(r[2].toJson().containsKey('rebuild'), isTrue);
+      expect([for (final x in r) x.ok], [true, true, true]);
+    });
+
+    test('выключить не удалось — пачка встаёт', () async {
+      answers['PATCH /rules/r'] = conflict;
+      final r = await fake().run(
+          [call('DELETE /rules/r'), call('POST /subs')],
+          consent: all, approved: true, disable: true);
+      expect([r[0].ok, r[1].skipped], [false, true]);
+      expect((r[0].toJson()['disable'] as Map)['status'], 409);
+    });
   });
 
   group('согласие', () {

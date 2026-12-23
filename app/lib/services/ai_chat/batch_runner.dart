@@ -95,15 +95,27 @@ final class AiCall {
 /// Итог вызова: [body] уже с метками вместо ключей.
 final class AiCallResult {
   const AiCallResult(this.status, this.body, {this.rebuild})
-      : skipped = false;
+      : skipped = false,
+        disable = null;
   const AiCallResult.skipped({this.rebuild})
       : status = 0,
         body = null,
-        skipped = true;
+        skipped = true,
+        disable = null;
+
+  /// Человек выбрал не удалять, а выключить: [r] — ответ выключения.
+  const AiCallResult.disabled(({int status, Object? body}) r, {this.rebuild})
+      : status = 0,
+        body = null,
+        skipped = false,
+        disable = r;
 
   final int status;
   final Object? body;
   final bool skipped;
+
+  /// Вместо удаления — выключение.
+  final ({int status, Object? body})? disable;
 
   /// Пересборка конфига, которую приложение сделало рядом с этим вызовом.
   final ({int status, Object? body})? rebuild;
@@ -116,15 +128,26 @@ final class AiCallResult {
         _ => false,
       };
 
-  bool get ok => !skipped && status < 400;
+  bool get ok => !skipped && (disable?.status ?? status) < 400;
 
-  AiCallResult withRebuild(({int status, Object? body}) r) => skipped
-      ? AiCallResult.skipped(rebuild: r)
-      : AiCallResult(status, body, rebuild: r);
+  AiCallResult withRebuild(({int status, Object? body}) r) =>
+      switch (disable) {
+        final d? => AiCallResult.disabled(d, rebuild: r),
+        _ when skipped => AiCallResult.skipped(rebuild: r),
+        _ => AiCallResult(status, body, rebuild: r),
+      };
 
   Map<String, Object?> toJson() => {
         'status': status,
-        if (skipped) 'skipped': true else 'body': body,
+        if (disable case final d?) ...{
+          'skipped': true,
+          'user_choice': 'disable',
+          'deleted': false,
+          'disable': {'status': d.status, 'body': d.body},
+        } else if (skipped)
+          'skipped': true
+        else
+          'body': body,
         if (rebuild case final r?)
           'rebuild': {'status': r.status, 'body': r.body},
       };
@@ -177,6 +200,39 @@ class AiBatchRunner {
     return null;
   }
 
+  /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
+  /// папке, правило. Ответ — где прочесть, включено ли оно.
+  static final _switchable = RegExp(
+      r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+))$');
+
+  /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
+  /// она включена. Не узнали — нет.
+  Future<bool> canDisable(AiCall c) async {
+    final m = _switchable.firstMatch(c.path);
+    if (c.method != 'DELETE' || m == null) return false;
+    try {
+      final folder = m[3];
+      final body = await read(folder == null ? c.path : '/folders/$folder');
+      if (body is! Map) return false;
+      if (folder == null) {
+        final preset = body['preset'];
+        if (preset is Map && preset['locked'] == true) return false;
+        return body['enabled'] == true &&
+            (m[1] == 'rules' ||
+                const {'SubscriptionServers', 'UserServer'}
+                    .contains(body['kind']));
+      }
+      final members = body['members'];
+      final i = int.parse(m[4]!);
+      return members is List &&
+          i < members.length &&
+          members[i] is Map &&
+          (members[i] as Map)['enabled'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   AiCallResult? _refusal(
     AiCall c,
     Set<AiDataKind> consent, {
@@ -205,11 +261,13 @@ class AiBatchRunner {
 
   /// Выполнить пачку по порядку. Изменения выполняются только с [approved]
   /// — человек нажал кнопку на карточке; такая пачка останавливается на
-  /// первой ошибке. [onResult] — для статусов на карточке.
+  /// первой ошибке. [disable] — единственное удаление пачки заменить
+  /// выключением. [onResult] — для статусов на карточке.
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
     required bool approved,
+    bool disable = false,
     void Function(int index, AiCallResult result)? onResult,
   }) async {
     if (needsCard(calls) && !approved) {
@@ -269,7 +327,15 @@ class AiBatchRunner {
       }
 
       final generation = SettingsStorage.configDirtyGeneration;
-      final result = await _execute(c, approved: approved);
+      final AiCallResult result;
+      if (disable && c.method == 'DELETE') {
+        final r = await _execute(
+            AiCall(method: 'PATCH', api: c.path, body: const {'enabled': false}),
+            approved: approved);
+        result = AiCallResult.disabled((status: r.status, body: r.body));
+      } else {
+        result = await _execute(c, approved: approved);
+      }
       put(result);
       switch ('${c.method} ${c.path}') {
         // Пересобрали сами или записали конфиг целиком: ещё одна пересборка

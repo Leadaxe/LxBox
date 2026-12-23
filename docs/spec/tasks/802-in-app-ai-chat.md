@@ -524,6 +524,16 @@ field, a limit or an inactive code.
 - Broken connection, closed app, a limit: the queue is kept on the phone and goes
   once, with Try again.
 
+## Disable instead of delete (owner, 2026-12-23)
+
+A card with exactly one deletion of a subscription, a server (its own or in a
+folder) or a rule that is enabled now has a third button, Disable, and a line that
+it can be enabled again later. The app sends `PATCH {"enabled": false}` itself; the
+other calls of the batch go on as they would. Already disabled, several deletions,
+a locked rule, or the state could not be read — the card is as before. The state is
+checked again on the press: if it has changed, nothing runs and the button goes.
+The step says `delete_choice: true`.
+
 ## Waiting for the VPN (2026-12-23)
 
 `wait=<1..60>` in the four calls that bring the VPN up: the answer comes after the

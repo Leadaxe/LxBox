@@ -83,6 +83,7 @@ void main() {
   // Что случается, пока сервер думает (номер запроса) и пока идёт вызов API.
   FutureOr<void> Function(int n)? onChat;
   FutureOr<void> Function(String call)? onApi;
+  Map<String, Object?>? item; // ответ любого GET вместо обычного
 
   AiChatController create() {
     final own = store;
@@ -132,6 +133,9 @@ void main() {
           router.mount(p, (req, ctx) async {
             calls.add('${req.method} ${req.path}');
             await onApi?.call(calls.last);
+            if (req.method == 'GET' && item != null) {
+              return JsonResponse(item!);
+            }
             return JsonResponse(req.path == '/help'
                 ? {
                     'endpoints': [
@@ -172,6 +176,7 @@ void main() {
     pings = 0;
     onChat = null;
     onApi = null;
+    item = null;
     chat = create();
   });
   tearDown(() {
@@ -435,9 +440,9 @@ void main() {
       final card = chat.entries.whereType<AiRunEntry>().single;
       expect([card.state, card.dangerous, card.lost],
           [AiCardState.waiting, true, '14 servers']);
-      expect(calls, isEmpty);
+      expect(calls.where((x) => !x.startsWith('GET')), isEmpty);
       await chat.approveRun(card);
-      expect(calls, ['DELETE /subs/old']);
+      expect(calls.last, 'DELETE /subs/old');
       expect(event(1)['type'], 'results');
     });
 
@@ -827,6 +832,60 @@ void main() {
       await idle();
       expect([types(1).length, types(2).length], [19, 6]);
       expect(texts(), ['do', for (var i = 0; i < 25; i++) 'm$i']);
+    });
+  });
+
+  group('«Выключить» на карточке удаления', () {
+    AiRunEntry card() => chat.entries.whereType<AiRunEntry>().last;
+    const on = {'enabled': true, 'kind': 'SubscriptionServers'};
+    const off = {'enabled': false, 'kind': 'SubscriptionServers'};
+
+    test('при Bypass карточка с выбором; выключено — серверу так и сказано',
+        () async {
+      await activated();
+      item = on;
+      replies = [runs([c('DELETE /subs/s')]), says('ok')];
+      await chat.send('do');
+      expect(sent.last['delete_choice'], true);
+      expect([card().state, card().canDisable], [AiCardState.waiting, true]);
+      await chat.disableRun(card());
+      expect(calls, isNot(contains('DELETE /subs/s')));
+      expect(calls, contains('PATCH /subs/s'));
+      expect((event(1)['results'] as List).single, {
+        'status': 0, 'skipped': true, 'user_choice': 'disable',
+        'deleted': false, 'disable': {'status': 200, 'body': {'ok': true}},
+      });
+      expect(card().disabled, isTrue);
+      // Переживает перезапуск.
+      await chat.saved;
+      chat.dispose();
+      chat = create();
+      await chat.load();
+      expect(card().disabled, isTrue);
+    });
+
+    test('уже выключено, удалений два — карточка прежняя', () async {
+      await activated();
+      item = off;
+      replies = [runs([c('DELETE /subs/s')]), says('ok')];
+      await chat.send('do');
+      expect(card().canDisable, isFalse);
+      item = on;
+      replies = [runs([c('DELETE /subs/s'), c('DELETE /subs/t')])];
+      await chat.send('do');
+      expect(card().canDisable, isFalse);
+    });
+
+    test('пока карточка висела, вещь выключили: ничего не выполняется',
+        () async {
+      await activated();
+      item = on;
+      replies = [runs([c('DELETE /subs/s')])];
+      await chat.send('do');
+      item = off;
+      await chat.disableRun(card());
+      expect([card().state, card().canDisable], [AiCardState.waiting, false]);
+      expect(calls.where((x) => !x.startsWith('GET')), isEmpty);
     });
   });
 
@@ -1423,9 +1482,9 @@ void main() {
       await chat.send('x');
       await restart();
       final e = chat.entries.last as AiRunEntry;
-      expect([e.state, e.lost, calls], [AiCardState.waiting, 'all', isEmpty]);
+      expect([e.state, e.lost, calls.where((x) => !x.startsWith('GET'))], [AiCardState.waiting, 'all', isEmpty]);
       await chat.approveRun(e);
-      expect(calls, ['DELETE /subs/old']);
+      expect(calls.last, 'DELETE /subs/old');
       expect(event(1)['type'], 'results');
     });
 

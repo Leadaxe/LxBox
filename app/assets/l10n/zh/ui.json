@@ -8762,6 +8762,15 @@
   "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
     "value": "助手更改之后与其没有连接。此后设置又有变化：撤销也会移除这些更改。"
   },
+  "You can disable it instead and enable it again later.": {
+    "value": "也可以只停用，以后还能重新启用。"
+  },
+  "The other changes will be applied.": {
+    "value": "其他更改仍会应用。"
+  },
+  "Disabled": {
+    "value": "已停用"
+  },
   "What did you like? (optional)": {
     "value": "喜欢哪些地方？（可选）"
   },

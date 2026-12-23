@@ -44,6 +44,7 @@ void main() {
   late List<Map<String, Object?>> replies;
   late AiChatController chat;
   late Directory dir;
+  var subs = <String, Object?>{};
 
   setUpAll(loadTestRegistry);
 
@@ -80,7 +81,7 @@ void main() {
           collectSecrets: collect,
           router: Router()
             ..mount('/state', (_, _) async => const JsonResponse({}))
-            ..mount('/subs', (_, _) async => const JsonResponse({}))
+            ..mount('/subs', (_, _) async => JsonResponse(subs))
             ..mount('/rules', (_, _) async => const JsonResponse({})),
         ),
       );
@@ -198,6 +199,40 @@ void main() {
     // Знак у вызова и у строки.
     expect(find.byIcon(Icons.undo), findsNWidgets(2));
     expect(aiChatTranscript(chat), contains('All changes were undone.'));
+  });
+
+  testWidgets('карточка удаления с «Выключить» на узком экране',
+      (tester) async {
+    subs = {'enabled': true, 'kind': 'SubscriptionServers'};
+    addTearDown(() => subs = {});
+    await start(tester, permissions: const AiPermissions());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 720);
+    replies = [
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'lost': 'x', 'calls': [
+            {'label': 'Delete it', 'method': 'DELETE', 'api': '/subs/s'},
+            {'label': 'Add', 'method': 'POST', 'api': '/rules'},
+          ]},
+        ],
+        'done': false,
+      },
+      {'items': [{'type': 'text', 'text': 'Done'}], 'done': true},
+    ];
+    await act(tester, () => chat.send('x'));
+    expect(
+        find.text('You can disable it instead and enable it again later. '
+            'The other changes will be applied.'),
+        findsOneWidget);
+    await act(tester, () async => tester.tap(find.text('Disable')));
+    await act(tester,
+        () => Future<void>.delayed(const Duration(milliseconds: 150)));
+    expect(find.text('Disabled · PATCH /subs/s · 200'), findsOneWidget);
+    expect(find.text('Changes that delete data'), findsNothing);
+    expect(find.text('What will be lost'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    chat.entered(); // снять таймер ухода с экрана
   });
 
   testWidgets('защита снята: предупреждение на карточке; плашки отката',

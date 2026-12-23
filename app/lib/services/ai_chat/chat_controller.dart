@@ -74,6 +74,13 @@ final class AiRunEntry extends AiChatEntry {
   /// Изменения отменены откатом.
   bool undone = false;
 
+  /// Единственное удаление пачки можно заменить выключением.
+  bool canDisable = false;
+
+  /// Человек выбрал «Выключить».
+  bool get disabled => results.any((r) => r?.disable != null);
+
+
   bool get changes => AiBatchRunner.needsCard(calls);
   bool get dangerous => AiBatchRunner.isDangerous(calls);
 
@@ -333,6 +340,12 @@ class AiChatController extends ChangeNotifier {
   void entered() {
     _leftAt = null;
     _undoTimer?.cancel();
+    // Карточка могла дождаться человека с прошлого запуска.
+    for (final e in entries) {
+      if (e is AiRunEntry && e.state == AiCardState.waiting) {
+        unawaited(_offerDisable(e));
+      }
+    }
   }
 
   /// Экран чата закрыт: через десять минут разговор считается законченным, и
@@ -745,7 +758,9 @@ class AiChatController extends ChangeNotifier {
                   for (final r in e.results)
                     r == null
                         ? null
-                        : [r.status, if (!r.skipped && !r.ok) r.body],
+                        : r.disable != null
+                            ? {'disable': r.disable!.status}
+                            : [r.status, if (!r.skipped && !r.ok) r.body],
                 ],
               },
         AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
@@ -840,6 +855,10 @@ class AiChatController extends ChangeNotifier {
           noRollback: j['no_rollback'] == true,
         )..undone = j['undone'] == true;
         for (final (i, r) in (j['results'] as List).indexed) {
+          if (r is Map) {
+            e.results[i] = AiCallResult.disabled(
+                (status: r['disable'] as int, body: null));
+          }
           if (r is List) {
             e.results[i] = r[0] == 0
                 ? const AiCallResult.skipped()
@@ -946,9 +965,34 @@ class AiChatController extends ChangeNotifier {
   }
 
   Future<void> approveRun(AiRunEntry e) async {
-    if (e.state != AiCardState.waiting || _busy) return;
+    if (e.state != AiCardState.waiting || _busy || _working) return;
     await _execute(e);
     await _pump();
+  }
+
+  /// Вместо удаления выключить; остальные вызовы пачки идут, как шли бы.
+  Future<void> disableRun(AiRunEntry e) async {
+    if (e.state != AiCardState.waiting || _busy || _working) return;
+    // Пока карточка висела, вещь могли удалить или выключить: тогда кнопка
+    // уходит, а решать снова человеку.
+    await _offerDisable(e);
+    if (!e.canDisable ||
+        e.state != AiCardState.waiting ||
+        _busy ||
+        _working) {
+      return;
+    }
+    await _execute(e, disable: true);
+    await _pump();
+  }
+
+  Future<void> _offerDisable(AiRunEntry e) async {
+    final deletes = [for (final c in e.calls) if (c.method == 'DELETE') c];
+    final can =
+        deletes.length == 1 && await _runner.canDisable(deletes.single);
+    if (can == e.canDisable) return;
+    e.canDisable = can;
+    notifyListeners();
   }
 
   Future<void> cancelRun(AiRunEntry e) async {
@@ -1157,6 +1201,8 @@ class AiChatController extends ChangeNotifier {
       'progress_steps': true,
       // Помощник может попросить спросить человека позже.
       'follow_ups': true,
+      // На карточке удаления человек может выбрать «Выключить».
+      'delete_choice': true,
       // Изменения откатываются, если пропала связь; `no_rollback`, `wait`,
       // `/snapshots` тоже есть.
       'snapshots': true,
@@ -1467,6 +1513,7 @@ class AiChatController extends ChangeNotifier {
         _labels, AiCardState.waiting,
         noRollback: item['no_rollback'] == true);
     entries.add(entry);
+    if (entry.deletes) await _offerDisable(entry);
     final p = permissions;
     final free = entry.changes
         ? (p.bypass || p.change) &&
@@ -1498,7 +1545,7 @@ class AiChatController extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _execute(AiRunEntry e) async {
+  Future<void> _execute(AiRunEntry e, {bool disable = false}) async {
     final epoch = _epoch;
     e.state = AiCardState.running;
     _keep(); // приложение могут закрыть посреди изменений
@@ -1536,6 +1583,7 @@ class AiChatController extends ChangeNotifier {
       e.calls,
       consent: _granted,
       approved: e.changes,
+      disable: disable,
       onResult: (i, x) {
         e.results[i] = x;
         notifyListeners();

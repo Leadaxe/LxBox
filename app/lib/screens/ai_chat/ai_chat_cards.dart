@@ -66,7 +66,8 @@ Widget _buttons(List<Widget> children) => Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Align(
         alignment: AlignmentDirectional.centerEnd,
-        child: Wrap(spacing: 8, children: children),
+        child: Wrap(
+            spacing: 8, alignment: WrapAlignment.end, children: children),
       ),
     );
 
@@ -260,7 +261,9 @@ class AiRunCard extends StatelessWidget {
     }
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final danger = e.dangerous;
+    final danger = e.dangerous && !e.disabled;
+    // Три кнопки с обычными полями в строку на узком экране не входят.
+    const tight = EdgeInsets.symmetric(horizontal: 16);
     return _CardFrame(danger: danger, children: [
       _title(
         context,
@@ -308,6 +311,15 @@ class AiRunCard extends StatelessWidget {
             onPressed: chat.canUndo ? () => _undoAll(context) : null,
           ),
         ]),
+      if (e.state == AiCardState.waiting && e.canDisable)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text([
+            getLocalText.s("You can disable it instead and enable it again later."),
+            if (e.calls.length > 1)
+              getLocalText.s("The other changes will be applied."),
+          ].join(' ')),
+        ),
       if (e.state == AiCardState.waiting && e.noRollback && e.changes)
         Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -322,10 +334,18 @@ class AiRunCard extends StatelessWidget {
             onPressed: () => chat.cancelRun(e),
             child: Text(getLocalText.s("Cancel")),
           ),
+          if (e.canDisable)
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(padding: tight),
+              onPressed: () => chat.disableRun(e),
+              child: Text(getLocalText.s("Disable")),
+            ),
           FilledButton(
             style: danger
                 ? FilledButton.styleFrom(
-                    backgroundColor: cs.error, foregroundColor: cs.onError)
+                    backgroundColor: cs.error,
+                    foregroundColor: cs.onError,
+                    padding: e.canDisable ? tight : null)
                 : null,
             onPressed: () => chat.approveRun(e),
             child: Text(e.deletesOnly
@@ -428,7 +448,8 @@ class _CallRowState extends State<_CallRow> {
             : getLocalText.s("uses key: %1\$s → %2\$s", aiSecretName(u.secret), u.host),
     };
     final errors = <String>[
-      if (r != null && !r.skipped) ?_errorOf(r.status, r.body),
+      if (r != null && !r.skipped)
+        ?_errorOf(r.disable?.status ?? r.status, r.disable?.body ?? r.body),
       if (r?.rebuild case final b?) ?_errorOf(b.status, b.body),
     ];
     return Padding(
@@ -448,8 +469,15 @@ class _CallRowState extends State<_CallRow> {
                     ? '${c.method} ${c.path}'
                     : aiPresent(widget.labels, c.label)),
                 Text(
-                  '${c.method} ${aiPresent(widget.labels, c.api)}'
-                  '${r == null || r.skipped ? '' : ' · ${r.status}'}',
+                  // Выключили вместо удаления — так и написано.
+                  r?.disable != null
+                      ? [
+                          getLocalText.s("Disabled"),
+                          ['PATCH', aiPresent(widget.labels, c.path)].join(' '),
+                          r!.disable!.status,
+                        ].join(' · ')
+                      : '${c.method} ${aiPresent(widget.labels, c.api)}'
+                          '${r == null || r.skipped ? '' : ' · ${r.status}'}',
                   style: gray,
                 ),
                 for (final u in uses) Text(u, style: gray?.copyWith(color: cs.error)),
