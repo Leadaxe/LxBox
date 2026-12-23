@@ -897,6 +897,21 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
+## Checks and automatic actions: whose decision (2026-12-23)
+
+| What the app does by itself | Decided by |
+|---|---|
+| Restore point for up to 24 hours; a late check and restore when the network is back or the app is started again; a question first if the person has made edits since | owner |
+| Only the loss of the chat server leads to a restore, not of the model provider | owner |
+| The state could not be saved — the changes do not start | AI PM: otherwise there is nothing to go back to |
+| The link is not checked after the previous changes — new ones do not start | AI PM: the restore point would be a wrong one |
+| Changes proposed before a restore do not run after it | AI PM: they were meant for the undone state |
+| A key for an address its record does not have is always asked about; also a host without a dot or an IP written as a number | the question — as before; the odd forms — AI PM: without them the question can be bypassed |
+| Connecting an own model turns off *Bypass permissions* and *Change configuration* once | asked, no answer yet |
+| *Undo all* goes away 10 minutes after leaving the chat screen | asked, no answer yet |
+
+New checks, bans and automatic actions are first proposed to the owner in one phrase.
+
 ## Out of scope
 
 - Voice input, images.
