@@ -577,6 +577,13 @@
 
 ### Fixed
 
+- **A folder member with its own Detour server no longer gets a false "leads back
+  here".** With Add detour → Add to all, the window that picks servers for an auto
+  group treated such a member as going through the folder's outbound. (RU: Член
+  папки со своим Detour server больше не получает ложное «leads back here». При
+  Add detour → Add to all окно выбора серверов авто-группы считало, что такой член
+  идёт через исходящий папки.)
+
 - **The app picker always shows the ticked apps.** A ticked system app stays in
   the list while system apps are hidden; before, it was counted as selected but
   not shown. (RU: Выбор приложений всегда показывает отмеченные. Отмеченное

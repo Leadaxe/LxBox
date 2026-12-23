@@ -129,13 +129,13 @@ Map<String, List<String>> linkGroupGraph({
   return out;
 }
 
-/// Финальные теги узлов [l], которым режим «только где нет» detour источника
-/// не даёт (`DetourPolicy.forNode`, личный detour члена). В прочих режимах
-/// пусто.
+/// Финальные теги узлов [l], которые через detour источника не идут: член
+/// папки со своим detour (`FolderDetourPlan.policyFor`) и, в режиме «только
+/// где нет», узел с родной цепочкой (`DetourPolicy.forNode`).
 Set<String> _withoutSourceDetour(
     ServerList l, String Function(NodeLink) finalOf) {
   final policy = l.detourPolicy;
-  if (!policy.detourOnlyMissing) return const {};
+  if (l is! FolderServers && !policy.detourOnlyMissing) return const {};
   final plan = l is FolderServers ? FolderDetourPlan(l) : null;
   final raw = l is UserServer ? null : containerRawTags(l);
   final nodes = l.nodes;

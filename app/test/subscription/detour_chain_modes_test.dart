@@ -382,8 +382,27 @@ void main() {
       }
 
       expect(through(_sub(_mode(DetourChainMode.append))), ['Chained', 'Bare']);
+      expect(
+          through(_folder(_mode(DetourChainMode.append))), ['Chained', 'Bare'],
+          reason: 'член со своим Detour server через выбранный не идёт');
       expect(through(_sub(_mode(missing))), ['Bare']);
       expect(through(_folder(_mode(missing))), ['Bare']);
+    });
+
+    test('Add to all в папке: «leads back here» у группы — только настоящее '
+        'кольцо', () {
+      final folder = _folder(_mode(DetourChainMode.append,
+          link: const NodeLink(tag: 'Group')));
+      final lists = [folder, _solo('Own')];
+      final g = linkGroupGraph(lists: lists, pool: computeNodeLinkPool(lists));
+      expect(linkLeadsBack(['Personal'], 'Group', g), isFalse);
+      expect(linkLeadsBack(['Bare'], 'Group', g), isTrue);
+      expect(linkLeadsBack(['Chained'], 'Group', g), isTrue);
+
+      // Свой Detour server сам ведёт в группу — кольцо настоящее.
+      final ring = [folder, _solo('Own', detour: const NodeLink(tag: 'Group'))];
+      final r = linkGroupGraph(lists: ring, pool: computeNodeLinkPool(ring));
+      expect(linkLeadsBack(['Personal'], 'Group', r), isTrue);
     });
 
     test('выбор detour: кольцо только через узлы, которые идут через выбранный',
