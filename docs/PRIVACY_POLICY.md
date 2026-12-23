@@ -27,6 +27,7 @@ All application data stays on your device, unless you use the
 * Routing rules, DNS settings, per-app selections
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
+* The current AI chat conversation, when you use the chat
 
 Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
@@ -34,7 +35,8 @@ can export a backup yourself; that file goes wherever you send it.
 The app also keeps usage counters for the last 2 days on the device: on which
 days the VPN was on, for how long, and how many times it was started. Older days
 are erased. For each subscription it also keeps the format of its last response
-(a list of links, sing-box JSON, Xray JSON, a WireGuard file or Clash) for as
+(a list of links, sing-box JSON, Xray JSON, a WireGuard file, an OpenVPN
+profile or Clash) for as
 long as the subscription exists. It also counts failures (a VPN start that did
 not succeed, a subscription that did not update), server switches and how often
 some actions are used, and whether this was on Wi-Fi or mobile data — only
@@ -102,7 +104,9 @@ the summary leaves only while the VPN is on — in proxy-only mode, through the
 app's local proxy — so the server sees the address of your VPN server, not
 yours. The app does not check which way the request actually goes: your own
 routing rules can send it past the VPN. With that switch off, it can leave any
-time there is a network.
+time there is a network. With **Don't send while roaming** on (the default),
+nothing leaves while the phone is roaming: the summary waits for a network
+that is not roaming.
 
 **Where it goes.** To the developer's statistics server
 `stats.lxbox-bot.workers.dev`, run on Cloudflare Workers, over HTTPS. The
@@ -196,16 +200,21 @@ logs. A secret typed as plain text in a message may not be recognised — do not
 write passwords in the chat.
 
 **Where it goes.** To the L×Box chat server, and from there to an AI service
-that prepares the answer on the developer's behalf. If the server does not open
-directly, the same request goes through a relay on Google. When you open the
+that prepares the answer on the developer's behalf. When the server does not open
+directly or cannot take a request from this connection, the same request goes
+through a relay on Google. When you open the
 chat, the app also asks GitHub for the current address of the server.
 
 **Who reads it.** The developer can read the conversations to find faults and
 improve the assistant. The access code links your conversations with each other,
 and the developer knows whom the code was given to.
 
-**How long it is kept.** On the L×Box server — 30 days, then deleted. An answer
-you report is kept for 30 days as well. The assistant keeps short notes about
+**How long it is kept.** On the L×Box server — 30 days after the last message
+of the conversation, then deleted. An answer you report and your rating of the
+conversation with its note are kept for the same time. The phone keeps the
+current conversation so that it is not lost when the app is closed: it is
+erased when you start a new one, turn off the chat or uninstall the app, and by
+itself after 30 days. The assistant keeps short notes about
 your past conversations, to help you better in a new one: as long as the
 conversations themselves, 30 days. It remembers only the conversations of this
 phone: after a reinstall, on a new phone or after the chat is turned off it does
@@ -219,8 +228,8 @@ the conversation from the phone; what was already sent stays on the server until
 its 30 days are over. To have it deleted earlier, write to the
 [contact](#contact) below.
 
-**Usage statistics** are on while the chat is active and can be turned off after
-the chat is turned off. The statistics ID is not sent to the chat server, and
+**Usage statistics** are on while the chat is active; turning them off also turns
+off the chat. The statistics ID is not sent to the chat server, and
 the access code is not sent to the statistics server.
 
 What exactly the app and the server send to each other is described in
