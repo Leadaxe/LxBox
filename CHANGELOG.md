@@ -32,15 +32,21 @@
   адресов получает под полем знак предупреждения с причиной сразу при вводе.
   Раньше об этом говорил только отчёт сборки.)
 
-- **The hint under Fill missing says what the mode does.** In a subscription every
-  server connects through the chosen outbound first, and the provider's own
-  detours are kept after it; the old text said that such servers do not get the
-  outbound. In a folder, servers with their own Detour server keep it. Only the
-  text changed. (RU: Подпись под Fill missing говорит, что делает режим. В
-  подписке каждый сервер подключается сначала через выбранный исходящий, а
-  промежуточные серверы провайдера сохраняются после него; прежний текст
-  утверждал, что такие серверы его не получают. В папке серверы со своим Detour
-  server сохраняют его. Изменился только текст.)
+- **Add detour has three modes instead of two.** In the settings of a subscription
+  or a folder whose servers already have detours: Replace existing (was Replace
+  all), Add to all (was Fill missing) and the new Only where missing, which sends
+  through the chosen outbound only the servers that have no detour. The line under
+  each mode shows the path of the traffic. Your saved choice stays and works as
+  before; an older version of the app reads the new mode as Add to all. The Debug
+  API has a new field for it, `detour_only_missing`, and `detour_policy` in the
+  answers now shows the mode. (RU: У Add detour три режима вместо двух. В
+  настройках подписки или папки, у серверов которой уже есть detour: Replace
+  existing (раньше Replace all), Add to all (раньше Fill missing) и новый Only
+  where missing — через выбранный исходящий идут только серверы без detour. Строка
+  под каждым режимом показывает путь трафика. Сохранённый выбор остаётся и
+  работает как прежде; старая версия приложения читает новый режим как Add to all.
+  В Debug API для него новое поле `detour_only_missing`, и `detour_policy` в
+  ответах теперь показывает режим.)
 
 - **WARP MASQUE servers work on the new 1.15 core.** That core no longer knows
   the old record of such a server; the app now writes the new one when it builds

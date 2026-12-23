@@ -5,6 +5,12 @@
   "Copy as link": {
     "value": "Скопировать как ссылку"
   },
+  "Only where missing": {
+    "value": "Только где нет"
+  },
+  "Only where missing → %s": {
+    "value": "Только где нет → %s"
+  },
   "Opens L×Box with these rules to review": {
     "value": "Откроет L×Box с этими правилами для просмотра"
   },
@@ -582,6 +588,12 @@
   "Prefer IPv6": {
     "value": "Предпочитать IPv6"
   },
+  "Replace existing": {
+    "value": "Заменить существующие"
+  },
+  "Replace existing → %s": {
+    "value": "Заменить существующие → %s"
+  },
   "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
     "value": "Определяет адреса доменов этого правила в выбранной версии IP перед маршрутизацией. «Только IPv4» и «Только IPv6» также отвечают пустым ответом на DNS-запросы другой версии."
   },
@@ -759,6 +771,12 @@
   },
   "Add address": {
     "value": "Добавить адрес"
+  },
+  "Add to all": {
+    "value": "Добавить всем"
+  },
+  "Add to all → %s": {
+    "value": "Добавить всем → %s"
   },
   "Adding servers": {
     "value": "Добавление серверов"
@@ -2664,12 +2682,6 @@
   "Downloaded \"%s\"": {
     "value": "Скачан «%s»"
   },
-  "Drop existing detours — every member connects through this outbound": {
-    "value": "Сбросить существующие detour — каждый член папки подключается через этот исходящий канал"
-  },
-  "Drop existing detours — every node connects through this outbound": {
-    "value": "Сбросить существующие detour — каждый узел подключается через этот исходящий канал"
-  },
   "Each source signs the app with its own key, so builds from different sources do not install over each other. To switch: back up your settings, uninstall L×Box, install it from the new source and restore the backup.": {
     "value": "Каждый источник подписывает приложение своим ключом, поэтому сборки из разных источников не ставятся друг поверх друга. Чтобы перейти: сделайте резервную копию настроек, удалите L×Box, установите из нового источника и восстановите копию."
   },
@@ -3006,12 +3018,6 @@
   },
   "File is empty": {
     "value": "Файл пуст"
-  },
-  "Fill missing": {
-    "value": "Дополнить недостающие"
-  },
-  "Fill missing → %s": {
-    "value": "Дополнить недостающие → %s"
   },
   "Filter": {
     "value": "Фильтр"
@@ -3631,9 +3637,6 @@
   "Members connect through their personal detours": {
     "value": "Члены папки подключаются через свои личные detour"
   },
-  "Members with their own Detour server keep it; the others connect through this outbound first": {
-    "value": "Члены со своим Detour-сервером сохраняют его; остальные подключаются сначала через этот исходящий канал"
-  },
   "Memory": {
     "value": "Память"
   },
@@ -4065,9 +4068,6 @@
   "Nodes update in the list only; the config waits for the next rebuild": {
     "value": "Узлы обновятся только в списке; конфиг дождётся следующей пересборки"
   },
-  "Every node connects through this outbound first; existing detours are kept after it": {
-    "value": "Каждый узел подключается сначала через этот исходящий канал; существующие detour сохраняются после него"
-  },
   "New": {
     "value": "Новое"
   },
@@ -4219,6 +4219,24 @@
   },
   "Outbound": {
     "value": "Исходящий канал"
+  },
+  "Outbound → subscription detour → server": {
+    "value": "Исходящий → detour подписки → сервер"
+  },
+  "Outbound → server, without the subscription detour": {
+    "value": "Исходящий → сервер, без detour подписки"
+  },
+  "Outbound → server, without existing detours": {
+    "value": "Исходящий → сервер, без прежних detour"
+  },
+  "Outbound → server, unless its own Detour server is set": {
+    "value": "Исходящий → сервер, если ему не задан свой Detour-сервер"
+  },
+  "Outbound → server, if it has no detour at all": {
+    "value": "Исходящий → сервер, если у него нет никакого detour"
+  },
+  "Outbound → server, if it has no detour": {
+    "value": "Исходящий → сервер, если у него нет detour"
   },
   "Outbound \"%1$s\" detour references missing outbound \"%2$s\".": {
     "value": "Detour исходящего канала «%1$s» ссылается на несуществующий «%2$s»."
@@ -4683,17 +4701,11 @@
   "Replace": {
     "value": "Заменить"
   },
-  "Replace all": {
-    "value": "Заменить все"
-  },
   "Replace all (destructive)": {
     "value": "Заменить всё (необратимо)"
   },
   "Replace all data?": {
     "value": "Заменить все данные?"
-  },
-  "Replace all → %s": {
-    "value": "Заменить все → %s"
   },
   "Replace the existing server with this one?": {
     "value": "Заменить существующий сервер этим?"

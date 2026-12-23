@@ -4,6 +4,10 @@
 > на два явных radio-режима «Replace all» / «Fill missing» поверх того же
 > `replaceDetourChain` (только формулировки UI, семантика без изменений).
 > См. [245-detour-mode-wording.md](245-detour-mode-wording.md).
+>
+> **Update 23.12.2026:** режимы названы «Replace existing» / «Add to all», к ним
+> добавлен третий, «Only where missing»; bool `replaceDetourChain` в модели
+> сменил `DetourChainMode`. Действующее описание — там же.
 
 | Поле | Значение |
 |------|----------|

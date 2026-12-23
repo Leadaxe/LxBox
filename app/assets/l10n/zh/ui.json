@@ -5,6 +5,12 @@
   "Copy as link": {
     "value": "复制为链接"
   },
+  "Only where missing": {
+    "value": "仅缺失时添加"
+  },
+  "Only where missing → %s": {
+    "value": "仅缺失时添加 → %s"
+  },
   "Opens L×Box with these rules to review": {
     "value": "在 L×Box 中打开这些规则以供查看"
   },
@@ -423,6 +429,12 @@
   "Prefer IPv6": {
     "value": "优先 IPv6"
   },
+  "Replace existing": {
+    "value": "替换现有"
+  },
+  "Replace existing → %s": {
+    "value": "替换现有 → %s"
+  },
   "Resolves this rule's domains to the chosen IP version before routing. IPv4 only and IPv6 only also answer DNS queries for the other version with an empty reply.": {
     "value": "在路由前将此规则的域名解析为所选 IP 版本。“仅 IPv4”和“仅 IPv6”还会对另一版本的 DNS 查询返回空应答。"
   },
@@ -570,6 +582,12 @@
   },
   "Add address": {
     "value": "添加地址"
+  },
+  "Add to all": {
+    "value": "添加到全部"
+  },
+  "Add to all → %s": {
+    "value": "添加到全部 → %s"
   },
   "Adding servers": {
     "value": "正在添加服务器"
@@ -2418,12 +2436,6 @@
   "Downloaded \"%s\"": {
     "value": "已下载「%s」"
   },
-  "Drop existing detours — every member connects through this outbound": {
-    "value": "清除已有 detour —— 所有成员都经此出站连接"
-  },
-  "Drop existing detours — every node connects through this outbound": {
-    "value": "清除已有 detour —— 所有节点都经此出站连接"
-  },
   "Each source signs the app with its own key, so builds from different sources do not install over each other. To switch: back up your settings, uninstall L×Box, install it from the new source and restore the backup.": {
     "value": "每个来源用自己的密钥签名，所以不同来源的安装包无法互相覆盖安装。切换方法：先备份设置，卸载 L×Box，从新来源安装后再恢复备份。"
   },
@@ -2757,12 +2769,6 @@
   },
   "File is empty": {
     "value": "文件为空"
-  },
-  "Fill missing": {
-    "value": "补全缺失项"
-  },
-  "Fill missing → %s": {
-    "value": "补全缺失项 → %s"
   },
   "Filter": {
     "value": "筛选"
@@ -3370,9 +3376,6 @@
   "Members connect through their personal detours": {
     "value": "成员通过各自单独的 detour 连接"
   },
-  "Members with their own Detour server keep it; the others connect through this outbound first": {
-    "value": "有自己 Detour 服务器的成员保持不变；其他成员先经此出站连接"
-  },
   "Memory": {
     "value": "内存"
   },
@@ -3792,9 +3795,6 @@
   "Nodes update in the list only; the config waits for the next rebuild": {
     "value": "节点只在列表中更新；配置要等下次重建"
   },
-  "Every node connects through this outbound first; existing detours are kept after it": {
-    "value": "所有节点都先经此出站连接；已有 detour 保留在其后"
-  },
   "New": {
     "value": "新"
   },
@@ -3946,6 +3946,24 @@
   },
   "Outbound": {
     "value": "出站"
+  },
+  "Outbound → subscription detour → server": {
+    "value": "出站 → 订阅的 detour → 服务器"
+  },
+  "Outbound → server, without the subscription detour": {
+    "value": "出站 → 服务器，不经订阅的 detour"
+  },
+  "Outbound → server, without existing detours": {
+    "value": "出站 → 服务器，不经已有 detour"
+  },
+  "Outbound → server, unless its own Detour server is set": {
+    "value": "出站 → 服务器（自己设有 Detour 服务器的除外）"
+  },
+  "Outbound → server, if it has no detour at all": {
+    "value": "出站 → 服务器（仅当其没有任何 detour）"
+  },
+  "Outbound → server, if it has no detour": {
+    "value": "出站 → 服务器（仅当其没有 detour）"
   },
   "Outbound \"%1$s\" detour references missing outbound \"%2$s\".": {
     "value": "出站「%1$s」的 detour 引用了不存在的出站「%2$s」。"
@@ -4404,17 +4422,11 @@
   "Replace": {
     "value": "替换"
   },
-  "Replace all": {
-    "value": "全部替换"
-  },
   "Replace all (destructive)": {
     "value": "全部替换（不可撤销）"
   },
   "Replace all data?": {
     "value": "替换全部数据？"
-  },
-  "Replace all → %s": {
-    "value": "全部替换 → %s"
   },
   "Replace the existing server with this one?": {
     "value": "用这个服务器替换现有服务器？"

@@ -1875,7 +1875,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       buildResults: widget.controller,
       overrideDetourRemoved: () {
         for (final m in _folder.members) {
-          if (m.detour.isNotEmpty && !widget.entry.replaceDetourChain) continue;
+          if (m.detour.isNotEmpty &&
+              widget.entry.detourChainMode != DetourChainMode.replace) {
+            continue;
+          }
           final w = detourRemovedWarning(_buildWarningsOfMember(m));
           if (w != null) return w;
         }
@@ -1914,8 +1917,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         setState(() => widget.entry.tls = v);
         unawaited(widget.controller.persistSources());
       },
-      onReplaceDetourChainChanged: (val) {
-        setState(() => widget.entry.replaceDetourChain = val);
+      onDetourChainModeChanged: (val) {
+        setState(() => widget.entry.detourChainMode = val);
         unawaited(widget.controller.persistSources());
       },
       // Subscription-only колбэки — для папки блок скрыт

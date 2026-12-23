@@ -1496,8 +1496,24 @@ long-press menu, then add the link), or select it in a direction with Use as
 detour and pick that direction. To go out through a whole subscription,
 replace it with a group and pick the group in Replace groups.
 
-A subscription or folder whose servers go through intermediate links shows
-two more boxes in its Settings tab. A link is a server another server of the
+If some servers of a subscription or folder already go out through another
+server, its Settings tab shows the **Detour servers** block instead of one
+Detour server row. It decides what to do with those detours:
+
+| Choice | The server already has a detour | The server has none |
+|---|---|---|
+| **Use subscription detour servers** (default; in a folder, **Use servers' own detours**) | you → its detour → server | you → server |
+| **Add detour** → **Replace existing** | you → your pick → server | you → your pick → server |
+| **Add detour** → **Add to all** (default for Add detour) | you → your pick → its detour → server | you → your pick → server |
+| **Add detour** → **Only where missing** | you → its detour → server | you → your pick → server |
+| **Don't use detour servers** | you → server | you → server |
+
+Your pick is the server or direction chosen in the **Outbound** row. In a
+folder, a member whose Detour server you set yourself keeps it with Add to all
+and Only where missing; Replace existing overrides it.
+
+The block also has two boxes for intermediate links; Replace existing and
+Don't use detour servers hide them. A link is a server another server of the
 same source goes out through, marked ⚙. By default links work only as
 intermediate hops and are not offered as exits.
 

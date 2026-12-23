@@ -136,7 +136,7 @@ class SubscriptionEntry extends ChangeNotifier {
   bool get registerDetourInAuto => detourPolicy.registerDetourInAuto;
   bool get useDetourServers => detourPolicy.useDetourServers;
   NodeLink get overrideDetour => detourPolicy.overrideDetour;
-  bool get replaceDetourChain => detourPolicy.replaceDetourChain;
+  DetourChainMode get detourChainMode => detourPolicy.chainMode;
 
   static String formatAgo(DateTime dt) => _formatAgo(dt);
 
@@ -338,8 +338,8 @@ class SubscriptionEntry extends ChangeNotifier {
   /// Источник с другой detour-политикой, без записи в запись: вход проверки
   /// перед сохранением (отказ главного Направления без серверов).
   ServerList withDetourPolicy(DetourPolicy p) => _copy(detourPolicy: p);
-  set replaceDetourChain(bool v) =>
-      _replaceList(_copy(detourPolicy: detourPolicy.copyWith(replaceDetourChain: v)));
+  set detourChainMode(DetourChainMode v) =>
+      _replaceList(_copy(detourPolicy: detourPolicy.copyWith(chainMode: v)));
 
   /// §636 — TLS-политика записи: у подписки и папки — уровень источника, у
   /// одиночного сервера — узловой. UI после set зовёт `persistSources()`.

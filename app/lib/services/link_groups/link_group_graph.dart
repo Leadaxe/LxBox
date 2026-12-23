@@ -25,7 +25,8 @@ import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../builder/chain_nodes.dart' show chainPassesThrough;
 import '../builder/node_link_resolve.dart';
-import '../node_link_address.dart' show folderMemberAddress;
+import '../builder/server_list_build.dart' show FolderDetourPlan;
+import '../node_link_address.dart' show containerRawTags, folderMemberAddress, nodeAddressIn;
 import '../tag_resolver.dart';
 
 /// Финальные теги, на которые указывает член [m]: узел — его тег по пулу
@@ -106,8 +107,9 @@ Map<String, List<String>> linkGroupGraph({
         : pool?.containerNodes(l.id) ?? const <String>[];
     if (policy.isNotEmpty) {
       final to = finalOf(policy);
+      final skip = _withoutSourceDetour(l, finalOf);
       for (final n in nodes) {
-        edge(n, to);
+        if (!skip.contains(n)) edge(n, to);
       }
     }
     if (l is FolderServers) {
@@ -123,6 +125,26 @@ Map<String, List<String>> linkGroupGraph({
     for (final h in c.hops) {
       edge(c.tag, linkGroupMemberTargets(GroupMember.node(h), pool).single);
     }
+  }
+  return out;
+}
+
+/// Финальные теги узлов [l], которым режим «только где нет» detour источника
+/// не даёт (`DetourPolicy.forNode`, личный detour члена). В прочих режимах
+/// пусто.
+Set<String> _withoutSourceDetour(
+    ServerList l, String Function(NodeLink) finalOf) {
+  final policy = l.detourPolicy;
+  if (!policy.detourOnlyMissing) return const {};
+  final plan = l is FolderServers ? FolderDetourPlan(l) : null;
+  final raw = l is UserServer ? null : containerRawTags(l);
+  final nodes = l.nodes;
+  final out = <String>{};
+  for (var i = 0; i < nodes.length; i++) {
+    final own = (plan?.policyFor(i, policy) ?? policy).forNode(nodes[i]);
+    if (own.overrideDetour == policy.overrideDetour) continue;
+    final at = nodeAddressIn(l, nodes[i], raw: raw);
+    if (at != null) out.add(finalOf(at));
   }
   return out;
 }

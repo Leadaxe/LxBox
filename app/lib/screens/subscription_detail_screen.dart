@@ -1059,8 +1059,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         setState(() => widget.entry.tls = v);
         unawaited(widget.controller.persistSources());
       },
-      onReplaceDetourChainChanged: (val) {
-        setState(() => widget.entry.replaceDetourChain = val);
+      onDetourChainModeChanged: (val) {
+        setState(() => widget.entry.detourChainMode = val);
         unawaited(widget.controller.persistSources());
       },
       onCopyUrl: () async {

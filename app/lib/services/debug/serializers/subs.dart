@@ -110,6 +110,8 @@ Map<String, Object?> serializeSubEntry(
       'register_detour_servers': e.registerDetourServers,
       'register_detour_in_auto': e.registerDetourInAuto,
       'use_detour_servers': e.useDetourServers,
+      'replace_detour_chain': e.detourPolicy.replaceDetourChain,
+      'detour_only_missing': e.detourPolicy.detourOnlyMissing,
       'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
     },
     // §346 — настройки, живущие только у SubscriptionServers. У UserServer /

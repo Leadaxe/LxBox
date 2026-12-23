@@ -130,11 +130,13 @@ extension ServerListBuild on ServerList {
         continue;
       }
       final policy =
-          plan == null ? detourPolicy : plan.policyFor(i, detourPolicy);
+          (plan == null ? detourPolicy : plan.policyFor(i, detourPolicy))
+              .forNode(server);
 
-      // §073: replaceMode = override + replace toggle ON. Append mode
-      // (default false) keeps raw chain (skipDetour: false) и подставляет
-      // overrideDetour хвостом цепочки.
+      // §073: replaceMode = override + режим replace. Append keeps raw chain
+      // (skipDetour: false) и подставляет overrideDetour хвостом цепочки.
+      // onlyMissing: у узла с родной цепочкой ссылки здесь уже нет (forNode),
+      // у прочих — тот же append.
       final link = policy.overrideDetour;
       final replaceMode = link.isNotEmpty && policy.replaceDetourChain;
       final skipDetour = !policy.useDetourServers || replaceMode;
@@ -626,7 +628,8 @@ class FolderDetourPlan {
   bool get hasChainLinks => _chainLinks.isNotEmpty;
 
   /// Эффективная политика ноды [i] поверх папочной [base] (§237-семантика +
-  /// §239 exempt).
+  /// §239 exempt). Личная ссылка всегда идёт в режиме append: режим папки
+  /// относится только к папочной.
   DetourPolicy policyFor(int i, DetourPolicy base) {
     final personal = _personal[i];
 
@@ -634,14 +637,14 @@ class FolderDetourPlan {
       // Инфраструктура папочного override: как Use — личный сохраняется,
       // папочный не применяется (иначе цикл через цель).
       return base.copyWith(
-          overrideDetour: personal, replaceDetourChain: false);
+          overrideDetour: personal, chainMode: DetourChainMode.append);
     }
 
     final folderReplaces =
         base.overrideDetour.isNotEmpty && base.replaceDetourChain;
     if (personal.isNotEmpty && base.useDetourServers && !folderReplaces) {
       return base.copyWith(
-          overrideDetour: personal, replaceDetourChain: false);
+          overrideDetour: personal, chainMode: DetourChainMode.append);
     }
     return base;
   }

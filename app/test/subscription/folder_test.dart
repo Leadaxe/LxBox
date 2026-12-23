@@ -718,7 +718,7 @@ void main() {
 
       // Replace ON: папочный переписывает всех.
       d = await detoursFor(const DetourPolicy(
-          overrideDetour: NodeLink(tag: 'Jump2'), replaceDetourChain: true));
+          overrideDetour: NodeLink(tag: 'Jump2'), chainMode: DetourChainMode.replace));
       expect(d['Alpha'], 'Jump2');
       expect(d['Beta'], 'Jump2');
 
@@ -825,7 +825,7 @@ void main() {
       // 4. Replace ON с интра-целью: все → цель, кроме exempt-цепочки цели.
       r = await run(folder(
           policy: DetourPolicy(
-              overrideDetour: intra('Beta'), replaceDetourChain: true)));
+              overrideDetour: intra('Beta'), chainMode: DetourChainMode.replace)));
       expect(r.detours['pr: Alpha'], 'pr: Beta');
       expect(r.detours['pr: Gamma'], 'pr: Beta');
       expect(r.detours['pr: Beta'], isNull); // цель exempt — не сама в себя

@@ -136,7 +136,7 @@ void main() {
           registerDetourServers: true,
           registerDetourInAuto: true,
           useDetourServers: false,
-          replaceDetourChain: true,
+          chainMode: DetourChainMode.replace,
         ));
     // Контракт 1.0.1: `import_rules` — anyOf [форма LxBox {conditions,
     // action, …}, старая плоская форма {pattern, is_regex, action}]. Кейс
@@ -174,7 +174,7 @@ void main() {
     expect(server.tagPrefix, 'lx:');
 
     final work = _folder(got.lists, 'Work');
-    expect(work.detourPolicy, const DetourPolicy(replaceDetourChain: true));
+    expect(work.detourPolicy, const DetourPolicy(chainMode: DetourChainMode.replace));
     expect(work.pingUrl, 'https://example-2.com/generate_204');
     expect(work.pingTimeoutMs, 3000);
     final best = _group(work, 'Best');

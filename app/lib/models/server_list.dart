@@ -1007,6 +1007,19 @@ final class FolderServers extends ServerList {
   return (healed: count > 0 ? next : null, count: count);
 }
 
+/// Как [DetourPolicy.overrideDetour] источника сочетается с detour, который у
+/// узла уже есть (§073/§245). Порядок пути — от телефона.
+enum DetourChainMode {
+  /// Имеющаяся цепочка отброшена: телефон → override → узел.
+  replace,
+
+  /// Умолчание: телефон → override → имеющаяся цепочка → узел.
+  append,
+
+  /// Узел с родной цепочкой override не получает; без неё — как [append].
+  onlyMissing,
+}
+
 /// Политика применения detour-серверов (§1.3 спеки 026, перенесено из 018).
 /// Хранится на `ServerList`, применяется inline в `buildConfig`.
 class DetourPolicy {
@@ -1016,28 +1029,53 @@ class DetourPolicy {
   /// Ссылка на узел, через который идёт источник (D-112); [NodeLink.none] —
   /// override не задан.
   final NodeLink overrideDetour;
-  // §073 — поведение overrideDetour: false (default) = APPEND (нативная
-  // цепочка из конфига сохраняется, overrideDetour подставляется как
-  // tail); true = REPLACE (старое поведение, цепочка отбрасывается).
-  final bool replaceDetourChain;
+  /// §073/§245 — поведение [overrideDetour] у узлов, у которых detour уже есть.
+  final DetourChainMode chainMode;
 
   const DetourPolicy({
     this.registerDetourServers = false,
     this.registerDetourInAuto = false,
     this.useDetourServers = true,
     this.overrideDetour = NodeLink.none,
-    this.replaceDetourChain = false,
+    this.chainMode = DetourChainMode.append,
   });
 
   static const defaults = DetourPolicy();
 
+  bool get replaceDetourChain => chainMode == DetourChainMode.replace;
+
+  bool get detourOnlyMissing => chainMode == DetourChainMode.onlyMissing;
+
+  /// Политика для узла [node]: в режиме [DetourChainMode.onlyMissing] узел с
+  /// родной цепочкой ссылку источника не получает. Все, кто решает «идёт ли
+  /// узел через override», спрашивают здесь; у папки — после
+  /// `FolderDetourPlan.policyFor`.
+  DetourPolicy forNode(NodeSpec node) =>
+      detourOnlyMissing && overrideDetour.isNotEmpty && node.chained != null
+          ? copyWith(overrideDetour: NodeLink.none)
+          : this;
+
+  /// Режим из пары флагов записи. Старые файлы второго флага не знают.
+  static DetourChainMode chainModeOf(
+          {required bool replace, required bool onlyMissing}) =>
+      replace
+          ? DetourChainMode.replace
+          : onlyMissing
+              ? DetourChainMode.onlyMissing
+              : DetourChainMode.append;
+
   /// Флаги политики именами записи. Ссылку [overrideDetour] кодек записи
   /// (`codec/source_record.dart`) переносит полем `detour`.
+  ///
+  /// `detour_only_missing` пишется, только когда включён: запись прочих
+  /// режимов прежняя, а версия без этого поля читает новый режим как append
+  /// (`replace_detour_chain: false`).
   Map<String, dynamic> toJson() => {
         'register_detour_servers': registerDetourServers,
         'register_detour_in_auto': registerDetourInAuto,
         'use_detour_servers': useDetourServers,
         'replace_detour_chain': replaceDetourChain,
+        if (detourOnlyMissing) 'detour_only_missing': true,
       };
 
   DetourPolicy copyWith({
@@ -1045,7 +1083,7 @@ class DetourPolicy {
     bool? registerDetourInAuto,
     bool? useDetourServers,
     NodeLink? overrideDetour,
-    bool? replaceDetourChain,
+    DetourChainMode? chainMode,
   }) =>
       DetourPolicy(
         registerDetourServers:
@@ -1054,8 +1092,7 @@ class DetourPolicy {
             registerDetourInAuto ?? this.registerDetourInAuto,
         useDetourServers: useDetourServers ?? this.useDetourServers,
         overrideDetour: overrideDetour ?? this.overrideDetour,
-        replaceDetourChain:
-            replaceDetourChain ?? this.replaceDetourChain,
+        chainMode: chainMode ?? this.chainMode,
       );
 
   @override
@@ -1066,11 +1103,11 @@ class DetourPolicy {
           registerDetourInAuto == other.registerDetourInAuto &&
           useDetourServers == other.useDetourServers &&
           overrideDetour == other.overrideDetour &&
-          replaceDetourChain == other.replaceDetourChain);
+          chainMode == other.chainMode);
 
   @override
   int get hashCode => Object.hash(registerDetourServers, registerDetourInAuto,
-      useDetourServers, overrideDetour, replaceDetourChain);
+      useDetourServers, overrideDetour, chainMode);
 }
 
 /// §578/§656 — поле записи узла (свой сервер и член папки, TEMPLATE_LANG

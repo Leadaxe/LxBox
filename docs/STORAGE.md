@@ -32,7 +32,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ update                object        {interval_hours}
 │       ├─ disabled              map?          §283/§400 — {node identity: unix seconds}
 │       ├─ detour                NodeLink?     {folder_id?, tag} — the shared detour of the source
-│       ├─ detour_policy         object?       LxBox: the four flags, only when not default
+│       ├─ detour_policy         object?       LxBox: the flags, only when not default
 │       ├─ import_rules[], import_rules_enabled, on_update_action     LxBox (§302, §323)
 │       ├─ meta, last_updated, last_update_attempt, last_update_status,
 │       │  last_node_count, total_node_count, consecutive_fails       LxBox runtime
@@ -686,7 +686,7 @@ the whole array (`reorderSources`).
     "register_detour_servers": false,         // the default; see "detour_policy" below
     "register_detour_in_auto": false,
     "use_detour_servers":      true,
-    "replace_detour_chain":    false
+    "replace_detour_chain":    false          // "detour_only_missing" is written only when true
   },
   "import_rules": [                           // §302 — rules over a node's emit JSON (not the body!).
     {                                         // Applied to ALREADY PARSED nodes, in order
@@ -985,9 +985,20 @@ A folder member of `kind: chain` is not supported and is dropped with a note.
   "register_detour_servers":  false,
   "register_detour_in_auto":  false,
   "use_detour_servers":       true,
-  "replace_detour_chain":     false            // §178 — false appends the detour as a tail, true replaces the whole chain
+  "replace_detour_chain":     false,           // §178 — false appends the detour as a tail, true replaces the whole chain
+  "detour_only_missing":      true             // §245 — a node with its own detour skips the source's; written only when true
 }
 ```
+
+The last two flags are one setting, `DetourPolicy.chainMode`:
+
+| `replace_detour_chain` | `detour_only_missing` | Mode on screen |
+|---|---|---|
+| `true` | ignored | Replace existing |
+| `false` | absent or `false` | Add to all (default) |
+| `false` | `true` | Only where missing |
+
+A version that does not know `detour_only_missing` reads the third row as Add to all.
 
 Written only when a flag differs from the default. The detour target itself is the
 record's `detour` (a NodeLink), the model field `DetourPolicy.overrideDetour`.
