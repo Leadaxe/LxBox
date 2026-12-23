@@ -200,7 +200,7 @@ final class _Step {
   String body;
   bool withHelp = false;
 
-  /// Удачные ответы своей модели по номеру запроса: если связь с сервером
+  /// Удачные ответы своей модели по отпечатку запроса: если связь с сервером
   /// оборвётся, о том же модель второй раз не спрашивают.
   final Map<String, Map<String, Object?>> answers = {};
 
@@ -1581,6 +1581,9 @@ class AiChatController extends ChangeNotifier {
     // Шаг доделывает та же модель; другую выбирают на следующий.
     var own = mode();
     List<Map<String, Object?>>? results;
+    // Отказ, который сервер не дождался: после `model_lost` уходит ему сразу.
+    final failed = <String, Map<String, Object?>>{};
+    var asks = const <String>[];
     var lost = 0;
     for (var round = 0; round < _maxModelRounds; round++) {
       // Режим сменили, пока модель думала: шаг начинается заново.
@@ -1608,20 +1611,28 @@ class AiChatController extends ChangeNotifier {
       if (r == null || !current()) return r;
       if (r.errorCode == 'model_lost') {
         if (++lost > _maxLost) break;
+        for (final (i, a) in (results ?? const []).indexed) {
+          if (!answers.containsKey(asks[i])) failed[asks[i]] = a;
+        }
         results = null;
         continue;
       }
       if (r.modelRequests.isEmpty) return r;
       final asked = own;
       if (asked == null) break;
-      results = await Future.wait([
+      asks = [
         for (final q in r.modelRequests)
+          sha256.convert(utf8.encode(jsonEncode(q['body']))).toString(),
+      ];
+      results = await Future.wait([
+        for (final (i, q) in r.modelRequests.indexed)
           () async {
-            final known = answers['${q['id']}'];
-            if (known != null) return known;
+            // Номер запроса у повторённого шага другой, тело то же.
+            final known = answers[asks[i]] ?? failed.remove(asks[i]);
+            if (known != null) return {...known, 'id': q['id']};
             final a = await models.ask(asked, q, retry: !checking);
             if (a['status'] case final int s when s >= 200 && s < 300) {
-              answers['${q['id']}'] = a;
+              answers[asks[i]] = a;
             }
             return a;
           }(),

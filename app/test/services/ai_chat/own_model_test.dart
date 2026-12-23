@@ -415,6 +415,21 @@ void main() {
     expect(steps[2]['events'], steps[0]['events']);
   });
 
+  test('модель недоступна, а сервер не дождался: отказ виден сразу, заново '
+      'модель не ждут', () async {
+    await activated();
+    var once = true;
+    server.evict = (n, b) {
+      final lose = once && b['model_results'] != null;
+      if (lose) once = false;
+      return lose;
+    };
+    provider = (n, r) => throw const SocketException('cut');
+    await chat.send('hi');
+    expect(notice().kind, AiNoticeKind.ownModel);
+    expect(asked, hasLength(3)); // запрос и два повтора, а не шесть
+  });
+
   test('шаг теряется каждый раз: повторы кончаются', () async {
     await activated();
     server.evict = (n, b) {
