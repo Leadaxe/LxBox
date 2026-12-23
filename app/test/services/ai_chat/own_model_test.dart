@@ -42,11 +42,13 @@ Map<String, Object?> _says(String t, {String? model}) => {
 /// Приложение под откатом.
 class _System extends AiStepSystem {
   final log = <String>[];
+  void Function()? onRestore;
   @override
   Future<void> take(String name) async => log.add('take $name');
   @override
   Future<String?> restore(String name) async {
     log.add('restore $name');
+    onRestore?.call();
     return null;
   }
 
@@ -65,6 +67,11 @@ class _System extends AiStepSystem {
   Future<bool> hasNetwork() async => true;
   @override
   Future<String> fingerprint() async => 'p';
+
+  /// Заработали ли сохранённые изменения.
+  bool inForce = true;
+  @override
+  Future<bool> applied({bool wait = true}) async => inForce;
 }
 
 class _Server {
@@ -174,6 +181,7 @@ void main() {
   late int statistics;
   late _System system;
   late List<String> calls;
+  void Function()? onRestart;
 
   /// Проверки связи с поставщиком: их заголовки и ответит ли он.
   late List<Map<String, String>> pings;
@@ -222,6 +230,7 @@ void main() {
           pingEvery: Duration(milliseconds: 2),
           pingFor: Duration(milliseconds: 10),
           vpnGrace: Duration(milliseconds: 2),
+          lateEvery: Duration(milliseconds: 5),
         ),
         retryDelays: const [Duration.zero, Duration.zero],
         runner: (labels, collect) => AiBatchRunner(
@@ -231,6 +240,10 @@ void main() {
             ..mount('/state', (_, _) async => const JsonResponse({'ok': true}))
             ..mount('/logs', (_, _) async => const JsonResponse({'ok': true}))
             ..mount('/subs', (_, _) async => const JsonResponse({'ok': true}))
+            ..mount('/action', (r, _) async {
+              onRestart?.call();
+              return const JsonResponse({'ok': true});
+            })
             ..mount('/dns', (r, _) async {
               calls.add('${r.method} ${r.path}');
               return const JsonResponse({'ok': true});
@@ -255,6 +268,7 @@ void main() {
     statistics = 0;
     system = _System();
     calls = [];
+    onRestart = null;
     pings = [];
     google = (_) => true;
     provider = (n, r) => http.Response('{"choices":[],"n":$n}', 200);
@@ -954,6 +968,68 @@ void main() {
       await chat.send('next');
       expect(server.steps.any((s) => (s['events'] as List)
           .any((e) => (e as Map)['type'] == 'undone_all')), isTrue);
+    });
+
+    Map<String, Object?> restarts() => {
+          'items': [
+            {
+              'type': 'run',
+              'id': 'b2',
+              'calls': [
+                {'label': 'R', 'method': 'POST', 'api': '/action/reconnect'},
+              ],
+            },
+          ],
+          'done': false,
+        };
+
+    test('правило ещё не действует, поставщик пропал после перезапуска: '
+        'отменены оба шага, помощник знает', () async {
+      await activated();
+      system.inForce = false;
+      server.finals = [changesDns(), _says('added')];
+      await chat.send('block');
+      expect(system.log, isNot(contains('restore ai_step')));
+
+      onRestart = () {
+        system.inForce = true;
+        google = (_) => false;
+      };
+      system.onRestore = () => google = (_) => true;
+      server.finals = [restarts(), _says('ok')];
+      await chat.send('restart');
+      if ((chat.entries.whereType<AiRunEntry>().last).state ==
+          AiCardState.waiting) {
+        await chat.approveRun(chat.entries.whereType<AiRunEntry>().last);
+      }
+      expect(system.log.where((x) => x == 'take ai_step'), hasLength(1));
+      expect(system.log.last, 'restore ai_step');
+      expect([for (final e in chat.entries.whereType<AiRunEntry>()) e.undone],
+          [true, true]);
+      final told = jsonEncode([for (final s in server.steps) s['events']]);
+      expect(told, contains('undone_all'));
+      expect(answer(), 'ok');
+    });
+
+    test('VPN перезапустил человек, поставщик пропал: приложение спрашивает',
+        () async {
+      await activated();
+      system.inForce = false;
+      server.finals = [changesDns(), _says('added')];
+      await chat.send('block');
+      system.inForce = true;
+      google = (_) => false;
+      provider = (n, r) => throw const SocketException('cut');
+      await chat.send('hi');
+      for (var i = 0;
+          i < 200 && !chat.entries.whereType<AiNoticeEntry>().any(
+              (e) => e.kind == AiNoticeKind.undoAsk);
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect([for (final e in chat.entries.whereType<AiNoticeEntry>()) e.kind],
+          contains(AiNoticeKind.undoAsk));
+      expect(system.log, isNot(contains('restore ai_step')));
     });
 
     test('обычный режим поставщика не спрашивает', () async {

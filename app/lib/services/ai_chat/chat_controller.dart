@@ -1736,6 +1736,8 @@ class AiChatController extends ChangeNotifier {
             'own_model_missing' ||
             'own_model_failed':
         keep();
+        // Поставщик не ответил вовсе — как молчание сервера.
+        if (reply.error['model_status'] == 0) await _suspect();
         final wait = reply.error['retry_after_s'];
         entries.add(AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
