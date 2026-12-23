@@ -5,6 +5,7 @@ import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
 import '../app_log.dart';
 import '../debug/debug_registry.dart';
+import '../pending_group_picks.dart';
 import '../settings_storage.dart';
 import '../workspaces/workspace_controller.dart';
 import 'snapshot_store.dart';
@@ -62,8 +63,22 @@ class SnapshotService {
     _awaitPicks.clear();
     final picks = _picksOf(groups);
     for (final n in names) {
-      unawaited(_store.updatePicks(n, picks).catchError((Object e) {
+      unawaited(_store.addPicks(n, picks).catchError((Object e) {
         AppLog.I.warning('snapshot "$n": picks not saved: $e');
+      }));
+    }
+  }
+
+  /// Выбор в группе меняют до первого подъёма VPN: то, что скажет ядро, будет
+  /// уже новым. Прежний — тот, что стоит в конфиге снапшота.
+  void _onPick(String group) {
+    for (final n in _awaitPicks) {
+      unawaited(() async {
+        final old = await _store.defaultOf(n, group);
+        await _store.addPicks(n, {group: old ?? ''});
+      }()
+          .catchError((Object e) {
+        AppLog.I.warning('snapshot "$n": pick not saved: $e');
       }));
     }
   }
@@ -77,14 +92,24 @@ class SnapshotService {
         }
         final clock = Stopwatch()..start();
         _awaitPicks.remove(name);
-        final status = await _vpn.getVpnStatus();
+        PendingGroupPicks.onPick = _onPick;
+        var status = await _vpn.getVpnStatus();
+        // Служба не ответила вовремя — тоже «выключен», а окно видит VPN.
+        for (var i = 0;
+            i < 3 &&
+                status == TunnelStatus.disconnected &&
+                (DebugRegistry.I.home?.state.tunnelUp ?? false);
+            i++) {
+          await Future<void>.delayed(_poll);
+          status = await _vpn.getVpnStatus();
+        }
         final up = status == TunnelStatus.connected ||
             status == TunnelStatus.connecting;
         final picks = up ? await _livePicks() : const <String, String>{};
         await SettingsStorage.flushToDisk();
         final s = await _store.take(name,
             vpnUp: up, dirty: SettingsStorage.configDirty, picks: picks);
-        if (picks.isEmpty) _awaitPicks.add(name);
+        if (!up) _awaitPicks.add(name);
         AppLog.I.info('snapshot "$name" taken in ${clock.elapsedMilliseconds} ms '
             '(vpn=${up ? 'on' : 'off'}, picks=${picks.length})');
         return s;
@@ -115,28 +140,49 @@ class SnapshotService {
   /// VPN нет; другая ошибка — не вернулись настройки, снапшот цел.
   Future<void> restore(SnapshotInfo s) => _alone(() async {
         AppLog.I.info('snapshot "${s.name}": restoring');
-        await WorkspaceController.I
-            .runSceneRestore(() => _store.copyBack(s));
-        await _finish(s);
+        WorkspaceController.I.restoring = true;
+        try {
+          await WorkspaceController.I
+              .runSceneRestore(() => _store.copyBack(s));
+          await _finish(s);
+        } finally {
+          WorkspaceController.I.restoring = false;
+        }
       });
+
+  /// Дольше этого убитое восстановление VPN не трогает: человек мог уже сам
+  /// включить или выключить его.
+  static const _tailFor = Duration(minutes: 3);
 
   /// Хвост восстановления, до которого не дошёл убитый процесс.
   Future<void> finishPending() => _alone(() async {
         final j = await _store.readJournal();
-        if (j == null || j.files) return;
+        if (j == null) return;
         final s = await _store.read(j.name);
-        if (s == null) return _store.clearJournal();
+        // Файлы не доведены на старте — теперь поздно: приложение работает на
+        // том, что есть, и человек мог это править.
+        if (s == null ||
+            j.files ||
+            DateTime.now().difference(j.at) > _tailFor) {
+          return _store.clearJournal();
+        }
+        WorkspaceController.I.restoring = true;
         try {
           await _finish(s);
         } on SnapshotVpnError catch (e) {
           AppLog.I.warning('snapshot "${s.name}": VPN: $e');
+        } finally {
+          WorkspaceController.I.restoring = false;
         }
       });
 
   Future<void> _finish(SnapshotInfo s) async {
-    final reason = await _bringVpn(s.vpnUp);
-    await _store.restoreTailscale(s);
-    await _store.clearJournal();
+    final String? reason;
+    try {
+      reason = await _bringVpn(s.vpnUp);
+    } finally {
+      await _store.clearJournal();
+    }
     if (reason != null) throw SnapshotVpnError(reason);
     AppLog.I.info('snapshot "${s.name}": restored');
   }

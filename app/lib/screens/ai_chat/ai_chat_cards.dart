@@ -369,6 +369,12 @@ String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.restoring => getLocalText.s("Undoing the changes…"),
     };
 
+String aiSavedText(AiSavedEntry e) => switch (e.until) {
+      null => getLocalText.s("Settings saved. You can bring them back with Undo all."),
+      final at =>
+        getLocalText.s("The settings were kept until %s.", formatTimeHm(at)),
+    };
+
 String aiUndoneText(AiUndoneEntry e) => [
       e.all
           ? getLocalText.s("All changes were undone.")

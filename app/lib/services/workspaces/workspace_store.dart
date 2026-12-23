@@ -511,11 +511,16 @@ class WorkspaceStore {
   /// Операция над сценой вне слотов (снапшоты) — в той же очереди.
   Future<T> exclusive<T>(Future<T> Function() body) => _locked(body);
 
-  /// Вернуть отметку «текущее пространство»: сцена восстановлена из снапшота,
-  /// снятого в [name]. Сами слоты не трогаются. Звать под замком.
-  Future<void> restoreCurrent(String name) async {
+  /// Сцену сейчас займёт снапшот, снятый в пространстве [name]. Если текущее
+  /// другое, его настройки есть только на сцене: сначала они уходят в свой
+  /// слот. Отметка меняется до копирования снапшота — сорвись оно, чужие файлы
+  /// не окажутся под прежним именем. Звать под замком.
+  Future<void> leaveFor(String name) async {
     final m = await readManifest();
-    if (m.current != name) await _writeManifest(m.copyWith(current: name));
+    if (m.current == name) return;
+    await _copySceneToSlot(m.current);
+    await _writeManifest(
+        m.withSlotSaved(m.current, DateTime.now()).copyWith(current: name));
   }
 
   Future<T> _locked<T>(Future<T> Function() body) {

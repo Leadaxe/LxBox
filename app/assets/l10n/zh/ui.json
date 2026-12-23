@@ -8783,6 +8783,12 @@
   "Disabled": {
     "value": "已停用"
   },
+  "Settings saved. You can bring them back with Undo all.": {
+    "value": "设置已保存。可以用“全部撤销”恢复。"
+  },
+  "The settings were kept until %s.": {
+    "value": "设置保存到 %s 为止。"
+  },
   "What did you like? (optional)": {
     "value": "喜欢哪些地方？（可选）"
   },

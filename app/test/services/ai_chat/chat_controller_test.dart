@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
@@ -40,6 +41,7 @@ class _System extends AiStepSystem {
   bool network = true;
   String print = 'p1';
   Object? failTake, failRestore;
+  Future<void>? hold;
   String? vpnNote;
 
   @override
@@ -50,6 +52,7 @@ class _System extends AiStepSystem {
 
   @override
   Future<String?> restore(String name) async {
+    await hold;
     if (failRestore case final e?) throw e;
     log.add('restore $name');
     return vpnNote;
@@ -57,8 +60,25 @@ class _System extends AiStepSystem {
 
   @override
   Future<void> delete(String name) async => log.add('delete $name');
+  bool moved = false;
+  int settles = 0;
+  void Function()? edit; // «человек правит» посреди пачки
   @override
-  Future<void> vpnSettled() async {}
+  Future<AiVpnMark> vpnMark() async =>
+      (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
+  @override
+  Future<bool> vpnSettled(AiVpnMark mark) async {
+    settles++;
+    return moved;
+  }
+
+  @override
+  Future<T> watched<T>(
+      Future<T> Function() body, void Function() onEdit) async {
+    edit = onEdit;
+    return body();
+  }
+
   @override
   Future<bool> hasNetwork() async => network;
   @override
@@ -96,6 +116,7 @@ void main() {
         networkEvery: Duration(milliseconds: 2),
         networkFor: Duration(milliseconds: 10),
         lateEvery: Duration(milliseconds: 20),
+        vpnGrace: Duration(milliseconds: 2),
       ),
       client: AiChatClient(
         client: () => MockClient((req) async {
@@ -935,6 +956,26 @@ void main() {
       expect(card().undone, isFalse);
     });
 
+    test('строка «настройки сохранены»: одна на снимок, перед карточкой',
+        () async {
+      await activated();
+      replies = [change(), change('b2'), says('ok')];
+      await chat.send('do');
+      final saved = chat.entries.whereType<AiSavedEntry>().single;
+      final first = chat.entries.whereType<AiRunEntry>().first;
+      expect(chat.entries.indexOf(saved), chat.entries.indexOf(first) - 1);
+      expect(saved.until, isNull);
+      // Кнопки больше нет — строка её не обещает, и после перезапуска тоже.
+      await chat.undoAll();
+      expect(saved.until, clock);
+      await reopen();
+      expect(chat.entries.whereType<AiSavedEntry>().single.until, clock);
+      replies = [change('b3'), says('ok')];
+      await chat.send('more');
+      expect([for (final e in chat.entries.whereType<AiSavedEntry>()) e.until],
+          [clock, null]);
+    });
+
     test('чтения ничего не снимают и связь не проверяют', () async {
       await activated();
       system.log.clear();
@@ -1002,7 +1043,91 @@ void main() {
       await chat.send('do');
       expect(calls, isEmpty);
       expect(((results(1)['results'] as List).single as Map)['status'], 507);
+      expect(chat.entries.whereType<AiSavedEntry>(), isEmpty);
       expect(card().state, AiCardState.done);
+    });
+
+    test('человек правил настройки, пока шла проверка: спрашивает', () async {
+      await activated();
+      link = (n) {
+        if (n == 3) system.print = 'p2';
+        return n == 1;
+      };
+      replies = [change(), null, null, null, null, null, null];
+      await chat.send('do');
+      expect(system.log, isNot(contains('restore ai_step')));
+      expect(results(1)['rolled_back'], false);
+      expect(chat.entries.whereType<AiNoticeEntry>().map((e) => e.kind),
+          contains(AiNoticeKind.undoAsk));
+    });
+
+    test('правил посреди пачки: спрашивает, и после смерти приложения тоже',
+        () async {
+      await activated();
+      String? dead;
+      onApi = (_) async {
+        system.edit!();
+        await chat.saved;
+        dead = store.written.last;
+      };
+      link = (n) => n == 1;
+      replies = [change(), null, null, null, null, null, null];
+      await chat.send('do');
+      onApi = null;
+      expect(system.log, isNot(contains('restore ai_step')));
+      system.log.clear();
+      await reopen(dead);
+      await until(() => chat.entries.any(
+          (e) => e is AiNoticeEntry && e.kind == AiNoticeKind.undoAsk));
+      expect(system.log, isNot(contains('restore ai_step')));
+    });
+
+    test('VPN менялся: одного ответа мало, прежний путь мог ещё жить',
+        () async {
+      await activated();
+      system.moved = true;
+      link = (n) => n <= 2;
+      replies = [change(), says('ok')];
+      await chat.send('do');
+      expect(system.log.last, 'restore ai_step');
+    });
+
+    test('вторая пачка не начинается, пока первая без проверки', () async {
+      await activated();
+      link = (n) => n == 1;
+      onApi = (_) => system.network = false;
+      replies = [
+        {
+          'items': [...change()['items']! as List, ...change('b2')['items']! as List],
+          'done': false,
+        },
+        null, null, null, null, null, null,
+      ];
+      await chat.send('do');
+      expect(calls, ['POST /rules']);
+      expect(system.log.where((x) => x == 'take ai_step'), hasLength(1));
+      final second = (sent[1]['events'] as List).last as Map;
+      expect([second['run'], ((second['results'] as List).single as Map)['status']],
+          ['b2', 503]);
+    });
+
+    test('кнопка карточки, нажатая во время проверки, не теряется', () async {
+      await activated(bypass: false);
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
+      replies = [change(), asks(['logs'])];
+      await chat.send('do');
+      replies = [says('ok')];
+      final hold = Completer<void>();
+      system.hold = hold.future;
+      final undo = chat.undoAll();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(chat.phase, AiGuardPhase.restoring);
+      await chat.declineData(chat.entries.whereType<AiDataEntry>().last);
+      hold.complete();
+      await undo;
+      await until(() => sent.length == 3);
+      expect([for (final e in sent[2]['events'] as List) (e as Map)['type']],
+          ['data_declined', 'undone_all']);
     });
 
     test('откат не удался: плашка, «Повторить» доводит', () async {
@@ -1200,12 +1325,12 @@ void main() {
         await activated();
         replies = [change(), says('ok')];
         await chat.send('do');
+        system.log.clear();
         system.failRestore = StateError('disk');
         await chat.undoAll();
         expect((chat.entries.last as AiNoticeEntry).kind,
             AiNoticeKind.undoAllFailed);
-        expect(system.log.where((x) => x == 'delete ai_start').length, 1,
-            reason: 'только уборка на старте');
+        expect(system.log, isEmpty);
         system.failRestore = null;
         await chat.undoAll();
         expect(card().undone, isTrue);
@@ -1251,6 +1376,10 @@ void main() {
           };
       final base = aiStateFingerprint(settings(), {'g': 'a'}, true);
       expect(aiStateFingerprint(settings(at: '22'), {'g': 'a'}, true), base);
+      // Сразу после изменений VPN мог упасть сам, выбор серверов — исчезнуть.
+      final dead = aiStateFingerprint(settings(), const {}, false);
+      expect([aiEdited(base, dead, vpn: false), aiEdited(base, dead, vpn: true)],
+          [false, true]);
       for (final other in [
         aiStateFingerprint(settings(off: ['n1', 'n2']), {'g': 'a'}, true),
         aiStateFingerprint(settings(name: 'T'), {'g': 'a'}, true),

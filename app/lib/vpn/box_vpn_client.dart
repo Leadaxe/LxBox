@@ -714,6 +714,17 @@ class BoxVpnClient {
     };
   }
 
+  /// Есть ли у телефона сеть под туннелем; `null` — не узнали.
+  Future<bool?> hasNetwork() async {
+    final r = await _invoke<List<dynamic>>(
+      _Methods.getNetworkFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r?.any(
+        (n) => n is Map && n['type'] != 'vpn' && n['internet'] == true);
+  }
+
   Future<List<Map<String, Object?>>> getNetworkFacts() async {
     final r = await _invoke<List<dynamic>>(
       _Methods.getNetworkFacts,

@@ -139,6 +139,11 @@ class SettingsStorage {
   // §515 — окно смены слота Workspaces
   // ---------------------------------------------------------------------------
   static const _sceneOwnerZoneKey = #lxboxSceneOwner;
+
+  /// Видит каждую запись настроек в зоне того, кто пишет: AI-чат отличает
+  /// правки человека посреди пачки от своих.
+  static void Function(Map<String, dynamic> settings)? saveObserver;
+
   static bool _writesHeld = false;
 
   /// §515 — [body] пишет от имени владельца сцены (`HomeScreen` и его

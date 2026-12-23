@@ -9128,6 +9128,12 @@
   "Disabled": {
     "value": "Выключено"
   },
+  "Settings saved. You can bring them back with Undo all.": {
+    "value": "Настройки сохранены. Вернуть их можно кнопкой «Откатить всё»."
+  },
+  "The settings were kept until %s.": {
+    "value": "Настройки были сохранены до %s."
+  },
   "What did you like? (optional)": {
     "value": "Что понравилось? (необязательно)"
   },
