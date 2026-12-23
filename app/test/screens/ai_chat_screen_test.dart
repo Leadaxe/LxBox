@@ -54,6 +54,8 @@ class _NoSnapshots extends AiStepSystem {
   Future<String> fingerprint() async => '';
 }
 
+WidgetTester? tester0;
+
 void main() {
   /// Стрелка стоит сразу за последним словом текста, на его строке.
   void arrowAfter(WidgetTester tester, Finder text) {
@@ -137,7 +139,10 @@ void main() {
           router: Router()
             ..mount('/state', (_, _) async => const JsonResponse({}))
             ..mount('/subs', (_, _) async => JsonResponse(subs))
-            ..mount('/rules', (_, _) async => const JsonResponse({})),
+            ..mount('/rules', (_, _) async => const JsonResponse({}))
+            ..mount('/directions', (_, _) async => const JsonResponse({}))
+            ..mount('/workspaces', (_, _) async => const JsonResponse({}))
+            ..mount('/action', (_, _) async => const JsonResponse({})),
         ),
       );
       await chat.open();
@@ -778,7 +783,8 @@ void main() {
     ];
     await act(tester, () => chat.send('Remove it'));
     expect(find.textContaining('Read the state · 200'), findsOneWidget);
-    expect(find.text('Changes that delete data'), findsOneWidget);
+    expect(find.text('Changes'), findsOneWidget);
+    expect(find.text('Deletion'), findsOneWidget);
     expect(find.text('The link and 14 servers.'), findsOneWidget);
     expect(find.text('DELETE /subs/old'), findsOneWidget);
     expect(find.text('Open Routing'), findsOneWidget);
@@ -814,6 +820,7 @@ void main() {
     await start(tester, permissions: const AiPermissions());
     const can = 'You can bring it back with “Undo all”.';
     const cannot = 'This cannot be undone.';
+    const brings = 'It brings back what was deleted too.';
     Future<AiRunEntry> ask(String id, String method, String api,
         [String? lost]) async {
       replies = [
@@ -854,20 +861,169 @@ void main() {
     await act(tester, () => chat.approveRun(second));
     await tester.pumpAndSettle();
     expect(find.text('Undo all'), findsOneWidget);
-    seen(1, 0, 1);
+    expect(find.text(brings), findsOneWidget);
+    seen(0, 0, 1);
 
     final third = await ask('b3', 'DELETE', '/workspaces/Home', 'The copy.');
-    seen(1, 1, 2);
+    seen(0, 1, 2);
     replies = [done];
     await act(tester, () => chat.cancelRun(third));
-    seen(1, 0, 2);
+    seen(0, 0, 2);
     // Не удаление по методу, но вернуть нельзя: сказано и без слов модели.
     final fourth = await ask('b4', 'POST', '/logs/clear');
     expect(find.text(cannot), findsOneWidget);
+    expect(find.text('Needs attention'), findsOneWidget);
     replies = [done];
     await act(tester, () => chat.cancelRun(fourth));
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 11));
+  });
+
+  group('пачка — одна карточка, удаления блоком внутри', () {
+    Map<String, Object?> call(String route) {
+      final [m, api] = route.split(' ');
+      return {'label': 'Do $route', 'method': m, 'api': api};
+    }
+
+    const done = {
+      'items': [{'type': 'text', 'text': 'Done'}],
+      'done': true,
+    };
+    Future<void> ask(WidgetTester tester, List<String> calls) async {
+      await start(tester, permissions: const AiPermissions());
+      replies = [
+        {
+          'items': [
+            {'type': 'run', 'id': 'b1', 'calls': [for (final c in calls) call(c)]},
+          ],
+          'done': false,
+        },
+      ];
+      await act(tester, () => chat.send('x'));
+      await tester.pumpAndSettle();
+    }
+
+    AiRunEntry last() => chat.entries.whereType<AiRunEntry>().last;
+    int n(String text) => find.text(text).evaluate().length;
+    double y(String text) {
+      final exact = find.text(text);
+      return tester0!
+          .getTopLeft(exact.evaluate().isEmpty
+              ? find.textContaining(text).first
+              : exact.first)
+          .dy;
+    }
+    Future<void> end(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(minutes: 11));
+    }
+
+    testWidgets('пачка владельца: ждёт, выполнена, откачена', (tester) async {
+      tester0 = tester;
+      await ask(tester, [
+        'DELETE /rules/a', 'DELETE /rules/b', 'DELETE /directions/vpn-2',
+        'POST /action/reload-vpn', 'GET /state', //
+      ]);
+      expect([n('Changes'), n('Deletion'), n('Delete'), n('Undo all')],
+          [1, 1, 1, 0]);
+      expect(n('Then 2 more to do.'), 1);
+      expect(n('You can bring it back with “Undo all”.'), 1);
+      final at = y('Do DELETE /rules/a');
+      replies = [done];
+      await act(tester, () => chat.approveRun(last()));
+      await tester.pumpAndSettle();
+      expect(chat.entries.whereType<AiRunEntry>(), hasLength(2));
+      expect([n('Changes'), n('Deletion'), n('Delete'), n('Undo all')],
+          [1, 1, 0, 1]);
+      expect(n('It brings back what was deleted too.'), 1);
+      expect(find.byIcon(Icons.check), findsAtLeastNWidgets(5));
+      for (final (i, x) in ['1', '2', '3', '4', '5'].indexed) {
+        expect(n(x), 1, reason: '$i');
+      }
+      expect(y('Do DELETE /directions'), lessThan(y('Do POST /action')));
+      expect(y('Do POST /action'), lessThan(y('Undo all')));
+      expect(at, isNonNegative);
+
+      await tester.tap(find.text('Undo all'));
+      await tester.pumpAndSettle();
+      await act(tester, () async => tester.tap(find.text('Undo all').last));
+      await act(tester,
+          () => Future<void>.delayed(const Duration(milliseconds: 100)));
+      await tester.pumpAndSettle();
+      expect([n('Undo all'), n('It brings back what was deleted too.')], [0, 0]);
+      expect(find.byIcon(Icons.undo), findsNWidgets(6)); // и строка внизу
+      await end(tester);
+    });
+
+    testWidgets('отказ от удаления: остальное не выполнено', (tester) async {
+      await ask(tester, ['DELETE /rules/a', 'POST /rules', 'GET /state']);
+      replies = [done];
+      await act(tester, () => chat.cancelRun(last()));
+      await tester.pumpAndSettle();
+      expect([n('Changes'), n('Cancelled'), n('Undo all')], [1, 1, 0]);
+      expect(find.byIcon(Icons.remove), findsNWidgets(3));
+      expect(n('3'), 1);
+      await end(tester);
+    });
+
+    testWidgets('обычное, потом удаление: отказ, «Откатить всё» без слов об '
+        'удалённом', (tester) async {
+      await ask(tester, ['POST /rules', 'DELETE /rules/a']);
+      expect([n('Changes'), n('Deletion'), n('Undo all')], [1, 1, 0]);
+      replies = [done];
+      await act(tester, () => chat.cancelRun(last()));
+      await tester.pumpAndSettle();
+      expect([n('Cancelled'), n('Undo all')], [1, 1]);
+      expect(find.textContaining('It brings back'), findsNothing);
+      await end(tester);
+    });
+
+    testWidgets('часть удалённого не вернуть', (tester) async {
+      await ask(tester, ['DELETE /rules/a', 'DELETE /workspaces/Home']);
+      expect(n('This cannot be undone.'), 1);
+      replies = [done];
+      await act(tester, () => chat.approveRun(last()));
+      await tester.pumpAndSettle();
+      expect(
+          n('It brings back everything except what cannot be brought back.'), 1);
+      await end(tester);
+    });
+
+    testWidgets('удаление между выключением и включением VPN: блок внутри, '
+        'кнопки под карточкой', (tester) async {
+      tester0 = tester;
+      await ask(tester, [
+        'POST /action/stop-vpn', 'DELETE /rules/a',
+        'POST /action/start-vpn-headless', //
+      ]);
+      expect([n('Changes'), n('Deletion'), n('Apply all'), n('Delete')],
+          [1, 1, 1, 0]);
+      expect(y('stop-vpn'), lessThan(y('Deletion')));
+      expect(y('Do DELETE'), lessThan(y('Do POST /action/start')));
+      expect(y('Do POST /action/start'), lessThan(y('Apply all')));
+      await end(tester);
+    });
+
+    testWidgets('раскрытая строка остаётся раскрытой, когда пачка идёт дальше',
+        (tester) async {
+      await ask(tester, ['POST /rules', 'DELETE /rules/a', 'GET /state']);
+      Future<void> settle() async {
+        for (var i = 0; i < 6; i++) {
+          await act(tester,
+              () => Future<void>.delayed(const Duration(milliseconds: 10)));
+        }
+      }
+
+      await act(tester, () => tester.tap(find.textContaining('POST /rules ·')));
+      await settle();
+      expect(find.byIcon(Icons.expand_less), findsOneWidget);
+      replies = [done];
+      await act(tester, () => chat.approveRun(last()));
+      await settle();
+      expect(find.byIcon(Icons.expand_less), findsOneWidget);
+      expect(n('Answer · 200'), 1);
+      await end(tester);
+    });
   });
 
   testWidgets('карточка удаления с «Выключить» на узком экране',
@@ -898,7 +1054,7 @@ void main() {
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 150)));
     expect(find.textContaining('Disabled · PATCH /subs/s · 200'), findsOneWidget);
-    expect(find.text('Changes that delete data'), findsNothing);
+    expect(find.text('Deletion'), findsNothing);
     expect(find.text('What will be lost'), findsNothing);
     await tester.pumpWidget(const SizedBox());
     chat.entered(); // снять таймер ухода с экрана

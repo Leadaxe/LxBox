@@ -8477,12 +8477,6 @@
   "Changes": {
     "value": "更改"
   },
-  "Changes that delete data": {
-    "value": "会删除数据的更改"
-  },
-  "Changes that need attention": {
-    "value": "需要注意的更改"
-  },
   "Checks": {
     "value": "检查"
   },
@@ -9040,6 +9034,18 @@
     "value": {
       "other": "%d 词元"
     }
+  },
+  "Deletion": {
+    "value": "删除"
+  },
+  "Needs attention": {
+    "value": "需要注意"
+  },
+  "It brings back what was deleted too.": {
+    "value": "也会恢复已删除的内容。"
+  },
+  "It brings back everything except what cannot be brought back.": {
+    "value": "将恢复除无法恢复内容之外的所有内容。"
   },
   "Own model": {
     "value": "自己的模型"

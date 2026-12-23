@@ -86,7 +86,7 @@ final class AiRunEntry extends AiChatEntry {
   /// всех один. Сколько вызовов было до неё.
   int offset = 0;
 
-  /// Вызовы пачки после этой части.
+  /// Вызовы пачки после этой части; у последней — те, до которых не дошло.
   List<AiCall> rest = const [];
 
   /// Ответы прошлых частей: серверу они уходят вместе, когда пачка кончится.
@@ -1247,11 +1247,11 @@ class AiChatController extends ChangeNotifier {
                 if (e.noRollback) 'no_rollback': true,
                 if (e.undone) 'undone': true,
                 if (e.offset > 0) 'offset': e.offset,
+                if (e.rest.isNotEmpty)
+                  'rest': [for (final c in e.rest) _callJson(c)],
                 // Нужно, только пока пачка не кончилась.
                 if (e.state == AiCardState.waiting ||
                     e.state == AiCardState.running) ...{
-                  if (e.rest.isNotEmpty)
-                    'rest': [for (final c in e.rest) _callJson(c)],
                   if (e.carry.isNotEmpty) 'carry': e.carry,
                   if (e.carryExtra.isNotEmpty) 'carry_extra': e.carryExtra,
                 },
@@ -2498,6 +2498,7 @@ class AiChatController extends ChangeNotifier {
         );
       }
       _saveAnswers(e.id, jsonEncode(next.carry));
+      e.rest = const []; // они теперь у следующей части
       await _offer(next, free: free);
       return notifyListeners();
     }

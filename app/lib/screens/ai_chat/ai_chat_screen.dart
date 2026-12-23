@@ -278,7 +278,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   Widget _list(BuildContext context) {
     final rows = [
-      for (final e in _chat.entries) _entry(context, e),
+      for (final e in _chat.entries)
+        // Части пачки — на карточке первой из них.
+        if (e is! AiRunEntry || !aiIsLaterPart(_chat, e))
+          KeyedSubtree(key: ObjectKey(e), child: _entry(context, e)),
       if (aiGuardStatus(_chat.phase) case final text?)
         AiChatThinking(status: text)
       else if (_chat.busy && !_working)
@@ -296,6 +299,11 @@ class _AiChatScreenState extends State<AiChatScreen> {
         itemCount: rows.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (_, i) => rows[rows.length - 1 - i],
+        // Лента растёт с начала списка: раскрытое остаётся у своей карточки.
+        findItemIndexCallback: (key) {
+          final i = rows.indexWhere((r) => r.key == key);
+          return i < 0 ? null : rows.length - 1 - i;
+        },
       ),
     );
   }
@@ -310,7 +318,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiUserEntry() => _user(context, e),
         AiAnswerEntry() => _answer(context, e),
         AiDataEntry() => AiDataCard(entry: e, chat: _chat),
-        AiRunEntry() => AiRunCard(entry: e, chat: _chat),
+        AiRunEntry() => AiRunCard(parts: aiPartsOf(_chat, e), chat: _chat),
         AiAsksFirstEntry() => AiServiceLine(
             text: aiAsksFirstText(), state: AiCardState.done),
         AiVpnBackEntry() => AiServiceLine(

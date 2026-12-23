@@ -8822,12 +8822,6 @@
   "Changes": {
     "value": "Изменения"
   },
-  "Changes that delete data": {
-    "value": "Изменения с удалением данных"
-  },
-  "Changes that need attention": {
-    "value": "Изменения, требующие внимания"
-  },
   "Checks": {
     "value": "Проверки"
   },
@@ -9394,6 +9388,18 @@
       "many": "%d токенов",
       "other": "%d токена"
     }
+  },
+  "Deletion": {
+    "value": "Удаление"
+  },
+  "Needs attention": {
+    "value": "Требует внимания"
+  },
+  "It brings back what was deleted too.": {
+    "value": "Вернёт и удалённое."
+  },
+  "It brings back everything except what cannot be brought back.": {
+    "value": "Вернёт всё, кроме того, что вернуть нельзя."
   },
   "Own model": {
     "value": "Своя модель"

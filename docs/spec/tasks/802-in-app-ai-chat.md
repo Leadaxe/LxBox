@@ -579,17 +579,24 @@ closes it. One widget for both (`AiStepDetails`).
   A config of 22 KB takes 3 KB. At the start of the app the files without a step of
   their own are removed. An answer that could not be written does not stop the chat.
 
-## Ordinary actions and deletions on cards of their own (owner, 2026-12-23)
+## Ordinary actions and deletions: one card, deletions in a red block (owner, 2026-12-23, 2026-12-24)
 
-«разделить бы»: a red card «Changes that delete data» also held «Turn the VPN back on». The
-look is by the mockup, approved by AI PM: «смотреть не хочу — доверяю его вкусу».
+First «разделить бы»: a red card «Changes that delete data» also held «Turn the VPN back on». Two
+cards were not clear either: «откат отменит удаление? не очевидно!», «я бы удаления рисовал бы
+внутри изменений вложенным бы блоком». The look is by the mockup, approved by AI PM.
 
-- A batch is shown in parts, in the order of its calls: ordinary actions in a row — an
-  ordinary card, deletions and other dangerous calls in a row — a red one. A read stands
-  with its neighbours. Numbers run through the whole batch. The next part appears when the
-  one before it is done; until then the card says what comes next.
-- From a call that turns the VPN off to the one that turns it on is one piece, on one card:
-  the phone must not wait for an answer without a connection.
+- A batch is one card *Changes*. Deletions stand in it as a red block *Deletion* in their place
+  by order, other dangerous calls — as *Needs attention*; *Cancel*, *Disable* and *Delete* are in
+  the block. Numbers run through the whole batch.
+- It is carried out in parts, in the order of its calls: ordinary actions in a row, dangerous
+  calls in a row. A read goes with its neighbours. The next part is added to the same card when
+  the one before it is done; until then the card says what comes next. After a refusal or an
+  error the calls not run stay on the card with a dash.
+- *Undo all* is one, at the bottom. Under it: «It brings back what was deleted too.», or
+  «…everything except what cannot be brought back.»; nothing if none of it can be.
+- From a call that turns the VPN off to the one that turns it on is one piece with one question
+  about all of it, the buttons at the bottom of the card: the phone must not wait for an answer
+  without a connection.
 - Each part follows the permissions by itself: with *Bypass permissions* only the dangerous
   one asks.
 - An error, a restore or *Cancel* on a part — the rest does not run. The assistant gets one
@@ -597,7 +604,7 @@ look is by the mockup, approved by AI PM: «смотреть не хочу — �
   person refused a later part; the first part cancelled — `run_cancelled`, as before.
 - One snapshot, before the first action. The link is checked before a card is shown and
   after the last part; parts that follow each other without a question are checked once.
-- *Undo all* stands on the last part done and undoes the whole batch.
+- *Undo all* undoes the whole batch; it is not there while a part waits for an answer.
 - The app is closed while a part waits — the card and the answers of the parts done are
   there after the start. The person writes a message instead — it counts as a refusal.
 
