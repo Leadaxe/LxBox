@@ -113,13 +113,14 @@ void main() {
     expect((await shown(tester)).skip(1),
         ['Google model: could not be checked', 'Bad key']);
     model = (
-      reply: const AiChatReply(check: {'ok': true, 'tools': false}),
+      reply: const AiChatReply(
+          check: {'ok': true, 'tools': false, 'model': 'gemini-x'}),
       took: const Duration(seconds: 2),
       lostPath: null,
     );
     expect((await shown(tester)).skip(1), [
       'Google model: answers · 2.0 s · via Netherlands',
-      'It cannot perform actions. Choose another model.',
+      'gemini-x\nIt cannot perform actions.',
     ]);
   });
 

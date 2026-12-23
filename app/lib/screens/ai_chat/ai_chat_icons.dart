@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/ai_chat/chat_store.dart';
+import '../../services/ai_chat/own_model.dart';
 import '../../services/l10n/locale_controller.dart';
 
 /// Значки, общие для верхней панели чата и его настроек.
@@ -12,6 +13,10 @@ String aiLevelLabel(AiLevel l) => switch (l) {
       AiLevel.medium => getLocalText.s("Medium"),
       AiLevel.high => getLocalText.s("High"),
     };
+
+/// Сила своей модели, какая действует: в выбранной группе может быть пусто.
+String aiOwnLevelLabel(AiOwnModel own) =>
+    aiLevelLabel(own.provider.nearest(own.level));
 
 /// Уровень ума шахматной фигурой: пешка, конь, ферзь.
 class AiLevelIcon extends StatelessWidget {

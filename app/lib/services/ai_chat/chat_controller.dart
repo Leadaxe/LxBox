@@ -818,7 +818,7 @@ class AiChatController extends ChangeNotifier {
     if (own == null) {
       final was = _device.ownDraft;
       if (was == null && typed.key.isEmpty &&
-              typed.model == kAiAutoModel ||
+              typed.level == AiLevel.high ||
           _same(was, typed)) {
         return;
       }
@@ -826,7 +826,7 @@ class AiChatController extends ChangeNotifier {
       _hideOwnKeys();
       return saving;
     }
-    final next = typed.key.isEmpty ? own.withModel(typed.model) : typed;
+    final next = typed.key.isEmpty ? own.withLevel(typed.level) : typed;
     if (typed.key.isEmpty && typed.provider != own.provider ||
         _same(own, next)) {
       return;
@@ -841,14 +841,14 @@ class AiChatController extends ChangeNotifier {
       a != null &&
       a.provider == b.provider &&
       a.key == b.key &&
-      a.model == b.model;
+      a.level == b.level;
 
-  /// Другая модель того же поставщика — со следующего шага: начатый
-  /// доделывает прежняя.
-  Future<void> setOwnModelName(String id) async {
+  /// Другая сила — со следующего сообщения: начатый ответ доделывают прежние
+  /// модели.
+  Future<void> setOwnLevel(AiLevel l) async {
     final own = _device.own;
-    if (own == null || own.model == id) return;
-    _device = _device.copyWith(own: own.withModel(id));
+    if (own == null || own.level == l) return;
+    _device = _device.copyWith(own: own.withLevel(l));
     notifyListeners();
     await _save(_device);
   }
@@ -961,6 +961,7 @@ class AiChatController extends ChangeNotifier {
   /// нет связи, ничего не изменилось.
   Future<bool> turnOff() async {
     cancelCheck();
+    _models.cancel(); // не дожидаясь сервера: запросы платит человек
     final token = _device.token;
     if (token != null) {
       final r = await _client.deactivate(_address, token);
@@ -1807,14 +1808,29 @@ class AiChatController extends ChangeNotifier {
     });
   }
 
-  /// Очередь моделей ответа на последнее сообщение человека.
+  /// Очередь моделей ответа на последнее сообщение человека и её сила.
   var _queue = AiModelQueue();
+  AiLevel? _queueLevel;
+  _Step? _queueStep;
+
+  void _newQueue() {
+    _queue = AiModelQueue();
+    _queueLevel = _device.own?.level;
+  }
 
   Future<AiChatReply?> _post(_Step step, bool Function() current) {
-    if (step.isStart || step.events.any(_isMessage)) _queue = AiModelQueue();
+    // Повтор того же шага после обрыва очередь не начинает.
+    if (!identical(step, _queueStep) &&
+        (step.isStart || step.events.any(_isMessage))) {
+      _newQueue();
+    }
+    _queueStep = step;
     return _exchange(
         step.body,
-        mode: () => _mode,
+        mode: () => switch (_mode) {
+          final own? => own.withLevel(_queueLevel ?? own.level),
+          null => null,
+        },
         conversation: _conversation,
         seq: _seq,
         answers: step.answers,
@@ -2006,7 +2022,7 @@ class AiChatController extends ChangeNotifier {
             'own_model_missing' ||
             'own_model_failed':
         keep();
-        _queue = AiModelQueue(); // «Повторить» — снова с первой
+        _newQueue(); // «Повторить» — снова с первой
         final wait = reply.error['retry_after_s'];
         final path = lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,

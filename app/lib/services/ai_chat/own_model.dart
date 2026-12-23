@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../app_log.dart';
 import '../l10n/locale_controller.dart';
 import '../subscription/user_agent.dart';
+import 'ai_level.dart';
 import 'model_path.dart';
 
 /// Поставщик моделей с API формата OpenAI.
@@ -15,7 +16,7 @@ final class AiProvider {
     required this.id,
     required this.name,
     required this.baseUrl,
-    required this.models,
+    required this.groups,
     required this.keyPage,
     required this.limitsPage,
     required this.keySteps,
@@ -28,9 +29,32 @@ final class AiProvider {
   /// берут никогда: туда уходит ключ человека.
   final String baseUrl;
 
-  /// Проверенные нами модели. В этом же порядке их пробует автоматический
-  /// выбор: новая модель — новая строка.
-  final List<String> models;
+  /// Проверенные нами модели по силе, в каждой группе — в порядке очереди.
+  /// Новая модель — новая строка здесь, и больше нигде.
+  final Map<AiLevel, List<String>> groups;
+
+  List<String> modelsOf(AiLevel l) => groups[l] ?? const [];
+
+  /// Из чего выбирает человек: группы, где есть хоть одна модель.
+  List<AiLevel> get levels => [
+        for (final l in AiLevel.values)
+          if (modelsOf(l).isNotEmpty) l,
+      ];
+
+  /// Выбранная группа или, если в ней пусто, ближайшая ниже.
+  AiLevel nearest(AiLevel l) =>
+      levels.lastWhere((x) => x.index <= l.index, orElse: () => levels.first);
+
+  /// Кого спрашивать по очереди: с выбранной группы и вниз до конца.
+  List<String> queueFrom(AiLevel l) => [
+        for (final x in levels.reversed)
+          if (x.index <= nearest(l).index) ...modelsOf(x),
+      ];
+
+  /// Сила модели, выбранной по имени прежней сборкой; незнакомая — High.
+  AiLevel levelOf(Object? model) => AiLevel.values.firstWhere(
+      (l) => modelsOf(l).contains(model),
+      orElse: () => AiLevel.high);
 
   /// Страница, где человек получает ключ.
   final String keyPage;
@@ -53,82 +77,77 @@ const kAiProviders = [
     id: 'google',
     name: 'Google',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-    models: [
-      'gemini-3.5-flash-lite',
-      'gemini-3.1-flash-lite',
-    ],
+    groups: {
+      AiLevel.low: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'],
+    },
     keyPage: 'https://aistudio.google.com/apikey',
     limitsPage: 'https://aistudio.google.com/rate-limit',
     keySteps: _googleSteps,
   ),
 ];
 
-/// Вместо имени модели: приложение само пробует [AiProvider.models] по очереди.
-const kAiAutoModel = 'auto';
-
-/// Модель словами: имя или «Автоматически».
-String aiModelLabel(String model) =>
-    model == kAiAutoModel ? getLocalText.s("Automatic") : model;
+/// Действующий список; тесты подставляют свой.
+List<AiProvider> aiProviders = kAiProviders;
 
 /// До какой модели дошла очередь: внутри ответа на одно сообщение продолжает
 /// ответившая, к отказавшим не возвращаемся.
 class AiModelQueue {
   int at = 0;
+
+  /// Ключ не принят или нет связи: перебирать незачем и соседнему запросу.
+  bool stopped = false;
 }
 
-/// «Своя модель»: поставщик, ключ человека и имя модели.
+/// «Своя модель»: поставщик, ключ человека и сила.
 final class AiOwnModel {
   const AiOwnModel({
     required this.provider,
     required this.key,
-    required this.model,
+    this.level = AiLevel.high,
     this.on = true,
   });
 
   final AiProvider provider;
   final String key;
 
-  /// Имя у поставщика или [kAiAutoModel].
-  final String model;
+  /// С какой группы моделей начинать. У промокода своя такая же настройка.
+  final AiLevel level;
 
-  bool get isAuto => model == kAiAutoModel;
+  List<String> get queue => provider.queueFrom(level);
 
-  /// Чем назваться серверу чата.
-  Map<String, Object?> get forServer => isAuto
-      ? {'model': provider.models.first, 'auto': true}
-      : {'model': model};
+  /// Чем назваться серверу чата: на весь шаг одно и то же.
+  Map<String, Object?> get forServer => {'model': queue.first, 'auto': true};
 
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
 
   AiOwnModel turned({required bool on}) =>
-      AiOwnModel(provider: provider, key: key, model: model, on: on);
+      AiOwnModel(provider: provider, key: key, level: level, on: on);
 
-  AiOwnModel withModel(String id) =>
-      AiOwnModel(provider: provider, key: key, model: id, on: on);
+  AiOwnModel withLevel(AiLevel l) =>
+      AiOwnModel(provider: provider, key: key, level: l, on: on);
 
   /// Ключ копируют с пробелами и переводами строк.
   static String cleanKey(String raw) =>
       raw.replaceAll(RegExp('[\\s\u200B-\u200D\u2060\uFEFF]'), '');
 
   Map<String, Object?> toJson() =>
-      {'provider': provider.id, 'key': key, 'model': model, 'on': on};
+      {'provider': provider.id, 'key': key, 'level': level.name, 'on': on};
 
   /// [draft] — черновик: ключ в нём ещё не введён.
   static AiOwnModel? fromJson(Object? j, {bool draft = false}) {
     if (j is! Map) return null;
     final key = j['key'];
-    final model = j['model'];
-    if (key is! String ||
-        key.isEmpty && !draft ||
-        model is! String ||
-        model.isEmpty) {
-      return null;
-    }
-    for (final p in kAiProviders) {
+    if (key is! String || key.isEmpty && !draft) return null;
+    for (final p in aiProviders) {
       if (p.id == j['provider']) {
         return AiOwnModel(
-            provider: p, key: key, model: model, on: j['on'] == true);
+            provider: p,
+            key: key,
+            level: j['level'] == null
+                ? p.levelOf(j['model'])
+                : AiLevel.parse(j['level']),
+            on: j['on'] == true);
       }
     }
     return null;
@@ -265,9 +284,8 @@ class AiModelCaller {
   /// Сколько ждать молчащую модель, если за ней есть следующая.
   final Duration silence;
 
-  /// Выполнить запрос сервера. Нет ответа — `status: 0`. При автоматическом
-  /// выборе отказавшую модель сменяет следующая, меняется только имя; отказ —
-  /// когда отказали все.
+  /// Выполнить запрос сервера. Нет ответа — `status: 0`. Отказавшую
+  /// модель сменяет следующая, меняется только имя; отказ — когда отказали все.
   Future<Map<String, Object?>> ask(
     AiOwnModel own,
     Map<String, dynamic> request, {
@@ -276,10 +294,7 @@ class AiModelCaller {
     AiModelQueue? queue,
   }) async {
     final body = request['body'];
-    if (!own.isAuto || body is! Map) {
-      return (await _askOne(own, request, retry, conversation)).answer;
-    }
-    final models = own.provider.models;
+    final models = own.queue;
     final place = queue ?? AiModelQueue();
     final generation = _generation;
     for (var i = place.at.clamp(0, models.length - 1);; i++) {
@@ -288,12 +303,20 @@ class AiModelCaller {
           own,
           {
             ...request,
-            'body': {...body, 'model': models[i]},
+            'body': {if (body is Map) ...body, 'model': models[i]},
           },
+          models[i],
           retry,
           conversation,
           limit: last ? null : silence);
-      if (last || !r.next || generation != _generation) return r.answer;
+      final ok = switch (r.answer['status']) {
+        final int s => s >= 200 && s < 300,
+        _ => false,
+      };
+      if (!ok && !r.next) place.stopped = true;
+      if (last || !r.next || place.stopped || generation != _generation) {
+        return r.answer;
+      }
       // Запросов бывает несколько разом: очередь идёт только вперёд.
       if (place.at <= i) place.at = i + 1;
       AppLog.I.info('[ai-chat] model ${models[i]} refused '
@@ -318,6 +341,7 @@ class AiModelCaller {
   Future<({Map<String, Object?> answer, bool next})> _askOne(
     AiOwnModel own,
     Map<String, dynamic> request,
+    String model,
     bool retry,
     String? conversation, {
     Duration? limit,
@@ -337,10 +361,6 @@ class AiModelCaller {
         milliseconds: ms is num ? ms.toInt().clamp(1000, 300000) : 120000);
     final wait = limit != null && limit < asked ? limit : asked;
     final body = jsonEncode(request['body']);
-    final model = switch (request['body']) {
-      {'model': final String m} => m,
-      _ => own.model,
-    };
     void used(int tokens) => onUsed?.call(model, tokens, conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();

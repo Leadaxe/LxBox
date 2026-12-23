@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/services/ai_chat/ai_level.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -16,7 +17,7 @@ AiProvider _at(String url) => AiProvider(
       id: 'x',
       name: 'X',
       baseUrl: url,
-      models: const ['m'],
+      groups: const {AiLevel.low: ['m']},
       keyPage: '',
       limitsPage: '',
       keySteps: () => const [],
@@ -42,7 +43,7 @@ void main() {
     });
 
     Future<Map<String, Object?>> ask(String url, {int ms = 3000}) => caller.ask(
-        AiOwnModel(provider: _at(url), key: 'k' * 20, model: 'm'),
+        AiOwnModel(provider: _at(url), key: 'k' * 20),
         {'id': '1', 'path': 'chat', 'timeout_ms': ms, 'body': <String, Object?>{}});
 
     test('никто не слушает', () async {
@@ -107,7 +108,7 @@ void main() {
       });
       final r = await ask('http://127.0.0.1:${s.port}');
       expect([r['status'], r['body']], [503, {'error': 'busy'}]);
-      expect([auth, body], ['Bearer ${'k' * 20}', '{}']);
+      expect([auth, body], ['Bearer ${'k' * 20}', '{"model":"m"}']);
       expect(caller.lostPath, isNull);
     });
   });

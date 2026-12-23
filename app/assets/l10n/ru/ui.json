@@ -9283,8 +9283,8 @@
   "Delete the key?": {
     "value": "Удалить ключ?"
   },
-  "It cannot perform actions. Choose another model.": {
-    "value": "Действий выполнять она не сможет. Выберите другую модель."
+  "It cannot perform actions.": {
+    "value": "Действий выполнять она не сможет."
   },
   "L×Box server: checking…": {
     "value": "Сервер L×Box: проверяю…"
@@ -9395,17 +9395,11 @@
       "other": "%d токена"
     }
   },
-  "Automatic": {
-    "value": "Автоматически"
-  },
   "Own model": {
     "value": "Своя модель"
   },
   "Provider": {
     "value": "Поставщик"
-  },
-  "Model": {
-    "value": "Модель"
   },
   "API key": {
     "value": "API-ключ"
@@ -9451,9 +9445,6 @@
   },
   "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
     "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
-  },
-  "Choose another model": {
-    "value": "Выбрать другую модель"
   },
   "You do not need to set up payment (Set up billing).": {
     "value": "Оплату (Set up billing) подключать не нужно."

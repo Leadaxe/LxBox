@@ -657,27 +657,37 @@ The look is by the mockups, approved by AI PM: «смотреть не хочу 
   and not in «This conversation».
 - Kept next to the key, outside backups. Turning the AI chat off erases it.
 
-## The own model is chosen automatically (owner, 2026-12-24)
+## Own model: the person chooses the intelligence, the app finds the model (owner, 2026-12-24)
 
 «сделай такую логику автоматическую: а приложение имеет внутри список моделей и по очереди
-пробует. отказ принимается если все отказали.» The order is the owner's, the rest is decided
-by AI PM.
+пробует. отказ принимается если все отказали»; then «разбей список на 3 группы по силе» and
+«ну да по клику выбор low mid hi». The rest is decided by AI PM.
 
-- The list is `kAiProviders[].models`, one line per model. A model gets into it after one
-  change with a card has been tried on it.
-- *Automatic* is the first line of the choice and the default of a new connection. A model
-  chosen by hand is asked alone; a saved name counts as chosen by hand.
+| Group | Models, in the order they are asked |
+|---|---|
+| High | gemini-helium, gemini-4-hydrogen |
+| Medium | gemini-3.8-flash, gemini-3.6-flash, gemini-3-flash-preview |
+| Low | gemini-3.5-flash-lite, gemini-3.1-flash-lite |
+
+- The list, the groups and the order are `kAiProviders[].groups`. A model gets there after
+  one change with a card has been tried on it; until then it is in this table only.
+- A tap on **G** and the *Own model* screen offer Low, Medium, High, with the models of each in
+  small print. *High* at first. A group with no model has no line; if it was the chosen one,
+  the nearest below works. The level of the promo code is a setting of its own.
+- The chosen group is where the queue starts, it goes down to the end of the list and never
+  up. A name saved by an earlier build becomes its group, an unknown one — *High*.
 - The next model gets the same request with another `model` when the one before it answers
   429, 5xx, 404, 400 that is not about the key, or is silent for 45 seconds (the last one
   has the time of the server). The key is not accepted (401, 403, 400 about the key) or there
   is no connection to the provider — the others are not asked.
 - Within the answer to one message the model that answered goes on; it refuses — further down
-  the list. A new message starts from the first one. Refusals are not remembered.
+  the list. A new message starts from the first one again, and that is also when another
+  level begins to work. Refusals are not remembered.
 - A new conversation, another mode, the chat turned off stop the queue at once.
 - All refused: one card with the reason of the last; the log has the refusal of each. Usage
   counts every request for the model it went to.
-- The server is told `own_model: {model: <first>, auto: true}`; the name under an answer is
-  the model that gave it, *Check connection* shows it too.
+- The server is told `own_model: {model: <first of the queue>, auto: true}`, the same for the
+  whole step; the name under an answer is the model that gave it, *Check connection* shows it.
 
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 

@@ -54,6 +54,25 @@ class _NoSnapshots extends AiStepSystem {
 }
 
 void main() {
+  setUp(() {
+    final g = kAiProviders.first;
+    aiProviders = [
+      AiProvider(
+          id: g.id,
+          name: g.name,
+          baseUrl: g.baseUrl,
+          groups: const {
+            AiLevel.high: ['big'],
+            AiLevel.medium: ['mid'],
+            AiLevel.low: ['lite-1', 'lite-2'],
+          },
+          keyPage: g.keyPage,
+          limitsPage: g.limitsPage,
+          keySteps: g.keySteps),
+    ];
+  });
+  tearDown(() => aiProviders = kAiProviders);
+
   late List<Map<String, Object?>> replies;
   late AiChatController chat;
   late Directory dir;
@@ -209,8 +228,8 @@ void main() {
     expect(find.textContaining('Limit used'), findsNothing);
     await tester.tap(find.byType(AiOwnModelIcon));
     await tester.pumpAndSettle();
-    await tap('gemini-3.1-flash-lite');
-    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
+    await tap('Medium');
+    expect(chat.ownModel!.level, AiLevel.medium);
 
     replies = [
       {
@@ -227,14 +246,12 @@ void main() {
     expect(find.textContaining('You can try again in 5'), findsOneWidget);
     expect(find.text('Your limits at Google'), findsOneWidget);
     expect(find.text('Use the promo code'), findsNothing);
-    // Выбрал другую — вопрос уходит ей.
+    expect(find.text('Choose another model'), findsNothing);
     replies = [
       {'error': {'code': 'own_model_key', 'message': 'Key'}},
     ];
-    await tap('Choose another model');
-    await tap('gemini-3.5-flash-lite');
+    await tap('Try again');
     expect(find.text('Key'), findsOneWidget);
-    expect(find.text('Choose another model'), findsNothing);
     // Промокод: обычный режим и тот же вопрос.
     await tap('Enter promo code');
     expect(find.text('Share anonymous usage statistics'), findsNothing);
@@ -254,7 +271,7 @@ void main() {
     // В настройках оба способа, выбор — переключателем.
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    expect(find.text('Google, gemini-3.5-flash-lite'), findsOneWidget);
+    expect(find.text('Google, Medium'), findsOneWidget);
     await tap('Own model');
     expect(chat.ownOn, isTrue);
     await tap('Promo code');
@@ -266,9 +283,9 @@ void main() {
     await start(tester,
         permissions: const AiPermissions(),
         own: AiOwnModel(
-            provider: kAiProviders.first,
+            provider: aiProviders.first,
             key: 'AIza-12345678',
-            model: 'gemini-3.5-flash-lite'));
+            level: AiLevel.low));
     Future<void> settle() async {
       for (var i = 0; i < 4; i++) {
         await act(tester,
@@ -285,7 +302,7 @@ void main() {
     }
 
     Future<void> pick(String model) async {
-      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.ensureVisible(find.text(model).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text(model).last);
       await settle();
@@ -297,7 +314,7 @@ void main() {
       for (var i = 0; i < 30 && got.join() != want.join(); i++) {
         await act(tester, () async {
           final own = (await AiChatStore(dir).read()).own!;
-          got = [own.model, own.key];
+          got = [own.level.name, own.key];
         });
       }
       expect(got, want);
@@ -309,20 +326,24 @@ void main() {
             of: find.byType(AiOwnModelIcon),
             matching: find.byType(MergeSemantics)).first)
         .getSemanticsData();
-    expect(g.tooltip, 'Model: gemini-3.5-flash-lite');
+    expect(g.tooltip, 'Intelligence: Low');
     expect([for (final a in [SemanticsAction.tap, SemanticsAction.longPress]) g.hasAction(a)],
         [true, true]);
     expect([
       for (final id in g.customSemanticsActionIds ?? const <int>[])
         CustomSemanticsAction.getAction(id)?.hint,
     ], ['open the settings of your model']);
-    expect(find.byTooltip('Model: gemini-3.5-flash-lite'), findsOneWidget);
+    expect(find.byTooltip('Intelligence: Low'), findsOneWidget);
     await tester.tap(find.byType(AiOwnModelIcon));
     await tester.pumpAndSettle();
     expect(screen, findsNothing);
-    expect(find.text('gemini-3.1-flash-lite'), findsOneWidget);
-    expect(tester.getTopLeft(find.text('Automatic')).dy,
-        lessThan(tester.getTopLeft(find.text('gemini-3.1-flash-lite')).dy));
+    // Те же названия и порядок, что у промокода; под ними — модели группы.
+    final rows = [
+      for (final l in ['Low', 'Medium', 'High'])
+        tester.getTopLeft(find.text(l)).dy,
+    ];
+    expect(rows, [...rows]..sort());
+    expect(find.text('lite-1\nlite-2'), findsOneWidget);
     await tester.tapAt(const Offset(20, 100));
     await tester.pumpAndSettle();
 
@@ -336,10 +357,10 @@ void main() {
 
     // Сменил модель и вышел назад.
     await open();
-    await pick('gemini-3.1-flash-lite');
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-12345678']);
+    await pick('Medium');
+    await expectSaved(['medium', 'AIza-12345678']);
     await leave();
-    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
+    expect(chat.ownModel!.level, AiLevel.medium);
 
     // Ключ: на каждую букву не сохраняется, при выходе — да.
     await open();
@@ -347,13 +368,13 @@ void main() {
     await settle();
     expect(chat.ownModel!.key, 'AIza-12345678');
     await leave();
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-second']);
+    await expectSaved(['medium', 'AIza-second']);
 
     // «Готово» на клавиатуре.
     await open();
     await tester.enterText(field.last, ' AIza-\nthird ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-third']);
+    await expectSaved(['medium', 'AIza-third']);
     // Приложение свернули.
     await tester.enterText(field.last, 'AIza-fourth');
     for (final s in [
@@ -364,13 +385,13 @@ void main() {
     ]) {
       tester.binding.handleAppLifecycleStateChanged(s);
     }
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-fourth']);
+    await expectSaved(['medium', 'AIza-fourth']);
 
     // Пустое поле прежний ключ не стирает и видно его снова.
     await tester.enterText(field.last, '');
     await tester.pump();
     await leave();
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-fourth']);
+    await expectSaved(['medium', 'AIza-fourth']);
     await open();
     expect(tester.widget<TextField>(field.last).controller!.text, 'AIza-fourth');
 
@@ -385,7 +406,7 @@ void main() {
     await act(tester, () => tester.tap(find.text('Check connection')));
     await settle();
     expect(find.text('Bad key'), findsOneWidget);
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-bad']);
+    await expectSaved(['medium', 'AIza-bad']);
     expect(chat.ownOn, isTrue);
     expect(find.text('Connect'), findsNothing);
 
@@ -416,9 +437,9 @@ void main() {
     await start(tester,
         permissions: const AiPermissions(),
         own: AiOwnModel(
-            provider: kAiProviders.first,
+            provider: aiProviders.first,
             key: 'AIza-12345678',
-            model: 'gemini-3.5-flash-lite'),
+            level: AiLevel.low),
         code: 'AB2C-3D4E-5FGH');
     Future<void> tap(Finder f) async {
       await tester.ensureVisible(f);

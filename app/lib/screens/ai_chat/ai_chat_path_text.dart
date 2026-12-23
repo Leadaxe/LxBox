@@ -169,7 +169,7 @@ class AiLinkCheckView extends StatelessWidget {
         note: [
           if (r.reply.check?['model'] case final String name) name,
           if (tools != true)
-            getLocalText.s("It cannot perform actions. Choose another model."),
+            getLocalText.s("It cannot perform actions."),
         ].join('\n'));
   }
 

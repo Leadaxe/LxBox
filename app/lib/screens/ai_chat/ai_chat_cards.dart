@@ -14,7 +14,6 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
 import 'ai_chat_code_view.dart';
-import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_path_text.dart';
 import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
@@ -798,13 +797,6 @@ class AiNoticeCard extends StatelessWidget {
                 child: Text(getLocalText.s("Undo all")),
               ),
             if (e.modelLimit && chat.ownOn) ...[
-              // Автоматический выбор уже перебрал все.
-              if (!chat.ownModel!.isAuto)
-                TextButton(
-                  style: link,
-                  onPressed: chat.busy ? null : () => _otherModel(context),
-                  child: Text(getLocalText.s("Choose another model")),
-                ),
               TextButton(
                 style: link,
                 onPressed: () => ul.UrlLauncher.open(
@@ -832,12 +824,7 @@ class AiNoticeCard extends StatelessWidget {
   }
 
   String get _provider =>
-      (chat.ownModel?.provider ?? kAiProviders.first).name;
-
-  /// Лимит у каждой модели свой: вопрос уходит выбранной.
-  Future<void> _otherModel(BuildContext context) async {
-    if (await pickAiModel(context, chat)) await chat.retry();
-  }
+      (chat.ownModel?.provider ?? aiProviders.first).name;
 
   /// Промокод открывает обычный режим: вопрос уходит уже в нём.
   Future<void> _enterPromo(BuildContext context) async {

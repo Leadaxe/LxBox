@@ -29,7 +29,22 @@ import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
 
 const _key = 'AIzaSyTEST-abcdefghijklmnop_1234567890';
-final _google = kAiProviders.first;
+/// В каждой группе одна модель: разговор на Low спрашивает её одну.
+final _google = _with(const {
+  AiLevel.medium: ['gemini-big'],
+  AiLevel.low: ['gemini-3.5-flash-lite'],
+});
+const _low = 'gemini-3.5-flash-lite';
+
+/// Поставщик с моделями во всех группах.
+AiProvider _with(Map<AiLevel, List<String>> groups) => AiProvider(
+    id: 'google',
+    name: 'Google',
+    baseUrl: kAiProviders.first.baseUrl,
+    groups: groups,
+    keyPage: '',
+    limitsPage: '',
+    keySteps: () => const []);
 
 Map<String, Object?> _says(String t, {String? model}) => {
       'items': [
@@ -258,6 +273,7 @@ void main() {
 
   setUpAll(loadTestRegistry);
   setUp(() async {
+    aiProviders = [_google];
     await setUpTempStorage();
     final dir = await Directory.systemTemp.createTemp('ai_own_');
     addTearDown(() async {
@@ -302,7 +318,7 @@ void main() {
   });
 
   AiOwnModel own({bool on = true, String key = _key}) => AiOwnModel(
-      provider: _google, key: key, model: _google.models.first, on: on);
+      provider: _google, key: key, level: AiLevel.low, on: on);
 
   Future<void> activated({bool promo = true, bool on = true}) async {
     await store.write(AiChatDeviceState(
@@ -352,7 +368,7 @@ void main() {
     for (final s in steps) {
       expect([s['seq'], s['own_model']], [
         1,
-        {'model': 'gemini-3.5-flash-lite'},
+        {'model': 'gemini-3.5-flash-lite', 'auto': true},
       ]);
     }
     expect([for (final s in steps.skip(1)) (s['model_results'] as List).length],
@@ -456,7 +472,7 @@ void main() {
     provider = (n, r) async {
       if (n == 1) {
         await chat.keepOwn(AiOwnModel(
-            provider: _google, key: 'AIza-other-key', model: _google.models.last));
+            provider: _google, key: 'AIza-other-key', level: AiLevel.medium));
       }
       return http.Response('{}', 200);
     };
@@ -466,7 +482,7 @@ void main() {
         ['Bearer $_key', 'Bearer $_key']);
     await chat.send('more');
     expect(asked.last.auth, 'Bearer AIza-other-key');
-    expect(server.steps.last['own_model'], {'model': _google.models.last});
+    expect(server.steps.last['own_model'], {'model': 'gemini-big', 'auto': true});
     expect((await store.read()).own!.key, 'AIza-other-key');
   });
 
@@ -510,14 +526,11 @@ void main() {
   });
 
   group('автоматический выбор', () {
-    final three = AiProvider(
-        id: 'google',
-        name: 'Google',
-        baseUrl: _google.baseUrl,
-        models: const ['a', 'b', 'c'],
-        keyPage: '',
-        limitsPage: '',
-        keySteps: () => const []);
+    final three = _with(const {
+      AiLevel.high: ['a'],
+      AiLevel.medium: ['b'],
+      AiLevel.low: ['c'],
+    });
     late List<String> tried;
     late List<(String, int)> spent;
 
@@ -526,7 +539,7 @@ void main() {
         FutureOr<http.Response> Function(String model) reply,
         {AiModelQueue? queue,
         AiModelCaller? caller,
-        String model = kAiAutoModel}) {
+        AiLevel level = AiLevel.high}) {
       tried = [];
       spent = [];
       final c = caller ??
@@ -542,7 +555,7 @@ void main() {
             }),
           );
       c.onUsed = (m, t, _) => spent.add((m, t));
-      return c.ask(AiOwnModel(provider: three, key: _key, model: model), {
+      return c.ask(AiOwnModel(provider: three, key: _key, level: level), {
         'id': 'm1',
         'path': 'chat/completions',
         'timeout_ms': 1000,
@@ -613,8 +626,50 @@ void main() {
       expect(tried, ['c']);
     });
 
-    test('выбрана вручную — отказ без перебора', () async {
-      final r = await ask((_) => said(429), model: 'a');
+    test('сила задаёт начало, дальше только вниз', () async {
+      for (final (level, order) in [
+        (AiLevel.high, ['a', 'b', 'c']),
+        (AiLevel.medium, ['b', 'c']),
+        (AiLevel.low, ['c']),
+      ]) {
+        expect((await ask((_) => said(429), level: level))['status'], 429);
+        expect(tried, order);
+        final o = AiOwnModel(provider: three, key: _key, level: level);
+        expect(o.forServer, {'model': order.first, 'auto': true});
+      }
+    });
+
+    test('пустая группа: строки нет, действует ближайшая ниже', () {
+      final p = _with(const {
+        AiLevel.high: ['a'],
+        AiLevel.medium: [],
+        AiLevel.low: ['c', 'd'],
+      });
+      expect(p.levels, [AiLevel.low, AiLevel.high]);
+      expect(p.nearest(AiLevel.medium), AiLevel.low);
+      expect(p.queueFrom(AiLevel.medium), ['c', 'd']);
+      expect(p.queueFrom(AiLevel.high), ['a', 'c', 'd']);
+      final top = _with(const {AiLevel.high: ['a']});
+      expect(top.nearest(AiLevel.low), AiLevel.high);
+    });
+
+    test('сохранённая модель переводится в свою силу, незнакомая — High', () {
+      aiProviders = [three];
+      AiLevel of(Map<String, Object?> x) => AiOwnModel.fromJson(
+          {'provider': 'google', 'key': _key, 'on': true, ...x})!.level;
+      expect(of({'model': 'c'}), AiLevel.low);
+      expect(of({'model': 'b'}), AiLevel.medium);
+      expect(of({'model': 'gone'}), AiLevel.high);
+      expect(of({'level': 'low'}), AiLevel.low);
+      final o = AiOwnModel(provider: three, key: _key, level: AiLevel.medium);
+      expect(AiOwnModel.fromJson(o.toJson())!.level, AiLevel.medium);
+    });
+
+    test('негодный ключ в одном из двух запросов останавливает и второй',
+        () async {
+      final queue = AiModelQueue();
+      await ask((_) => said(401), queue: queue);
+      final r = await ask((_) => said(429), queue: queue);
       expect([tried, r['status']], [['a'], 429]);
     });
 
@@ -634,15 +689,17 @@ void main() {
     test('разговор: сервер знает о выборе, новое сообщение — с первой',
         () async {
       await activated();
-      await chat.setOwnModelName(kAiAutoModel);
-      expect((await store.read()).own!.isAuto, isTrue);
-      final names = _google.models;
+      await chat.setOwnLevel(AiLevel.medium);
+      const names = ['gemini-big', _low];
       List<String> models() =>
           [for (final a in asked) '${(jsonDecode(a.body) as Map)['model']}'];
-      provider = (_, r) =>
-          (jsonDecode(r.body) as Map)['model'] == names.first
-              ? said(429)
-              : said(200, '{}');
+      provider = (n, r) async {
+        // Силу сменили посреди ответа: действует со следующего сообщения.
+        if (n == 3) await chat.setOwnLevel(AiLevel.low);
+        return (jsonDecode(r.body) as Map)['model'] == names.first
+            ? said(429)
+            : said(200, '{}');
+      };
       server
         ..rounds = [1, 1]
         ..finals = [
@@ -674,7 +731,13 @@ void main() {
 
       asked = [];
       await chat.send('again');
-      expect(models().take(2), names.take(2));
+      expect(models().toSet(), {_low});
+      expect(server.steps.last['own_model'], {'model': _low, 'auto': true});
+      await chat.setOwnLevel(AiLevel.medium);
+      asked = [];
+      server.finals = [_says('three')];
+      await chat.send('more');
+      expect(models().take(2), names); // снова с первой
     });
   });
 
@@ -861,10 +924,10 @@ void main() {
     // Другая модель: тот же вопрос, новое имя.
     provider = (n, r) => http.Response('{}', 200);
     server.finals = [_says('ok')];
-    await chat.setOwnModelName(_google.models[1]);
+    await chat.setOwnLevel(AiLevel.medium);
     await chat.retry();
     expect(answer(), 'ok');
-    expect(server.steps.last['own_model'], {'model': _google.models[1]});
+    expect(server.steps.last['own_model'], {'model': 'gemini-big', 'auto': true});
     expect(server.steps.last['seq'], 1);
   });
 
@@ -909,7 +972,7 @@ void main() {
         id: 'google',
         name: 'T',
         baseUrl: 'http://127.0.0.1:${slow.port}/v1/',
-        models: const ['m'],
+        groups: const {AiLevel.low: ['m']},
         keyPage: '',
         limitsPage: '',
         keySteps: () => const []);
@@ -932,7 +995,7 @@ void main() {
       turnStatisticsOn: () async {},
     );
     await chat.open();
-    await chat.connectOwn(AiOwnModel(provider: there, key: _key, model: 'm'));
+    await chat.connectOwn(AiOwnModel(provider: there, key: _key));
     server.regular = [_says('regular')];
     var hit = hits.stream.first;
     final going = chat.send('a');
@@ -958,7 +1021,7 @@ void main() {
       ..rounds = [1, 1]
       ..finals = [_says('1'), _says('2')];
     provider = (n, r) async {
-      if (n == 1) await chat.setOwnModelName(_google.models[1]);
+      if (n == 1) await chat.setOwnLevel(AiLevel.medium);
       return http.Response('{}', 200);
     };
     await chat.send('a');
@@ -966,8 +1029,8 @@ void main() {
     expect([
       for (final s in server.steps) ((s['own_model'] as Map)['model'], s['seq']),
     ], [
-      for (var i = 0; i < 3; i++) (_google.models[0], 1),
-      for (var i = 0; i < 3; i++) (_google.models[1], 2),
+      for (var i = 0; i < 3; i++) (_low, 1),
+      for (var i = 0; i < 3; i++) ('gemini-big', 2),
     ]);
   });
 
@@ -1080,9 +1143,9 @@ void main() {
     }
     // Хвостовая черта адреса путь не ломает.
     for (final base in ['https://a.example/v1', 'https://a.example/v1//']) {
-      final p = AiProvider(id: 'x', name: 'x', baseUrl: base, models: const ['m'],
+      final p = AiProvider(id: 'x', name: 'x', baseUrl: base, groups: const {AiLevel.low: ['m']},
           keyPage: '', limitsPage: '', keySteps: () => const []);
-      expect('${AiOwnModel(provider: p, key: 'k', model: 'm').endpoint('chat/completions')}',
+      expect('${AiOwnModel(provider: p, key: 'k').endpoint('chat/completions')}',
           'https://a.example/v1/chat/completions');
     }
   });
@@ -1247,7 +1310,7 @@ void main() {
       expect(calls, ['PUT /dns/rules']);
 
       await chat.setPermissions(const AiPermissions());
-      await chat.setOwnModelName(_google.models[1]);
+      await chat.setOwnLevel(AiLevel.medium);
       await chat.connectOwn(own(key: 'AIzaSyANOTHER-key'));
       await chat.setOwnOn(false);
       await chat.setOwnOn(true);
@@ -1322,8 +1385,8 @@ void main() {
       expect(system.log, ['take ai_start', 'take ai_step', 'restore ai_step']);
       expect([results()['rolled_back'], results()['rollback_reason']],
           [true, 'no_connection']);
-      expect([chat.ownModel!.key, chat.ownModel!.model, chat.ownOn],
-          [_key, _google.models.first, true]);
+      expect([chat.ownModel!.key, chat.ownModel!.level, chat.ownOn],
+          [_key, AiLevel.low, true]);
       Object? saved(String s) => (jsonDecode(s) as Map)['own_model'];
       expect(saved(await store.file.readAsString()), saved(before));
       // Снапшоты приложения берут состав слота; файла чата в нём нет.
@@ -1344,8 +1407,8 @@ void main() {
 
   test('хранение: туда и обратно; незнакомый поставщик — нет своей модели', () {
     final o = AiOwnModel.fromJson(jsonDecode(jsonEncode(own(on: false).toJson())))!;
-    expect([o.key, o.model, o.on, o.provider.id],
-        [_key, _google.models.first, false, 'google']);
+    expect([o.key, o.level, o.on, o.provider.id],
+        [_key, AiLevel.low, false, 'google']);
     expect(AiOwnModel.fromJson({'provider': 'z', 'key': 'k', 'model': 'm'}), isNull);
   });
 }

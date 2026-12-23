@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../services/ai_chat/ai_level.dart';
 import '../../services/ai_chat/chat_client.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/own_model.dart';
@@ -17,36 +18,66 @@ import 'ai_chat_icons.dart';
 import 'ai_chat_path_text.dart';
 import 'ai_chat_text.dart';
 
-/// Список моделей поставщика. `true` — выбрали другую.
-Future<bool> pickAiModel(BuildContext context, AiChatController chat) async {
+/// Сила своей модели: группы, где есть проверенные модели, и сами модели.
+class _Levels extends StatelessWidget {
+  const _Levels({
+    required this.provider,
+    required this.level,
+    required this.onChanged,
+    this.padding,
+  });
+
+  final AiProvider provider;
+  final AiLevel level;
+  final ValueChanged<AiLevel>? onChanged;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) => DpadRadioGroup<AiLevel>(
+        groupValue: provider.nearest(level),
+        onChanged: (l) {
+          if (l != null) onChanged?.call(l);
+        },
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final l in provider.levels)
+            RadioListTile<AiLevel>(
+              value: l,
+              enabled: onChanged != null,
+              contentPadding: padding,
+              title: Text(aiLevelLabel(l)),
+              subtitle: Text(provider.modelsOf(l).join('\n')),
+            ),
+        ]),
+      );
+}
+
+/// Выбор силы по нажатию на G.
+Future<void> pickAiOwnLevel(BuildContext context, AiChatController chat) async {
   final own = chat.ownModel;
-  if (own == null) return false;
-  final id = await showAppBottomSheet<String>(
+  if (own == null) return;
+  final level = await showAppBottomSheet<AiLevel>(
     context: context,
     isScrollControlled: true,
     builder: (ctx) => SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: DpadRadioGroup<String>(
-        groupValue: own.model,
-        onChanged: (m) => Navigator.of(ctx).pop(m),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const AiOwnModelIcon(),
-            title: Text(getLocalText.s("Model"),
-                style: Theme.of(ctx).textTheme.titleMedium),
-          ),
-          for (final m in [kAiAutoModel, ...own.provider.models])
-            RadioListTile<String>(value: m, title: Text(aiModelLabel(m))),
-        ]),
-      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        ListTile(
+          leading: const AiOwnModelIcon(),
+          title: Text(getLocalText.s("Intelligence"),
+              style: Theme.of(ctx).textTheme.titleMedium),
+        ),
+        _Levels(
+          provider: own.provider,
+          level: own.level,
+          onChanged: Navigator.of(ctx).pop,
+        ),
+      ]),
     ),
   );
-  if (id == null || id == own.model) return false;
-  await chat.setOwnModelName(id);
-  return true;
+  if (level != null) await chat.setOwnLevel(level);
 }
 
-/// «Своя модель»: поставщик, ключ, модель и как получить ключ.
+/// «Своя модель»: поставщик, ключ, сила и как получить ключ.
 class AiChatOwnModelScreen extends StatefulWidget {
   const AiChatOwnModelScreen({super.key, required this.chat});
 
@@ -62,10 +93,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   late final _key = TextEditingController(text: _draft?.key);
   final _keyFocus = FocusNode();
   late final AppLifecycleListener _lifecycle;
-  late AiProvider _provider = _draft?.provider ?? kAiProviders.first;
-  // Модель, которой в списке больше нет, — на модель по умолчанию.
-  late String _model = _provider.models.firstWhere((m) => m == _draft?.model,
-      orElse: () => kAiAutoModel);
+  late AiProvider _provider = _draft?.provider ?? aiProviders.first;
+  late AiLevel _level = _draft?.level ?? AiLevel.high;
   bool _showKey = false;
   bool _touched = false;
   final _scroll = ScrollController();
@@ -78,7 +107,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
 
   bool get _busy => _check.running || _connecting;
   AiOwnModel get _own => AiOwnModel(
-      provider: _provider, key: AiOwnModel.cleanKey(_key.text), model: _model);
+      provider: _provider, key: AiOwnModel.cleanKey(_key.text), level: _level);
 
   @override
   void initState() {
@@ -112,11 +141,11 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
     return _touched ? () => unawaited(chat.keepOwn(own)) : () {};
   }
 
-  void _pickModel(String id) {
-    _edited(() => _model = id);
+  void _pickLevel(AiLevel l) {
+    _edited(() => _level = l);
     // Недописанный ключ вместе с моделью не сохраняется.
     if (_keyFocus.hasFocus && widget.chat.ownModel != null) {
-      unawaited(widget.chat.setOwnModelName(id));
+      unawaited(widget.chat.setOwnLevel(l));
     } else {
       _keep();
     }
@@ -232,7 +261,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
               border: const OutlineInputBorder(),
             ),
             items: [
-              for (final p in kAiProviders)
+              for (final p in aiProviders)
                 DropdownMenuItem(value: p, child: Text(p.name)),
             ],
             onChanged: _busy
@@ -240,7 +269,6 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
                 : (p) => _edited(() {
                       if (p == null || p == _provider) return;
                       _provider = p;
-                      _model = kAiAutoModel;
                     }),
           ),
           Theme(
@@ -301,20 +329,13 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             onChanged: (_) => _edited(() {}),
           ),
           const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_provider.id),
-            initialValue: _model,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: getLocalText.s("Model"),
-              border: const OutlineInputBorder(),
-            ),
-            items: [
-              for (final m in [kAiAutoModel, ..._provider.models])
-                DropdownMenuItem(value: m, child: Text(aiModelLabel(m))),
-            ],
-            onChanged:
-                _busy ? null : (m) => _pickModel(m ?? _model),
+          Text(getLocalText.s("Intelligence"),
+              style: theme.textTheme.labelLarge?.copyWith(color: cs.primary)),
+          _Levels(
+            provider: _provider,
+            level: _level,
+            padding: EdgeInsets.zero,
+            onChanged: _busy ? null : _pickLevel,
           ),
           if (!widget.chat.active) ...[
             const SizedBox(height: 8),

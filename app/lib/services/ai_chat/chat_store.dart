@@ -4,9 +4,12 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'ai_level.dart';
 import 'model_usage.dart';
 import 'own_model.dart';
 import 'step_answer.dart';
+
+export 'ai_level.dart';
 
 /// Что бот делает без вопросов. [bypass] — всё; иначе включённое делает сам,
 /// а о выключенном спрашивает карточкой.
@@ -69,18 +72,6 @@ class AiPermissions {
       keys: j is Map && j['keys'] == true,
     );
   }
-}
-
-/// Уровень бота: какая модель отвечает. Выше — умнее и дороже для лимита.
-enum AiLevel {
-  low,
-  medium,
-  high;
-
-  static AiLevel parse(Object? name) => values.firstWhere(
-        (l) => l.name == name,
-        orElse: () => high,
-      );
 }
 
 /// Состояние чата на устройстве.

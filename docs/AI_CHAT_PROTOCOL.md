@@ -203,9 +203,9 @@ The person may use their own key of a provider (now Google). The server still ke
 requests, but the phone sends them to the provider by itself. The server receives the name of the model and the answers,
 never the key.
 
-1. Every step carries `"own_model": {"model": "gemini-3.5-flash-lite"}`. With the automatic choice it
-   is `{"model": "<the first of the list>", "auto": true}`: the phone asks its models one after another, only `model`
-   in `body` differs, and sends the good answer or the refusal of the last one.
+1. Every step carries `"own_model": {"model": "<the first of the queue>", "auto": true}`, the same for the whole step.
+   The phone asks its models one after another, only `model` in `body` differs, and sends the good answer or the
+   refusal of the last one.
 2. Instead of an answer the server may return
    `{"items":[], "done":false, "model_requests":[{"id":"m1_ab12cd34", "path":"chat/completions", "timeout_ms":120000, "body":{…}}]}`.
 3. The phone sends all of them at once: `POST <address of the provider>/<path>`, `Authorization: Bearer <key>`, `body` as it is.

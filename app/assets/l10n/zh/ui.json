@@ -8935,8 +8935,8 @@
   "Delete the key?": {
     "value": "删除密钥？"
   },
-  "It cannot perform actions. Choose another model.": {
-    "value": "它无法执行操作。请选择其他模型。"
+  "It cannot perform actions.": {
+    "value": "它无法执行操作。"
   },
   "L×Box server: checking…": {
     "value": "L×Box 服务器：正在检查…"
@@ -9041,17 +9041,11 @@
       "other": "%d 词元"
     }
   },
-  "Automatic": {
-    "value": "自动"
-  },
   "Own model": {
     "value": "自己的模型"
   },
   "Provider": {
     "value": "服务商"
-  },
-  "Model": {
-    "value": "模型"
   },
   "API key": {
     "value": "API 密钥"
@@ -9097,9 +9091,6 @@
   },
   "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
     "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。之后您可以在应用设置中关闭使用统计。"
-  },
-  "Choose another model": {
-    "value": "选择其他模型"
   },
   "You do not need to set up payment (Set up billing).": {
     "value": "无需设置付款（Set up billing）。"

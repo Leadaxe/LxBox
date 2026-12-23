@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/ai_chat/chat_controller.dart';
-import '../../services/ai_chat/own_model.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/format_utils.dart' show formatDayMonthTime;
 import '../../services/l10n/locale_controller.dart';
@@ -160,14 +159,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   MergeSemantics(
                     child: Tooltip(
                       message:
-                          '${getLocalText.s("Model")}: ${aiModelLabel(_chat.ownModel!.model)}',
+                          '${getLocalText.s("Intelligence")}: '
+                          '${aiOwnLevelLabel(_chat.ownModel!)}',
                       triggerMode: TooltipTriggerMode.manual,
                       child: Semantics(
                         onLongPressHint:
                             getLocalText.s("open the settings of your model"),
                         child: IconButton(
                           icon: const AiOwnModelIcon(),
-                          onPressed: () => pickAiModel(context, _chat),
+                          onPressed: () => pickAiOwnLevel(context, _chat),
                           onLongPress: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                   builder: (_) =>
