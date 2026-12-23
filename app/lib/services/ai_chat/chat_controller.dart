@@ -845,6 +845,17 @@ class AiChatController extends ChangeNotifier {
   }
 
   /// [restart] — идущий шаг не ждёт ответа своей модели.
+  /// Удалить ключ своей модели. Есть промокод — чат идёт дальше на нём, нет —
+  /// выключается. `false` — нет связи с сервером, ничего не изменилось.
+  Future<bool> removeOwn() async {
+    if (!hasPromo) return await turnOff();
+    if (_device.own == null) return true;
+    _device = _device.withoutOwn();
+    _modeChanged();
+    await _save(_device);
+    return true;
+  }
+
   void _modeChanged({bool restart = true}) {
     if (restart) _models.cancel();
     _hideOwnKeys();
@@ -885,7 +896,9 @@ class AiChatController extends ChangeNotifier {
 
   /// Две проверки для экранов чата: сервер и, со своей моделью, она сама.
   AiLinkCheck newLinkCheck() =>
-      AiLinkCheck(probeServer: () => _client.probe(_address));
+      AiLinkCheck(
+          probeServer: () => _client.probe(_address),
+          findPath: _checks.findPath);
 
   Future<AiModelProbe> probeOwn(AiOwnModel own) async {
     final r = await checkOwn(own);

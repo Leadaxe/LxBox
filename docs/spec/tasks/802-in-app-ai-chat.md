@@ -623,6 +623,25 @@ on 29 servers, and the card named it after the first of them.
 - A key both in a subscription and apart belongs to the subscription; in two of them — to
   the first in the list. Names given in older conversations stay.
 
+## Two checks, no connection to the provider, the key removed (owner, 2026-12-23)
+
+«в настройках надо 2 проверки: связь с сервером и связь с моделью»; «Сервер L×Box: есть
+связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
+писать как идут». The look is by the mockups, approved by AI PM.
+
+- **Check connection** on *Own model*: a line for the chat server and one for the model, each
+  with its time and its own path. The path is added when it is known, the result does not wait
+  for it. The server is not reached — the model is not asked. With a promo code the same button
+  stands in the chat settings, with the line of the server only.
+- The server answered only by the backup address — it is said. Paths: the exit, *Direct*,
+  «without VPN», «past the VPN» (Proxy mode, L×Box excluded), «path unknown».
+- No connection to the provider: on the card in the chat a full sentence with the path and a
+  button (the Direction, the rules, the VPN settings); on the check a short advice with the
+  same button. A Direction opens on the main screen: its server is chosen there.
+- A connected model has no **Connect**: everything is saved by itself. **Delete the key** asks
+  first. With a promo code the chat goes on with it, the conversation stays; without one it is
+  the same as turning the AI chat off, and the question says so.
+
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 
 The owner: «Надо бы точечно действовать, а не переписывать весь список». The
@@ -694,7 +713,7 @@ api ключ и указать поставщика»; «пока работае
   the settings gives way to *Model*. The new model answers from the next step; a
   step in progress is finished by the old one. Turning the mode on or off works at
   once: a step in progress starts again in the new mode.
-- **Check model** has a one-time conversation, does not touch the current one and
+- **Check connection** has a one-time conversation, does not touch the current one and
   does not turn the chat on. It says so when the model cannot call functions.
 - Under an answer — the name of the model. «Limit used» is hidden: this mode does
   not spend the limit of the code.

@@ -8887,6 +8887,123 @@
   "The key of a server or a subscription, where it is not used yet.": {
     "value": "服务器或订阅的密钥，发往尚未使用它的地址。"
   },
+  "%s model": {
+    "value": "%s 模型"
+  },
+  "%s s": {
+    "value": "%s 秒"
+  },
+  "%s: answers": {
+    "value": "%s：有回答"
+  },
+  "%s: checking…": {
+    "value": "%s：正在检查…"
+  },
+  "%s: could not be checked": {
+    "value": "%s：无法检查"
+  },
+  "%s: no connection": {
+    "value": "%s：无连接"
+  },
+  "%s: not checked, no connection to the L×Box server": {
+    "value": "%s：未检查，无法连接 L×Box 服务器"
+  },
+  "%s: refused": {
+    "value": "%s：被拒绝"
+  },
+  "A routing rule blocks %s.": {
+    "value": "路由规则阻止了 %s。"
+  },
+  "A routing rule sends it past the VPN: choose a Direction in it.": {
+    "value": "路由规则使其绕过 VPN：请在规则中选择方向。"
+  },
+  "Change the routing rule.": {
+    "value": "请更改路由规则。"
+  },
+  "Check connection": {
+    "value": "检查连接"
+  },
+  "Choose another server in the Direction %s.": {
+    "value": "请在方向 %s 中选择其他服务器。"
+  },
+  "Choose another server.": {
+    "value": "请选择其他服务器。"
+  },
+  "Delete the key": {
+    "value": "删除密钥"
+  },
+  "Delete the key?": {
+    "value": "删除密钥？"
+  },
+  "It cannot perform actions. Choose another model.": {
+    "value": "它无法执行操作。请选择其他模型。"
+  },
+  "L×Box server: checking…": {
+    "value": "L×Box 服务器：正在检查…"
+  },
+  "L×Box server: connected": {
+    "value": "L×Box 服务器：已连接"
+  },
+  "L×Box server: connected by the backup address": {
+    "value": "L×Box 服务器：已通过备用地址连接"
+  },
+  "L×Box server: no connection": {
+    "value": "L×Box 服务器：无连接"
+  },
+  "No connection to %1$s through “%2$s” (Direction %3$s). Choose another server.": {
+    "value": "无法通过“%2$s”（方向 %3$s）连接 %1$s。请选择其他服务器。"
+  },
+  "No connection to %1$s through “%2$s”. Choose another server.": {
+    "value": "无法通过“%2$s”连接 %1$s。请选择其他服务器。"
+  },
+  "No connection to %s directly, without the VPN. A routing rule says so: choose a Direction in it.": {
+    "value": "无法不经 VPN 直接连接 %s。这是路由规则的设置：请在规则中选择方向。"
+  },
+  "No connection to %s directly, without the VPN. The VPN does not carry L×Box now: check the VPN mode and the app list.": {
+    "value": "无法不经 VPN 直接连接 %s。当前 VPN 不承载 L×Box：请检查 VPN 模式和应用列表。"
+  },
+  "No connection to %s through the VPN. Choose another server.": {
+    "value": "无法通过 VPN 连接 %s。请选择其他服务器。"
+  },
+  "No connection to %s.": {
+    "value": "无法连接 %s。"
+  },
+  "No connection to %s. Try turning on the VPN.": {
+    "value": "无法连接 %s。请尝试开启 VPN。"
+  },
+  "Open %s": {
+    "value": "打开 %s"
+  },
+  "Open VPN settings": {
+    "value": "打开 VPN 设置"
+  },
+  "Open rules": {
+    "value": "打开规则"
+  },
+  "The VPN does not carry L×Box now: check the VPN mode and the app list.": {
+    "value": "当前 VPN 不承载 L×Box：请检查 VPN 模式和应用列表。"
+  },
+  "The chat will go on with the promo code, the conversation stays.": {
+    "value": "聊天将继续使用优惠码，对话会保留。"
+  },
+  "Try turning on the VPN.": {
+    "value": "请尝试开启 VPN。"
+  },
+  "Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days.": {
+    "value": "没有密钥，AI 聊天将关闭，对话会从此设备删除。服务器上的对话最多保留 30 天。"
+  },
+  "blocked by a rule": {
+    "value": "被规则阻止"
+  },
+  "past the VPN": {
+    "value": "绕过 VPN"
+  },
+  "path unknown": {
+    "value": "路径未知"
+  },
+  "without VPN": {
+    "value": "不经 VPN"
+  },
   "Own model": {
     "value": "自己的模型"
   },
@@ -8913,9 +9030,6 @@
   },
   "The model could not be checked. Try again later.": {
     "value": "无法检查模型，请稍后再试。"
-  },
-  "The model answers but cannot perform actions. Choose another model.": {
-    "value": "模型可以应答，但无法执行操作。请选择其他模型。"
   },
   "You can try again now.": {
     "value": "现在可以重试。"
@@ -8953,14 +9067,8 @@
   "Your limits at %s": {
     "value": "您在 %s 的限额"
   },
-  "Check model": {
-    "value": "检查模型"
-  },
   "Tap “Check model”.": {
     "value": "点击“检查模型”。"
-  },
-  "The model answers. Tap “Connect”.": {
-    "value": "模型可以应答。请点击“连接”。"
   },
   "Use the promo code": {
     "value": "改用优惠码"

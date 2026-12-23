@@ -62,7 +62,7 @@ void main() {
   setUpAll(loadTestRegistry);
 
   Future<void> start(WidgetTester tester,
-      {AiPermissions? permissions, AiOwnModel? own}) async {
+      {AiPermissions? permissions, AiOwnModel? own, String? code}) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -72,7 +72,8 @@ void main() {
       final store = AiChatStore(dir);
       if (permissions != null) {
         await store.write(AiChatDeviceState(
-            token: 't' * 43, active: true, permissions: permissions, own: own));
+            token: 't' * 43, active: true, permissions: permissions,
+            own: own, code: code, ownOnly: own != null && code == null));
       }
       replies = [];
       DebugRegistry.I.home = HomeController();
@@ -192,10 +193,13 @@ void main() {
       await settle();
     }
 
-    await tap('Check model');
+    expect(find.text('Delete the key'), findsNothing);
+    await tap('Check connection');
+    expect(find.textContaining('L×Box server: connected · '), findsOneWidget);
     expect(find.textContaining('cannot perform actions'), findsOneWidget);
-    await tap('Check model');
-    expect(find.text('The model answers. Tap “Connect”.'), findsOneWidget);
+    await tap('Check connection');
+    expect(find.textContaining('cannot perform actions'), findsNothing);
+    expect(find.textContaining('Google model: answers'), findsOneWidget);
     await tap('Connect');
     expect([chat.active, chat.hasPromo, chat.ownModel!.key],
         [true, false, 'AIza-12345678']);
@@ -374,13 +378,74 @@ void main() {
     ];
     await tester.enterText(field.last, 'AIza-bad');
     await tester.pump();
-    await tester.ensureVisible(find.text('Check model'));
+    await tester.ensureVisible(find.text('Check connection'));
     await tester.pumpAndSettle();
-    await act(tester, () => tester.tap(find.text('Check model')));
+    await act(tester, () => tester.tap(find.text('Check connection')));
     await settle();
     expect(find.text('Bad key'), findsOneWidget);
     await expectSaved(['gemini-3.1-flash-lite', 'AIza-bad']);
     expect(chat.ownOn, isTrue);
+    expect(find.text('Connect'), findsNothing);
+
+    // «Удалить ключ» без промокода: чат выключается, об этом сказано.
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text).last);
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(find.text(text).last));
+      await settle();
+    }
+
+    await tap('Delete the key');
+    expect(find.textContaining('Without the key the AI chat turns off'),
+        findsOneWidget);
+    await tap('Cancel');
+    expect(chat.ownModel, isNotNull);
+    replies = [{'ok': true}];
+    await tap('Delete the key');
+    await tap('Delete');
+    expect([chat.active, chat.ownModel, chat.ownDraft], [false, null, null]);
+    expect(find.text('Connect your own model'), findsOneWidget);
+    final left = (await tester.runAsync(() => AiChatStore(dir).read()))!;
+    expect([left.own, left.ownDraft], [null, null]);
+  });
+
+  testWidgets('удалить ключ при промокоде: чат идёт на нём, разговор цел; '
+      '«Проверить связь» — одна строка', (tester) async {
+    await start(tester,
+        permissions: const AiPermissions(),
+        own: AiOwnModel(
+            provider: kAiProviders.first,
+            key: 'AIza-12345678',
+            model: 'gemini-3.5-flash-lite'),
+        code: 'AB2C-3D4E-5FGH');
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(f));
+      for (var i = 0; i < 4; i++) {
+        await act(tester,
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+      await tester.pumpAndSettle();
+    }
+
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Hello'}], 'done': true},
+    ];
+    await act(tester, () => chat.send('hi'));
+    await tester.longPress(find.byType(AiOwnModelIcon));
+    await tester.pumpAndSettle();
+    await tap(find.text('Delete the key'));
+    expect(find.textContaining('go on with the promo code'), findsOneWidget);
+    await tap(find.text('Delete'));
+    expect([chat.active, chat.hasPromo, chat.ownModel, chat.ownOn],
+        [true, true, null, false]);
+    // Снова на экране чата, разговор на месте.
+    expect(find.textContaining('Hello', findRichText: true), findsWidgets);
+    await tap(find.byIcon(Icons.settings_outlined));
+    await tap(find.text('Check connection'));
+    expect(find.textContaining('L×Box server: connected · '), findsOneWidget);
+    expect(find.textContaining('Google model'), findsNothing);
   });
 
   testWidgets('своя модель до Connect: введённое — черновик', (tester) async {
@@ -949,6 +1014,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(chat.supportId, matches(RegExp(r'^LX-[0-9A-F]{4}-[0-9A-F]{4}$')));
     expect(find.text(chat.supportId!), findsOneWidget);
+    await tester.ensureVisible(find.byIcon(Icons.copy_outlined).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.copy_outlined).last);
     await tester.pumpAndSettle();
     expect(copied, ['AB2C-3D4E-5FGH', chat.supportId!]);

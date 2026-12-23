@@ -9235,6 +9235,123 @@
   "The key of a server or a subscription, where it is not used yet.": {
     "value": "Ключ сервера или подписки, который там ещё не используется."
   },
+  "%s model": {
+    "value": "Модель %s"
+  },
+  "%s s": {
+    "value": "%s с"
+  },
+  "%s: answers": {
+    "value": "%s: отвечает"
+  },
+  "%s: checking…": {
+    "value": "%s: проверяю…"
+  },
+  "%s: could not be checked": {
+    "value": "%s: проверить не удалось"
+  },
+  "%s: no connection": {
+    "value": "%s: нет связи"
+  },
+  "%s: not checked, no connection to the L×Box server": {
+    "value": "%s: не проверена, нет связи с сервером L×Box"
+  },
+  "%s: refused": {
+    "value": "%s: отказ"
+  },
+  "A routing rule blocks %s.": {
+    "value": "Правило маршрутизации блокирует %s."
+  },
+  "A routing rule sends it past the VPN: choose a Direction in it.": {
+    "value": "Правило маршрутизации ведёт мимо VPN: выберите в нём направление."
+  },
+  "Change the routing rule.": {
+    "value": "Измените правило маршрутизации."
+  },
+  "Check connection": {
+    "value": "Проверить связь"
+  },
+  "Choose another server in the Direction %s.": {
+    "value": "Выберите другой сервер в направлении %s."
+  },
+  "Choose another server.": {
+    "value": "Выберите другой сервер."
+  },
+  "Delete the key": {
+    "value": "Удалить ключ"
+  },
+  "Delete the key?": {
+    "value": "Удалить ключ?"
+  },
+  "It cannot perform actions. Choose another model.": {
+    "value": "Действий выполнять она не сможет. Выберите другую модель."
+  },
+  "L×Box server: checking…": {
+    "value": "Сервер L×Box: проверяю…"
+  },
+  "L×Box server: connected": {
+    "value": "Сервер L×Box: есть связь"
+  },
+  "L×Box server: connected by the backup address": {
+    "value": "Сервер L×Box: есть связь через запасной адрес"
+  },
+  "L×Box server: no connection": {
+    "value": "Сервер L×Box: нет связи"
+  },
+  "No connection to %1$s through “%2$s” (Direction %3$s). Choose another server.": {
+    "value": "Нет связи с %1$s через «%2$s» (направление %3$s). Выберите другой сервер."
+  },
+  "No connection to %1$s through “%2$s”. Choose another server.": {
+    "value": "Нет связи с %1$s через «%2$s». Выберите другой сервер."
+  },
+  "No connection to %s directly, without the VPN. A routing rule says so: choose a Direction in it.": {
+    "value": "Нет связи с %s напрямую, без VPN. Так велит правило маршрутизации: выберите в нём направление."
+  },
+  "No connection to %s directly, without the VPN. The VPN does not carry L×Box now: check the VPN mode and the app list.": {
+    "value": "Нет связи с %s напрямую, без VPN. Сейчас VPN не пропускает через себя L×Box: проверьте режим VPN и список приложений."
+  },
+  "No connection to %s through the VPN. Choose another server.": {
+    "value": "Нет связи с %s через VPN. Выберите другой сервер."
+  },
+  "No connection to %s.": {
+    "value": "Нет связи с %s."
+  },
+  "No connection to %s. Try turning on the VPN.": {
+    "value": "Нет связи с %s. Попробуйте включить VPN."
+  },
+  "Open %s": {
+    "value": "Открыть %s"
+  },
+  "Open VPN settings": {
+    "value": "Открыть настройки VPN"
+  },
+  "Open rules": {
+    "value": "Открыть правила"
+  },
+  "The VPN does not carry L×Box now: check the VPN mode and the app list.": {
+    "value": "Сейчас VPN не пропускает через себя L×Box: проверьте режим VPN и список приложений."
+  },
+  "The chat will go on with the promo code, the conversation stays.": {
+    "value": "Чат продолжит работать на промокоде, разговор останется."
+  },
+  "Try turning on the VPN.": {
+    "value": "Попробуйте включить VPN."
+  },
+  "Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days.": {
+    "value": "Без ключа AI-чат выключится, а разговор сотрётся с этого устройства. На сервере разговор хранится до 30 дней."
+  },
+  "blocked by a rule": {
+    "value": "заблокировано правилом"
+  },
+  "past the VPN": {
+    "value": "мимо VPN"
+  },
+  "path unknown": {
+    "value": "путь неизвестен"
+  },
+  "without VPN": {
+    "value": "без VPN"
+  },
   "Own model": {
     "value": "Своя модель"
   },
@@ -9261,9 +9378,6 @@
   },
   "The model could not be checked. Try again later.": {
     "value": "Не удалось проверить модель. Попробуйте позже."
-  },
-  "The model answers but cannot perform actions. Choose another model.": {
-    "value": "Модель отвечает, но действий выполнять не сможет. Выберите другую."
   },
   "You can try again now.": {
     "value": "Можно повторить."
@@ -9301,14 +9415,8 @@
   "Your limits at %s": {
     "value": "Ваши лимиты в %s"
   },
-  "Check model": {
-    "value": "Проверить"
-  },
   "Tap “Check model”.": {
     "value": "Нажмите «Проверить»."
-  },
-  "The model answers. Tap “Connect”.": {
-    "value": "Модель отвечает. Нажмите «Подключить»."
   },
   "Use the promo code": {
     "value": "Перейти на промокод"

@@ -11,6 +11,7 @@ import '../../widgets/safe_bottom.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_own_model_screen.dart';
+import 'ai_chat_path_text.dart';
 import 'ai_chat_transcript.dart';
 
 /// Шестерёнка AI-чата: что бот делает сам, а о чём спрашивает.
@@ -148,6 +149,8 @@ class AiChatSettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8).withSafeBottom(context),
             children: [
               _who(context),
+              // Своя модель проверяется на своём экране.
+              if (!chat.ownOn) _ServerCheck(chat: chat),
               const Divider(),
               SwitchListTile(
                 secondary: Icon(aiPermissionsIcon(bypass: p.bypass)),
@@ -253,4 +256,39 @@ class AiChatSettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// «Проверить связь» при промокоде: одна строка, про сервер.
+class _ServerCheck extends StatefulWidget {
+  const _ServerCheck({required this.chat});
+
+  final AiChatController chat;
+
+  @override
+  State<_ServerCheck> createState() => _ServerCheckState();
+}
+
+class _ServerCheckState extends State<_ServerCheck> {
+  late final _check = widget.chat.newLinkCheck();
+
+  @override
+  void dispose() {
+    _check.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          ListenableBuilder(
+            listenable: _check,
+            builder: (_, _) => OutlinedButton(
+              onPressed: _check.running ? null : _check.run,
+              child: Text(getLocalText.s("Check connection")),
+            ),
+          ),
+          AiLinkCheckView(check: _check),
+        ]),
+      );
 }

@@ -6,6 +6,7 @@ import '../../services/ai_chat/batch_parts.dart';
 import '../../services/ai_chat/batch_runner.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/data_kinds.dart';
+import '../../services/ai_chat/own_model.dart';
 import '../../services/ai_chat/secret_labels.dart';
 import '../../services/ai_chat/step_guard.dart' show AiGuardPhase;
 import '../../services/format_utils.dart' show formatTimeHm;
@@ -14,6 +15,7 @@ import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
 import 'ai_chat_code_view.dart';
 import 'ai_chat_own_model_screen.dart';
+import 'ai_chat_path_text.dart';
 import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
 
@@ -700,6 +702,10 @@ class AiNoticeCard extends StatelessWidget {
           Icons.key_off_outlined,
           getLocalText.s("Your promo code was revoked. The chat is closed on this device."),
         ),
+      AiNoticeKind.ownModel when e.noConnection => (
+          Icons.cloud_off_outlined,
+          aiNoLinkText(_provider, e.path),
+        ),
       AiNoticeKind.ownModel => (
           Icons.error_outline,
           e.detail.isEmpty ? e.message : '${e.message}\n${e.detail}',
@@ -769,6 +775,13 @@ class AiNoticeCard extends StatelessWidget {
             Text(text, style: TextStyle(color: fg)),
             if (e.kind == AiNoticeKind.ownModel)
               if (e.retryAt case final at?) _RetryIn(at),
+            if (e.noConnection)
+              if (aiPathOpen(e.path) case final o?)
+                TextButton(
+                  style: link,
+                  onPressed: () => o.go(context),
+                  child: Text(o.label),
+                ),
             if (action != null)
               TextButton(
                 style: link.copyWith(
@@ -815,6 +828,9 @@ class AiNoticeCard extends StatelessWidget {
       ]),
     );
   }
+
+  String get _provider =>
+      (chat.ownModel?.provider ?? kAiProviders.first).name;
 
   /// Лимит у каждой модели свой: вопрос уходит выбранной.
   Future<void> _otherModel(BuildContext context) async {

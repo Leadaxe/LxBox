@@ -6,12 +6,15 @@ import '../../services/ai_chat/chat_client.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/own_model.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/nudges/nudge_nav.dart' show kAiChatRouteName;
 import '../../services/url_launcher.dart' as ul;
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
+import '../../widgets/ui_helpers.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
+import 'ai_chat_path_text.dart';
 import 'ai_chat_text.dart';
 
 /// Список моделей поставщика. `true` — выбрали другую.
@@ -67,14 +70,13 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   bool _touched = false;
   final _scroll = ScrollController();
 
-  /// Что идёт: проверка или подключение.
-  bool _checking = false;
+  late final _check = widget.chat.newLinkCheck()..addListener(_checkMoved);
   bool _connecting = false;
 
-  /// Итог последнего нажатия: значок, слова, это ошибка.
-  ({IconData icon, String text, bool bad})? _result;
+  /// Почему не подключилось.
+  String? _failed;
 
-  bool get _busy => _checking || _connecting;
+  bool get _busy => _check.running || _connecting;
   AiOwnModel get _own => AiOwnModel(
       provider: _provider, key: AiOwnModel.cleanKey(_key.text), model: _model);
 
@@ -91,6 +93,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   void dispose() {
     // Уход с экрана любым путём. Не сразу: чат под ним сейчас не перерисовать.
     scheduleMicrotask(_keeping());
+    _check.dispose();
     _lifecycle.dispose();
     _keyFocus.dispose();
     _key.dispose();
@@ -121,8 +124,15 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   void _edited(VoidCallback change) => setState(() {
         change();
         _touched = true;
-        _result = null;
+        _failed = null;
+        _check.clear(); // прошлый итог не о том, что введено теперь
       });
+
+  void _checkMoved() {
+    if (!mounted) return;
+    setState(() {});
+    _showEnd();
+  }
 
   /// Итог раздвигает экран: кнопки под ним остаются на виду.
   void _showEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -131,55 +141,58 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             duration: const Duration(milliseconds: 200), curve: Curves.easeOut);
       });
 
-  static ({IconData icon, String text, bool bad}) _failure(AiChatReply r) {
+  static String _reason(AiChatReply r) {
     final wait = r.error['retry_after_s'];
-    return (
-      icon: Icons.error_outline,
-      bad: true,
-      text: !r.ok
-          ? getLocalText.s("No connection to the chat server.")
-          : [
-              r.errorMessage.isEmpty
-                  ? getLocalText.s("The model could not be checked. Try again later.")
-                  : r.errorMessage,
-              if (r.error['detail'] case final String d when d.isNotEmpty) d,
-              if (wait is num)
-                aiRetryText(DateTime.now().add(Duration(seconds: wait.toInt()))),
-            ].join('\n'),
-    );
+    return !r.ok
+        ? getLocalText.s("No connection to the chat server.")
+        : [
+            r.errorMessage.isEmpty
+                ? getLocalText.s("The model could not be checked. Try again later.")
+                : r.errorMessage,
+            if (r.error['detail'] case final String d when d.isNotEmpty) d,
+            if (wait is num)
+              aiRetryText(DateTime.now().add(Duration(seconds: wait.toInt()))),
+          ].join('\n');
   }
 
-  Future<void> _check() async {
+  void _runCheck() {
     _keep();
-    setState(() {
-      _checking = true;
-      _result = null;
-    });
-    final r = await widget.chat.checkOwn(_own);
+    setState(() => _failed = null);
+    final own = _own;
+    unawaited(_check.run(
+        askModel: () => widget.chat.probeOwn(own),
+        modelUrl: own.provider.baseUrl));
+  }
+
+  Future<void> _deleteKey() async {
+    final chat = widget.chat;
+    final ok = await showDeleteConfirmDialog(context,
+        title: getLocalText.s("Delete the key?"),
+        message: chat.hasPromo
+            ? getLocalText.s("The chat will go on with the promo code, the conversation stays.")
+            : getLocalText.s("Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days."));
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    setState(() => _connecting = true);
+    _touched = false; // уход с экрана не должен вернуть удалённый ключ
+    final done = await chat.removeOwn();
     if (!mounted) return;
-    setState(() {
-      _checking = false;
-      _result = switch (r.check?['tools']) {
-        null => _failure(r),
-        true => (
-            icon: Icons.check_circle_outline,
-            text: getLocalText.s("The model answers. Tap “Connect”."),
-            bad: false,
-          ),
-        _ => (
-            icon: Icons.error_outline,
-            text: getLocalText.s("The model answers but cannot perform actions. Choose another model."),
-            bad: true,
-          ),
-      };
-    });
-    _showEnd();
+    if (done) {
+      nav.popUntil(
+          (r) => r.settings.name == kAiChatRouteName || r.isFirst);
+      return;
+    }
+    setState(() => _connecting = false);
+    messenger.showSnackBar(SnackBar(
+        content: Text(getLocalText.s("No connection to the chat server. The AI chat stays on."))));
   }
 
   Future<void> _connect() async {
     setState(() {
       _connecting = true;
-      _result = null;
+      _failed = null;
+      _check.clear();
     });
     final r = await widget.chat.connectOwn(_own);
     if (!mounted) return;
@@ -189,7 +202,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
     }
     setState(() {
       _connecting = false;
-      _result = _failure(r);
+      _failed = _reason(r);
     });
     _showEnd();
   }
@@ -307,35 +320,50 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             const AiChatTerms(),
           ],
           const SizedBox(height: 16),
-          if (_result case final r?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(r.icon, size: 20, color: r.bad ? cs.error : cs.primary),
-                const SizedBox(width: 10),
-                Expanded(child: Text(r.text)),
-              ]),
-            )
-          else if (!ready)
+          if (!ready)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(getLocalText.s("Enter the key to connect the model."),
                   style: small),
             ),
           Wrap(
-            alignment: WrapAlignment.end,
             spacing: 10,
             runSpacing: 8,
             children: [
               OutlinedButton(
-                onPressed: ready && !_busy ? _check : null,
-                child: _checking ? spinner : Text(getLocalText.s("Check model")),
+                onPressed: ready && !_busy ? _runCheck : null,
+                child: Text(getLocalText.s("Check connection")),
               ),
-              FilledButton(
-                onPressed: ready && !_busy ? _connect : null,
-                child: _connecting ? spinner : Text(getLocalText.s("Connect")),
-              ),
+              // У подключённой всё сохраняется само.
+              if (widget.chat.ownModel == null)
+                FilledButton(
+                  onPressed: ready && !_busy ? _connect : null,
+                  child:
+                      _connecting ? spinner : Text(getLocalText.s("Connect")),
+                )
+              else
+                TextButton(
+                  style: TextButton.styleFrom(foregroundColor: cs.error),
+                  onPressed: _busy ? null : _deleteKey,
+                  child: _connecting
+                      ? spinner
+                      : Text(getLocalText.s("Delete the key")),
+                ),
             ],
+          ),
+          if (_failed case final text?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(Icons.error_outline, size: 20, color: cs.error),
+                const SizedBox(width: 10),
+                Expanded(child: Text(text)),
+              ]),
+            ),
+          AiLinkCheckView(
+            check: _check,
+            provider: _provider.name,
+            failure: (r) => _reason(r.reply),
           ),
         ],
       ),

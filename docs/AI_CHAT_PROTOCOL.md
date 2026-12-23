@@ -19,8 +19,8 @@ text and a list of calls, and the app decides what to do with them.
 | The chat is never opened, or it is not turned on | Nothing. The chat makes no request, in the foreground or in the background | — |
 | The person opens the chat screen | One request to GitHub for the current address of the chat server. No identifier is sent | GitHub |
 | The person presses **Activate** | The promo code, a random token the app has just created, the app version | Chat server |
-| The person presses **Check model** or **Connect** on the *Own model* screen | A random token the app has just created, the app version, the name of the model. **Not the key** | Chat server |
-| The same **Check model**, and every step of a conversation with an own model | The request the chat server has prepared: the conversation with labels instead of secrets | The provider the person has chosen, with their key, directly from the phone |
+| The person presses **Check connection** or **Connect** on the *Own model* screen | A random token the app has just created, the app version, the name of the model. **Not the key** | Chat server |
+| The same **Check connection**, and every step of a conversation with an own model | The request the chat server has prepared: the conversation with labels instead of secrets | The provider the person has chosen, with their key, directly from the phone |
 | The person sends a message | The text of the message, with secrets replaced by labels, the chosen level and permissions | Chat server, then the AI service |
 | The assistant asks for data and the kind is allowed in the chat settings, or the person presses **Send** on the data card | Only the kinds of data named in the chat | Chat server, then the AI service |
 | The person presses **Decline** | Nothing | — |
@@ -221,7 +221,7 @@ never the key.
 | `own_model_failed` | 424 | the model did not answer; `model_status`, `detail` — the provider's words |
 | `model_lost` | 409 | the server has dropped the step; the app sends it again without `model_results` |
 
-**Check model** is a separate one-time conversation with the event `check_model`; the answer is
+**Check connection** is a separate one-time conversation with the event `check_model`; the answer is
 `"check":{"ok":true, "tools":true}`. `tools: false` means that the model cannot call functions, so it cannot act.
 
 ### Who decides what a call may do

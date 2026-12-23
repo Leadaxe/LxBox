@@ -165,6 +165,19 @@ class AiChatDeviceState {
             : ownDraft ?? this.ownDraft,
       );
 
+  /// Без ключа своей модели: отвечает снова промокод.
+  AiChatDeviceState withoutOwn() => AiChatDeviceState(
+        token: token,
+        code: code,
+        active: active,
+        permissions: permissions,
+        server: server,
+        relay: relay,
+        usedPct: usedPct,
+        level: level,
+        recent: recent,
+      );
+
   Map<String, Object?> toJson() => {
         'token': ?token,
         'code': ?code,
