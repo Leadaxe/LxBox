@@ -6,6 +6,8 @@ import '../../services/l10n/locale_controller.dart';
 
 /// Имя ключа для человека: чей он.
 String aiSecretName(AiSecret s) => switch (s.origin) {
+      AiSecretOrigin.named when s.keyNo > 0 =>
+        getLocalText.s("%1\$s, key %2\$s", s.ownerName, s.keyNo),
       AiSecretOrigin.named => s.ownerName,
       AiSecretOrigin.warp => 'WARP',
       AiSecretOrigin.debugApi => 'Debug API',
@@ -16,7 +18,10 @@ String aiSecretName(AiSecret s) => switch (s.origin) {
 
 /// Текст с метками → текст для экрана.
 String aiPresent(AiSecretLabels labels, String text) => labels.present(
-    text, (s) => getLocalText.s("[key: %s]", aiSecretName(s)));
+    text,
+    (s) => s.keyNo > 0
+        ? '[${aiSecretName(s)}]'
+        : getLocalText.s("[key: %s]", aiSecretName(s)));
 
 final _inlineRe = RegExp(r'\*\*(.+?)\*\*|`([^`\n]+)`');
 

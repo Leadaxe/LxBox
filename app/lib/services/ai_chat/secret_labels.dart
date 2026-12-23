@@ -10,7 +10,7 @@ enum AiSecretOrigin { named, warp, debugApi, localProxy, message, other }
 
 final class AiSecret {
   const AiSecret(this.number, this.value, this.origin, this.ownerName,
-      [this.home = const {}]);
+      [this.home = const {}, this.keyNo = 0]);
   final int number;
   final String value;
   final AiSecretOrigin origin;
@@ -20,6 +20,10 @@ final class AiSecret {
 
   /// Адреса ссылки, в которой ключ прислал человек.
   final Set<String> home;
+
+  /// Который ключ подписки [ownerName]: на один ключ бывает много серверов, и
+  /// имя одного из них сбивает. 0 — ключ не из её серверов.
+  final int keyNo;
 }
 
 /// Кусок текста, на месте которого встанет метка.
@@ -90,7 +94,8 @@ class AiSecretLabels {
     for (final s in (j['secrets'] as List).cast<List>()) {
       l._register(s[0] as String,
           AiSecretOrigin.values.byName(s[1] as String), s[2] as String,
-          s.length > 3 ? {...(s[3] as List).cast<String>()} : const {});
+          s.length > 3 ? {...(s[3] as List).cast<String>()} : const {},
+          s.length > 4 ? s[4] as int : 0);
     }
     return l;
   }
@@ -103,7 +108,8 @@ class AiSecretLabels {
               s.value,
               s.origin.name,
               s.ownerName,
-              if (s.home.isNotEmpty) [...s.home],
+              if (s.home.isNotEmpty || s.keyNo > 0) [...s.home],
+              if (s.keyNo > 0) s.keyNo,
             ],
         ],
       };
@@ -138,10 +144,41 @@ class AiSecretLabels {
   void collect(Object? json) =>
       _walk(json, null, AiSecretOrigin.other, '', _CollectVisitor(this));
 
+  /// Последний номер ключа у подписки с этим именем.
+  final Map<String, int> _keyNos = {};
+
+  /// Ключи сервера подписки [name]: у каждого разного ключа свой номер по
+  /// порядку находок, он не меняется до конца разговора. То же ключ в другом
+  /// виде ([raw]: пара в base64, ссылка целиком) получает номер самого ключа.
+  void collectSubscriptionNode(String name, Object? body, String raw) {
+    final found = _GatherVisitor();
+    _walk(body, null, AiSecretOrigin.other, '', found);
+    var no = 0;
+    AiSecret put(String value) {
+      final known = _byValue[value];
+      if (known != null && known.ownerName.isNotEmpty) return known;
+      final n = no > 0 ? no : (_keyNos[name] ?? 0) + 1;
+      return _register(value, AiSecretOrigin.named, name, const {}, n);
+    }
+
+    var first = 0;
+    for (final v in found.values) {
+      final s = put(v);
+      if (first == 0 && s.ownerName == name) first = s.keyNo;
+    }
+    if (raw.isEmpty) return;
+    found.values.clear();
+    _raw(raw, AiSecretOrigin.other, '', found);
+    no = first;
+    found.values.forEach(put);
+  }
+
   AiSecret _register(String value,
       [AiSecretOrigin origin = AiSecretOrigin.other,
       String owner = '',
-      Set<String> home = const {}]) {
+      Set<String> home = const {},
+      int keyNo = 0]) {
+    if (keyNo > (_keyNos[owner] ?? 0)) _keyNos[owner] = keyNo;
     final known = _byValue[value];
     if (known != null) {
       // Ключ, впервые увиденный без хозяина, получает его при первой находке.
@@ -152,12 +189,13 @@ class AiSecretLabels {
           value,
           named ? AiSecretOrigin.named : known.origin,
           named ? owner : known.ownerName,
-          {...known.home, ...home});
+          {...known.home, ...home},
+          named ? keyNo : known.keyNo);
       _byValue[value] = next;
       _all[known.number - 1] = next;
       return next;
     }
-    final s = AiSecret(_all.length + 1, value, origin, owner, home);
+    final s = AiSecret(_all.length + 1, value, origin, owner, home, keyNo);
     _all.add(s);
     _byValue[value] = s;
     if (value.length >= _kMinPlainLength) {
@@ -812,6 +850,29 @@ final class _CollectVisitor extends _Visitor {
     for (final k in keys.keys) {
       if (!_isHidden(k.value)) labels._register(k.value, origin, owner);
     }
+    return text;
+  }
+
+  @override
+  String text(String s) => s;
+}
+
+/// Только собрать значения ключей, по порядку.
+final class _GatherVisitor extends _Visitor {
+  final List<String> values = [];
+
+  @override
+  Object? secret(Object value, AiSecretOrigin origin, String owner) {
+    if (_isRealSecret('$value')) values.add('$value');
+    return value;
+  }
+
+  @override
+  String parts(String text, _Spans keys, AiSecretOrigin origin, String owner) {
+    values.addAll([
+      for (final k in keys.keys)
+        if (!_isHidden(k.value)) k.value,
+    ]);
     return text;
   }
 

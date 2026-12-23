@@ -8858,6 +8858,9 @@
   "Request body": {
     "value": "请求内容"
   },
+  "%1$s, key %2$s": {
+    "value": "%1$s，密钥 %2$s"
+  },
   "Own model": {
     "value": "自己的模型"
   },

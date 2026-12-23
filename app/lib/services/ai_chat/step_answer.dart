@@ -102,8 +102,9 @@ class AiAnswerFiles {
     }
   }
 
-  /// Оставить ответы только этого разговора; `null` — стереть все.
-  Future<void> keepOnly(String? conversation) async {
+  /// Оставить ответы только этого разговора, [runs] — только этих пачек;
+  /// `null` — стереть все.
+  Future<void> keepOnly(String? conversation, {Set<String>? runs}) async {
     if (!await _dir.exists()) return;
     if (conversation == null) {
       await _dir.delete(recursive: true);
@@ -114,6 +115,12 @@ class AiAnswerFiles {
       if (d.uri.pathSegments.lastWhere((s) => s.isNotEmpty) != keep) {
         await d.delete(recursive: true);
       }
+    }
+    final own = Directory('${_dir.path}/$keep');
+    if (runs == null || !await own.exists()) return;
+    final names = {for (final r in runs) '${_safe(r)}.json.gz'};
+    await for (final f in own.list()) {
+      if (!names.contains(f.uri.pathSegments.last)) await f.delete();
     }
   }
 }

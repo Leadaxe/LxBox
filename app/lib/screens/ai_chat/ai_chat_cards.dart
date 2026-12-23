@@ -217,10 +217,13 @@ class _AiServiceLineState extends State<AiServiceLine> {
       ),
       const SizedBox(width: 8),
       Expanded(
-        child: Text(status == null ? text : '$text · $status',
-            style: theme.textTheme.bodySmall?.copyWith(color: color)),
+        child: _withArrow(
+          context,
+          Text(status == null ? text : '$text · $status',
+              style: theme.textTheme.bodySmall?.copyWith(color: color)),
+          widget.details == null ? null : _open,
+        ),
       ),
-      if (widget.details != null) _arrow(context, _open),
     ]);
     final details = widget.details;
     if (details == null) {
@@ -249,12 +252,19 @@ class _AiServiceLineState extends State<AiServiceLine> {
   }
 }
 
-Widget _arrow(BuildContext context, bool open) =>
-    Icon(open ? Icons.expand_less : Icons.expand_more,
-        size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant);
+/// Стрелка раскрытия сразу после текста; длинный переносится, она остаётся.
+/// [open] нет — раскрывать нечего.
+Widget _withArrow(BuildContext context, Text text, bool? open) => open == null
+    ? text
+    : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Flexible(child: text),
+        const SizedBox(width: 2),
+        Icon(open ? Icons.expand_less : Icons.expand_more,
+            size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ]);
 
-/// Строка, которая раскрывается нажатием: не ниже 48 dp, TalkBack называет её
-/// кнопкой и говорит, свёрнута ли она.
+/// Строка, которая раскрывается нажатием: TalkBack называет её кнопкой и
+/// говорит, свёрнута ли она. Чтений подряд бывает много — 36 dp.
 class _Unfolds extends StatelessWidget {
   const _Unfolds({required this.open, required this.onTap, required this.child});
 
@@ -270,7 +280,7 @@ class _Unfolds extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
+              constraints: const BoxConstraints(minHeight: 36),
               child: Align(
                 alignment: Alignment.centerLeft,
                 heightFactor: 1,
@@ -542,17 +552,21 @@ class _CallRowState extends State<_CallRow> {
                 Text(c.label.isEmpty
                     ? '${c.method} ${c.path}'
                     : aiPresent(widget.labels, c.label)),
-                Text(
-                  // Выключили вместо удаления — так и написано.
-                  r?.disable != null
-                      ? [
-                          getLocalText.s("Disabled"),
-                          ['PATCH', aiPresent(widget.labels, c.path)].join(' '),
-                          r!.disable!.status,
-                        ].join(' · ')
-                      : '${c.method} ${aiPresent(widget.labels, c.api)}'
-                          '${r == null || r.skipped ? '' : ' · ${r.status}'}',
-                  style: gray,
+                _withArrow(
+                  context,
+                  Text(
+                    // Выключили вместо удаления — так и написано.
+                    r?.disable != null
+                        ? [
+                            getLocalText.s("Disabled"),
+                            ['PATCH', aiPresent(widget.labels, c.path)].join(' '),
+                            r!.disable!.status,
+                          ].join(' · ')
+                        : '${c.method} ${aiPresent(widget.labels, c.api)}'
+                            '${r == null || r.skipped ? '' : ' · ${r.status}'}',
+                    style: gray,
+                  ),
+                  any ? _open : null,
                 ),
                 for (final u in uses) Text(u, style: gray?.copyWith(color: cs.error)),
                 for (final x in errors)
@@ -573,7 +587,6 @@ class _CallRowState extends State<_CallRow> {
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2)),
-          if (any) ...[const SizedBox(width: 4), _arrow(context, _open)],
         ]);
     if (!any) {
       return Padding(

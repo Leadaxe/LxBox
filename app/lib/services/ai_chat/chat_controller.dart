@@ -624,6 +624,7 @@ class AiChatController extends ChangeNotifier {
           _keep(); // код отозван: разговор с телефона уходит
         }
         _loaded = true;
+        _sweepAnswers();
         if (_held case final h? when now().difference(h.since) > _heldFor) {
           _held = null;
         }
@@ -1043,6 +1044,23 @@ class AiChatController extends ChangeNotifier {
         await (await _store()).answers.write(conversation, run, json);
       } catch (e) {
         AppLog.I.warning('[ai-chat] answers not saved: ${e.runtimeType}');
+      }
+    });
+  }
+
+  /// На запуске: файлы ответов, у которых нет своего шага, не нужны.
+  void _sweepAnswers() {
+    final conversation = _device.active ? _conversation : null;
+    final runs = {
+      for (final e in entries)
+        if (e is AiRunEntry) e.id,
+    };
+    _saving = _saving.then((_) async {
+      if (conversation != null && conversation != _conversation) return;
+      try {
+        await (await _store()).answers.keepOnly(conversation, runs: runs);
+      } catch (e) {
+        AppLog.I.warning('[ai-chat] answers not swept: ${e.runtimeType}');
       }
     });
   }

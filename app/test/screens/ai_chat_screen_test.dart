@@ -478,11 +478,24 @@ void main() {
             t.data ?? '',
         ].join('\n');
 
-    // Свёрнута: кнопка, не ниже 48 dp.
+    // Свёрнута: кнопка на всю ширину, не ниже 36 dp, стрелка сразу за кодом.
     expect(find.text('GET /subs'), findsNothing);
     final box = find.ancestor(
         of: line('Read servers'), matching: find.byType(InkWell)).first;
-    expect(tester.getSize(box).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(box).height, inInclusiveRange(36, 40));
+    expect(tester.getSize(box).width, greaterThan(300));
+    void arrowAfter(Finder text) {
+      final arrow = find.byWidgetPredicate((w) =>
+          w is Icon &&
+          (w.icon == Icons.expand_more || w.icon == Icons.expand_less));
+      final end = tester.getBottomRight(text);
+      expect([
+        for (final e in arrow.evaluate())
+          (tester.getBottomLeft(find.byWidget(e.widget)) - end).distance,
+      ].reduce((a, b) => a < b ? a : b), lessThan(6));
+    }
+
+    arrowAfter(line('Read servers'));
     final semantics = find.ancestor(
         of: line('Read servers'), matching: find.byType(MergeSemantics)).first;
     expect(tester.getSemantics(semantics),
@@ -567,6 +580,54 @@ void main() {
     expect(await tester.runAsync(() => again.stepAnswer(runs.first, 0)), isNull);
     tester.binding.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
+  testWidgets('карточка: стрелка у пути до выполнения, после, при ошибке и '
+      'отмене; узкий экран, крупный шрифт', (tester) async {
+    await start(tester, permissions: const AiPermissions(bypass: false, change: false));
+    tester.view.physicalSize = const Size(640, 1600);
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    const long = '/rules/98226fa2-c6cb-4559-962e-6e24e1987dc4?rebuild=true';
+    replies = [
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'calls': [
+            {'label': 'Add a rule', 'method': 'POST', 'api': '/rules', 'body': {'a': 1}},
+            {'label': 'Change a rule', 'method': 'PATCH', 'api': long, 'body': {'a': 2}},
+            {'label': 'Fail', 'method': 'POST', 'api': '/none', 'body': {'a': 3}},
+          ]},
+        ],
+        'done': false,
+      },
+    ];
+    await act(tester, () => chat.send('go'));
+    final more = find.byIcon(Icons.expand_more);
+    void visible(int n) {
+      expect(more, findsNWidgets(n));
+      for (final e in more.evaluate()) {
+        final r = tester.getRect(find.byWidget(e.widget));
+        expect([r.left > 0, r.right < 320], [true, true]);
+      }
+    }
+
+    visible(3);
+    replies = [
+      {'items': [{'type': 'text', 'text': 'Done'}], 'done': true},
+    ];
+    final e = chat.entries.whereType<AiRunEntry>().single;
+    await act(tester, () => chat.approveRun(e));
+    await tester.pumpAndSettle();
+    visible(3);
+    expect([for (final r in e.results) r!.status], [200, 200, 404]);
+    expect(find.byIcon(Icons.check), findsAtLeastNWidgets(2));
+    expect(find.byIcon(Icons.close), findsOneWidget);
+    e.undone = true;
+    await act(tester, () => chat.setLevel(AiLevel.medium)); // перерисовать
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.undo), findsAtLeastNWidgets(2));
+    visible(3);
   });
 
   testWidgets('таблица ответа — строками без разметки', (tester) async {

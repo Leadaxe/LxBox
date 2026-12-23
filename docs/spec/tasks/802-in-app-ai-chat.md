@@ -563,6 +563,10 @@ field, a limit or an inactive code.
 shows the method and the path, the request body, the code and the answer; one more tap
 closes it. One widget for both (`AiStepDetails`).
 
+- The arrow stands right after the path and the code («справа от пост»), before and after
+  the run; the tick, the cross and «undone» keep their place on the right. The whole line
+  is pressed. A read line is 36 dp high: there may be many in a row.
+
 - The answer is what the assistant got: with labels, shown as the name of the owner of
   the key, on the screen and in the copied text. The logs are as they are.
 - A long answer: the first 20 lines, 2,000 characters at most, the number of lines and
@@ -571,7 +575,22 @@ closes it. One widget for both (`AiStepDetails`).
 - Answers are kept on the phone for the time of the conversation: one compressed file per
   batch in `ai_chat/answers/<conversation>/`, apart from the conversation file, which is
   written anew at every change. A new conversation and turning the chat off erase them.
-  A config of 22 KB takes 3 KB.
+  A config of 22 KB takes 3 KB. At the start of the app the files without a step of
+  their own are removed. An answer that could not be written does not stop the chat.
+
+## The name of a key (owner, 2026-12-23)
+
+«каждый ключ называть именем подписки 1, именем подписки 2 и так далее»: one UUID stood
+on 29 servers, and the card named it after the first of them.
+
+- A key of the servers of a subscription: «Liberty VPN, key 1», «Liberty VPN, key 2», in
+  the order they are met. The number stays until the end of the conversation: over a
+  restart, an update of the subscription, another order of servers. The same key in
+  another form (a base64 pair of `ss`, a whole `vmess` link) has the same number.
+- The key in the link of the subscription itself: the name without a number. A server on
+  its own or in a folder: the name of the server.
+- A key both in a subscription and apart belongs to the subscription; in two of them — to
+  the first in the list. Names given in older conversations stay.
 
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 

@@ -31,6 +31,11 @@ void main() {
     await files.keepOnly('c_2');
     expect(await files.read('c_1', 'b/1'), isNull);
     expect(await files.read('c_2', 'b/1'), [1]);
+    // Нет своего шага — файл не нужен.
+    await files.write('c_2', 'b/2', '[2]');
+    await files.keepOnly('c_2', runs: {'b/2'});
+    expect([await files.read('c_2', 'b/1'), await files.read('c_2', 'b/2')],
+        [null, [2]]);
     await files.keepOnly(null);
     expect(Directory('${dir.path}/answers').existsSync(), isFalse);
   });
