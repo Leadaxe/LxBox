@@ -8768,6 +8768,9 @@
   "The changes could not be undone.": {
     "value": "更改未能撤销。"
   },
+  "There is no connection to the assistant after its changes.": {
+    "value": "助手更改之后与其没有连接。"
+  },
   "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
     "value": "助手更改之后与其没有连接。此后设置又有变化：撤销也会移除这些更改。"
   },

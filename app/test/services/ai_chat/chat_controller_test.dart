@@ -40,7 +40,7 @@ class _System extends AiStepSystem {
   final log = <String>[];
   bool network = true;
   String print = 'p1';
-  Object? failTake, failRestore;
+  Object? failTake, failRestore, failPrint;
   Future<void>? hold;
   String? vpnNote;
 
@@ -91,7 +91,10 @@ class _System extends AiStepSystem {
   @override
   Future<bool> hasNetwork() async => network;
   @override
-  Future<String> fingerprint() async => print;
+  Future<String> fingerprint() async {
+    if (failPrint case final e?) throw e;
+    return print;
+  }
 }
 
 void main() {
@@ -954,13 +957,14 @@ void main() {
 
     test('связь есть: снапшоты сняты до изменений, отката нет', () async {
       await activated();
+      final before = <String>[];
       onApi = (x) {
-        if (x == 'POST /rules') {
-          expect(system.log.reversed.take(2), ['take ai_step', 'take ai_start']);
-        }
+        if (x == 'POST /rules') before.add(system.log.join(', '));
       };
       replies = [change(), change('b2'), says('ok')];
       await chat.send('do');
+      expect(before.first, endsWith('take ai_start, take ai_step'));
+      expect(before, hasLength(2));
       expect([for (final x in system.log) if (!x.startsWith('delete')) x],
           ['take ai_start', 'take ai_step', 'take ai_step']);
       expect(results(1).containsKey('rolled_back'), isFalse);
@@ -1193,7 +1197,7 @@ void main() {
         replies = [reload('b2'), null, null, null, null, null, null];
         await chat.send('go');
         expect(system.log, isNot(contains('restore ai_step')));
-        expect(has(AiNoticeKind.undoAsk), isTrue);
+        expect(has(AiNoticeKind.undoAskPlain), isTrue);
       });
 
       test('чат выключили посреди пачки: ничего не падает', () async {
@@ -1290,7 +1294,7 @@ void main() {
         replies = [reload('b2'), null, null, null, null, null, null];
         await chat.approveRun(cards().single);
         expect(system.log, isNot(contains('restore ai_step')));
-        expect(has(AiNoticeKind.undoAsk), isTrue);
+        expect(has(AiNoticeKind.undoAskPlain), isTrue);
       });
 
       test('связи нет и после отката: так и сказано, есть «Откатить всё»',
@@ -1321,8 +1325,49 @@ void main() {
         broken = system.live = true;
         replies = [null, null, null, null, null, null];
         await chat.send('hello');
-        await until(() => has(AiNoticeKind.undoAsk));
+        await until(() => has(AiNoticeKind.undoAskPlain));
         expect(system.log, isNot(contains('restore ai_step')));
+        // Плашка о правках молчит, а человек успел поправить: сначала сказать.
+        system.print = 'mine';
+        await chat.undoStep();
+        expect(system.log, isNot(contains('restore ai_step')));
+        expect(has(AiNoticeKind.undoAsk), isTrue);
+        await chat.undoStep();
+        expect(system.log.last, 'restore ai_step');
+      });
+
+      test('между шагами включил VPN, ничего не правил: спрашивает без слов о '
+          'правках', () async {
+        await bad();
+        system.print = 'a:b:off';
+        onApi = (x) => system.live = false;
+        replies = [rule('b1'), says('ok')];
+        await chat.send('do');
+        system.print = 'a:b:on';
+        onApi = (x) => broken = system.live = true;
+        replies = [reload('b2'), null, null, null, null, null, null];
+        await chat.send('go');
+        expect(system.log, isNot(contains('restore ai_step')));
+        expect(has(AiNoticeKind.undoAskPlain), isTrue);
+        expect(results(3)['rolled_back'], isFalse);
+      });
+
+      test('сеть вернулась, сервер лежит, изменения не действуют: отката нет',
+          () async {
+        await bad();
+        final act = onApi;
+        onApi = (x) {
+          act?.call(x);
+          system.network = false;
+          link = (_) => false;
+        };
+        replies = [rule('b1'), null, null, null];
+        await chat.send('do');
+        expect(system.log, isNot(contains('restore ai_step')));
+        system.network = true;
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(system.log, isNot(contains('restore ai_step')));
+        expect(cards().single.undone, isFalse);
       });
     });
 
@@ -1356,6 +1401,16 @@ void main() {
       expect([calls, pings], [['POST /rules'], 0]);
       expect(system.log, isNot(contains('restore ai_step')));
       expect(system.log, containsAll(['take ai_start', 'take ai_step']));
+    });
+
+    test('состояние до пачки не прочиталось: карточка не зависает', () async {
+      await activated();
+      system.failPrint = const FileSystemException('broken');
+      replies = [change(), says('ok')];
+      await chat.send('do');
+      expect(calls, isEmpty);
+      expect(((results(1)['results'] as List).single as Map)['status'], 500);
+      expect(card().state, AiCardState.done);
     });
 
     test('снапшот не снялся: ничего не меняется', () async {
@@ -1631,6 +1686,7 @@ void main() {
       onApi = null;
       expect((jsonDecode(dead!) as Map)['held'], {
         'since': clock.millisecondsSinceEpoch, 'runs': ['b1'], 'unchecked': true,
+        'picks': '',
       });
       link = (_) => false;
       await reopen(dead);
@@ -2039,9 +2095,15 @@ void main() {
 
       replies = [says('ok'), <String, Object?>{'ok': true}];
       await chat.send('x');
+      await chat.setPermissions(
+          const AiPermissions(bypass: false, change: false, logs: false));
       await chat.turnOff();
       await chat.saved;
       expect(await store.readConversation(), isNull);
+      final left = await store.read();
+      expect(left.permissions.toJson(), const AiPermissions().toJson());
+      expect([left.token, left.code, left.own, left.recent, left.usedPct],
+          [null, null, null, isEmpty, null]);
     });
   });
 

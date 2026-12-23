@@ -379,6 +379,16 @@ void main() {
     expect(find.textContaining('the changes were undone. VPN: no permission'),
         findsOneWidget);
     expect(find.text('Undo changes'), findsOneWidget);
+    expect(find.textContaining('undoing will remove those edits'),
+        findsOneWidget);
+    chat.entries
+      ..removeWhere((e) => e is AiNoticeEntry && e.kind == AiNoticeKind.undoAsk)
+      ..add(AiNoticeEntry(AiNoticeKind.undoAskPlain));
+    await act(tester, () => chat.setLevel(AiLevel.high));
+    await tester.pump();
+    expect(find.text('There is no connection to the assistant after its changes.'),
+        findsOneWidget);
+    expect(find.text('Undo changes'), findsOneWidget);
     expect(find.textContaining('could not be undone'), findsOneWidget);
     expect(find.textContaining('there is still no connection'), findsOneWidget);
   });

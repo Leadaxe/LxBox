@@ -142,6 +142,8 @@ The owner's words: «ai чат автоматом включит статист�
   device. You will be able to turn usage statistics off in App Settings.» It
   unbinds the code on the server. Without a connection it is not done, the app
   says so.
+- It also returns the permissions to the defaults: connecting an own model may have
+  turned them off. The level of the assistant stays as chosen.
 - After that, and after the code is revoked, statistics stay on and the switch
   is unlocked.
 - **Delete my data** keeps working while the chat is active: the server record
@@ -691,13 +693,21 @@ checked on it:
   the protection → nothing is erased silently, the app asks.
 - The person restarted the VPN and the assistant stopped answering → the app checks
   the link and asks, it does not restore by itself.
+- The question warns «The settings have changed since then: undoing will remove those
+  edits too» only when the settings or the picks did change after the batch. Without
+  edits (a batch without the protection, the person switched the VPN) it says only «There is
+  no connection to the assistant after its changes.» Edits made while that notice is on
+  the screen → «Undo» first shows the warning. The app was killed during a batch and
+  the settings cannot be compared → the next batch counts as edited.
 - It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
   new conversation, for 24 hours at most. A new conversation does not know the runs
   of the old one, they are not reported. Turning the chat off removes it.
 - The link is lost while the changes are not in force, the VPN did not move and the
   picks are the same → the changes are not to blame (a server outage), nothing is
-  restored and the protection stays. A batch with a call that acts on the running VPN
-  at once does not count here.
+  restored and the protection stays. The late check follows the same rule. A batch with a
+  call that acts on the running VPN at once (`/action/*`, `/assistant/*`, `/impair/*`,
+  `/snapshots`) does not count here. The core rereads a changed file of a local rule set
+  by itself, and the files change only through `/action/download-srs` and `clear-srs`.
 - «In force» is asked before a request goes out: an answer over the old config must
   not end the protection.
 - `ai_start` newer than the restored `ai_step` (taken in a new conversation) is

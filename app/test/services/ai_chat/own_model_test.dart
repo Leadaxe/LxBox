@@ -1022,13 +1022,13 @@ void main() {
       provider = (n, r) => throw const SocketException('cut');
       await chat.send('hi');
       for (var i = 0;
-          i < 200 && !chat.entries.whereType<AiNoticeEntry>().any(
-              (e) => e.kind == AiNoticeKind.undoAsk);
+          i < 1000 && !chat.entries.whereType<AiNoticeEntry>().any(
+              (e) => e.kind == AiNoticeKind.undoAskPlain);
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       expect([for (final e in chat.entries.whereType<AiNoticeEntry>()) e.kind],
-          contains(AiNoticeKind.undoAsk));
+          contains(AiNoticeKind.undoAskPlain));
       expect(system.log, isNot(contains('restore ai_step')));
     });
 

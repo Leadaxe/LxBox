@@ -9113,6 +9113,9 @@
   "The changes could not be undone.": {
     "value": "Отменить изменения не удалось."
   },
+  "There is no connection to the assistant after its changes.": {
+    "value": "После изменений помощника связи с ним нет."
+  },
   "There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too.": {
     "value": "После изменений помощника связи с ним нет. С тех пор настройки менялись: откат отменит и эти правки."
   },

@@ -598,6 +598,10 @@ class AiNoticeCard extends StatelessWidget {
           Icons.cloud_off_outlined,
           getLocalText.s("There is no connection to the assistant after its changes. The settings have changed since then: undoing will remove those edits too."),
         ),
+      AiNoticeKind.undoAskPlain => (
+          Icons.cloud_off_outlined,
+          getLocalText.s("There is no connection to the assistant after its changes."),
+        ),
     };
     final action = closed
         ? (getLocalText.s("Turn on the chat again"), chat.enterAnotherCode)
@@ -614,7 +618,9 @@ class AiNoticeCard extends StatelessWidget {
               (getLocalText.s("Try again"), chat.undoStep),
             AiNoticeKind.undoAllFailed =>
               (getLocalText.s("Try again"), chat.undoAll),
-            AiNoticeKind.undoAsk => (getLocalText.s("Undo changes"), chat.undoStep),
+            AiNoticeKind.undoAsk ||
+            AiNoticeKind.undoAskPlain =>
+              (getLocalText.s("Undo changes"), chat.undoStep),
             _ => null,
           };
     final fg = red ? cs.onErrorContainer : cs.onSurface;
