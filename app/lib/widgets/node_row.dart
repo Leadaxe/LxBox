@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 
 import '../screens/home/special_node_display.dart';
@@ -60,7 +61,8 @@ class NodeRow extends StatelessWidget {
 
   /// Обращение 263 — non-null только у строки-Направления (тег ∈
   /// `state.groups`, не выбранное сейчас): «Open direction» в меню
-  /// переключает выпадающий список сверху на это Направление. Иначе пункта нет.
+  /// и двойное нажатие на строку переключают выпадающий список сверху на это
+  /// Направление. Иначе пункта нет, а второе нажатие — обычное.
   final VoidCallback? onOpenDirection;
 
   /// §355 — тап по ⚠-метке корня беды ([NodeViewItem.isSickRoot]) — caller
@@ -647,8 +649,9 @@ class NodeRow extends StatelessWidget {
       color: item.highlighted
           ? colorScheme.primaryContainer.withAlpha(55)
           : (_isSpecial ? colorScheme.secondaryContainer.withAlpha(40) : null),
-      child: InkWell(
+      child: _RowInkWell(
         onTap: onHighlight,
+        onSecondTap: (item.tunnelUp && !item.busy) ? onOpenDirection : null,
         onLongPress: () => unawaited(_openLongPressMenu(context)),
         child: SizedBox(
           height: 56,
@@ -748,4 +751,53 @@ class NodeRow extends StatelessWidget {
       child: content,
     );
   }
+}
+
+/// Нажатие срабатывает сразу; второе подряд, если задан [onSecondTap], зовёт
+/// его. `InkWell.onDoubleTap` не годится: с ним одиночное нажатие ждёт
+/// [kDoubleTapTimeout], и подсветка строки запаздывает.
+class _RowInkWell extends StatefulWidget {
+  const _RowInkWell({
+    required this.onTap,
+    required this.onLongPress,
+    required this.child,
+    this.onSecondTap,
+  });
+
+  final VoidCallback onTap;
+  final VoidCallback? onSecondTap;
+  final VoidCallback onLongPress;
+  final Widget child;
+
+  @override
+  State<_RowInkWell> createState() => _RowInkWellState();
+}
+
+class _RowInkWellState extends State<_RowInkWell> {
+  Timer? _secondTapWindow;
+
+  @override
+  void dispose() {
+    _secondTapWindow?.cancel();
+    super.dispose();
+  }
+
+  void _onTap() {
+    final onSecondTap = widget.onSecondTap;
+    final isSecond = _secondTapWindow?.isActive ?? false;
+    _secondTapWindow?.cancel();
+    if (onSecondTap != null && isSecond) {
+      onSecondTap();
+      return;
+    }
+    if (onSecondTap != null) _secondTapWindow = Timer(kDoubleTapTimeout, () {});
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: _onTap,
+        onLongPress: widget.onLongPress,
+        child: widget.child,
+      );
 }

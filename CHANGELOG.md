@@ -148,15 +148,16 @@
   работать не может, отклоняется с причиной: TAP, сертификаты отдельными
   файлами, ключ под паролем, одноразовый код.)
 
-- **Open direction in the menu of a nested Direction on Home
+- **Open direction on a nested Direction on Home
   ([#263](https://github.com/Leadaxe/LxBox/issues/263)).** A long press on a row
   that is itself a Direction offers Open direction: the list at the top switches
-  to it and shows its nodes. A tap still only highlights the row. Such a row no
-  longer offers Copy URI, which only said there was no link. (RU: Open
-  direction в меню вложенного Направления на главном. Долгое нажатие на строку,
-  которая сама является Направлением, предлагает Open direction: список сверху
-  переключается на него и показывает его узлы. Тап по-прежнему только
-  подсвечивает строку. У такой строки больше нет Copy URI, который только
+  to it and shows its nodes. A double tap on the row does the same while the VPN
+  is on. A single tap still only highlights the row. Such a row no longer offers
+  Copy URI, which only said there was no link. (RU: Open direction у вложенного
+  Направления на главном. Долгое нажатие на строку, которая сама является
+  Направлением, предлагает Open direction: список сверху переключается на него и
+  показывает его узлы. Двойное нажатие на строку при включённом VPN делает то
+  же. Одиночное по-прежнему только подсвечивает строку. У такой строки больше нет Copy URI, который только
   сообщал, что ссылки нет.)
 - **ip.wtf in the ready checks of a server and of URL check.** It shows the exit
   address with its country, city and provider, so the exit can be compared with

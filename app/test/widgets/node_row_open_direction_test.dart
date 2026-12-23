@@ -21,12 +21,14 @@ void main() {
     protocolLabel: null,
   );
 
-  Widget host(NodeViewItem i, {VoidCallback? onOpen, VoidCallback? onCopy}) =>
+  Widget host(NodeViewItem i, {VoidCallback? onOpen,
+          VoidCallback? onCopy,
+          VoidCallback? onHighlight}) =>
       MaterialApp(
     home: Scaffold(
       body: NodeRow(
         item: i,
-        onHighlight: () {},
+        onHighlight: onHighlight ?? () {},
         onActivate: () {},
         onPing: () {},
         onOpenDirection: onOpen,
@@ -77,5 +79,41 @@ void main() {
     await tester.longPress(find.byType(NodeRow));
     await tester.pumpAndSettle();
     expect(find.text('Copy URI'), findsOneWidget);
+  });
+
+  testWidgets('двойное нажатие: подсветка сразу, второе открывает Направление',
+      (tester) async {
+    var lit = 0, opened = 0;
+    await tester.pumpWidget(
+        host(item(), onOpen: () => opened++, onHighlight: () => lit++));
+    await tester.tap(find.text('VPN warp'));
+    expect((lit, opened), (1, 0), reason: 'первое нажатие не ждёт второго');
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.tap(find.text('VPN warp'));
+    expect((lit, opened), (1, 1));
+  });
+
+  testWidgets('два медленных нажатия Направление не открывают', (tester) async {
+    var lit = 0, opened = 0;
+    await tester.pumpWidget(
+        host(item(), onOpen: () => opened++, onHighlight: () => lit++));
+    await tester.tap(find.text('VPN warp'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('VPN warp'));
+    expect((lit, opened), (2, 0));
+  });
+
+  testWidgets('обычный узел и туннель выключен: оба нажатия — подсветка',
+      (tester) async {
+    var lit = 0, opened = 0;
+    await tester.pumpWidget(host(item(), onHighlight: () => lit++));
+    await tester.tap(find.text('VPN warp'));
+    await tester.tap(find.text('VPN warp'));
+    expect(lit, 2);
+    await tester.pumpWidget(host(item(tunnelUp: false),
+        onOpen: () => opened++, onHighlight: () => lit++));
+    await tester.tap(find.text('VPN warp'));
+    await tester.tap(find.text('VPN warp'));
+    expect((lit, opened), (4, 0));
   });
 }
