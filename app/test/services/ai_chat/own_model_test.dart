@@ -56,7 +56,8 @@ class _System extends AiStepSystem {
   Future<AiVpnMark> vpnMark() async =>
       (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
   @override
-  Future<bool> vpnSettled(AiVpnMark mark) async => false;
+  Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async =>
+      false;
   @override
   Future<T> watched<T>(Future<T> Function() body, void Function() onEdit) =>
       body();
