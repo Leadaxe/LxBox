@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:path_provider/path_provider.dart';
 
 import 'own_model.dart';
+import 'step_answer.dart';
 
 /// Что бот делает без вопросов. [bypass] — всё; иначе включённое делает сам,
 /// а о выключенном спрашивает карточкой.
@@ -205,6 +206,8 @@ class AiChatStore {
   final Directory dir;
 
   File get file => File('${dir.path}/state.json');
+
+  late final answers = AiAnswerFiles(dir);
 
   /// Подмена для тестов.
   static AiChatStore? debugOverride;

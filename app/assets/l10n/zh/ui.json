@@ -8837,6 +8837,27 @@
   "open the settings of your model": {
     "value": "打开自己的模型设置"
   },
+  "Lines shown: %1$s of %2$s": {
+    "value": "已显示行数：%1$s / %2$s"
+  },
+  "The answer was not saved.": {
+    "value": "回答未保存。"
+  },
+  "No answer yet.": {
+    "value": "尚无回答。"
+  },
+  "Not run: the step before it failed.": {
+    "value": "未执行：上一步失败。"
+  },
+  "Not run.": {
+    "value": "未执行。"
+  },
+  "Copy all": {
+    "value": "全部复制"
+  },
+  "Request body": {
+    "value": "请求内容"
+  },
   "Own model": {
     "value": "自己的模型"
   },

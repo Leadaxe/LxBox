@@ -24,6 +24,7 @@ import 'model_path.dart';
 import 'own_model.dart';
 import 'secret_labels.dart';
 import 'secret_sources.dart';
+import 'step_answer.dart';
 import 'step_guard.dart';
 import '../snapshots/snapshot_service.dart' show SnapshotService;
 
@@ -75,6 +76,9 @@ final class AiRunEntry extends AiChatEntry {
   final AiSecretLabels labels;
   final List<AiCallResult?> results;
   AiCardState state;
+
+  /// Прочитана с диска: ответы лежат отдельно, [AiAnswerFiles].
+  bool fromDisk = false;
 
   /// Помощник просит не откатывать эту пачку, если пропадёт связь с ним.
   final bool noRollback;
@@ -1011,13 +1015,52 @@ class AiChatController extends ChangeNotifier {
     final json = entries.isEmpty && _step == null && _held == null
         ? null
         : jsonEncode(_toJson());
+    final own = json == null ? null : _conversation;
+    final prune = !_pruned || own != _answersOf;
+    _pruned = true;
+    _answersOf = own;
     _saving = _saving.then((_) async {
       try {
-        await (await _store()).writeConversation(json);
+        final store = await _store();
+        await store.writeConversation(json);
+        if (prune) await store.answers.keepOnly(own);
       } catch (e) {
         AppLog.I.warning('[ai-chat] conversation not saved: ${e.runtimeType}');
       }
     });
+  }
+
+  /// Чьи ответы оставлены на диске: чужие стираются при смене разговора.
+  String? _answersOf;
+  bool _pruned = false;
+
+  /// Ответы пачки — на диск, чтобы раскрыть шаг и после перезапуска.
+  void _saveAnswers(String run, String json) {
+    final conversation = _conversation;
+    _saving = _saving.then((_) async {
+      if (conversation != _conversation) return;
+      try {
+        await (await _store()).answers.write(conversation, run, json);
+      } catch (e) {
+        AppLog.I.warning('[ai-chat] answers not saved: ${e.runtimeType}');
+      }
+    });
+  }
+
+  /// Ответ приложения на вызов [i] с метками; `null` — его нет: шаг сделан
+  /// прежней версией.
+  Future<String?> stepAnswer(AiRunEntry e, int i) async {
+    final r = e.results[i];
+    if (r == null || r.skipped) return null;
+    final body = r.disable == null ? r.body : r.disable!.body;
+    if (body != null || !e.fromDisk) return aiAnswerFullOff(body);
+    await _saving;
+    final saved =
+        await (await _store()).answers.read(_conversation, e.id);
+    final x = saved?.elementAtOrNull(i);
+    if (x is! Map) return null;
+    final d = x['disable'];
+    return aiAnswerFullOff(d is Map ? d['body'] : x['body']);
   }
 
   Map<String, Object?> _toJson() => {
@@ -1204,7 +1247,9 @@ class AiChatController extends ChangeNotifier {
           _labels,
           state,
           noRollback: j['no_rollback'] == true,
-        )..undone = j['undone'] == true;
+        )
+          ..undone = j['undone'] == true
+          ..fromDisk = true;
         for (final (i, r) in (j['results'] as List).indexed) {
           if (r is Map) {
             e.results[i] = AiCallResult.disabled(
@@ -2665,22 +2710,33 @@ class AiChatController extends ChangeNotifier {
       [Map<String, Object?> extra = const {}]) {
     var left = _room;
     final out = <Object?>[];
-    for (final r in results) {
-      final j = r.toJson();
-      final size = utf8.encode(jsonEncode(j)).length;
+    final texts = <String>[];
+    final entry = [
+      for (final e in entries)
+        if (e is AiRunEntry && e.id == id) e,
+    ].lastOrNull;
+    for (final (i, r) in results.indexed) {
+      Object? j = r.toJson();
+      var text = jsonEncode(j);
+      final size = utf8.encode(text).length;
       if (size > left) {
-        out.add({
-          'status': r.status,
-          'body': {
-            'error': 'the batch answer is too large, read this one alone',
-            'size': size,
-          },
-        });
-        continue;
+        final body = {
+          'error': 'the batch answer is too large, read this one alone',
+          'size': size,
+        };
+        j = {'status': r.status, 'body': body};
+        text = jsonEncode(j);
+        // Раскрытый шаг показывает то, что ушло помощнику.
+        if (entry != null && identical(entry.results[i], r)) {
+          entry.results[i] = AiCallResult(r.status, body);
+        }
+      } else {
+        left -= size;
       }
-      left -= size;
       out.add(j);
+      texts.add(text);
     }
+    if (entry != null) _saveAnswers(id, '[${texts.join(',')}]');
     _next.add({'type': 'results', 'run': id, 'results': out, ...extra});
   }
 

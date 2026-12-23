@@ -9182,6 +9182,27 @@
   "open the settings of your model": {
     "value": "открыть настройки своей модели"
   },
+  "Lines shown: %1$s of %2$s": {
+    "value": "Показано строк: %1$s из %2$s"
+  },
+  "The answer was not saved.": {
+    "value": "Ответ не сохранён."
+  },
+  "No answer yet.": {
+    "value": "Ответа ещё нет."
+  },
+  "Not run: the step before it failed.": {
+    "value": "Не выполнено: предыдущий шаг завершился ошибкой."
+  },
+  "Not run.": {
+    "value": "Не выполнено."
+  },
+  "Copy all": {
+    "value": "Копировать целиком"
+  },
+  "Request body": {
+    "value": "Тело запроса"
+  },
   "Own model": {
     "value": "Своя модель"
   },

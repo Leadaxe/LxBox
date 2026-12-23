@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -14,6 +13,7 @@ import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
 import 'ai_chat_code_view.dart';
 import 'ai_chat_own_model_screen.dart';
+import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
 
 /// Рамка карточки чата.
@@ -171,13 +171,14 @@ class AiDataCard extends StatelessWidget {
 }
 
 /// Служебная строка: что бот сделал сам — чтение, проверка, отправка данных.
-class AiServiceLine extends StatelessWidget {
+class AiServiceLine extends StatefulWidget {
   const AiServiceLine({
     super.key,
     required this.text,
     required this.state,
     this.ok = true,
     this.status,
+    this.details,
   });
 
   final String text;
@@ -185,32 +186,100 @@ class AiServiceLine extends StatelessWidget {
   final bool ok;
   final int? status;
 
+  /// Раскрывается нажатием.
+  final Widget? details;
+
+  @override
+  State<AiServiceLine> createState() => _AiServiceLineState();
+}
+
+class _AiServiceLineState extends State<AiServiceLine> {
+  bool _open = false;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = theme.colorScheme.onSurfaceVariant;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Row(children: [
-        SizedBox(
-          width: 16,
-          height: 16,
-          child: state == AiCardState.running
-              ? const Padding(
-                  padding: EdgeInsets.all(2),
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(ok ? Icons.check : Icons.close,
-                  size: 16, color: ok ? Colors.green : theme.colorScheme.error),
+    final cs = theme.colorScheme;
+    final color = cs.onSurfaceVariant;
+    final text = widget.text;
+    final status = widget.status;
+    final line = Row(children: [
+      SizedBox(
+        width: 16,
+        height: 16,
+        child: widget.state == AiCardState.running
+            ? const Padding(
+                padding: EdgeInsets.all(2),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(widget.ok ? Icons.check : Icons.close,
+                size: 16, color: widget.ok ? Colors.green : cs.error),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(status == null ? text : '$text · $status',
+            style: theme.textTheme.bodySmall?.copyWith(color: color)),
+      ),
+      if (widget.details != null) _arrow(context, _open),
+    ]);
+    final details = widget.details;
+    if (details == null) {
+      return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: line);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Unfolds(
+        open: _open,
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4), child: line),
+      ),
+      if (_open)
+        Container(
+          margin: const EdgeInsets.only(left: 28, bottom: 8),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            color: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: details,
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(status == null ? text : '$text · $status',
-              style: theme.textTheme.bodySmall?.copyWith(color: color)),
-        ),
-      ]),
-    );
+    ]);
   }
+}
+
+Widget _arrow(BuildContext context, bool open) =>
+    Icon(open ? Icons.expand_less : Icons.expand_more,
+        size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant);
+
+/// Строка, которая раскрывается нажатием: не ниже 48 dp, TalkBack называет её
+/// кнопкой и говорит, свёрнута ли она.
+class _Unfolds extends StatelessWidget {
+  const _Unfolds({required this.open, required this.onTap, required this.child});
+
+  final bool open;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+        child: Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                heightFactor: 1,
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      );
 }
 
 /// Пачка вызовов: чтения, сделанные без вопроса, — служебными строками,
@@ -260,6 +329,7 @@ class AiRunCard extends StatelessWidget {
                   : AiCardState.done,
               ok: e.results[i]?.ok ?? false,
               status: e.results[i]?.status,
+              details: AiStepDetails(entry: e, index: i, chat: chat),
             ),
       ]);
     }
@@ -281,14 +351,7 @@ class AiRunCard extends StatelessWidget {
         danger: danger,
       ),
       for (final (i, c) in e.calls.indexed)
-        _CallRow(
-          number: i + 1,
-          call: c,
-          result: e.results[i],
-          labels: e.labels,
-          state: e.state,
-          undone: e.undone,
-        ),
+        _CallRow(number: i + 1, call: c, entry: e, chat: chat),
       if (danger && (e.deletes || e.lost.isNotEmpty)) ...[
         const Divider(),
         Text(getLocalText.s("What will be lost"),
@@ -417,20 +480,21 @@ class _CallRow extends StatefulWidget {
   const _CallRow({
     required this.number,
     required this.call,
-    required this.result,
-    required this.labels,
-    required this.state,
-    required this.undone,
+    required this.entry,
+    required this.chat,
   });
 
   final int number;
   final AiCall call;
-  final AiCallResult? result;
-  final AiSecretLabels labels;
-  final AiCardState state;
+  final AiRunEntry entry;
+  final AiChatController chat;
+
+  AiCallResult? get result => entry.results[number - 1];
+  AiSecretLabels get labels => entry.labels;
+  AiCardState get state => entry.state;
 
   /// Изменение отменено откатом: галочка говорила бы «действует».
-  final bool undone;
+  bool get undone => entry.undone;
 
   @override
   State<_CallRow> createState() => _CallRowState();
@@ -465,11 +529,8 @@ class _CallRowState extends State<_CallRow> {
         ?_errorOf(r.disable?.status ?? r.status, r.disable?.body ?? r.body),
       if (r?.rebuild case final b?) ?_errorOf(b.status, b.body),
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: InkWell(
-        onTap: c.body == null ? null : () => setState(() => _open = !_open),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final any = AiStepDetails.any(widget.entry, widget.number - 1);
+    final row = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SizedBox(
               width: 26,
               child: Text('${widget.number}',
@@ -497,15 +558,6 @@ class _CallRowState extends State<_CallRow> {
                 for (final x in errors)
                   Text(aiPresent(widget.labels, x),
                       style: gray?.copyWith(color: cs.error)),
-                if (_open)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: SelectableText(
-                      aiPresent(widget.labels,
-                          const JsonEncoder.withIndent('  ').convert(c.body)),
-                      style: gray?.copyWith(fontFamily: 'monospace'),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -520,13 +572,30 @@ class _CallRowState extends State<_CallRow> {
             const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2))
-          else if (c.body != null)
-            Icon(_open ? Icons.expand_less : Icons.expand_more,
-                size: 22, color: cs.onSurfaceVariant),
-        ]),
+                child: CircularProgressIndicator(strokeWidth: 2)),
+          if (any) ...[const SizedBox(width: 4), _arrow(context, _open)],
+        ]);
+    if (!any) {
+      return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5), child: row);
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _Unfolds(
+        open: _open,
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5), child: row),
       ),
-    );
+      if (_open)
+        Padding(
+          padding: const EdgeInsets.only(left: 26, bottom: 6),
+          child: AiStepDetails(
+              entry: widget.entry,
+              index: widget.number - 1,
+              chat: widget.chat,
+              path: false),
+        ),
+    ]);
   }
 }
 

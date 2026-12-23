@@ -557,6 +557,22 @@ field, a limit or an inactive code.
 - A long press on G opens this screen, a short one the list of models; TalkBack
   names both.
 
+## A step of the assistant can be opened (owner, 2026-12-23)
+
+«а эти штуки можно инспектировать?» A tap on a read line or on a call of a change card
+shows the method and the path, the request body, the code and the answer; one more tap
+closes it. One widget for both (`AiStepDetails`).
+
+- The answer is what the assistant got: with labels, shown as the name of the owner of
+  the key, on the screen and in the copied text. The logs are as they are.
+- A long answer: the first 20 lines, 2,000 characters at most, the number of lines and
+  **Copy all**. JSON is indented; an answer over 64 KB is parsed off the window thread.
+- Not answered yet, not run after an error, declined, no saved answer — a short note.
+- Answers are kept on the phone for the time of the conversation: one compressed file per
+  batch in `ai_chat/answers/<conversation>/`, apart from the conversation file, which is
+  written anew at every change. A new conversation and turning the chat off erase them.
+  A config of 22 KB takes 3 KB.
+
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 
 The owner: «Надо бы точечно действовать, а не переписывать весь список». The

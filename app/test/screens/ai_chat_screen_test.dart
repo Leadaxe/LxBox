@@ -425,6 +425,150 @@ void main() {
     expect((await open()).controller!.text, '');
   });
 
+  testWidgets('шаг раскрывается: ответ, ошибка, длинный ответ, после '
+      'перезапуска; ключа нет ни на экране, ни в скопированном', (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    const secret = '11111111-2222-4333-8444-555555555555';
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') {
+        copied.add('${(c.arguments as Map)['text']}');
+      }
+      return null;
+    });
+    subs = {
+      'kind': 'server',
+      'name': 'Spain',
+      'raw': 'vless://$secret@es.example.com:443#Spain',
+    };
+    Map<String, Object?> reads(String id, List<Object?> calls) => {
+          'items': [
+            {'type': 'run', 'id': id, 'calls': calls},
+          ],
+          'done': false,
+        };
+    const done = {
+      'items': [{'type': 'text', 'text': 'Done'}],
+      'done': true,
+    };
+    replies = [
+      reads('b1', [
+        {'label': 'Read servers', 'method': 'GET', 'api': '/subs'},
+        {'label': 'Read nothing', 'method': 'GET', 'api': '/none'},
+      ]),
+      done,
+    ];
+    await act(tester, () => chat.send('look'));
+
+    Finder line(String text) => find.textContaining('$text · ');
+    Future<void> tap(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pump();
+      await act(tester, () => tester.tap(f));
+      for (var i = 0; i < 10; i++) {
+        await act(tester,
+            () => Future<void>.delayed(const Duration(milliseconds: 10)));
+      }
+    }
+
+    String shown() => [
+          for (final t in tester.widgetList<SelectableText>(
+              find.byType(SelectableText)))
+            t.data ?? '',
+        ].join('\n');
+
+    // Свёрнута: кнопка, не ниже 48 dp.
+    expect(find.text('GET /subs'), findsNothing);
+    final box = find.ancestor(
+        of: line('Read servers'), matching: find.byType(InkWell)).first;
+    expect(tester.getSize(box).height, greaterThanOrEqualTo(48));
+    final semantics = find.ancestor(
+        of: line('Read servers'), matching: find.byType(MergeSemantics)).first;
+    expect(tester.getSemantics(semantics),
+        isSemantics(isButton: true, hasExpandedState: true, isExpanded: false));
+
+    await tap(line('Read servers'));
+    expect(tester.getSemantics(semantics),
+        isSemantics(isButton: true, hasExpandedState: true, isExpanded: true));
+    expect(find.text('GET /subs'), findsOneWidget);
+    expect(find.text('Answer · 200'), findsOneWidget);
+    expect(shown(), contains('vless://[key: Spain]@es.example.com:443'));
+    expect(shown(), isNot(contains(secret)));
+    await tap(find.text('Copy'));
+    expect(copied.last, contains('"name": "Spain"'));
+    expect(copied.last, isNot(contains(secret)));
+    await tap(line('Read servers'));
+    expect(find.text('GET /subs'), findsNothing);
+
+    await tap(line('Read nothing'));
+    expect(find.text('Answer · 404'), findsOneWidget);
+    expect(shown(), contains('"error"'));
+    await tap(line('Read nothing'));
+
+    // Длинный ответ: начало на экране, целиком — в буфере.
+    subs = {
+      'list': [for (var i = 0; i < 9000; i++) 'item-$i'],
+    };
+    replies = [
+      reads('b2', [
+        {'label': 'Read all', 'method': 'GET', 'api': '/subs'},
+      ]),
+      done,
+    ];
+    await act(tester, () => chat.send('all'));
+    await tap(line('Read all'));
+    expect(find.text('Lines shown: 20 of 9004'), findsOneWidget);
+    expect(shown(), isNot(contains('item-100"')));
+    await tap(find.text('Copy all'));
+    expect(copied.last, contains('item-8999'));
+
+    // Перезапуск: ответы читаются с диска.
+    int files() => dir
+        .listSync(recursive: true)
+        .where((f) => f.path.endsWith('.gz'))
+        .length;
+    for (var i = 0; i < 50 && files() < 2; i++) {
+      await act(tester,
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+    }
+    expect(files(), 2);
+    await tester.pumpWidget(const SizedBox());
+    final again = (await tester.runAsync(() async {
+      final c = AiChatController(
+          client: AiChatClient(
+              client: () => MockClient((_) async => http.Response('', 404))),
+          store: () async => AiChatStore(dir),
+          system: _NoSnapshots(),
+          turnStatisticsOn: () async {});
+      await c.open();
+      return c;
+    }))!;
+    addTearDown(again.dispose);
+    final runs = again.entries.whereType<AiRunEntry>().toList();
+    expect(runs.first.fromDisk, isTrue);
+    final texts = (await tester.runAsync(() async => [
+          await again.stepAnswer(runs.first, 0),
+          await again.stepAnswer(runs.first, 1),
+          await again.stepAnswer(runs.last, 0),
+        ]))!;
+    expect(texts[0], contains('es.example.com'));
+    expect(texts[1], contains('error'));
+    expect(texts[2], contains('item-8999'));
+    for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      if (!f.path.endsWith('.gz')) continue;
+      expect(utf8.decode(gzip.decode(f.readAsBytesSync())),
+          isNot(contains(secret)));
+    }
+    // Новый разговор стирает ответы прежнего; у шага без файла — пометка.
+    await tester.runAsync(() async {
+      Directory('${dir.path}/answers').deleteSync(recursive: true);
+    });
+    expect(await tester.runAsync(() => again.stepAnswer(runs.first, 0)), isNull);
+    tester.binding.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
   testWidgets('таблица ответа — строками без разметки', (tester) async {
     await tester.pumpWidget(const MaterialApp(
         home: Scaffold(
