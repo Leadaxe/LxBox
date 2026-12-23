@@ -257,8 +257,20 @@ void main() {
     await setUpTempStorage();
     final dir = await Directory.systemTemp.createTemp('ai_own_');
     addTearDown(() async {
+      // Чат мог ещё договаривать с сервером и писать разговор: ждём тишины.
+      for (var i = 0; i < 400 && (chat.busy || chat.phase != AiGuardPhase.idle);
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
       await chat.saved;
-      await dir.delete(recursive: true);
+      for (var i = 0;; i++) {
+        try {
+          return await dir.delete(recursive: true);
+        } on FileSystemException {
+          if (i == 20) rethrow;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      }
     });
     store = AiChatStore(dir);
     server = _Server();
@@ -1022,7 +1034,7 @@ void main() {
       provider = (n, r) => throw const SocketException('cut');
       await chat.send('hi');
       for (var i = 0;
-          i < 1000 && !chat.entries.whereType<AiNoticeEntry>().any(
+          i < 200 && !chat.entries.whereType<AiNoticeEntry>().any(
               (e) => e.kind == AiNoticeKind.undoAskPlain);
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
