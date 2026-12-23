@@ -690,9 +690,8 @@ off one batch, always with a card.
    100 s, plus the restore with a VPN restart. The phone has no network at all →
    no restore: the check waits for the network. The network is there but neither
    the server nor the relay answers → restore, even if the change is not to blame.
-   With the person's own model (`Own model`) the assistant is alive only when both
-   the chat server and the address of the model answer: the ping checks both. Any
-   HTTP answer of the model's address will do, the key is not sent.
+   With the person's own model it is the same check: only the chat server, not the
+   provider (owner, 2026-12-23).
 5. **What comes back.** Settings, sources, rules, rule sets, subscription cache,
    picks, VPN on or off: also after deletions, an imported backup. Another
    Workspace loaded meanwhile: its scene is saved into its own slot first, then the
