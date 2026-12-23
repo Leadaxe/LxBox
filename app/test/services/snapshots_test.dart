@@ -260,6 +260,22 @@ void main() {
     await expectScene('before');
   });
 
+  test('срыв копирования из другого пространства: оно остаётся на сцене',
+      () async {
+    await ws.saveAs('Home');
+    final s = await snaps.take('s');
+    await ws.saveAs('Work');
+    await scene('work');
+    SnapshotStore.I.debugAfterStep = (step) async {
+      if (step == 'scene') throw const FileSystemException('disk full');
+    };
+    await expectLater(snaps.restore(s), throwsA(isA<FileSystemException>()));
+    expect(ws.current, 'Work');
+    expect(await sceneTag(), 'work');
+    expect(File('${docs().path}/workspaces/Home/lxbox_settings.json')
+        .readAsStringSync(), contains('before'));
+  });
+
   test('прежний контроллер не пишет ни во время возврата, ни после', () async {
     SettingsStorage.resetCacheForTesting();
     final old = SubscriptionController();

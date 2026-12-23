@@ -75,6 +75,7 @@ mixin _ConfigIoMixin on ChangeNotifier {
     // до его записи: служба, стартуя на новом конфиге, видит его отпечаток.
     await PendingGroupPicks.configSaving(canonicalJson,
         fromBuild: BuildRecordsStore.isStaged(canonicalJson));
+    if (_sceneGone) return false;
     final ok = await _vpn.saveConfig(canonicalJson);
     if (!ok) {
       _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToSaveConfig)));

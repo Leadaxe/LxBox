@@ -62,13 +62,15 @@ class _System extends AiStepSystem {
   Future<void> delete(String name) async => log.add('delete $name');
   bool moved = false;
   int settles = 0;
+  void Function()? onSettle;
   void Function()? edit; // «человек правит» посреди пачки
   @override
   Future<AiVpnMark> vpnMark() async =>
       (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
   @override
-  Future<bool> vpnSettled(AiVpnMark mark) async {
+  Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async {
     settles++;
+    onSettle?.call();
     return moved;
   }
 
@@ -1059,6 +1061,54 @@ void main() {
       expect(results(1)['rolled_back'], false);
       expect(chat.entries.whereType<AiNoticeEntry>().map((e) => e.kind),
           contains(AiNoticeKind.undoAsk));
+    });
+
+    test('правил, пока поднимался VPN: спрашивает', () async {
+      await activated();
+      system.print = 'a:b:on';
+      system.onSettle = () => system.print = 'EDIT:b:on';
+      link = (n) => n == 1;
+      replies = [change(), null, null, null, null, null, null];
+      await chat.send('do');
+      expect(system.log, isNot(contains('restore ai_step')));
+    });
+
+    test('после отката вторая пачка того же ответа не выполняется', () async {
+      await activated();
+      link = (n) => n == 1;
+      replies = [
+        {
+          'items': [...change()['items']! as List, ...change('b2')['items']! as List],
+          'done': false,
+        },
+        says('ok'), change('b3'), says('ok'),
+      ];
+      await chat.send('do');
+      expect(calls, ['POST /rules']);
+      final second = (sent[1]['events'] as List).last as Map;
+      expect([second['run'], ((second['results'] as List).single as Map)['status']],
+          ['b2', 409]);
+      // Следующий шаг помощник пишет уже под вернувшееся состояние.
+      link = (_) => true;
+      await chat.send('again');
+      expect(calls, ['POST /rules', 'POST /rules']);
+    });
+
+    test('карточка, ждавшая до отката, не выполняется', () async {
+      await activated();
+      await chat.setPermissions(const AiPermissions(bypass: false, change: false));
+      replies = [change(), change('b2')];
+      await chat.send('do');
+      await chat.approveRun(card());
+      final waiting = card();
+      expect(waiting.id, 'b2');
+      await chat.undoAll();
+      replies = [says('ok')];
+      calls.clear();
+      await chat.approveRun(waiting);
+      expect([calls, waiting.state], [isEmpty, AiCardState.cancelled]);
+      expect([for (final e in sent.last['events'] as List) (e as Map)['type']],
+          ['results', 'undone_all']);
     });
 
     test('правил посреди пачки: спрашивает, и после смерти приложения тоже',

@@ -92,6 +92,7 @@ mixin LazyPersistMixin<T extends StatefulWidget>
   /// Sync mark на каждую mutation: pending + `configDirty` сразу; staging
   /// буфера в `_cache` стартует тут же (без диска).
   void markDirty() {
+    SettingsStorage.editObserver?.call();
     _lazyPending = true;
     lazyController.configDirty = true; // sync — race-safe для home observer
     _stagingInFlight = stageChanges();

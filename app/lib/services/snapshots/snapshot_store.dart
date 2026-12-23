@@ -244,12 +244,19 @@ class SnapshotStore {
   /// Положить файлы [s] на сцену. Журнал пишется до первого файла: убитый
   /// процесс доведёт [recover]. Ответ — отстал ли конфиг от настроек.
   Future<bool> copyBack(SnapshotInfo s) => WorkspaceStore.I.exclusive(() async {
+        final from = (await WorkspaceStore.I.readManifest()).current;
         await _writeJournal(s.name, files: true);
         try {
           return await _copyBack(s);
         } catch (_) {
           // Процесс жив: человек продолжит работу, и доводка на следующем
           // запуске стёрла бы его правки. Повторит он сам.
+          try {
+            await WorkspaceStore.I.backTo(from);
+          } catch (e) {
+            AppLog.I.error('snapshot "${s.name}": scene of "$from" not '
+                'returned: $e');
+          }
           await clearJournal();
           rethrow;
         }
@@ -353,12 +360,16 @@ class SnapshotStore {
 
   /// Папки снапшотов, снятие которых оборвалось: без описания это не снапшот.
   Future<void> _sweep() async {
-    final dir = await root();
-    if (!await dir.exists()) return;
-    await for (final e in dir.list(followLinks: false)) {
-      if (e is Directory && !await File('${e.path}/$_infoName').exists()) {
-        await e.delete(recursive: true);
+    try {
+      final dir = await root();
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(followLinks: false)) {
+        if (e is Directory && !await File('${e.path}/$_infoName').exists()) {
+          await e.delete(recursive: true);
+        }
       }
+    } catch (e) {
+      AppLog.I.warning('snapshots: leftovers not removed: $e');
     }
   }
 
