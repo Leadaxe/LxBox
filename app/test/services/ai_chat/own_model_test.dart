@@ -392,6 +392,24 @@ void main() {
     expect([answer(), server.steps.last['seq']], ['again', 2]);
   });
 
+  test('медленный ответ модели ждут до срока: ни обрыва, ни повтора', () async {
+    var hits = 0;
+    final caller = AiModelCaller(
+        retryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1)],
+        client: () => MockClient((_) async {
+              hits++;
+              await Future<void>.delayed(const Duration(milliseconds: 900));
+              return http.Response('{"slow":true}', 200);
+            }));
+    final r = await caller.ask(own(), {
+      'id': 'm',
+      'path': 'chat/completions',
+      'timeout_ms': 5000,
+      'body': {},
+    });
+    expect([r['status'], r['body'], hits], [200, {'slow': true}, 1]);
+  });
+
   test('модель молчит дольше срока — без повтора', () async {
     final caller = AiModelCaller(
         client: () => MockClient((_) => Completer<http.Response>().future));
