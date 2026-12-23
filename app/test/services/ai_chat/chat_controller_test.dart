@@ -1105,8 +1105,10 @@ void main() {
       await chat.undoAll();
       replies = [says('ok')];
       calls.clear();
-      await chat.approveRun(waiting);
-      expect([calls, waiting.state], [isEmpty, AiCardState.cancelled]);
+      await reopen(); // и после перезапуска тоже
+      final again = card();
+      await chat.approveRun(again);
+      expect([calls, again.state], [isEmpty, AiCardState.cancelled]);
       expect([for (final e in sent.last['events'] as List) (e as Map)['type']],
           ['results', 'undone_all']);
     });
@@ -1256,6 +1258,13 @@ void main() {
         system.network = true;
         await until(() => system.log.last == 'restore ai_step');
         expect(card().undone, isTrue);
+        await until(() => chat.phase == AiGuardPhase.idle);
+        // Результаты ещё не дошли: уходят уже с отметкой.
+        link = (_) => true;
+        replies = [says('ok')];
+        final n = sent.length;
+        await chat.retry();
+        expect([results(n)['rolled_back'], sent[n]['seq']], [true, 2]);
       });
 
       test('сеть вернулась и связь есть: отката нет, снапшоты живы', () async {

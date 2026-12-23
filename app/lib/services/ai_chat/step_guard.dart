@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
+import '../core_reject/core_reject_state.dart';
 import '../debug/debug_registry.dart';
 import '../pending_group_picks.dart';
 import '../settings_storage.dart';
@@ -140,6 +141,10 @@ class AiStepSystem {
   /// Отпечаток того, что мог поменять человек: настройки, выбранные серверы,
   /// VPN включён или выключен.
   Future<String> fingerprint() async {
+    // Страховка старта ещё выключает негодные серверы: это не правка человека.
+    for (var i = 0; i < 300 && CoreRejectState.I.guardActive; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
     await SettingsStorage.flushToDisk();
     final up =
         await BoxVpnClient().getVpnStatus() == TunnelStatus.connected;
