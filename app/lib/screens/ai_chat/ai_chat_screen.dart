@@ -160,13 +160,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
                     child: Tooltip(
                       message:
                           '${getLocalText.s("Intelligence")}: '
-                          '${aiOwnLevelLabel(_chat.ownModel!)}',
+                          '${aiOwnLevelLabel(_chat.ownModel!)}, '
+                          '${getLocalText.s("Own model")}',
                       triggerMode: TooltipTriggerMode.manual,
                       child: Semantics(
                         onLongPressHint:
                             getLocalText.s("open the settings of your model"),
                         child: IconButton(
-                          icon: const AiOwnModelIcon(),
+                          icon: AiOwnLevelIcon(_chat.ownModel!),
                           onPressed: () => pickAiOwnLevel(context, _chat),
                           onLongPress: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(

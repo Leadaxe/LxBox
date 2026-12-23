@@ -671,11 +671,14 @@ The look is by the mockups, approved by AI PM: «смотреть не хочу 
 
 - The list, the groups and the order are `kAiProviders[].groups`. A model gets there after
   one change with a card has been tried on it; until then it is in this table only.
-- A tap on **G** and the *Own model* screen offer Low, Medium, High, with the models of each in
-  small print. *High* at first. A group with no model has no line; if it was the chosen one,
-  the nearest below works. The level of the promo code is a setting of its own.
+- At the top of the chat stands the figure of the level, as with a promo code, with a small G
+  in the corner: «или тот же набор с фигурами показывать», «но с подписями». A tap opens the
+  choice, a long press — the *Own model* screen; both have the same rows: the name of the
+  level, its figure and its models in small print, Low, Medium, High from the top. *Low* at
+  first: «в верху и по умолчанию Low». A group with no model has no row; if it was the chosen
+  one, the nearest below works. The level of the promo code is a setting of its own.
 - The chosen group is where the queue starts, it goes down to the end of the list and never
-  up. A name saved by an earlier build becomes its group, an unknown one — *High*.
+  up. A name saved by an earlier build becomes its group, an unknown one — *Low*.
 - The next model gets the same request with another `model` when the one before it answers
   429, 5xx, 404, 400 that is not about the key, or is silent for 45 seconds (the last one
   has the time of the server). The key is not accepted (401, 403, 400 about the key) or there

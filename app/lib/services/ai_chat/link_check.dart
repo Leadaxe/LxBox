@@ -87,7 +87,8 @@ class AiLinkCheck extends ChangeNotifier {
       final s = server = await probeServer();
       _tell();
       _path(run, findPath(s.url), (p) => serverPath = p);
-      if (askModel != null && s.ok) {
+      // Экран уже закрыли — модель не спрашивать.
+      if (askModel != null && s.ok && !_gone) {
         final m = model = await askModel();
         _tell();
         _path(run, m.lostPath ?? findPath(modelUrl), (p) => modelPath = p);

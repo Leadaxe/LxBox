@@ -51,10 +51,10 @@ final class AiProvider {
           if (x.index <= nearest(l).index) ...modelsOf(x),
       ];
 
-  /// Сила модели, выбранной по имени прежней сборкой; незнакомая — High.
+  /// Сила модели, выбранной по имени прежней сборкой; незнакомая — Low.
   AiLevel levelOf(Object? model) => AiLevel.values.firstWhere(
       (l) => modelsOf(l).contains(model),
-      orElse: () => AiLevel.high);
+      orElse: () => AiLevel.low);
 
   /// Страница, где человек получает ключ.
   final String keyPage;
@@ -103,7 +103,7 @@ final class AiOwnModel {
   const AiOwnModel({
     required this.provider,
     required this.key,
-    this.level = AiLevel.high,
+    this.level = AiLevel.low,
     this.on = true,
   });
 
@@ -297,7 +297,7 @@ class AiModelCaller {
     final models = own.queue;
     final place = queue ?? AiModelQueue();
     final generation = _generation;
-    for (var i = place.at.clamp(0, models.length - 1);; i++) {
+    for (var i = place.at.clamp(0, models.length - 1);;) {
       final last = i == models.length - 1;
       final r = await _askOne(
           own,
@@ -314,13 +314,16 @@ class AiModelCaller {
         _ => false,
       };
       if (!ok && !r.next) place.stopped = true;
-      if (last || !r.next || place.stopped || generation != _generation) {
+      if (!r.next || place.stopped || generation != _generation) {
         return r.answer;
       }
-      // Запросов бывает несколько разом: очередь идёт только вперёд.
+      // Запросов бывает несколько разом: очередь идёт только вперёд, и
+      // отказавших соседнему запросу не спрашивают.
       if (place.at <= i) place.at = i + 1;
+      if (place.at >= models.length) return r.answer;
       AppLog.I.info('[ai-chat] model ${models[i]} refused '
-          '(${r.answer['status']}), next: ${models[i + 1]}');
+          '(${r.answer['status']}), next: ${models[place.at]}');
+      i = place.at;
     }
   }
 

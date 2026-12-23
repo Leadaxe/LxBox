@@ -221,8 +221,8 @@ class _AiServiceLineState extends State<AiServiceLine> {
       Expanded(
         child: _withArrow(
           context,
-          Text(status == null ? text : '$text · $status',
-              style: theme.textTheme.bodySmall?.copyWith(color: color)),
+          status == null ? text : '$text · $status',
+          theme.textTheme.bodySmall?.copyWith(color: color),
           widget.details == null ? null : _open,
         ),
       ),
@@ -256,14 +256,24 @@ class _AiServiceLineState extends State<AiServiceLine> {
 
 /// Стрелка раскрытия сразу после текста; длинный переносится, она остаётся.
 /// [open] нет — раскрывать нечего.
-Widget _withArrow(BuildContext context, Text text, bool? open) => open == null
-    ? text
-    : Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Flexible(child: text),
-        const SizedBox(width: 2),
-        Icon(open ? Icons.expand_less : Icons.expand_more,
-            size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
-      ]);
+Widget _withArrow(BuildContext context, String text, TextStyle? style, bool? open) =>
+    open == null
+        ? Text(text, style: style)
+        : Text.rich(
+            TextSpan(style: style, children: [
+              // Неразрывно с последним словом: и на второй строке — за ним.
+              TextSpan(text: '$text\u2060'),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 2),
+                  child: Icon(open ? Icons.expand_less : Icons.expand_more,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                ),
+              ),
+            ]),
+          );
 
 /// Строка, которая раскрывается нажатием: TalkBack называет её кнопкой и
 /// говорит, свёрнута ли она. Чтений подряд бывает много — 36 dp.
@@ -596,18 +606,16 @@ class _CallRowState extends State<_CallRow> {
                     : aiPresent(widget.labels, c.label)),
                 _withArrow(
                   context,
-                  Text(
-                    // Выключили вместо удаления — так и написано.
-                    r?.disable != null
-                        ? [
-                            getLocalText.s("Disabled"),
-                            ['PATCH', aiPresent(widget.labels, c.path)].join(' '),
-                            r!.disable!.status,
-                          ].join(' · ')
-                        : '${c.method} ${aiPresent(widget.labels, c.api)}'
-                            '${r == null || r.skipped ? '' : ' · ${r.status}'}',
-                    style: gray,
-                  ),
+                  // Выключили вместо удаления — так и написано.
+                  r?.disable != null
+                      ? [
+                          getLocalText.s("Disabled"),
+                          ['PATCH', aiPresent(widget.labels, c.path)].join(' '),
+                          r!.disable!.status,
+                        ].join(' · ')
+                      : '${c.method} ${aiPresent(widget.labels, c.api)}'
+                          '${r == null || r.skipped ? '' : ' · ${r.status}'}',
+                  gray,
                   any ? _open : null,
                 ),
                 for (final u in uses) Text(u, style: gray?.copyWith(color: cs.error)),

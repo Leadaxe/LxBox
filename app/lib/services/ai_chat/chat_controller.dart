@@ -818,7 +818,7 @@ class AiChatController extends ChangeNotifier {
     if (own == null) {
       final was = _device.ownDraft;
       if (was == null && typed.key.isEmpty &&
-              typed.level == AiLevel.high ||
+              typed.level == AiLevel.low ||
           _same(was, typed)) {
         return;
       }
@@ -960,6 +960,18 @@ class AiChatController extends ChangeNotifier {
   /// Выключить чат: сервер стирает переписку и освобождает код. `false` —
   /// нет связи, ничего не изменилось.
   Future<bool> turnOff() async {
+    _leaving = true;
+    try {
+      return await _turnOff();
+    } finally {
+      _leaving = false;
+    }
+  }
+
+  /// Чат выключают: модель больше не спрашивать, даже если сервер попросит.
+  bool _leaving = false;
+
+  Future<bool> _turnOff() async {
     cancelCheck();
     _models.cancel(); // не дожидаясь сервера: запросы платит человек
     final token = _device.token;
@@ -1902,6 +1914,7 @@ class AiChatController extends ChangeNotifier {
       if (r.modelRequests.isEmpty) return r;
       // Режим сменили или ключ удалили, пока сервер готовил запрос.
       if (own != null && mode() == null) continue;
+      if (_leaving) return null;
       final asked = own;
       if (asked == null) break;
       asks = [
@@ -1922,7 +1935,7 @@ class AiChatController extends ChangeNotifier {
             return a;
           }(),
       ]);
-      if (!current()) return null;
+      if (!current() || _leaving) return null;
     }
     return const AiChatReply(errorCode: 'upstream');
   }

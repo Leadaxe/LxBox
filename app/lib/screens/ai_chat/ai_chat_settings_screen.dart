@@ -200,7 +200,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               const Divider(),
               if (chat.ownOn)
                 ListTile(
-                  leading: const AiOwnModelIcon(),
+                  leading: AiOwnLevelIcon(chat.ownModel!),
                   title: Text(getLocalText.s("Intelligence")),
                   subtitle: Text(aiOwnLevelLabel(chat.ownModel!)),
                   trailing: const Icon(Icons.chevron_right),

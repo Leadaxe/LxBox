@@ -653,13 +653,14 @@ void main() {
       expect(top.nearest(AiLevel.low), AiLevel.high);
     });
 
-    test('сохранённая модель переводится в свою силу, незнакомая — High', () {
+    test('сохранённая модель переводится в свою силу, незнакомая — Low', () {
       aiProviders = [three];
       AiLevel of(Map<String, Object?> x) => AiOwnModel.fromJson(
           {'provider': 'google', 'key': _key, 'on': true, ...x})!.level;
       expect(of({'model': 'c'}), AiLevel.low);
       expect(of({'model': 'b'}), AiLevel.medium);
-      expect(of({'model': 'gone'}), AiLevel.high);
+      expect(of({'model': 'a'}), AiLevel.high);
+      expect(of({'model': 'gone'}), AiLevel.low);
       expect(of({'level': 'low'}), AiLevel.low);
       final o = AiOwnModel(provider: three, key: _key, level: AiLevel.medium);
       expect(AiOwnModel.fromJson(o.toJson())!.level, AiLevel.medium);
@@ -671,6 +672,19 @@ void main() {
       await ask((_) => said(401), queue: queue);
       final r = await ask((_) => said(429), queue: queue);
       expect([tried, r['status']], [['a'], 429]);
+    });
+
+    test('два запроса разом: отказавших соседу не спрашивают', () async {
+      final queue = AiModelQueue();
+      final slow = Completer<http.Response>();
+      final first = ask((_) => slow.future, queue: queue);
+      await pumpEventQueue();
+      final names = tried;
+      expect((await ask((_) => said(429), queue: queue))['status'], 429);
+      expect(tried, ['a', 'b', 'c']);
+      slow.complete(said(503));
+      await first;
+      expect(names, ['a']);
     });
 
     test('прервано посередине: следующую не спрашивают', () async {

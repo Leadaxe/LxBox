@@ -48,6 +48,36 @@ class AiOwnModelIcon extends StatelessWidget {
       );
 }
 
+/// Сила своей модели: та же фигура, что у промокода, и маленькая G в углу —
+/// отвечает своя. Место в кнопке не меняется.
+class AiOwnLevelIcon extends StatelessWidget {
+  const AiOwnLevelIcon(this.own, {super.key});
+
+  final AiOwnModel own;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AiLevelIcon(own.provider.nearest(own.level)),
+          const _OwnMark(),
+        ],
+      );
+}
+
+class _OwnMark extends StatelessWidget {
+  const _OwnMark();
+
+  @override
+  Widget build(BuildContext context) => const Positioned(
+        right: -6,
+        bottom: -2,
+        width: 12,
+        height: 12,
+        child: AiOwnModelIcon(),
+      );
+}
+
 class _LetterPainter extends CustomPainter {
   _LetterPainter(this.color);
 

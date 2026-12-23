@@ -44,6 +44,7 @@ class _Levels extends StatelessWidget {
               value: l,
               enabled: onChanged != null,
               contentPadding: padding,
+              secondary: AiLevelIcon(l),
               title: Text(aiLevelLabel(l)),
               subtitle: Text(provider.modelsOf(l).join('\n')),
             ),
@@ -51,7 +52,7 @@ class _Levels extends StatelessWidget {
       );
 }
 
-/// Выбор силы по нажатию на G.
+/// Выбор силы по нажатию на фигуру.
 Future<void> pickAiOwnLevel(BuildContext context, AiChatController chat) async {
   final own = chat.ownModel;
   if (own == null) return;
@@ -94,7 +95,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   final _keyFocus = FocusNode();
   late final AppLifecycleListener _lifecycle;
   late AiProvider _provider = _draft?.provider ?? aiProviders.first;
-  late AiLevel _level = _draft?.level ?? AiLevel.high;
+  late AiLevel _level = _draft?.level ?? AiLevel.low;
   bool _showKey = false;
   bool _touched = false;
   final _scroll = ScrollController();

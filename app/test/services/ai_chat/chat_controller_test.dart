@@ -1234,8 +1234,12 @@ void main() {
         return hold.future;
       };
       final run = chat.approveRun(chat.entries.last as AiRunEntry);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      await chat.saved;
+      // Сообщение уже на диске: сколько это займёт, зависит от машины.
+      for (var i = 0;
+          i < 400 && !store.written.last.contains('later');
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
       final left = store.written.last;
       hold.complete();
       replies = [says('gone')];
@@ -1274,7 +1278,12 @@ void main() {
       for (var i = 0; i < 100 && calls.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
-      await chat.saved;
+      // Сообщение уже на диске: сколько это займёт, зависит от машины.
+      for (var i = 0;
+          i < 400 && !store.written.last.contains('later');
+          i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
       final left = store.written.last;
       hold.complete();
       await talk;

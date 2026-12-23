@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart' hide Router;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,26 @@ class _NoSnapshots extends AiStepSystem {
 }
 
 void main() {
+  /// Стрелка стоит сразу за последним словом текста, на его строке.
+  void arrowAfter(WidgetTester tester, Finder text) {
+    final box = tester.renderObject<RenderParagraph>(
+        find.descendant(of: text, matching: find.byType(RichText)).first);
+    final end = box.text.toPlainText().indexOf('\u2060');
+    final word = box
+        .getBoxesForSelection(
+            TextSelection(baseOffset: end - 3, extentOffset: end))
+        .last
+        .toRect()
+        .shift(box.localToGlobal(Offset.zero));
+    final arrow = tester.getRect(find.descendant(
+        of: text,
+        matching: find.byWidgetPredicate((w) =>
+            w is Icon &&
+            (w.icon == Icons.expand_more || w.icon == Icons.expand_less))));
+    expect(arrow.left - word.right, inInclusiveRange(0, 6));
+    expect((arrow.center.dy - word.center.dy).abs(), lessThan(5));
+  }
+
   setUp(() {
     final g = kAiProviders.first;
     aiProviders = [
@@ -223,10 +244,11 @@ void main() {
     expect([chat.active, chat.hasPromo, chat.ownModel!.key],
         [true, false, 'AIza-12345678']);
 
-    // Вместо фигуры — буква со списком моделей; строки лимита нет.
-    expect(find.byType(AiLevelIcon), findsNothing);
+    // Фигура с буквой, по нажатию — список; строки лимита нет.
+    expect(chat.ownModel!.level, AiLevel.low);
+    expect(find.byType(AiOwnLevelIcon), findsOneWidget);
     expect(find.textContaining('Limit used'), findsNothing);
-    await tester.tap(find.byType(AiOwnModelIcon));
+    await tester.tap(find.byType(AiOwnLevelIcon));
     await tester.pumpAndSettle();
     await tap('Medium');
     expect(chat.ownModel!.level, AiLevel.medium);
@@ -296,7 +318,7 @@ void main() {
 
     final screen = find.text('How to get a Google key');
     Future<void> open() async {
-      await tester.longPress(find.byType(AiOwnModelIcon));
+      await tester.longPress(find.byType(AiOwnLevelIcon));
       await tester.pumpAndSettle();
       expect(screen, findsOneWidget);
     }
@@ -323,18 +345,18 @@ void main() {
     // Короткое нажатие — список, долгое — экран; TalkBack называет оба.
     final g = tester
         .getSemantics(find.ancestor(
-            of: find.byType(AiOwnModelIcon),
+            of: find.byType(AiOwnLevelIcon),
             matching: find.byType(MergeSemantics)).first)
         .getSemanticsData();
-    expect(g.tooltip, 'Intelligence: Low');
+    expect(g.tooltip, 'Intelligence: Low, Own model');
     expect([for (final a in [SemanticsAction.tap, SemanticsAction.longPress]) g.hasAction(a)],
         [true, true]);
     expect([
       for (final id in g.customSemanticsActionIds ?? const <int>[])
         CustomSemanticsAction.getAction(id)?.hint,
     ], ['open the settings of your model']);
-    expect(find.byTooltip('Intelligence: Low'), findsOneWidget);
-    await tester.tap(find.byType(AiOwnModelIcon));
+    expect(find.byTooltip('Intelligence: Low, Own model'), findsOneWidget);
+    await tester.tap(find.byType(AiOwnLevelIcon));
     await tester.pumpAndSettle();
     expect(screen, findsNothing);
     // Те же названия и порядок, что у промокода; под ними — модели группы.
@@ -464,7 +486,7 @@ void main() {
     expect(find.text('Your limits at Google'), findsOneWidget);
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
-    await tester.longPress(find.byType(AiOwnModelIcon));
+    await tester.longPress(find.byType(AiOwnLevelIcon));
     await tester.pumpAndSettle();
     await tap(find.text('Delete the key'));
     expect(find.textContaining('go on with the promo code'), findsOneWidget);
@@ -580,18 +602,7 @@ void main() {
         of: line('Read servers'), matching: find.byType(InkWell)).first;
     expect(tester.getSize(box).height, inInclusiveRange(36, 40));
     expect(tester.getSize(box).width, greaterThan(300));
-    void arrowAfter(Finder text) {
-      final arrow = find.byWidgetPredicate((w) =>
-          w is Icon &&
-          (w.icon == Icons.expand_more || w.icon == Icons.expand_less));
-      final end = tester.getBottomRight(text);
-      expect([
-        for (final e in arrow.evaluate())
-          (tester.getBottomLeft(find.byWidget(e.widget)) - end).distance,
-      ].reduce((a, b) => a < b ? a : b), lessThan(6));
-    }
-
-    arrowAfter(line('Read servers'));
+    arrowAfter(tester, line('Read servers'));
     final semantics = find.ancestor(
         of: line('Read servers'), matching: find.byType(MergeSemantics)).first;
     expect(tester.getSemantics(semantics),
@@ -716,6 +727,10 @@ void main() {
     await act(tester, () => chat.approveRun(e));
     await tester.pumpAndSettle();
     visible(3);
+    // Путь в две строки и больше: стрелка сразу за кодом, на его строке.
+    final path = find.textContaining('PATCH $long');
+    expect(tester.getSize(path).height, greaterThan(40));
+    arrowAfter(tester, path);
     expect([for (final r in e.results) r!.status], [200, 200, 404]);
     expect(find.byIcon(Icons.check), findsAtLeastNWidgets(2));
     expect(find.byIcon(Icons.close), findsOneWidget);
@@ -762,7 +777,7 @@ void main() {
       },
     ];
     await act(tester, () => chat.send('Remove it'));
-    expect(find.text('Read the state · 200'), findsOneWidget);
+    expect(find.textContaining('Read the state · 200'), findsOneWidget);
     expect(find.text('Changes that delete data'), findsOneWidget);
     expect(find.text('The link and 14 servers.'), findsOneWidget);
     expect(find.text('DELETE /subs/old'), findsOneWidget);
@@ -773,7 +788,7 @@ void main() {
     ];
     await act(tester,
         () => chat.approveRun(chat.entries.whereType<AiRunEntry>().last));
-    expect(find.text('DELETE /subs/old · 200'), findsOneWidget);
+    expect(find.textContaining('DELETE /subs/old · 200'), findsOneWidget);
     expect(find.text('Delete'), findsNothing);
 
     // «Откатить всё»: подтверждение, серый знак, строка в переписке.
@@ -882,7 +897,7 @@ void main() {
     await act(tester, () async => tester.tap(find.text('Disable')));
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 150)));
-    expect(find.text('Disabled · PATCH /subs/s · 200'), findsOneWidget);
+    expect(find.textContaining('Disabled · PATCH /subs/s · 200'), findsOneWidget);
     expect(find.text('Changes that delete data'), findsNothing);
     expect(find.text('What will be lost'), findsNothing);
     await tester.pumpWidget(const SizedBox());
