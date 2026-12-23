@@ -433,6 +433,14 @@ void main() {
       {'items': [{'type': 'text', 'text': 'Hello'}], 'done': true},
     ];
     await act(tester, () => chat.send('hi'));
+    // Расход — строкой, нажатие открывает подробности.
+    await tester.tap(find.textContaining('Today: '));
+    await tester.pumpAndSettle();
+    expect(find.text('Model usage'), findsOneWidget);
+    expect(find.text('This conversation'), findsOneWidget);
+    expect(find.text('Your limits at Google'), findsOneWidget);
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
     await tester.longPress(find.byType(AiOwnModelIcon));
     await tester.pumpAndSettle();
     await tap(find.text('Delete the key'));

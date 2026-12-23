@@ -642,6 +642,21 @@ on 29 servers, and the card named it after the first of them.
   first. With a promo code the chat goes on with it, the conversation stays; without one it is
   the same as turning the AI chat off, and the question says so.
 
+## Usage of the own model (owner, 2026-12-23)
+
+The look is by the mockups, approved by AI PM: «смотреть не хочу — доверяю его вкусу».
+
+- With an own model the chat has the line «Today: 33 requests · 1M tokens» where the promo
+  code has its percent. A tap opens the details: this conversation, today, today by model and
+  the button to the limits page of the provider. The app does not write the provider's limits.
+- Counted: every request that reached the provider, with retries and *Check connection*.
+  Tokens are `usage.prompt_tokens` + `usage.completion_tokens` of its answer, the model is the
+  one of the request. An answer without `usage`, or none at all, counts as a request only; a
+  request that never connected does not count.
+- «Today» goes by the clock of the phone; past days are not kept. A check counts in «Today»
+  and not in «This conversation».
+- Kept next to the key, outside backups. Turning the AI chat off erases it.
+
 ## One DNS server, one DNS rule (owner, 2026-12-23)
 
 The owner: «Надо бы точечно действовать, а не переписывать весь список». The

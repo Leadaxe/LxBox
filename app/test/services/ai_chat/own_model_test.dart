@@ -16,6 +16,7 @@ import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
+import 'package:lxbox/services/ai_chat/model_usage.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/app_log.dart';
@@ -506,6 +507,75 @@ void main() {
       'body': {},
     });
     expect([r['status'], r['body'], hits], [200, {'slow': true}, 1]);
+  });
+
+  group('расход', () {
+    http.Response spent(int p, int c) => http.Response(
+        jsonEncode({'usage': {'prompt_tokens': p, 'completion_tokens': c}}), 200);
+
+    test('каждый запрос, что дошёл; строка — сумма по моделям', () async {
+      await activated();
+      provider = (n, _) => switch (n) {
+            1 => throw const SocketException('cut'), // не дошёл
+            2 => throw http.ClientException('lost'), // дошёл, ответа нет
+            3 => spent(100, 20),
+            _ => spent(1000, 5),
+          };
+      server
+        ..rounds = [1, 1]
+        ..finals = [_says('a')];
+      await chat.send('hi');
+      expect(chat.usedInConversation, (requests: 3, tokens: 1125));
+      expect(chat.usedToday, chat.usedInConversation);
+
+      // «Проверить» — только в «Сегодня».
+      server
+        ..check = {'ok': true, 'tools': true}
+        ..last = null
+        ..rounds = [1]
+        ..kept.clear();
+      await chat.checkOwn(own());
+      expect(chat.usedToday, (requests: 4, tokens: 2130));
+      expect(chat.usedInConversation.requests, 3);
+      final by = chat.usedTodayByModel.values;
+      expect([
+        by.fold(0, (a, u) => a + u.requests),
+        by.fold(0, (a, u) => a + u.tokens),
+      ], [chat.usedToday.requests, chat.usedToday.tokens]);
+
+      // Переживает перезапуск.
+      final today = chat.usedToday;
+      await chat.saved;
+      expect((await store.read()).usage.totalOn(DateTime.now()), today);
+
+      chat.newConversation();
+      expect(chat.usedInConversation, kAiNothingUsed);
+      expect(chat.usedToday, today);
+
+      await chat.turnOff();
+      expect(chat.usedToday, kAiNothingUsed);
+      await chat.saved;
+      expect(store.file.readAsStringSync(), isNot(contains('own_usage')));
+    });
+
+    test('другой день — с нуля, разговор считается дальше', () {
+      final day = DateTime(2026, 12, 24, 23, 59);
+      final next = day.add(const Duration(minutes: 2));
+      AiModelUsage add(AiModelUsage u, String m, DateTime t,
+              {String? from = 'c'}) =>
+          u.plus(m, 10, now: t, from: from, current: 'c');
+      var u = add(const AiModelUsage(), 'a', day);
+      u = add(u, 'b', day);
+      expect(u.totalOn(day), (requests: 2, tokens: 20));
+      expect(u.totalOn(next), kAiNothingUsed);
+      u = AiModelUsage.fromJson(jsonDecode(jsonEncode(add(u, 'b', next))));
+      expect(u.modelsOn(next), {'b': (requests: 1, tokens: 10)});
+      expect(u.inConversation('c'), (requests: 3, tokens: 30));
+      // Ответ брошенного разговора нового не касается.
+      u = add(u, 'b', next, from: 'old');
+      expect(u.inConversation('c').requests, 3);
+      expect(AiModelUsage.fromJson('x').totalOn(next), kAiNothingUsed);
+    });
   });
 
   test('модель молчит дольше срока — без повтора', () async {

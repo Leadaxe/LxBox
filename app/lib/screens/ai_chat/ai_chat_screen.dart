@@ -16,6 +16,7 @@ import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
 import 'ai_chat_thinking.dart';
+import 'ai_chat_usage.dart';
 
 /// AI-чат (802): ввод кода, затем разговор.
 class AiChatScreen extends StatefulWidget {
@@ -447,7 +448,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
           if (used != null && !_chat.ownOn)
             Text(getLocalText.s("Limit used: %d%%", used),
                 textAlign: TextAlign.center, style: small),
-          const SizedBox(height: 8),
+          if (_chat.ownOn) AiUsageLine(chat: _chat),
+          SizedBox(height: _chat.ownOn ? 2 : 8),
           TextField(
             controller: _input,
             enabled: !_chat.locked,

@@ -9004,6 +9004,43 @@
   "without VPN": {
     "value": "不经 VPN"
   },
+  "%sM tokens": {
+    "value": "%s 百万词元"
+  },
+  "%sK tokens": {
+    "value": "%s 千词元"
+  },
+  "Today: %s": {
+    "value": "今天：%s"
+  },
+  "Model usage": {
+    "value": "模型用量"
+  },
+  "This conversation": {
+    "value": "本次对话"
+  },
+  "Today": {
+    "value": "今天"
+  },
+  "Today by model": {
+    "value": "今天按模型"
+  },
+  "Only this chat is counted here. The numbers in your %s account may differ.": {
+    "value": "这里只统计本聊天。你的 %s 账户中的数字可能不同。"
+  },
+  "1 request": {
+    "value": "1 次请求"
+  },
+  "%d requests": {
+    "value": {
+      "other": "%d 次请求"
+    }
+  },
+  "%d tokens": {
+    "value": {
+      "other": "%d 词元"
+    }
+  },
   "Own model": {
     "value": "自己的模型"
   },

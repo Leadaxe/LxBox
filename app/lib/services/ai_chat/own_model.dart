@@ -196,6 +196,16 @@ class AiModelCaller {
 
   final http.Client Function() _newClient;
 
+  /// Запрос дошёл до поставщика: модель, её токены (в ответе не названы — 0) и
+  /// разговор, для которого спрашивали.
+  void Function(String model, int tokens, String? conversation)? onUsed;
+
+  static int _tokensOf(Object? body) {
+    final u = body is Map ? body['usage'] : null;
+    int of(String k) => u is Map && u[k] is num ? (u[k] as num).toInt() : 0;
+    return of('prompt_tokens') + of('completion_tokens');
+  }
+
   final Future<AiModelPath> Function(String url) findPath;
 
   /// До поставщика не дошёл последний запрос: каким путём он шёл. `null` —
@@ -233,6 +243,7 @@ class AiModelCaller {
     AiOwnModel own,
     Map<String, dynamic> request, {
     bool retry = true,
+    String? conversation,
   }) async {
     final id = request['id'];
     final none = {'id': id, 'status': 0, 'body': null};
@@ -245,6 +256,13 @@ class AiModelCaller {
     final limit = Duration(
         milliseconds: ms is num ? ms.toInt().clamp(1000, 300000) : 120000);
     final body = jsonEncode(request['body']);
+    void used(int tokens) => onUsed?.call(
+        switch (request['body']) {
+          {'model': final String m} => m,
+          _ => own.model,
+        },
+        tokens,
+        conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();
     _lostPath = null;
@@ -267,8 +285,11 @@ class AiModelCaller {
         _lastTook = clock.elapsed;
         AppLog.I.info('[ai-chat] model ${own.model} → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
-        return {'id': id, 'status': r.statusCode, 'body': _body(own, r)};
+        final answer = _body(own, r);
+        used(_tokensOf(answer));
+        return {'id': id, 'status': r.statusCode, 'body': answer};
       } catch (e) {
+        if (!_notConnected(client, e)) used(0);
         // Путь — сразу: позже могут выбрать другой сервер. Ждать его незачем.
         _lostPath = generation == _generation && _notConnected(client, e)
             ? _lostPath ?? findPath(own.provider.baseUrl)

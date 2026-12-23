@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_path_text.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_usage.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/link_check.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
@@ -158,5 +159,15 @@ void main() {
     }
     expect(text(_direct), contains('directly, without the VPN'));
     expect(open(const AiModelPath(AiPathKind.outside)), 'Open VPN settings');
+  });
+
+  test('расход словами', () {
+    String t(int r, int n) => aiUsedText((requests: r, tokens: n));
+    expect(t(0, 0), '0 requests');
+    expect(t(1, 521), '1 request · 521 tokens');
+    expect(t(12, 9400), '12 requests · 9.4K tokens');
+    expect(t(12, 338000), '12 requests · 338K tokens');
+    expect(t(33, 1004000), '33 requests · 1M tokens');
+    expect(t(1233, 12004000), '1,233 requests · 12M tokens');
   });
 }

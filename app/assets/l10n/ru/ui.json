@@ -9352,6 +9352,49 @@
   "without VPN": {
     "value": "без VPN"
   },
+  "%sM tokens": {
+    "value": "%s млн токенов"
+  },
+  "%sK tokens": {
+    "value": "%s тыс. токенов"
+  },
+  "Today: %s": {
+    "value": "Сегодня: %s"
+  },
+  "Model usage": {
+    "value": "Расход модели"
+  },
+  "This conversation": {
+    "value": "Этот разговор"
+  },
+  "Today": {
+    "value": "Сегодня"
+  },
+  "Today by model": {
+    "value": "Сегодня по моделям"
+  },
+  "Only this chat is counted here. The numbers in your %s account may differ.": {
+    "value": "Здесь только этот чат. В кабинете %s цифры могут отличаться."
+  },
+  "1 request": {
+    "value": "1 запрос"
+  },
+  "%d requests": {
+    "value": {
+      "one": "%d запрос",
+      "few": "%d запроса",
+      "many": "%d запросов",
+      "other": "%d запроса"
+    }
+  },
+  "%d tokens": {
+    "value": {
+      "one": "%d токен",
+      "few": "%d токена",
+      "many": "%d токенов",
+      "other": "%d токена"
+    }
+  },
   "Own model": {
     "value": "Своя модель"
   },

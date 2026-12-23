@@ -22,6 +22,7 @@ import 'data_kinds.dart';
 import 'link_check.dart';
 import 'link_secrets.dart';
 import 'model_path.dart';
+import 'model_usage.dart';
 import 'own_model.dart';
 import 'secret_labels.dart';
 import 'secret_sources.dart';
@@ -298,7 +299,10 @@ class AiChatController extends ChangeNotifier {
             turnStatisticsOn ?? (() => UsageSender.I.setShare(true)),
         _newRunner = runner ??
             ((labels, collect) =>
-                AiBatchRunner(labels: labels, collectSecrets: collect));
+                AiBatchRunner(labels: labels, collectSecrets: collect)) {
+    _models.onUsed = _count;
+    _checks.onUsed = _count;
+  }
 
   static final AiChatController I = AiChatController();
 
@@ -694,6 +698,20 @@ class AiChatController extends ChangeNotifier {
   Future<void> _written = Future.value();
 
   /// Записи идут по одной: настройку меняют и посреди шага, который пишет сам.
+  /// Своя модель спрошена ещё раз.
+  void _count(String model, int tokens, String? conversation) {
+    unawaited(_save(_device.copyWith(
+        usage: _device.usage.plus(model, tokens,
+            now: now(), from: conversation, current: _conversation))));
+    notifyListeners();
+  }
+
+  /// Расход своей модели: всех вместе и каждой за сегодня, и в этом разговоре.
+  AiUsed get usedToday => _device.usage.totalOn(now());
+  Map<String, AiUsed> get usedTodayByModel => _device.usage.modelsOn(now());
+  AiUsed get usedInConversation =>
+      _device.usage.inConversation(_conversation);
+
   Future<void> _save(AiChatDeviceState s) {
     _device = s;
     final w = _written.then((_) async => (await _store()).write(s));
@@ -1857,7 +1875,8 @@ class AiChatController extends ChangeNotifier {
             // Номер запроса у повторённого шага другой, тело то же.
             final known = answers[asks[i]] ?? failed.remove(asks[i]);
             if (known != null) return {...known, 'id': q['id']};
-            final a = await models.ask(asked, q, retry: !checking);
+            final a = await models.ask(asked, q,
+                retry: !checking, conversation: conversation);
             if (a['status'] case final int s when s >= 200 && s < 300) {
               answers[asks[i]] = a;
             }

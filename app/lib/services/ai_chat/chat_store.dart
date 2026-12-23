@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'model_usage.dart';
 import 'own_model.dart';
 import 'step_answer.dart';
 
@@ -97,6 +98,7 @@ class AiChatDeviceState {
     this.ownOnly = false,
     this.own,
     this.ownDraft,
+    this.usage = const AiModelUsage(),
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
@@ -130,6 +132,9 @@ class AiChatDeviceState {
   /// Введено на экране «Своя модель», но ещё не подключено.
   final AiOwnModel? ownDraft;
 
+  /// Сколько запросов и токенов ушло своей модели.
+  final AiModelUsage usage;
+
   /// Сколько номеров хранить: пять прошлых и текущий.
   static const kRecent = 6;
 
@@ -146,6 +151,7 @@ class AiChatDeviceState {
     bool? ownOnly,
     AiOwnModel? own,
     AiOwnModel? ownDraft,
+    AiModelUsage? usage,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -163,6 +169,7 @@ class AiChatDeviceState {
         ownDraft: own != null || this.own != null
             ? null
             : ownDraft ?? this.ownDraft,
+        usage: usage ?? this.usage,
       );
 
   /// Без ключа своей модели: отвечает снова промокод.
@@ -176,6 +183,7 @@ class AiChatDeviceState {
         usedPct: usedPct,
         level: level,
         recent: recent,
+        usage: usage,
       );
 
   Map<String, Object?> toJson() => {
@@ -191,6 +199,7 @@ class AiChatDeviceState {
         if (ownOnly) 'own_only': true,
         'own_model': ?own?.toJson(),
         'own_draft': ?ownDraft?.toJson(),
+        if (usage.day.isNotEmpty) 'own_usage': usage.toJson(),
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -209,6 +218,7 @@ class AiChatDeviceState {
       ownOnly: j['own_only'] == true,
       own: AiOwnModel.fromJson(j['own_model']),
       ownDraft: AiOwnModel.fromJson(j['own_draft'], draft: true),
+      usage: AiModelUsage.fromJson(j['own_usage']),
       recent: [
         if (j['recent'] case final List l)
           for (final x in l.take(kRecent))
