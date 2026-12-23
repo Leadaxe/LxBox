@@ -1031,8 +1031,8 @@ nothing leaves before the person activates a code or writes in the chat.
 | A host without a dot or an IP written as a number counts as a new address too | AI PM: without them the question can be bypassed |
 | A step the server has lost (`model_lost`) starts again, at most five times | owner |
 | No separate warning on the card about a key for another address: the line «uses key: … → address» is enough | owner: «чушь какая-то» |
-| Connecting an own model turns off *Bypass permissions* and *Change configuration* once | asked, no answer yet |
-| *Undo all* goes away 10 minutes after leaving the chat screen | asked, no answer yet |
+| Connecting an own model turns off *Bypass permissions* and *Change configuration* once; the person can turn them on again | owner, 2026-12-24: «все да» (passed on by AI PM) |
+| *Undo all* goes away 10 minutes after leaving the chat screen; not while a later part of a batch waits for an answer | owner, 2026-12-24: «все да» (passed on by AI PM) |
 
 New checks, bans and automatic actions are first proposed to the owner in one phrase.
 
