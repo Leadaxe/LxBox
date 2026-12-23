@@ -10,7 +10,6 @@ import '../../services/url_launcher.dart' as ul;
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
-import '../../widgets/ui_helpers.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_text.dart';
@@ -56,12 +55,16 @@ class AiChatOwnModelScreen extends StatefulWidget {
 
 class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   late final AiOwnModel? _saved = widget.chat.ownModel;
-  late final _key = TextEditingController(text: _saved?.key);
-  late AiProvider _provider = _saved?.provider ?? kAiProviders.first;
+  late final _draft = _saved ?? widget.chat.ownDraft;
+  late final _key = TextEditingController(text: _draft?.key);
+  final _keyFocus = FocusNode();
+  late final AppLifecycleListener _lifecycle;
+  late AiProvider _provider = _draft?.provider ?? kAiProviders.first;
   // Модель, которой в списке больше нет, — на модель по умолчанию.
-  late String _model = _provider.models.firstWhere((m) => m == _saved?.model,
+  late String _model = _provider.models.firstWhere((m) => m == _draft?.model,
       orElse: () => _provider.models.first);
   bool _showKey = false;
+  bool _touched = false;
   final _scroll = ScrollController();
 
   /// Что идёт: проверка или подключение.
@@ -76,40 +79,48 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
       provider: _provider, key: AiOwnModel.cleanKey(_key.text), model: _model);
 
   @override
+  void initState() {
+    super.initState();
+    _keyFocus.addListener(() {
+      if (!_keyFocus.hasFocus) _keep();
+    });
+    _lifecycle = AppLifecycleListener(onHide: _keep);
+  }
+
+  @override
   void dispose() {
+    // Уход с экрана любым путём. Не сразу: чат под ним сейчас не перерисовать.
+    scheduleMicrotask(_keeping());
+    _lifecycle.dispose();
+    _keyFocus.dispose();
     _key.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  /// Введён другой ключ, а подключён прежний.
-  bool get _keyEdited {
-    final key = AiOwnModel.cleanKey(_key.text);
-    final connected = widget.chat.ownModel;
-    return connected != null && key.isNotEmpty && key != connected.key;
+  /// Введённое сохраняется само: модель — при выборе, ключ — когда ввод
+  /// кончен, а не на каждую букву.
+  void _keep() => _keeping()();
+
+  void Function() _keeping() {
+    final chat = widget.chat, own = _own;
+    // Не тронутое не сохраняется: выбранной модели могло уже не быть в списке.
+    return _touched ? () => unawaited(chat.keepOwn(own)) : () {};
   }
 
-  /// Модель подключённого поставщика меняется сразу, как в списке по значку в
-  /// чате; ключ ждёт «Подключить».
   void _pickModel(String id) {
     _edited(() => _model = id);
-    if (widget.chat.ownModel?.provider == _provider) {
+    // Недописанный ключ вместе с моделью не сохраняется.
+    if (_keyFocus.hasFocus && widget.chat.ownModel != null) {
       unawaited(widget.chat.setOwnModelName(id));
-    }
-  }
-
-  Future<void> _handleBack() async {
-    final action = await showUnsavedChangesDialog(context, canSave: !_busy);
-    if (!mounted) return;
-    if (action == 'save') {
-      await _connect();
-    } else if (action == 'discard') {
-      Navigator.pop(context);
+    } else {
+      _keep();
     }
   }
 
   void _edited(VoidCallback change) => setState(() {
         change();
+        _touched = true;
         _result = null;
       });
 
@@ -139,6 +150,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   }
 
   Future<void> _check() async {
+    _keep();
     setState(() {
       _checking = true;
       _result = null;
@@ -191,145 +203,141 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
     final ready = AiOwnModel.cleanKey(_key.text).isNotEmpty;
     const spinner = SizedBox(
         width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
-    return PopScope(
-      canPop: _connecting || !_keyEdited,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _handleBack();
-      },
-      child: Scaffold(
-        appBar: AppBar(title: Text(getLocalText.s("Own model"))),
-        body: ListView(
-          controller: _scroll,
-          padding:
-              const EdgeInsets.fromLTRB(20, 12, 20, 24).withSafeBottom(context),
-          children: [
-            DropdownButtonFormField<AiProvider>(
-              initialValue: _provider,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: getLocalText.s("Provider"),
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final p in kAiProviders)
-                  DropdownMenuItem(value: p, child: Text(p.name)),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (p) => _edited(() {
-                        if (p == null || p == _provider) return;
-                        _provider = p;
-                        _model = p.models.first;
-                      }),
+    return Scaffold(
+      appBar: AppBar(title: Text(getLocalText.s("Own model"))),
+      body: ListView(
+        controller: _scroll,
+        padding:
+            const EdgeInsets.fromLTRB(20, 12, 20, 24).withSafeBottom(context),
+        children: [
+          DropdownButtonFormField<AiProvider>(
+            initialValue: _provider,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Provider"),
+              border: const OutlineInputBorder(),
             ),
-            Theme(
-              data: theme.copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                initiallyExpanded: _saved == null,
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 8),
-                expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                title: Text(getLocalText.s("How to get a %s key", _provider.name)),
-                children: [
-                  for (final (i, s) in steps.indexed)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(width: 22, child: Text('${i + 1}.')),
-                            Expanded(child: Text(s)),
-                          ]),
-                    ),
-                  Text(
-                    getLocalText.s("You do not need to set up payment (Set up billing)."),
-                    style: small,
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.open_in_new, size: 18),
-                    label: Text(getLocalText.s("Open Google AI Studio")),
-                    onPressed: () => ul.UrlLauncher.open(_provider.keyPage),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: _key,
-              enabled: !_busy,
-              obscureText: !_showKey,
-              autocorrect: false,
-              enableSuggestions: false,
-              decoration: InputDecoration(
-                labelText: getLocalText.s("API key"),
-                border: const OutlineInputBorder(),
-                helperText: getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
-                helperMaxLines: 3,
-                suffixIcon: IconButton(
-                  tooltip: _showKey
-                      ? getLocalText.s("Hide")
-                      : getLocalText.s("Show"),
-                  icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility,
-                      size: 20),
-                  onPressed: () => setState(() => _showKey = !_showKey),
-                ),
-              ),
-              onChanged: (_) => _edited(() {}),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: ValueKey(_provider.id),
-              initialValue: _model,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: getLocalText.s("Model"),
-                border: const OutlineInputBorder(),
-              ),
-              items: [
-                for (final m in _provider.models)
-                  DropdownMenuItem(value: m, child: Text(m)),
-              ],
-              onChanged:
-                  _busy ? null : (m) => _pickModel(m ?? _model),
-            ),
-            if (!widget.chat.active) ...[
-              const SizedBox(height: 8),
-              const AiChatTerms(),
+            items: [
+              for (final p in kAiProviders)
+                DropdownMenuItem(value: p, child: Text(p.name)),
             ],
-            const SizedBox(height: 16),
-            if (_result case final r?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(r.icon, size: 20, color: r.bad ? cs.error : cs.primary),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(r.text)),
-                ]),
-              )
-            else if (!ready)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(getLocalText.s("Enter the key to connect the model."),
-                    style: small),
-              ),
-            Wrap(
-              alignment: WrapAlignment.end,
-              spacing: 10,
-              runSpacing: 8,
+            onChanged: _busy
+                ? null
+                : (p) => _edited(() {
+                      if (p == null || p == _provider) return;
+                      _provider = p;
+                      _model = p.models.first;
+                    }),
+          ),
+          Theme(
+            data: theme.copyWith(dividerColor: Colors.transparent),
+            child: ExpansionTile(
+              initiallyExpanded: _saved == null,
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 8),
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(getLocalText.s("How to get a %s key", _provider.name)),
               children: [
-                OutlinedButton(
-                  onPressed: ready && !_busy ? _check : null,
-                  child: _checking ? spinner : Text(getLocalText.s("Check model")),
+                for (final (i, s) in steps.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(width: 22, child: Text('${i + 1}.')),
+                          Expanded(child: Text(s)),
+                        ]),
+                  ),
+                Text(
+                  getLocalText.s("You do not need to set up payment (Set up billing)."),
+                  style: small,
                 ),
-                FilledButton(
-                  onPressed: ready && !_busy ? _connect : null,
-                  child: _connecting ? spinner : Text(getLocalText.s("Connect")),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.open_in_new, size: 18),
+                  label: Text(getLocalText.s("Open Google AI Studio")),
+                  onPressed: () => ul.UrlLauncher.open(_provider.keyPage),
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _key,
+            focusNode: _keyFocus,
+            textInputAction: TextInputAction.done,
+            enabled: !_busy,
+            obscureText: !_showKey,
+            autocorrect: false,
+            enableSuggestions: false,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("API key"),
+              border: const OutlineInputBorder(),
+              helperText: getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
+              helperMaxLines: 3,
+              suffixIcon: IconButton(
+                tooltip: _showKey
+                    ? getLocalText.s("Hide")
+                    : getLocalText.s("Show"),
+                icon: Icon(_showKey ? Icons.visibility_off : Icons.visibility,
+                    size: 20),
+                onPressed: () => setState(() => _showKey = !_showKey),
+              ),
+            ),
+            onChanged: (_) => _edited(() {}),
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<String>(
+            key: ValueKey(_provider.id),
+            initialValue: _model,
+            isExpanded: true,
+            decoration: InputDecoration(
+              labelText: getLocalText.s("Model"),
+              border: const OutlineInputBorder(),
+            ),
+            items: [
+              for (final m in _provider.models)
+                DropdownMenuItem(value: m, child: Text(m)),
+            ],
+            onChanged:
+                _busy ? null : (m) => _pickModel(m ?? _model),
+          ),
+          if (!widget.chat.active) ...[
+            const SizedBox(height: 8),
+            const AiChatTerms(),
           ],
-        ),
+          const SizedBox(height: 16),
+          if (_result case final r?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(r.icon, size: 20, color: r.bad ? cs.error : cs.primary),
+                const SizedBox(width: 10),
+                Expanded(child: Text(r.text)),
+              ]),
+            )
+          else if (!ready)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(getLocalText.s("Enter the key to connect the model."),
+                  style: small),
+            ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: ready && !_busy ? _check : null,
+                child: _checking ? spinner : Text(getLocalText.s("Check model")),
+              ),
+              FilledButton(
+                onPressed: ready && !_busy ? _connect : null,
+                child: _connecting ? spinner : Text(getLocalText.s("Connect")),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

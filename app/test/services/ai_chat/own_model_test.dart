@@ -448,6 +448,50 @@ void main() {
     expect(chat.checkLostPath(await chat.checkOwn(own())), isNull);
   });
 
+  test('ключ и модель меняют, пока модель отвечает: ответ доходит со старыми, '
+      'следующий вопрос — с новыми', () async {
+    await activated();
+    server
+      ..rounds = [1, 1]
+      ..finals = [_says('done'), _says('again')];
+    provider = (n, r) async {
+      if (n == 1) {
+        await chat.keepOwn(AiOwnModel(
+            provider: _google, key: 'AIza-other-key', model: _google.models.last));
+      }
+      return http.Response('{}', 200);
+    };
+    await chat.send('hi');
+    expect(answer(), 'done');
+    expect([for (final a in asked) a.auth],
+        ['Bearer $_key', 'Bearer $_key']);
+    await chat.send('more');
+    expect(asked.last.auth, 'Bearer AIza-other-key');
+    expect(server.steps.last['own_model'], {'model': _google.models.last});
+    expect((await store.read()).own!.key, 'AIza-other-key');
+  });
+
+  test('черновик: в чате не работает, с Connect уходит, выключение чата его '
+      'стирает', () async {
+    await store.write(AiChatDeviceState(
+        token: 't' * 43, active: true, code: 'AB2C-3D4E-5FGH'));
+    await chat.open();
+    await chat.keepOwn(own());
+    expect([chat.ownOn, chat.ownModel, chat.ownDraft!.key], [false, null, _key]);
+    expect(await chat.turnOff(), isTrue);
+    expect([chat.ownDraft, (await store.read()).ownDraft], [null, null]);
+
+    await store.write(AiChatDeviceState(
+        token: 't' * 43, active: true, code: 'AB2C-3D4E-5FGH', ownDraft: own()));
+    chat.dispose();
+    chat = create();
+    await chat.open();
+    expect(chat.ownDraft!.key, _key);
+    expect(await chat.connectOwn(chat.ownDraft!), isNull);
+    expect([chat.ownOn, chat.ownDraft], [true, null]);
+    expect((await store.read()).ownDraft, isNull);
+  });
+
   test('медленный ответ модели ждут до срока: ни обрыва, ни повтора', () async {
     var hits = 0;
     final caller = AiModelCaller(

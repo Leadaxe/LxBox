@@ -326,6 +326,7 @@ class AiChatController extends ChangeNotifier {
 
   /// Настроенная своя модель, даже если сейчас включён обычный режим.
   AiOwnModel? get ownModel => _device.own;
+  AiOwnModel? get ownDraft => _device.ownDraft;
 
   /// Отвечает своя модель.
   bool get ownOn => _mode != null;
@@ -580,7 +581,12 @@ class AiChatController extends ChangeNotifier {
 
   /// Ключи самого чата тоже уходят метками.
   void _hideOwnKeys() {
-    for (final k in [_device.token, _device.code, _device.own?.key]) {
+    for (final k in [
+      _device.token,
+      _device.code,
+      _device.own?.key,
+      _device.ownDraft?.key,
+    ]) {
       _labels.collect({'token': k});
     }
   }
@@ -744,6 +750,40 @@ class AiChatController extends ChangeNotifier {
     }
     return null;
   }
+
+  /// Введённое на экране «Своя модель». У подключённой меняется сразу, и
+  /// начатый ответ доделывают прежние ключ и модель; до подключения это
+  /// черновик, в чате он не работает. Пустое поле подключённый ключ не
+  /// стирает, а черновик — стирает: иначе убрать его было бы нечем.
+  Future<void> keepOwn(AiOwnModel typed) async {
+    final own = _device.own;
+    if (own == null) {
+      final was = _device.ownDraft;
+      if (was == null && typed.key.isEmpty &&
+              typed.model == typed.provider.models.first ||
+          _same(was, typed)) {
+        return;
+      }
+      final saving = _save(_device.copyWith(ownDraft: typed.turned(on: false)));
+      _hideOwnKeys();
+      return saving;
+    }
+    final next = typed.key.isEmpty ? own.withModel(typed.model) : typed;
+    if (typed.key.isEmpty && typed.provider != own.provider ||
+        _same(own, next)) {
+      return;
+    }
+    _device = _device.copyWith(own: next.turned(on: own.on));
+    _hideOwnKeys();
+    notifyListeners();
+    await _save(_device);
+  }
+
+  static bool _same(AiOwnModel? a, AiOwnModel b) =>
+      a != null &&
+      a.provider == b.provider &&
+      a.key == b.key &&
+      a.model == b.model;
 
   /// Другая модель того же поставщика — со следующего шага: начатый
   /// доделывает прежняя.
@@ -1751,7 +1791,8 @@ class AiChatController extends ChangeNotifier {
             server: _device.server,
             relay: _device.relay,
             level: _device.level,
-            own: _device.own));
+            own: _device.own,
+            ownDraft: _device.ownDraft));
         _closed = true;
         entries.add(AiNoticeEntry(
             code == 'code_revoked'

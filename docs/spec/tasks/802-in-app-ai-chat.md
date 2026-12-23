@@ -526,14 +526,19 @@ field, a limit or an inactive code.
 - Broken connection, closed app, a limit: the queue is kept on the phone and goes
   once, with Try again.
 
-## Own model screen: nothing is lost on leaving (owner, 2026-12-23)
+## Own model screen: saved without Connect (owner, 2026-12-23)
 
-- The model of a connected provider is saved when it is picked, the same way as in
-  the list under the G button; before, only *Connect* saved it. «выбор модели в
-  настройках не сохранился».
-- A changed key waits for *Connect*. Leaving with it asks the common question
-  *Unsaved changes*: Discard, Keep, Save (= Connect). An empty field or the same key
-  does not ask. The first connection is as before.
+«выбор модели в настройках не сохранился», «изменения без конект должны
+сохранстья».
+
+- A connected model: the picked model is saved at once; the key when the input is
+  finished — the field lost focus, Done on the keyboard, Check, leaving the screen, the
+  app went to the background. An answer in progress is finished with the old ones. An
+  empty field does not erase the key. The old key is not kept: with a wrong one the
+  chat shows its usual card.
+- Not connected yet: what is typed is a draft, in the same file as the key. It is
+  there on return, but the chat uses it only after Connect. Turning the chat off erases
+  it; an empty field does too.
 - A long press on G opens this screen, a short one the list of models; TalkBack
   names both.
 

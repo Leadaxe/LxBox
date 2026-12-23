@@ -257,7 +257,7 @@ void main() {
     expect(chat.ownOn, isFalse);
   });
 
-  testWidgets('подключённая модель: выбор сохраняется сразу, ключ — по Connect',
+  testWidgets('своя модель: введённое сохраняется само, до Connect — черновиком',
       (tester) async {
     await start(tester,
         permissions: const AiPermissions(),
@@ -320,66 +320,109 @@ void main() {
     await tester.tapAt(const Offset(20, 100));
     await tester.pumpAndSettle();
 
-    // Сменил модель и вышел назад — вопроса нет, она уже выбрана и записана.
-    await open();
-    await pick('gemini-3.1-flash-lite');
-    await tester.pageBack();
-    await settle();
-    expect(screen, findsNothing);
-    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
-    await expectSaved(['gemini-3.1-flash-lite', 'AIza-12345678']);
-
-    // Ключ пустой или прежний — вопроса нет.
-    for (final same in ['', ' AIza-1234 5678 ']) {
-      await open();
-      await tester.enterText(find.byType(TextField).last, same);
-      await tester.pump();
+    Future<void> leave() async {
       await tester.pageBack();
       await settle();
-      expect([screen.evaluate().length, chat.ownModel!.key],
-          [0, 'AIza-12345678']);
+      expect(screen, findsNothing);
     }
 
-    // Новый ключ и модель: модель — сразу; проверка ключа ничего не меняет.
+    final field = find.byType(TextField);
+
+    // Сменил модель и вышел назад.
     await open();
-    await tester.enterText(find.byType(TextField).last, 'AIza-new-key');
-    await pick('gemini-3.5-flash-lite');
-    await expectSaved(['gemini-3.5-flash-lite', 'AIza-12345678']);
+    await pick('gemini-3.1-flash-lite');
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-12345678']);
+    await leave();
+    expect(chat.ownModel!.model, 'gemini-3.1-flash-lite');
+
+    // Ключ: на каждую букву не сохраняется, при выходе — да.
+    await open();
+    await tester.enterText(field.last, 'AIza-second');
+    await settle();
+    expect(chat.ownModel!.key, 'AIza-12345678');
+    await leave();
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-second']);
+
+    // «Готово» на клавиатуре.
+    await open();
+    await tester.enterText(field.last, ' AIza-\nthird ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-third']);
+    // Приложение свернули.
+    await tester.enterText(field.last, 'AIza-fourth');
+    for (final s in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(s);
+    }
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-fourth']);
+
+    // Пустое поле прежний ключ не стирает и видно его снова.
+    await tester.enterText(field.last, '');
+    await tester.pump();
+    await leave();
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-fourth']);
+    await open();
+    expect(tester.widget<TextField>(field.last).controller!.text, 'AIza-fourth');
+
+    // «Проверить» сохраняет и проверяет введённое; негодный ключ не держит.
     replies = [
       {'error': {'code': 'own_model_key', 'message': 'Bad key'}},
     ];
+    await tester.enterText(field.last, 'AIza-bad');
+    await tester.pump();
     await tester.ensureVisible(find.text('Check model'));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Check model')));
     await settle();
     expect(find.text('Bad key'), findsOneWidget);
-    await expectSaved(['gemini-3.5-flash-lite', 'AIza-12345678']);
+    await expectSaved(['gemini-3.1-flash-lite', 'AIza-bad']);
+    expect(chat.ownOn, isTrue);
+  });
 
-    Future<void> back(String answer) async {
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsOneWidget);
-      await act(tester, () => tester.tap(find.text(answer)));
-      // Пока ключ пишется на диск, на кнопке крутится индикатор.
-      for (var i = 0;
-          i < 30 && find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
-          i++) {
+  testWidgets('своя модель до Connect: введённое — черновик', (tester) async {
+    await start(tester);
+    Future<void> settle() async {
+      for (var i = 0; i < 6; i++) {
         await act(tester,
             () => Future<void>.delayed(const Duration(milliseconds: 20)));
       }
-      await settle();
+      await tester.pumpAndSettle();
     }
 
-    await back('Keep');
-    expect(screen, findsOneWidget);
-    await back('Discard');
-    expect([screen.evaluate().length, chat.ownModel!.key], [0, 'AIza-12345678']);
+    Future<TextField> open() async {
+      await tester.tap(find.text('Connect your own model'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+      await tester.pumpAndSettle();
+      return tester.widget<TextField>(find.byType(TextField));
+    }
+
     await open();
-    await tester.enterText(find.byType(TextField).last, 'AIza-new-key');
+    await tester.enterText(find.byType(TextField), 'AIza-draft');
     await tester.pump();
-    await back('Save');
-    expect(screen, findsNothing);
-    await expectSaved(['gemini-3.5-flash-lite', 'AIza-new-key']);
+    await tester.pageBack();
+    await settle();
+    // Чат этим не включился.
+    expect([chat.active, chat.ownModel, chat.ownOn, chat.ownDraft?.key],
+        [false, null, false, 'AIza-draft']);
+    late AiChatDeviceState disk;
+    for (var i = 0; i < 20; i++) {
+      await act(tester, () async => disk = await AiChatStore(dir).read());
+      if (disk.ownDraft != null) break;
+    }
+    expect([disk.ownDraft?.key, disk.own], ['AIza-draft', null]);
+    expect((await open()).controller!.text, 'AIza-draft');
+    // Черновик стирается полем: другого места для этого нет.
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.pageBack();
+    await settle();
+    expect(chat.ownDraft?.key, '');
+    expect((await open()).controller!.text, '');
   });
 
   testWidgets('таблица ответа — строками без разметки', (tester) async {

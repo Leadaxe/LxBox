@@ -86,6 +86,7 @@ class AiChatDeviceState {
     this.recent = const [],
     this.ownOnly = false,
     this.own,
+    this.ownDraft,
   });
 
   /// Токен устройства. Есть и до активации: потерянный ответ сервера
@@ -116,6 +117,9 @@ class AiChatDeviceState {
   /// «Своя модель» с ключом человека; `null` — не подключали.
   final AiOwnModel? own;
 
+  /// Введено на экране «Своя модель», но ещё не подключено.
+  final AiOwnModel? ownDraft;
+
   /// Сколько номеров хранить: пять прошлых и текущий.
   static const kRecent = 6;
 
@@ -131,6 +135,7 @@ class AiChatDeviceState {
     List<String>? recent,
     bool? ownOnly,
     AiOwnModel? own,
+    AiOwnModel? ownDraft,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -144,6 +149,10 @@ class AiChatDeviceState {
         recent: recent ?? this.recent,
         ownOnly: ownOnly ?? this.ownOnly,
         own: own ?? this.own,
+        // Подключённому черновик не нужен.
+        ownDraft: own != null || this.own != null
+            ? null
+            : ownDraft ?? this.ownDraft,
       );
 
   Map<String, Object?> toJson() => {
@@ -158,6 +167,7 @@ class AiChatDeviceState {
         if (recent.isNotEmpty) 'recent': recent,
         if (ownOnly) 'own_only': true,
         'own_model': ?own?.toJson(),
+        'own_draft': ?ownDraft?.toJson(),
       };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -175,6 +185,7 @@ class AiChatDeviceState {
       level: AiLevel.parse(j['level']),
       ownOnly: j['own_only'] == true,
       own: AiOwnModel.fromJson(j['own_model']),
+      ownDraft: AiOwnModel.fromJson(j['own_draft'], draft: true),
       recent: [
         if (j['recent'] case final List l)
           for (final x in l.take(kRecent))

@@ -91,11 +91,15 @@ final class AiOwnModel {
   Map<String, Object?> toJson() =>
       {'provider': provider.id, 'key': key, 'model': model, 'on': on};
 
-  static AiOwnModel? fromJson(Object? j) {
+  /// [draft] — черновик: ключ в нём ещё не введён.
+  static AiOwnModel? fromJson(Object? j, {bool draft = false}) {
     if (j is! Map) return null;
     final key = j['key'];
     final model = j['model'];
-    if (key is! String || key.isEmpty || model is! String || model.isEmpty) {
+    if (key is! String ||
+        key.isEmpty && !draft ||
+        model is! String ||
+        model.isEmpty) {
       return null;
     }
     for (final p in kAiProviders) {
