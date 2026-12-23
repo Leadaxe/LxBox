@@ -188,7 +188,10 @@ table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 .shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
-.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+.zoom{grid-template-columns:auto auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;gap:10px 14px}
+.zoom img{max-height:86vh;max-width:70vw;width:auto;height:auto;border-radius:24px;cursor:pointer}
+.zoom p{grid-column:1/-1;margin:0;text-align:center;color:#fff;font-size:15px}
+.zoom button{font:inherit;font-size:34px;line-height:1;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 @media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
 
 section{padding-block:44px}
@@ -212,8 +215,9 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
-.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots{display:flex;gap:22px;margin:16px -6px 0;overflow-x:auto;padding:6px 6px 14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0}
+.shots figure.on img{border-color:var(--link);box-shadow:0 0 0 3px var(--link)}
 .shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
 .shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 .shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
@@ -283,7 +287,7 @@ nav.crumb{display:block}.crumb a{display:inline;margin:0}
 .find .s{min-height:1.5em}
 </style>
 <script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<script defer src="../../assets/site.js?v=3"></script>
+<script defer src="../../assets/site.js?v=4"></script>
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="../../ru/"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../block-app-internet-android-without-root/" hreflang="en" lang="en">English</a><a href="../../ru/block-app-internet-android-without-root/" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>

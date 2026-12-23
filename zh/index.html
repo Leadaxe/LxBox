@@ -189,7 +189,10 @@ table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 .shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
-.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+.zoom{grid-template-columns:auto auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;gap:10px 14px}
+.zoom img{max-height:86vh;max-width:70vw;width:auto;height:auto;border-radius:24px;cursor:pointer}
+.zoom p{grid-column:1/-1;margin:0;text-align:center;color:#fff;font-size:15px}
+.zoom button{font:inherit;font-size:34px;line-height:1;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 @media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
 
 section{padding-block:44px}
@@ -213,8 +216,9 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
-.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots{display:flex;gap:22px;margin:16px -6px 0;overflow-x:auto;padding:6px 6px 14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0}
+.shots figure.on img{border-color:var(--link);box-shadow:0 0 0 3px var(--link)}
 .shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
 .shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 .shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
@@ -244,7 +248,7 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 .ai .ep{color:var(--soft);margin-top:10px;font-size:18px;max-width:44em}
 </style>
 <script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<script defer src="../assets/site.js?v=3"></script>
+<script defer src="../assets/site.js?v=4"></script>
 </head>
 <body>
 <header class="site-head"><div class="w"><a class="brand" href="./"><img src="../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="语言"><a href="../" hreflang="en" lang="en">English</a><a href="../ru/" hreflang="ru" lang="ru">Русский</a><a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" aria-current="page">简体中文</a></nav></div></header>
@@ -260,27 +264,6 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 <figure class="dg"><svg viewBox="0 0 420 240" role="img" aria-label="示意图：三个应用经过 L×Box 核心中的规则，同时从三个出口离开：VLESS 服务器、Cloudflare WARP 和 tailnet。"><g class="ln"><rect x="0" y="2" width="420" height="60" fill="transparent"/><text x="4" y="23">浏览器</text><text x="410" y="23" text-anchor="end">VLESS 服务器</text><path d="M12 40H100C125 40 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M270 130C295 130 295 40 320 40H398" fill="none" stroke="var(--hot)" stroke-width="4"/><path d="M396 32L410 40L396 48Z" fill="var(--hot)"/><circle cx="12" cy="40" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/></g><g class="ln"><rect x="0" y="92" width="420" height="60" fill="transparent"/><text x="4" y="113">办公应用</text><text x="410" y="113" text-anchor="end">WARP</text><path d="M12 130H100C125 130 125 130 150 130" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M270 130C295 130 295 130 320 130H398" fill="none" stroke="var(--ink)" stroke-width="4"/><path d="M396 122L410 130L396 138Z" fill="var(--ink)"/><circle cx="12" cy="130" r="7" fill="var(--bg)" stroke="var(--ink)" stroke-width="4"/></g><g class="ln"><rect x="0" y="182" width="420" height="60" fill="transparent"/><text x="4" y="203">NAS 应用</text><text x="410" y="203" text-anchor="end">你的 tailnet</text><path d="M12 220H100C125 220 125 130 150 130" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M270 130C295 130 295 220 320 220H398" fill="none" stroke="var(--hot)" stroke-width="4" stroke-dasharray="7 6"/><path d="M396 212L410 220L396 228Z" fill="var(--hot)"/><circle cx="12" cy="220" r="7" fill="var(--bg)" stroke="var(--hot)" stroke-width="4"/></g><rect x="148" y="92" width="124" height="76" rx="14" fill="var(--core)"/><text class="c" x="210" y="126" text-anchor="middle" style="font-size:20px;font-weight:800">L×Box</text><text class="c" x="210" y="148" text-anchor="middle">规则</text></svg><figcaption>配置示例：Android 只提供一个 VPN 位置，三个出口在其中同时工作。</figcaption></figure>
 </section>
 <section class="easy"><div class="w"><h2>第一次用这类应用？三步就能用</h2><p class="ep">不需要知道什么是协议、什么是配置。</p><ol class="e3"><li><b>复制链接</b><p>服务商或服务器主人给你的那条：订阅、一个或多个服务器、WireGuard 文件，都可以。</p></li><li><b>粘贴到 L×Box</b><p>应用自己识别格式，添加之前先显示找到了什么。</p></li><li><b>点 Start</b><p>L×Box 会测量各个服务器，通过最快的一个连接；它不再响应时，应用换到下一个。</p></li></ol><p class="ew">还没有链接？应用里的 Get WARP 会自动配置免费的 Cloudflare WARP 隧道：不需要自己的服务器，也不用填注册表。</p></div></section>
-<section class="ai" id="assistant"><div class="w"><p class="tag">下一个版本提供</p><h2>或者直接问助手</h2><p class="ep">用自己的话说出需求。助手只有在你同意后才查看设置，每项改动先给你看再执行，删除之前先保存一份副本。</p><div class="shots" tabindex="0">
-<figure data-t="开始"><img src="../assets/shots/ai-start.webp" width="540" height="1200" loading="lazy" alt="开始: 输入问题，或点一个现成的提示。"><figcaption><b>开始</b> 输入问题，或点一个现成的提示。</figcaption></figure>
-<figure data-t="设置检查"><img src="../assets/shots/ai-checkup.webp" width="540" height="1200" loading="lazy" alt="设置检查: 助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。"><figcaption><b>设置检查</b> 助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。</figcaption></figure>
-<figure data-t="改动卡片"><img src="../assets/shots/ai-changes.webp" width="540" height="1200" loading="lazy" alt="改动卡片: 在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。"><figcaption><b>改动卡片</b> 在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。</figcaption></figure>
-<figure data-t="应用走指定国家"><img src="../assets/shots/ai-country.webp" width="540" height="1200" loading="lazy" alt="应用走指定国家: “让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。"><figcaption><b>应用走指定国家</b> “让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。</figcaption></figure>
-<figure data-t="自己复查"><img src="../assets/shots/ai-verify.webp" width="540" height="1200" loading="lazy" alt="自己复查: 应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。"><figcaption><b>自己复查</b> 应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。</figcaption></figure>
-<figure data-t="谨慎删除"><img src="../assets/shots/ai-delete.webp" width="540" height="1200" loading="lazy" alt="谨慎删除: 删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。"><figcaption><b>谨慎删除</b> 删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。</figcaption></figure>
-<figure data-t="用大白话讲规则"><img src="../assets/shots/ai-rules.webp" width="540" height="1200" loading="lazy" alt="用大白话讲规则: 问一句“我的规则在做什么”，就能得到自上而下的解释。"><figcaption><b>用大白话讲规则</b> 问一句“我的规则在做什么”，就能得到自上而下的解释。</figcaption></figure>
-</div></div></section>
-<section class="w">
-<h2>它能做什么</h2>
-<ul class="uses">
-<li><h3>同时使用多个 VPN</h3><p>Android 只允许一个 VPN 应用处于活动状态。VLESS、WARP 和 Tailscale 的应用会互相挤掉，最后启动的那个占用隧道。L×Box 在同一个核心里运行这三者。</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p><p class="more"><a href="../android-one-vpn-three-networks/">阅读详解（英文）</a></p></li>
-<li><h3>代理之后从 WARP 出口</h3><p>流量先经过你的 VLESS 服务器，再经过 Cloudflare WARP，目标网站看不到你的 VPS 地址。应用会在生成配置之前检查这条链，并显示每一跳的延迟。</p><p class="r"><span>手机</span> <span>→ VLESS 服务器</span> <span>→ WARP</span> <span>→ 网站</span></p><p class="more"><a href="../vless-over-warp-android/">阅读详解（英文）</a></p></li>
-<li><h3>不装 Tailscale 应用也能进入 tailnet</h3><p>手机作为节点在核心内加入 tailnet，支持 MagicDNS、exit node 和设备 ping。其他流量仍走各自的路线。</p><p class="r"><span>手机</span> <span>→ tailnet 设备</span></p><p class="more"><a href="../two-tailscale-networks-android/">阅读详解（英文）</a></p></li>
-<li><h3>不同的应用和网站走不同出口</h3><p>规则可以匹配应用、域名、IP 地址、端口或 Wi-Fi 网络，并把流量送到一组命名的服务器。多个这样的组可以同时工作。</p><p class="r"><span>银行应用</span> <span>→ 直连</span></p></li>
-<li><h3>大量订阅合并管理</h3><p>通过 URL、文件、二维码或粘贴链接导入。L×Box 会去除重复节点，可以单独停用某些服务器，用过滤规则改写节点，并自动更新订阅。</p><p class="r"><span>URL、文件、二维码、链接</span> <span>→ 一个节点列表</span></p></li>
-<li><h3>没有服务器也能建立第一条隧道</h3><p>“获取 WARP”会注册免费的 Cloudflare WARP 账号，并在设备上生成 WireGuard 或 MASQUE 密钥。私钥不会离开手机。</p><p class="r"><span>获取 WARP</span> <span>→ 已连接</span></p><p class="more"><a href="../wireguard-and-warp-android/">阅读详解（英文）</a></p></li>
-</ul>
-<p class="allc"><a href="../cases/">全部案例（英文）</a></p>
-</section>
 <section class="w">
 <h2>界面</h2>
 <div class="shots" id="shots" tabindex="0">
@@ -303,6 +286,27 @@ td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-va
 <figure data-t="深色主题"><img src="../assets/shots/dark.webp" width="540" height="1200" loading="lazy" alt="深色主题: 浅色、深色或跟随系统。"><figcaption><b>深色主题</b> 浅色、深色或跟随系统。</figcaption></figure>
 </div>
 </section>
+<section class="w">
+<h2>它能做什么</h2>
+<ul class="uses">
+<li><h3>同时使用多个 VPN</h3><p>Android 只允许一个 VPN 应用处于活动状态。VLESS、WARP 和 Tailscale 的应用会互相挤掉，最后启动的那个占用隧道。L×Box 在同一个核心里运行这三者。</p><p class="r"><span>VLESS</span> <span>+ WARP</span> <span>+ Tailscale</span></p><p class="more"><a href="../android-one-vpn-three-networks/">阅读详解（英文）</a></p></li>
+<li><h3>代理之后从 WARP 出口</h3><p>流量先经过你的 VLESS 服务器，再经过 Cloudflare WARP，目标网站看不到你的 VPS 地址。应用会在生成配置之前检查这条链，并显示每一跳的延迟。</p><p class="r"><span>手机</span> <span>→ VLESS 服务器</span> <span>→ WARP</span> <span>→ 网站</span></p><p class="more"><a href="../vless-over-warp-android/">阅读详解（英文）</a></p></li>
+<li><h3>不装 Tailscale 应用也能进入 tailnet</h3><p>手机作为节点在核心内加入 tailnet，支持 MagicDNS、exit node 和设备 ping。其他流量仍走各自的路线。</p><p class="r"><span>手机</span> <span>→ tailnet 设备</span></p><p class="more"><a href="../two-tailscale-networks-android/">阅读详解（英文）</a></p></li>
+<li><h3>不同的应用和网站走不同出口</h3><p>规则可以匹配应用、域名、IP 地址、端口或 Wi-Fi 网络，并把流量送到一组命名的服务器。多个这样的组可以同时工作。</p><p class="r"><span>银行应用</span> <span>→ 直连</span></p></li>
+<li><h3>大量订阅合并管理</h3><p>通过 URL、文件、二维码或粘贴链接导入。L×Box 会去除重复节点，可以单独停用某些服务器，用过滤规则改写节点，并自动更新订阅。</p><p class="r"><span>URL、文件、二维码、链接</span> <span>→ 一个节点列表</span></p></li>
+<li><h3>没有服务器也能建立第一条隧道</h3><p>“获取 WARP”会注册免费的 Cloudflare WARP 账号，并在设备上生成 WireGuard 或 MASQUE 密钥。私钥不会离开手机。</p><p class="r"><span>获取 WARP</span> <span>→ 已连接</span></p><p class="more"><a href="../wireguard-and-warp-android/">阅读详解（英文）</a></p></li>
+</ul>
+<p class="allc"><a href="../cases/">全部案例（英文）</a></p>
+</section>
+<section class="ai" id="assistant"><div class="w"><p class="tag">下一个版本提供</p><h2>或者直接问助手</h2><p class="ep">用自己的话说出需求。助手只有在你同意后才查看设置，每项改动先给你看再执行，删除之前先保存一份副本。</p><div class="shots" tabindex="0">
+<figure data-t="开始"><img src="../assets/shots/ai-start.webp" width="540" height="1200" loading="lazy" alt="开始: 输入问题，或点一个现成的提示。"><figcaption><b>开始</b> 输入问题，或点一个现成的提示。</figcaption></figure>
+<figure data-t="设置检查"><img src="../assets/shots/ai-checkup.webp" width="540" height="1200" loading="lazy" alt="设置检查: 助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。"><figcaption><b>设置检查</b> 助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。</figcaption></figure>
+<figure data-t="改动卡片"><img src="../assets/shots/ai-changes.webp" width="540" height="1200" loading="lazy" alt="改动卡片: 在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。"><figcaption><b>改动卡片</b> 在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。</figcaption></figure>
+<figure data-t="应用走指定国家"><img src="../assets/shots/ai-country.webp" width="540" height="1200" loading="lazy" alt="应用走指定国家: “让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。"><figcaption><b>应用走指定国家</b> “让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。</figcaption></figure>
+<figure data-t="自己复查"><img src="../assets/shots/ai-verify.webp" width="540" height="1200" loading="lazy" alt="自己复查: 应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。"><figcaption><b>自己复查</b> 应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。</figcaption></figure>
+<figure data-t="谨慎删除"><img src="../assets/shots/ai-delete.webp" width="540" height="1200" loading="lazy" alt="谨慎删除: 删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。"><figcaption><b>谨慎删除</b> 删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。</figcaption></figure>
+<figure data-t="用大白话讲规则"><img src="../assets/shots/ai-rules.webp" width="540" height="1200" loading="lazy" alt="用大白话讲规则: 问一句“我的规则在做什么”，就能得到自上而下的解释。"><figcaption><b>用大白话讲规则</b> 问一句“我的规则在做什么”，就能得到自上而下的解释。</figcaption></figure>
+</div></div></section>
 <section class="w">
 <h2>数据</h2>
 <p class="proto"><b>12 种以上的协议，可任意组合：</b> VLESS (REALITY, XHTTP)、VMess、Trojan、Shadowsocks、Hysteria2、TUIC v5、NaïveProxy、AnyTLS、TrustTunnel、WireGuard、AmneziaWG、MASQUE、Tailscale、OpenVPN、SSH、SOCKS。</p>
