@@ -294,7 +294,9 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'action': 'subs-add',
         'id': pending.first.id,
         'kind': 'SubscriptionServers',
-        'pending': 'first update is still running; tags appear after it',
+        'pending': 'first update is still running; its result: '
+            'GET /subs/${pending.first.id} → nodes_count, '
+            'last_update_status, problem',
         'tags': const <String>[],
       }, status: 202);
     }
@@ -328,6 +330,11 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       // §762 — итоговые теги узлов в конфиге (с эмодзи и префиксом): на них
       // ссылаются следующие вызовы скрипта (`/impair/{tag}`, detour).
       'tags': _finalTags(added.first, sub),
+      'nodes_count': added.first.nodeCount,
+      if (added.first.list is SubscriptionServers) ...{
+        'last_update_status': added.first.lastUpdateStatus.name,
+        'problem': ?subProblem(added.first),
+      },
       ...extras,
     }, status: 201);
   }
@@ -385,6 +392,7 @@ const _subscriptionFields = {
 const _entryComputed = {
   'source_key',
   'nodes_count',
+  'problem',
   'last_update_at',
   'last_update_status',
   'consecutive_fails',

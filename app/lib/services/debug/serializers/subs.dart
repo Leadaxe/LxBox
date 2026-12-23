@@ -78,6 +78,22 @@ Map<String, Object?> _serializeChainAsSource(
       'hops_count': chain.hops.length,
     };
 
+/// Почему последнее обновление подписки не дало серверов; `null` — дало.
+/// Адрес остаётся сохранённым и без них.
+String? subProblem(SubscriptionEntry e) {
+  if (e.list is! SubscriptionServers ||
+      e.lastUpdateStatus != UpdateStatus.failed) {
+    return null;
+  }
+  final path = Uri.tryParse(e.url)?.path.toLowerCase() ?? '';
+  if (e.nodeCount == 0 && path.endsWith('.srs')) {
+    return '0 nodes: this address is a rule set (.srs), not a subscription. '
+        'It belongs in a rule: POST /rules with "srs_url"';
+  }
+  final status = e.status?.renderEn() ?? '';
+  return status.isEmpty ? 'the last update failed' : status;
+}
+
 /// Одна запись подписки / пользовательского сервера для `/state/subs`.
 Map<String, Object?> serializeSubEntry(
   SubscriptionEntry e, {
@@ -99,6 +115,7 @@ Map<String, Object?> serializeSubEntry(
     'nodes_count': e.nodeCount,
     'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
     'last_update_status': e.lastUpdateStatus.name,
+    'problem': ?subProblem(e),
     'consecutive_fails': e.consecutiveFails,
     'update_interval_hours': e.updateIntervalHours,
     // Full detour policy (task 006 — per-server detour toggles).

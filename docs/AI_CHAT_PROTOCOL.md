@@ -110,7 +110,7 @@ Authorization: Bearer <token>
   "several_asks": true,
   "progress_steps": true,
   "follow_ups": true,
-  "delete_choice": true,
+  "delete_choice": "all",
   "snapshots": true,
   "recent": ["c_71hd02kq"],
   "level": "high",
@@ -124,7 +124,9 @@ returns the earlier answer and does not call the model again. `delimiter` is the
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
 server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `follow_ups` says that the app can
 ask a question later, see `later`. `delete_choice` says that on a card with one deletion the person
-may choose to disable the thing instead, see `results`. `snapshots` says that the app puts its
+may choose to disable the thing instead, see `results`: `"all"` — anything that has a switch (a subscription, a server,
+a rule, a Direction except `vpn-1`, a chain, a mixin, a DNS server, a DNS rule); `true`, from earlier builds —
+subscriptions, servers and rules only. `snapshots` says that the app puts its
 settings back when a batch of changes cuts it off from the server, takes `no_rollback` in a batch (see `run`), `wait` in the calls that
 bring the VPN up, and has `/snapshots`. `recent` — up to five past
 conversations of this phone, the newest first: the server gives the assistant its short notes about these and no others. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
@@ -220,6 +222,9 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 | Read | every `GET`; checks that store nothing | at once if *Use the app API* is on, otherwise after **Allow** |
 | Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; always after a card if it sends a stored key to an address its server does not have yet |
 | Dangerous change | deletions, whole-state writes, anything that sends data off the phone | always after a red card that says what will be lost |
+
+`start-vpn` and `start-vpn-headless` always answer `already_running`: `true` — the VPN was on before the call, nothing was
+started and a changed config is not applied. If a connection was still in progress: `false` and `already_connecting: true`.
 
 To change one DNS server or one DNS rule the model uses the calls for one record (`POST`, `PATCH`, `DELETE`,
 `…/move` under `/settings/dns_options/servers` and `/settings/dns_options/rules`). A `PUT` of the whole list deletes every

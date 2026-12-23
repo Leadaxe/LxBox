@@ -80,11 +80,12 @@ Future<DebugResponse> chainsHandler(DebugRequest req, DebugContext ctx) async {
         throw BadRequest(
             'method ${req.method} not allowed on /chains/{tag}/probe');
       }
-      return _probe(tag, req, ctx);
+      return _probe(pathItem(tag), req, ctx);
     }
     if (tag.isEmpty || tag.contains('/')) {
       throw NotFound('chains path: $path');
     }
+    tag = pathItem(tag);
     return switch (req.method) {
       'GET' => _single(tag),
       'PATCH' => _update(tag, req, ctx),
@@ -270,7 +271,12 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   }
   // Пустая цепочка (0 позиций) — законное промежуточное состояние, как в UI:
   // запись создана, маршрут ещё не набран. Всё остальное — через рубеж.
-  if (next.hops.isNotEmpty) await _requireValid(next, ctx, originalTag: tag);
+  // Выключить можно и цепочку с маршрутом, который уже не годится, — как
+  // переключателем в списке.
+  final onlyOff = body.length == 1 && body['enabled'] == false;
+  if (next.hops.isNotEmpty && !onlyOff) {
+    await _requireValid(next, ctx, originalTag: tag);
+  }
   await _requireMainDirectionKept(next, tag, chains, ctx);
   final SourceChain saved;
   try {

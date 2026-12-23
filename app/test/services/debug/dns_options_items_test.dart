@@ -169,6 +169,13 @@ void main() {
       expect(now, hasLength(was.length + 1));
       expect(((await file())['dns'] as Map)['extra'], {'kept': true});
       expect(await lines('rules'), [for (final x in rules) j(x)]);
+      expect(r['index'], was.length);
+      final mid = await call(
+          'POST', '/servers', {..._user('mid'), 'after': 'google_doh'});
+      expect(mid['index'], 3);
+      expect((mid['record'] as Map).containsKey('after'), isFalse);
+      expect((await lines('servers'))..removeAt(3), now);
+      expect((await call('POST', '/servers', {..._user('top'), 'after': null}))['index'], 0);
       await refused<Conflict>(
           'POST', '/servers', _user('new'), ['already in the list']);
       await refused<BadRequest>('POST', '/servers', _tpl('no_such'),
@@ -259,6 +266,10 @@ void main() {
       expect([r['index'], r['name'], r['enabled']], [0, 'new', true]);
       expect((await lines('rules')).skip(1), was);
       await refused<Conflict>('POST', '/rules', r['record'], ['already']);
+      final mid =
+          await call('POST', '/rules', {..._rule('mid', 'mine'), 'after': 'corp'});
+      expect(mid['index'], 2);
+      expect((await lines('rules')).skip(3), was.skip(1));
       await refused<BadRequest>(
           'POST', '/rules', _rule('x', 'nope'), ['no DNS server "nope"']);
       await refused<BadRequest>('POST', '/rules', _rule('x', 'cloudflare_dot'),
@@ -328,10 +339,31 @@ void main() {
     });
   });
 
-  test('два одинаковых правила различить нечем — 409', () async {
-    await store(dnsRules: [_rule('a', 'keep'), _rule('a', 'keep', on: false)]);
+  test('одинаковые правила: у каждого свой адрес, чужим он не становится',
+      () async {
+    final a = _rule('a', 'keep'), off = _rule('a', 'keep', on: false);
+    await store(dnsRules: [a, _rule('b', 'keep'), off, a]);
+    final keys = [for (var i = 0; i < 4; i++) await keyOf(i)];
+    final base = keys[0].substring(0, keys[0].length - 5);
+    expect([keys[0], keys[2], keys[3]],
+        ['$base-1of3', '$base-2of3', '$base-3of3']);
+    for (final x in ['a', base]) {
+      final e = await refused<Conflict>('DELETE', '/rules/$x', null, ['3 DNS']);
+      expect([for (final c in (e as Conflict).conflicts!) c['key']],
+          [keys[0], keys[2], keys[3]]);
+    }
     await refused<Conflict>(
-        'DELETE', '/rules/${await keyOf(0)}', null, ['the same', 'PUT']);
+        'POST', '/rules/move', {'rule': keys[0], 'after': keys[3]}, ['swap']);
+    await refused<Conflict>(
+        'PATCH', '/rules/b', a..remove('kind'), ['already in the list']);
+    a['kind'] = 'user';
+    await call('DELETE', '/rules/${keys[2]}');
+    expect(await lines('rules'), hasLength(3));
+    // Осталось два: прежний адрес третьего ко второму не подходит.
+    await refused<NotFound>('DELETE', '/rules/${keys[2]}', null, ['GET']);
+    await refused<NotFound>('DELETE', '/rules/${keys[3]}', null, ['GET']);
+    await call('DELETE', '/rules/$base-2of2');
+    expect(await keyOf(0), base);
   });
 
   group('сервер, на который ссылаются', () {
@@ -408,6 +440,7 @@ void main() {
       expect(e.message, isNot(contains('fake')));
       final got = await call('GET', '/servers/old');
       expect(got['used_by'], hasLength(everyRef.length));
+      expect(got['turn_off_needs_target'], true);
     });
 
     test('негодная замена — 400: выключена, fakeip, держится на удаляемом',
@@ -462,7 +495,7 @@ void main() {
       ]);
       final r = await call(
           'PATCH', '/servers/old', {'enabled': false}, {'target': 'next'});
-      expect(r['enabled'], false);
+      expect([r['enabled'], r['turn_off_needs_target']], [false, false]);
       expect([for (final x in r['used_by'] as List) '${x['kind']}:${x['name']}'],
           ['dns_rule:off', 'dns_group:grp', 'dns_group:grp2']);
     });
@@ -547,6 +580,8 @@ void main() {
           {'dns_ip': '77.88.8.1', 'dns_enable': 'false'});
       await refused<BadRequest>(
           'DELETE', '/rules/ru-direct', null, ['already off']);
+      expect([for (final r in await _dnsRules(call)) r['enabled']],
+          [false, true, true]);
     });
 
     test('правила пресетов двигаются вместе', () async {
@@ -569,6 +604,43 @@ void main() {
       final r = await call('DELETE', '/servers/ru-direct:dns_ru');
       expect([r['action'], r['kind']], ['dns-server-reset', 'preset']);
     });
+  });
+
+  test('готовый вызов для FakeIP делает то же, что переключатель', () async {
+    await store(vars: {'resolve_enabled': 'false'}, routing: [
+      {'kind': 'preset', 'id': 'p1', 'ref': 'fakeip', 'enabled': true},
+    ]);
+    await call('PATCH', '/rules/p1', {'vars_values': {'dns_enable': 'false'}});
+    expect(await SettingsStorage.getVar('resolve_enabled', ''), 'true');
+    await call('PATCH', '/rules/p1', {'vars_values': {'dns_enable': 'true'}});
+    expect(await SettingsStorage.getVar('resolve_enabled', ''), 'false');
+  });
+
+  test('негодное не сохраняется: член группы fakeip, имя члена группы шаблона, '
+      'замена fakeip для правки конфига, правило по набору', () async {
+    await store(dnsServers: [
+      _user('keep'),
+      _user('fake', {'type': 'fakeip'}),
+      _user('used'),
+      _user('google_doh'),
+      _tpl('dns_shield'),
+    ], dnsRules: [], mixins: [
+      {
+        'id': 'm', 'name': 'Mix', 'enabled': true, 'target': 'dns.final',
+        'op': 'set', 'value': 'used',
+      },
+    ]);
+    await refused<BadRequest>(
+        'POST', '/servers', _user('g', {'type': 'group', 'servers': ['fake']}),
+        ['"fake" (fakeip)']);
+    await refused<Conflict>(
+        'PATCH', '/servers/google_doh', {'tag': 'mine'}, ['dns_shield']);
+    await refused<BadRequest>(
+        'DELETE', '/servers/used', null, ['keep'], {'target': 'fake'});
+    await refused<BadRequest>('POST', '/rules', {
+      'kind': 'srs', 'id': 'x', 'name': 's', 'srsUrl': 'https://a.example/a.srs',
+      'body': {'server': 'keep'},
+    }, ['POST /rules', 'srs_url']);
   });
 
   test('PUT списка называет то, чего в нём больше нет', () async {

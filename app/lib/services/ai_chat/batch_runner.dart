@@ -201,11 +201,12 @@ class AiBatchRunner {
   }
 
   /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
-  /// папке, правило, DNS-сервер, правило DNS. Ответ — где прочесть, включено
-  /// ли оно.
+  /// папке, правило, направление, цепочка, правка конфига, DNS-сервер, правило
+  /// DNS. Ответ — где прочесть, включено ли оно.
   static final _switchable = RegExp(
       r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+)|'
-      r'(settings/dns_options)/(?:servers|rules)/[^/]+)$');
+      r'(settings/dns_options/(?:servers|rules)|directions|chains|mixins)/'
+      r'([^/]+))$');
 
   /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
   /// она включена. Не узнали — нет.
@@ -217,8 +218,12 @@ class AiBatchRunner {
       final body = await read(folder == null ? c.path : '/folders/$folder');
       if (body is! Map) return false;
       if (m[5] != null) {
-        // Запись пресета держит сам пресет.
-        return body['enabled'] == true && body['kind'] != 'preset';
+        // Запись пресета держит сам пресет, главное направление не выключить.
+        return body['enabled'] == true &&
+            !(m[5] == 'directions' && m[6] == 'vpn-1') &&
+            body['kind'] != 'preset' &&
+            (body['turn_off_needs_target'] != true ||
+                Uri.parse(c.api).queryParameters.containsKey('target'));
       }
       if (folder == null) {
         final preset = body['preset'];

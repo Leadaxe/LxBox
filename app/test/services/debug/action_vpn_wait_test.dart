@@ -125,9 +125,38 @@ void main() {
   });
 
   test('без wait ответ прежний и сразу', () async {
-    expect(await post('start-vpn'), {'ok': true, 'action': 'start-vpn'});
+    expect(await post('start-vpn'),
+        {'ok': true, 'action': 'start-vpn', 'already_running': false});
     expect(await post('reload-vpn'),
         {'ok': true, 'action': 'reload-vpn', 'applied': false});
+  });
+
+  test('старт говорит, был ли VPN уже включён или подключается', () async {
+    native['startVpnHeadless'] =
+        () => {'started': true, 'needs_consent': false};
+    for (final (status, running, connecting) in [
+      ('Started', true, null),
+      ('Starting', false, true),
+      ('Stopping', false, null),
+      ('Stopped', false, null),
+    ]) {
+      native['getVpnStatus'] = () => {'status': status};
+      for (final path in ['start-vpn', 'start-vpn-headless']) {
+        for (final wait in ['', '?wait=5']) {
+          if (status == 'Started') event('Started');
+          final f = post('$path$wait');
+          if (wait.isNotEmpty && status != 'Started') {
+            await settle(20);
+            event('Starting');
+            event('Started');
+          }
+          final r = await f;
+          expect([r['already_running'], r['already_connecting']],
+              [running, connecting], reason: '$path$wait $status');
+          event('Stopped');
+        }
+      }
+    }
   });
 
   test('предел запроса растёт на wait только у этих вызовов', () {

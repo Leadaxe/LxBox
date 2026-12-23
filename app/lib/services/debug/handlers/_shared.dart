@@ -19,6 +19,15 @@ import '../contract/errors.dart';
 import '../serializers/subs.dart' show serializeParseDrop;
 import '../transport/request.dart';
 
+/// Имя из пути: пробел, кириллица, эмодзи и `:` приходят закодированными.
+String pathItem(String s) {
+  try {
+    return Uri.decodeComponent(s);
+  } on ArgumentError {
+    return s;
+  }
+}
+
 /// Почему `generateConfig` ничего не собрал. Пустой причины не бывает: без
 /// ошибки сборку пропускают закрытый конфиг и контроллер прежних настроек.
 String buildFailure(SubscriptionController sub) =>

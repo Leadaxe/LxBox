@@ -555,7 +555,13 @@ it can be enabled again later. The app sends `PATCH {"enabled": false}` itself; 
 other calls of the batch go on as they would. Already disabled, several deletions,
 a locked rule, or the state could not be read — the card is as before. The state is
 checked again on the press: if it has changed, nothing runs and the button goes.
-The step says `delete_choice: true`.
+The step says `delete_choice: "all"` (earlier builds: `true`).
+
+The same day, for everything that has a switch (the owner, on «чтобы везде было
+одинаково»: «Да»): also a Direction except `vpn-1`, a chain, a mixin, a DNS server and
+a DNS rule. It goes through the same code as the switch on the screen, so references
+behave the same: rules on a Direction move to `vpn-1`, rules on a chain stay. A DNS
+server in use has the button only when the deletion names a replacement.
 
 ## Waiting for the VPN (2026-12-23)
 

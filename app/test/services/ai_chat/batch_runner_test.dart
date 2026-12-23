@@ -133,12 +133,15 @@ void main() {
       });
       const dns = '/settings/dns_options';
       answers['GET $dns/servers/a'] = body({'enabled': true, 'kind': 'user'});
+      answers['GET $dns/servers/used'] = body(
+          {'enabled': true, 'kind': 'user', 'turn_off_needs_target': true});
       answers['GET $dns/servers/p'] = body({'enabled': true, 'kind': 'preset'});
       answers['GET $dns/rules/r-1'] = body({'enabled': true, 'kind': 'user'});
       answers['GET $dns/rules/r-2'] = body({'enabled': false, 'kind': 'user'});
       final can = {
         for (final x in [
           'DELETE $dns/servers/a?target=b', 'DELETE $dns/servers/p',
+          'DELETE $dns/servers/used', 'DELETE $dns/servers/used?target=a',
           'DELETE $dns/rules/r-1', 'DELETE $dns/rules/r-2',
           'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /subs/off',
           'DELETE /subs/f', 'DELETE /subs/gone', 'DELETE /rules/r',
@@ -152,6 +155,7 @@ void main() {
         'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /rules/r',
         'DELETE /folders/f/members/1',
         'DELETE $dns/servers/a?target=b', 'DELETE $dns/rules/r-1',
+        'DELETE $dns/servers/used?target=a',
       });
     });
 

@@ -973,7 +973,7 @@ void main() {
       // Возможности приложения сервер видит и в этом режиме.
       for (final s in server.steps.where((s) => s['model_results'] == null)) {
         expect([s['snapshots'], s['delete_choice'], s['own_model'] != null],
-            [true, true, true]);
+            [true, 'all', true]);
       }
       server.finals = [_says('fine')];
       await chat.undoAll();

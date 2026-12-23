@@ -149,10 +149,13 @@ Without it these four answer at once, before the VPN is up. With it the answer c
 anew → the usual answer + {"connected":true,"waited_ms":N}. Did not connect → 504
 {"error":{"code":"not_connected","message"},"state":"<tunnel state>","reason"?:"<why, if known>","waited_ms":N}.
 A failed start and a missing VPN permission answer at once, without waiting for the limit. Not 1..60 → 400.
+start-vpn and start-vpn-headless always answer "already_running": true — the VPN was on before the call, nothing was
+started and a changed config is not applied (use reload-vpn or reconnect); false — it was not. If a connection was
+still in progress: "already_running": false, "already_connecting": true, the call joined it.
 
-POST /action/start-vpn[?wait=N]                Start the tunnel (via Activity, may show consent) → {"ok":true}
+POST /action/start-vpn[?wait=N]                Start the tunnel (via Activity, may show consent) → {"ok":true,"already_running":bool}
 POST /action/start-vpn-headless[?guard=true][&wait=N]  Start WITHOUT Activity/consent (needs permission already granted)
-                                                  → {"started":bool,"needs_consent":bool}. For automation/self-test.
+                                                  → {"started":bool,"needs_consent":bool,"already_running":bool}. For automation/self-test.
                                                   guard=true (feature 478): start through the core-reject GUARD —
                                                   the same state machine the Start button runs, but real starts go
                                                   headless (startVpnHeadless, not Activity/startVPN). Returns
@@ -298,7 +301,11 @@ POST   /subs[?rebuild=true]                    Create. Body {"input":"<url|URI|W
                                                  and empty tags; the update keeps running.
                                                  Rejected input → 400, nothing created; top-level dropped[]
                                                  lists the parse reasons ({code, path, value, title_en}).
-                                                 → 201 {id, kind, tags} (one entry) or {ids, count, tags}; tags = final
+                                                 → 201 {id, kind, tags, nodes_count, last_update_status, problem?}
+                                                 (one entry) or {ids, count, tags}. 201 only means the address is
+                                                 saved: check nodes_count. problem says why there are no servers;
+                                                 GET /subs/{id} has it too. A rule set (.srs) is not a subscription,
+                                                 use POST /rules with srs_url. tags = final
                                                  config tags of the created nodes. An impair outbound keeps its tag as written.
 PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,name,url,tag_prefix,
                                                  update_interval_hours,override_detour,register_detour_servers,
@@ -892,10 +899,12 @@ PUT    /settings/vars/{key}                    body {"value":"..."}; blocklist: 
                                                  A template var with a closed list takes only its values, else 400
                                                  that lists them (tun_stack: go|system; gvisor and mixed are saved as go)
 DELETE /settings/vars/{key}                    Delete var
-GET    /settings/dns_options/servers           DNS servers in order: {servers:[{tag,kind,enabled,record,used_by:[{kind,name}]}]}
-GET    /settings/dns_options/servers/{tag}     One DNS server
-POST   /settings/dns_options/servers           Add one at the end: {"kind":"user","tag":"my-dns","body":{"type":"udp","server":"1.1.1.1"}}
-                                                 or {"kind":"template","tag"} from GET /catalog/dns_servers. Tag taken → 409
+GET    /settings/dns_options/servers           DNS servers in order: {servers:[{tag,index,kind,enabled,record,used_by:[{kind,name}],
+                                                 turn_off_needs_target}]}
+GET    /settings/dns_options/servers/{tag}     One DNS server. URL-encode the tag in the path: "Home tailnet-dns" →
+                                                 /settings/dns_options/servers/Home%20tailnet-dns
+POST   /settings/dns_options/servers           Add one, at the END or after "after":"<tag>"|null (null = first): {"kind":"user","tag":"my-dns","body":{"type":"udp","server":"1.1.1.1"}}
+                                                 or {"kind":"template","tag"} from GET /catalog/dns_servers. Tag taken → 409. Reply: index
 PATCH  /settings/dns_options/servers/{tag}[?target=T]  Change one, only the fields sent: {enabled, description,
                                                  body (by key, null removes the key), vars (the same), tag (kind
                                                  user; references follow)}. The other servers are not touched
@@ -909,8 +918,9 @@ GET    /settings/dns_options/rules             DNS rules in order: {rules:[{key,
 GET    /settings/dns_options/rules/{key}       One DNS rule. The key comes from the content, not from the place, and
                                                  stays when the rule is moved or turned off; a new name or body gives
                                                  a new key (in the reply), so put all edits of a rule in one PATCH.
-                                                 A name or a preset ref works too if only one rule has it, else 409
-POST   /settings/dns_options/rules             Add one at the top: {"kind":"user","name","body":{"domain_suffix":[".corp"],"server":"<tag>"}}
+                                                 A name or a preset ref works too if only one rule has it, else 409.
+                                                 Rules with the same content: r-…-1of2, r-…-2of2
+POST   /settings/dns_options/rules             Add one, FIRST or after "after":"<key>" (rules are checked from the top): {"kind":"user","name","body":{"domain_suffix":[".corp"],"server":"<tag>"}}
 PATCH  /settings/dns_options/rules/{key}       Change one, only the fields sent: {name, enabled, body (by key)}
 DELETE /settings/dns_options/rules/{key}       Remove one
 POST   /settings/dns_options/rules/move        {"rule":"<key>","after":"<key>"|null}. Rules of presets move as one group
@@ -918,14 +928,14 @@ POST   /settings/dns_options/rules/move        {"rule":"<key>","after":"<key>"|n
                                                  400 with the exact PATCH /rules/{id} that does it. All the calls
                                                  above take ?rebuild=true
 PUT    /settings/dns_options/servers           body {"servers":[{"kind":"user|preset|template","tag"?:"...","ref"?:"<preset_id>:<tag>","enabled":bool,"body"?:{...}}]}
-                                                 replaces the whole list: every server not in the body is
-                                                 DELETED (reply: removed). To change one server use the calls above.
+                                                 DELETES every server not in the body (reply: removed); for
+                                                 one server use PATCH/POST/DELETE.
                                                  storage records only; kind "inline" or no "kind" → 400;
                                                  kind=template: "vars" with a closed list take only its
                                                  values, else 400 that lists them
 PUT    /settings/dns_options/rules             body {"rules":[{"kind":"user|preset|srs|template","name"?,"ref"?,"enabled","body"?}]}
-                                                 replaces the whole list: every rule not in the body is
-                                                 DELETED (reply: removed). To change one rule use the calls above.
+                                                 DELETES every rule not in the body (reply: removed); for
+                                                 one rule use PATCH/POST/DELETE.
                                                  storage records only; kind "inline", "presetId" or a JSON string → 400
 PUT    /settings/config_locked                 toggle auto-rebuild lock. body {"locked":true|false}.
                                                  true → SubscriptionController.generateConfig returns null
@@ -1061,8 +1071,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/logs/core', 'description': 'Alias for /logs?source=core (same params)'},
     {'method': 'POST', 'path': '/logs/clear', 'description': 'Clear AppLog'},
     // Actions
-    {'method': 'POST', 'path': '/action/start-vpn', 'params': {'wait': _kWaitParam}, 'description': 'Start tunnel (via Activity, may show consent)'},
-    {'method': 'POST', 'path': '/action/start-vpn-headless', 'params': {'guard': 'true|false (default false)', 'wait': _kWaitParam}, 'description': 'Start without Activity/consent (needs permission granted) → {started,needs_consent}. guard=true (feature 478): start through the core-reject guard asynchronously with headless real starts → {guard:true, started:true, async:true}; read phase/outcome via GET /core_reject (409 if already running). Queue POST /core_reject/prompt?answer=keep before or while awaiting the round-limit dialog.'},
+    {'method': 'POST', 'path': '/action/start-vpn', 'params': {'wait': _kWaitParam}, 'description': 'Start tunnel (via Activity, may show consent) → already_running: true if the VPN was on before the call: nothing started, a changed config is not applied'},
+    {'method': 'POST', 'path': '/action/start-vpn-headless', 'params': {'guard': 'true|false (default false)', 'wait': _kWaitParam}, 'description': 'Start without Activity/consent (needs permission granted) → {started,needs_consent,already_running}. guard=true (feature 478): start through the core-reject guard asynchronously with headless real starts → {guard:true, started:true, async:true}; read phase/outcome via GET /core_reject (409 if already running). Queue POST /core_reject/prompt?answer=keep before or while awaiting the round-limit dialog.'},
     {'method': 'POST', 'path': '/action/check-config', 'params': {'timeout_ms': 'N (default 10000, capped by the request timeout)'}, 'body': 'optional raw sing-box config JSON (checks this text; omit → built config on disk)', 'description': 'Run Libbox.checkConfig — the same check the guard loops on, once, without a tunnel → {config_ok, error, ms, bytes}. error is the core RAW text (what PARSING_PRINCIPLES §9 parses). 409 on timeout.'},
     {'method': 'POST', 'path': '/action/stop-vpn', 'description': 'Stop tunnel'},
     {'method': 'POST', 'path': '/action/reconnect', 'params': {'wait': _kWaitParam}, 'description': 'Stop→Start under one busy-wrap (start if down)'},
@@ -1254,20 +1264,20 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/mtu', 'params': {'rebuild': 'true|false'}, 'body': '{"tun":1280..65535} or {"node":"<tag>","mtu":576..9000}', 'description': 'Set the packet size (MTU) of the VPN interface or of one node. Sites that hang through one WireGuard/WARP node: lower the mtu of that node, not tun; POST /action/pathmtu gives the sizes in recommend. Works after rebuild-config and reload-vpn. A node of a subscription → 409'},
     {'method': 'PUT', 'path': '/settings/vars/{key}', 'body': '{"value":"..."}', 'description': 'Set var (blocklist: debug_token/debug_enabled/debug_port). A value outside the closed list of a template var → 400 that lists the allowed ones'},
     {'method': 'DELETE', 'path': '/settings/vars/{key}', 'description': 'Delete var'},
-    {'method': 'GET', 'path': '/settings/dns_options/servers', 'description': 'DNS servers in order: {servers:[{tag,kind,enabled,record,used_by}]}'},
-    {'method': 'GET', 'path': '/settings/dns_options/servers/{tag}', 'description': 'One DNS server.'},
-    {'method': 'POST', 'path': '/settings/dns_options/servers', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,tag,body} or {kind:template,tag}', 'description': 'Add one DNS server at the end. Tag taken → 409.'},
+    {'method': 'GET', 'path': '/settings/dns_options/servers', 'description': 'DNS servers in order: {servers:[{tag,index,kind,enabled,record,used_by,turn_off_needs_target}]}'},
+    {'method': 'GET', 'path': '/settings/dns_options/servers/{tag}', 'description': 'One DNS server. URL-encode the tag in the path: Home%20tailnet-dns.'},
+    {'method': 'POST', 'path': '/settings/dns_options/servers', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,tag,body} or {kind:template,tag}', 'description': 'Add one DNS server, at the end or after "after":"<tag>"|null (null = first). Tag taken → 409.'},
     {'method': 'PATCH', 'path': '/settings/dns_options/servers/{tag}', 'params': {'target': 'tag that takes the references over, with enabled:false', 'rebuild': 'true|false'}, 'body': 'Any subset: {enabled,description,body,vars,tag}; body and vars are merged by key, null removes a key', 'description': 'Change one DNS server, the others are not touched. Turning off a server in use without target → 409 with conflicts.'},
     {'method': 'DELETE', 'path': '/settings/dns_options/servers/{tag}', 'params': {'target': 'tag that takes the references over', 'rebuild': 'true|false'}, 'description': 'Remove one DNS server. In use and no target → 409 with conflicts. Server of a preset → 400 with the exact call that turns it off.'},
     {'method': 'POST', 'path': '/settings/dns_options/servers/move', 'params': {'rebuild': 'true|false'}, 'body': '{"tag":"...","after":"<tag>"|null}', 'description': 'Move one DNS server; null puts it first.'},
     {'method': 'GET', 'path': '/settings/dns_options/rules', 'description': 'DNS rules in order: {rules:[{key,index,kind,name,enabled,record}]}'},
     {'method': 'GET', 'path': '/settings/dns_options/rules/{key}', 'description': 'One DNS rule by key; a name or a preset ref works if only one rule has it, else 409 with conflicts.'},
-    {'method': 'POST', 'path': '/settings/dns_options/rules', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,name,body:{...,server}}', 'description': 'Add one DNS rule at the top.'},
+    {'method': 'POST', 'path': '/settings/dns_options/rules', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,name,body:{...,server}}', 'description': 'Add one DNS rule, first or after "after":"<key>".'},
     {'method': 'PATCH', 'path': '/settings/dns_options/rules/{key}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {name,enabled,body}; body is merged by key, null removes a key', 'description': 'Change one DNS rule, the others are not touched. A new name or body gives a new key, see the reply.'},
     {'method': 'DELETE', 'path': '/settings/dns_options/rules/{key}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove one DNS rule. Rule of a preset → 400 with the exact call that turns it off.'},
     {'method': 'POST', 'path': '/settings/dns_options/rules/move', 'params': {'rebuild': 'true|false'}, 'body': '{"rule":"<key>","after":"<key>"|null}', 'description': 'Move one DNS rule; null puts it first. Rules of presets move as one group.'},
-    {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'Replaces the whole list: every DNS server not in the body is DELETED (reply: removed). For one server use POST, PATCH, DELETE (storage records; kind user|preset|template, other forms → 400)'},
-    {'method': 'PUT', 'path': '/settings/dns_options/rules', 'body': '{"rules":[{kind,name?,ref?,enabled,body?}]}', 'description': 'Replaces the whole list: every DNS rule not in the body is DELETED (reply: removed). For one rule use POST, PATCH, DELETE (storage records; kind user|preset|srs|template, other forms → 400)'},
+    {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'DELETES every DNS server not in the body (reply: removed); for one server use PATCH/POST/DELETE (storage records; kind user|preset|template, other forms → 400)'},
+    {'method': 'PUT', 'path': '/settings/dns_options/rules', 'body': '{"rules":[{kind,name?,ref?,enabled,body?}]}', 'description': 'DELETES every DNS rule not in the body (reply: removed); for one rule use PATCH/POST/DELETE (storage records; kind user|preset|srs|template, other forms → 400)'},
     {'method': 'GET', 'path': '/settings/core_logs_enabled', 'description': 'Whether sing-box logs are forwarded into /logs/core'},
     {'method': 'PUT', 'path': '/settings/core_logs_enabled', 'body': '{"enabled":true|false}', 'description': 'Toggle core-log forwarding (default false)'},
     {'method': 'GET', 'path': '/settings/core_logs_verbose', 'description': 'Whether TRACE/DEBUG core lines pass the volume filter'},

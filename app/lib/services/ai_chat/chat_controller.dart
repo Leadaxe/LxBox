@@ -1537,8 +1537,9 @@ class AiChatController extends ChangeNotifier {
       'progress_steps': true,
       // Помощник может попросить спросить человека позже.
       'follow_ups': true,
-      // На карточке удаления человек может выбрать «Выключить».
-      'delete_choice': true,
+      // На карточке удаления человек может выбрать «Выключить» — у всего, у чего
+      // есть выключатель (`true` — только подписки, серверы и правила).
+      'delete_choice': 'all',
       // Изменения откатываются, если пропала связь; `no_rollback`, `wait`,
       // `/snapshots` тоже есть.
       'snapshots': true,

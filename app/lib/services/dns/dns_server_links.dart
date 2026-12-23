@@ -17,7 +17,8 @@ import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
 import '../../models/ui_msg.dart';
 import '../builder/domain_resolver_ref.dart';
-import '../builder/post_steps.dart' show resolveTemplateDnsServerBody;
+import '../builder/post_steps.dart'
+    show presetDnsEnableVar, resolveTemplateDnsServerBody;
 import '../preset_nodes_view.dart';
 import '../settings_storage.dart';
 import '../template_loader.dart';
@@ -78,8 +79,15 @@ class DnsServerLinks {
       servers: servers,
       rules: await SettingsStorage.dnsRecords('rules'),
       customRules: customRules,
+      // Пресет с выключенным DNS в конфиг не даёт ни серверов, ни правил.
       presetDns: activePresetDns(
-        customRules,
+        [
+          for (final r in customRules)
+            if (r is CustomRulePreset &&
+                template.selectableRules.any((p) =>
+                    p.presetId == r.presetId && presetDnsEnableVar(r, p)))
+              r,
+        ],
         template.selectableRules,
         nodes: sub == null
             ? const []
@@ -236,7 +244,8 @@ class DnsServerLinks {
             ..._jsonLinks(value, tag, inDns: m.target == 'dns'),
           ];
           if (places.isEmpty ||
-              !hit(DnsServerLink('mixin', m.displayName))) {
+              !hit(DnsServerLink('mixin', m.displayName,
+                  need: DnsLinkNeed.resolver))) {
             return m;
           }
           for (final set in places) {
@@ -340,7 +349,11 @@ class DnsServerLinks {
               final dns = r.dns?.serverTag == tag &&
                   (!disabling || r.dnsMirrorActive);
               final resolve = r.resolve?.serverTag == tag;
-              if (!dns && !resolve || !hit(DnsServerLink('rule', name))) {
+              if (!dns && !resolve ||
+                  !hit(DnsServerLink('rule', name,
+                      need: resolve
+                          ? DnsLinkNeed.resolver
+                          : DnsLinkNeed.any))) {
                 return r;
               }
               return changed(r.copyWith(
@@ -372,7 +385,9 @@ class DnsServerLinks {
                 return r;
               }
               final places = _jsonLinks(json, tag);
-              if (places.isEmpty || !hit(DnsServerLink('rule', name))) {
+              if (places.isEmpty ||
+                  !hit(DnsServerLink('rule', name,
+                      need: DnsLinkNeed.resolver))) {
                 return r;
               }
               for (final set in places) {
@@ -422,7 +437,10 @@ class DnsServerLinks {
       switch (list) {
         case UserServer():
           for (final n in list.nodes.where(uses)) {
-            if (!hit(DnsServerLink('node', n.tag))) continue;
+            if (!hit(DnsServerLink('node', n.tag,
+                need: DnsLinkNeed.resolver))) {
+              continue;
+            }
             final raw = edited(list.rawBody);
             if (raw != null) {
               _nodeEdits.add(() => sub.updateConnectionAt(
@@ -435,7 +453,10 @@ class DnsServerLinks {
           for (final (i, m) in list.members.indexed) {
             final n = m.node;
             if (n == null || disabling && !m.enabled || !uses(n)) continue;
-            if (!hit(DnsServerLink('node', n.tag))) continue;
+            if (!hit(DnsServerLink('node', n.tag,
+                need: DnsLinkNeed.resolver))) {
+              continue;
+            }
             final raw = edited(m.raw);
             if (raw != null) {
               _nodeEdits.add(() => sub.updateMemberAt(

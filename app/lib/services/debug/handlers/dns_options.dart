@@ -39,7 +39,7 @@ Future<DebugResponse> dnsOptionsHandler(
     DebugRequest req, DebugContext ctx) async {
   final parts =
       req.path.substring('/settings/dns_options/'.length).split('/');
-  final item = parts.length == 2 ? _decoded(parts[1]) : '';
+  final item = parts.length == 2 ? pathItem(parts[1]) : '';
   final servers = parts.first == 'servers';
   if (!servers && parts.first != 'rules' ||
       parts.length > 2 ||
@@ -48,14 +48,14 @@ Future<DebugResponse> dnsOptionsHandler(
   }
   if (parts.length == 1) {
     return switch (req.method) {
-      'GET' => servers ? _listServers(ctx) : _listRules(),
+      'GET' => servers ? _listServers(ctx) : _listRules(ctx),
       'POST' => servers ? _addServer(req, ctx) : _addRule(req, ctx),
       'PUT' => servers ? _putDnsServers(req, ctx) : _putDnsRules(req, ctx),
       _ => throw _notAllowed(req),
     };
   }
   return switch (req.method) {
-    'GET' => servers ? _getServer(item, ctx) : _getRule(item),
+    'GET' => servers ? _getServer(item, ctx) : _getRule(item, ctx),
     'PATCH' =>
       servers ? _patchServer(item, req, ctx) : _patchRule(item, req, ctx),
     'DELETE' =>
@@ -68,14 +68,6 @@ Future<DebugResponse> dnsOptionsHandler(
 
 BadRequest _notAllowed(DebugRequest req) =>
     BadRequest('method ${req.method} not allowed on ${req.path}');
-
-String _decoded(String s) {
-  try {
-    return Uri.decodeComponent(s);
-  } on ArgumentError {
-    return s;
-  }
-}
 
 // ─── Записи: проверки, общие для списка и для одной ──────────────────────────
 
@@ -294,10 +286,14 @@ Map<String, Object?> _serverJson(DnsServerLinks links, Object? record) {
   final tag = DnsServerLinks.tagOf(record);
   return {
     'tag': tag,
+    'index': links.indexOf(tag),
     'kind': (record as Map)['kind'],
     'enabled': DnsServerLinks.isOn(record),
     'record': record,
     'used_by': [for (final l in links.visit(tag)) l.toJson()],
+    // Для кнопки «Выключить»: членство в живой группе выключению не мешает.
+    'turn_off_needs_target': DnsServerLinks.isOn(record) &&
+        links.visit(tag, disabling: true).isNotEmpty,
   };
 }
 
@@ -314,7 +310,10 @@ String _tags(DnsServerLinks links) => [
 
 Future<DebugResponse> _addServer(DebugRequest req, DebugContext ctx) async {
   final record = strictBody(
-      req, {for (final f in _dnsServerFields.values) ...f});
+      req, {for (final f in _dnsServerFields.values) ...f, 'after'});
+  final placed = record.containsKey('after');
+  final after = placed ? _after(record) : null;
+  record.remove('after');
   final links = await DnsServerLinks.load(ctx.registry.sub);
   final server =
       await _checkedServer(record, at: 'server', stored: const []);
@@ -332,8 +331,13 @@ Future<DebugResponse> _addServer(DebugRequest req, DebugContext ctx) async {
     throw Conflict('DNS server "${server.tag}" is already in the list; '
         'change it with PATCH /settings/dns_options/servers/{tag}');
   }
-  links.servers.add(_withEnabled(record));
-  _checkGroupAlive(links, links.servers.length - 1);
+  final at = !placed
+      ? links.servers.length
+      : after == null
+          ? 0
+          : _serverAt(links, after) + 1;
+  links.servers.insert(at, _withEnabled(record));
+  _checkGroupAlive(links, at);
   await links.save(servers: true);
   return _serverReply(req, ctx, 'dns-server-add', server.tag, status: 201);
 }
@@ -403,6 +407,13 @@ Future<DebugResponse> _patchServer(
     if (links.indexOf(server.tag) >= 0) {
       throw Conflict('DNS server "${server.tag}" is already in the list');
     }
+    final fixed = links.visit(tag).where((l) => l.fixed);
+    if (fixed.isNotEmpty) {
+      throw Conflict(
+          'DNS server "$tag" cannot be renamed: it is built into '
+          '${_linkNames(fixed)}',
+          conflicts: [for (final l in fixed) l.toJson()]);
+    }
     links.visit(tag, to: server.tag);
   }
   links.servers[i] = next;
@@ -450,12 +461,20 @@ void _checkVarNames(DnsServerLinks links, String tag, Map<dynamic, dynamic> vars
   }
 }
 
-/// Включённая группа без единого включённого члена в конфиг не попадает.
+/// Включённая группа без единого включённого члена в конфиг не попадает, а с
+/// членом `fakeip` или `hosts` конфиг не собирается.
 void _checkGroupAlive(DnsServerLinks links, int i) {
   final record = links.servers[i];
   final body = links.bodyOf(record);
   if (!DnsServerLinks.isOn(record) || body?['type'] != 'group') return;
-  if (links.liveMembers(body!).isNotEmpty) return;
+  for (final m in links.liveMembers(body!)) {
+    final at = links.indexOf(m);
+    final type = at < 0 ? null : links.bodyOf(links.servers[at])?['type'];
+    if (type == 'fakeip' || type == 'hosts') {
+      throw BadRequest('DNS server "$m" ($type) cannot be a member of a group');
+    }
+  }
+  if (links.liveMembers(body).isNotEmpty) return;
   throw Conflict('DNS group "${DnsServerLinks.tagOf(record)}" would have no '
       'enabled servers; add or turn on one of its servers first');
 }
@@ -496,6 +515,10 @@ Future<void> _save(DnsServerLinks links) async {
   }
 }
 
+String _linkNames(Iterable<DnsServerLink> links) => [
+      for (final l in links) l.name.isEmpty ? l.kind : '${l.kind} "${l.name}"',
+    ].join(', ');
+
 /// Перевести ссылки сервера [tag] на [target]; нет замены, а ссылки есть — 409
 /// с перечнем.
 List<DnsServerLink> _release(DnsServerLinks links, String tag, String? target,
@@ -505,13 +528,9 @@ List<DnsServerLink> _release(DnsServerLinks links, String tag, String? target,
   final done = disabling ? 'turned off' : 'deleted';
   List<Map<String, Object?>> json(List<DnsServerLink> l) =>
       [for (final x in l) x.toJson()];
-  String names(List<DnsServerLink> l) => [
-        for (final x in l) x.name.isEmpty ? x.kind : '${x.kind} "${x.name}"',
-      ].join(', ');
-
   if (fixed.isNotEmpty) {
     throw Conflict(
-        'DNS server "$tag" is built into ${names(fixed)}, a replacement does '
+        'DNS server "$tag" is built into ${_linkNames(fixed)}, a replacement does '
         'not help; nothing $done. '
         '${disabling ? 'Turn off or delete that first' : 'Turn it off instead: '
             'PATCH /settings/dns_options/servers/${Uri.encodeComponent(tag)} '
@@ -522,7 +541,7 @@ List<DnsServerLink> _release(DnsServerLinks links, String tag, String? target,
   if (target == null) {
     if (refs.isEmpty) return const [];
     throw Conflict(
-        'DNS server "$tag" is used by ${names(refs)}; nothing $done. '
+        'DNS server "$tag" is used by ${_linkNames(refs)}; nothing $done. '
         '${allowed.isEmpty ? 'No other enabled server can replace it' : 'Repeat with ?target=<replacement>: ${allowed.join(', ')}'}',
         conflicts: json(refs));
   }
@@ -609,7 +628,7 @@ Map<String, dynamic> _map(Object? r) =>
 /// Адрес правила: своего id у записи нет, имя бывает пустым и повторяется.
 /// Считается из содержимого без `enabled`, поэтому не зависит ни от места в
 /// списке, ни от выключателя: вызов не попадёт в другое правило, даже если
-/// предыдущий сдвинул список.
+/// предыдущий сдвинул список. У одинаковых записей он общий, см. [_ruleKeys].
 String _ruleKey(Object? record) {
   Object? sorted(Object? v) => switch (v) {
         final Map m => {
@@ -624,6 +643,21 @@ String _ruleKey(Object? record) {
   return 'r-${hash.substring(0, 10)}';
 }
 
+/// Адреса правил по порядку. Одинаковые различает номер вместе с их числом
+/// (`r-…-2of3`): ушло одно из них — прежние адреса остальных перестают
+/// подходить, а не переходят к соседу.
+List<String> _ruleKeys(List<Object?> rules) {
+  final base = [for (final r in rules) _ruleKey(r)];
+  final seen = <String, int>{};
+  return [
+    for (final k in base)
+      switch (base.where((x) => x == k).length) {
+        1 => k,
+        final n => '$k-${seen[k] = (seen[k] ?? 0) + 1}of$n',
+      },
+  ];
+}
+
 /// Как правило назвать: имя, `ref` пресета, без них — `key`.
 String _ruleTitle(Object? record) {
   final r = _map(record);
@@ -633,23 +667,30 @@ String _ruleTitle(Object? record) {
   return _ruleKey(record);
 }
 
-Map<String, Object?> _ruleJson(List<Object?> rules, int i) {
+/// [links] — чтобы у записи пресета показать настоящий выключатель его DNS:
+/// в самой записи `enabled` всегда true.
+Map<String, Object?> _ruleJson(List<Object?> rules, int i,
+    {DnsServerLinks? links}) {
   final r = _map(rules[i]);
   return {
-    'key': _ruleKey(r),
+    'key': _ruleKeys(rules)[i],
     'index': i,
     'kind': r['kind'],
     'name': r['name'] ?? r['ref'] ?? '',
     // Правило шаблона без ключа выключено, остальные включены.
-    'enabled': dnsRuleFromRecord(r).value?.enabled ?? r['enabled'] != false,
+    'enabled': r['kind'] == 'preset' && links != null
+        ? links.presetDns.containsKey(r['ref'])
+        : dnsRuleFromRecord(r).value?.enabled ?? r['enabled'] != false,
     'record': r,
   };
 }
 
 int _ruleAt(List<Object?> rules, String address) {
+  final keys = _ruleKeys(rules);
   final found = [
     for (final (i, r) in rules.indexed)
-      if (_ruleKey(r) == address ||
+      if (keys[i] == address ||
+          _ruleKey(r) == address ||
           _map(r)['name'] == address ||
           _map(r)['kind'] == 'preset' && _map(r)['ref'] == address ||
           _map(r)['kind'] == 'srs' && _map(r)['id'] == address)
@@ -660,42 +701,47 @@ int _ruleAt(List<Object?> rules, String address) {
     throw NotFound('dns rule: $address; the key changes with the name or the '
         'body of the rule, read it again: GET /settings/dns_options/rules');
   }
-  final same = {for (final i in found) _ruleKey(rules[i])}.length == 1;
   throw Conflict(
-      '"$address" fits ${found.length} DNS rules, nothing changed; '
-      '${same ? 'they are the same: keep one with PUT /settings/dns_options/rules' : 'use the key'}',
+      '"$address" fits ${found.length} DNS rules, nothing changed; use the key',
       conflicts: [for (final i in found) _ruleJson(rules, i)]);
 }
 
-Future<DebugResponse> _listRules() async {
-  final rules = await SettingsStorage.dnsRecords('rules');
+Future<DebugResponse> _listRules(DebugContext ctx) async {
+  final links = await DnsServerLinks.load(ctx.registry.sub);
   return JsonResponse({
-    'rules': [for (final (i, _) in rules.indexed) _ruleJson(rules, i)],
+    'rules': [
+      for (final (i, _) in links.rules.indexed)
+        _ruleJson(links.rules, i, links: links),
+    ],
   });
 }
 
-Future<DebugResponse> _getRule(String address) async {
-  final rules = await SettingsStorage.dnsRecords('rules');
-  return JsonResponse(_ruleJson(rules, _ruleAt(rules, address)));
+Future<DebugResponse> _getRule(String address, DebugContext ctx) async {
+  final links = await DnsServerLinks.load(ctx.registry.sub);
+  final rules = links.rules;
+  return JsonResponse(_ruleJson(rules, _ruleAt(rules, address), links: links));
 }
 
 Future<DebugResponse> _addRule(DebugRequest req, DebugContext ctx) async {
   final record =
-      strictBody(req, {for (final f in _dnsRuleFields.values) ...f});
+      strictBody(req, {for (final f in _dnsRuleFields.values) ...f, 'after'});
+  final after = record.containsKey('after') ? _after(record) : null;
+  record.remove('after');
   final links = await DnsServerLinks.load(ctx.registry.sub);
   final rule = _checkedRule(record, at: 'rule', stored: const []);
-  if (rule is DnsRulePreset || rule is DnsRuleTemplate) {
-    throw const BadRequest('a DNS rule of a preset or of the app is in the '
-        'list by itself; kind must be user or srs');
+  if (rule is! DnsRuleInline) {
+    throw const BadRequest('kind must be "user": a DNS rule of a preset or of '
+        'the app is in the list by itself. A rule by a rule-set file: POST '
+        '/rules with "srs_url" and "dns": {"enabled": true, "server_tag": '
+        '"<tag>"}');
   }
   final next = _withEnabled(record);
   _checkRuleServer(links, next);
-  if (links.rules.any((r) => _ruleKey(r) == _ruleKey(next))) {
-    throw const Conflict('the same DNS rule is already in the list');
-  }
-  links.rules.insert(0, next);
+  _checkNoTwin(links.rules, next);
+  final at = after == null ? 0 : _placeAfter(links.rules, after);
+  links.rules.insert(at, next);
   await links.save(rules: true);
-  return _ruleReply(req, ctx, 'dns-rule-add', links.rules, 0, status: 201);
+  return _ruleReply(req, ctx, 'dns-rule-add', links.rules, at, status: 201);
 }
 
 Future<DebugResponse> _ruleReply(DebugRequest req, DebugContext ctx,
@@ -705,6 +751,13 @@ Future<DebugResponse> _ruleReply(DebugRequest req, DebugContext ctx,
   return JsonResponse(
       {'ok': true, 'action': action, ..._ruleJson(rules, i), ...extras},
       status: status);
+}
+
+/// Второе такое же правило ничего не меняет, а адреса обоих сдвигает.
+void _checkNoTwin(List<Object?> rules, Map<String, dynamic> rule) {
+  if (rules.any((r) => _ruleKey(r) == _ruleKey(rule))) {
+    throw const Conflict('the same DNS rule is already in the list');
+  }
 }
 
 /// Правило на сервер, которого в конфиге не будет, сборка выбросит.
@@ -758,6 +811,7 @@ Future<DebugResponse> _patchRule(
   final namesServer = body['server'] != null ||
       body['body'] is Map && (body['body'] as Map)['server'] != null;
   if (namesServer || body['enabled'] == true) _checkRuleServer(links, next);
+  if (_ruleKey(next) != _ruleKey(was)) _checkNoTwin(rules, next);
   rules[i] = next;
   await links.save(rules: true);
   return _ruleReply(req, ctx, 'dns-rule-update', rules, i);
@@ -797,6 +851,27 @@ Future<DebugResponse> _deleteRule(
   });
 }
 
+bool _ofPreset(Object? r) => _map(r)['kind'] == 'preset';
+
+int _placeAfter(List<Object?> rules, String address) =>
+    _afterRule(rules, rules[_ruleAt(rules, address)]);
+
+/// Место сразу после [anchor]; правила пресетов — одна группа, место после неё.
+int _afterRule(List<Object?> rules, Object? anchor) =>
+    1 +
+    (_ofPreset(anchor)
+        ? rules.lastIndexWhere(_ofPreset)
+        : _indexOf(rules, anchor));
+
+/// Одинаковые правила остались в прежнем порядке: их адреса — по нему.
+bool _sameTwinOrder(List<Object?> before, List<Object?> after) {
+  final keys = _ruleKeys(before);
+  final now = _ruleKeys(after);
+  return [
+    for (final (i, r) in before.indexed) now[_indexOf(after, r)] == keys[i],
+  ].every((x) => x);
+}
+
 /// Записи пресетов — одна группа в порядке правил маршрутизации: двигаются
 /// вместе, чужое правило между ними не встаёт (как на экране).
 Future<DebugResponse> _moveRule(DebugRequest req, DebugContext ctx) async {
@@ -807,19 +882,19 @@ Future<DebugResponse> _moveRule(DebugRequest req, DebugContext ctx) async {
   final rules = await SettingsStorage.dnsRecords('rules');
   final moved = rules[_ruleAt(rules, address)];
   final anchor = after == null ? null : rules[_ruleAt(rules, after)];
-  bool preset(Object? r) => _map(r)['kind'] == 'preset';
-  if (identical(moved, anchor) || preset(moved) && preset(anchor)) {
+  if (identical(moved, anchor) || _ofPreset(moved) && _ofPreset(anchor)) {
     throw const BadRequest('"after" must differ from "rule"; DNS rules of '
         'presets are one group and move together');
   }
-  final block = preset(moved) ? rules.where(preset).toList() : [moved];
+  final before = [...rules];
+  final block = _ofPreset(moved) ? rules.where(_ofPreset).toList() : [moved];
   rules.removeWhere((r) => block.any((b) => identical(b, r)));
-  final at = anchor == null
-      ? -1
-      : preset(anchor)
-          ? rules.lastIndexWhere(preset)
-          : _indexOf(rules, anchor);
-  rules.insertAll(at + 1, block);
+  final at = anchor == null ? 0 : _afterRule(rules, anchor);
+  rules.insertAll(at, block);
+  if (!_sameTwinOrder(before, rules)) {
+    throw const Conflict('this would swap two DNS rules with the same content; '
+        'delete one of them instead');
+  }
   await SettingsStorage.saveDnsRecords(rules: rules);
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({

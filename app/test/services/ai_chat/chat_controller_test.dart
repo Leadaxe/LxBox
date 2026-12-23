@@ -881,7 +881,7 @@ void main() {
       item = on;
       replies = [runs([c('DELETE /subs/s')]), says('ok')];
       await chat.send('do');
-      expect(sent.last['delete_choice'], true);
+      expect(sent.last['delete_choice'], 'all');
       expect([card().state, card().canDisable], [AiCardState.waiting, true]);
       await chat.disableRun(card());
       expect(calls, isNot(contains('DELETE /subs/s')));

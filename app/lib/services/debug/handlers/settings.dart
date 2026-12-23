@@ -117,11 +117,11 @@ Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async 
 
   // /settings/ping_options/groups/{tag}
   if (path.startsWith('/settings/ping_options/groups/')) {
-    final tag =
-        path.substring('/settings/ping_options/groups/'.length);
-    if (tag.isEmpty || tag.contains('/')) {
+    final item = path.substring('/settings/ping_options/groups/'.length);
+    if (item.isEmpty || item.contains('/')) {
       throw NotFound('settings path: $path');
     }
+    final tag = pathItem(item);
     return switch (req.method) {
       'GET' => _getGroupPing(tag),
       'PUT' => _putGroupPing(tag, req, ctx),
