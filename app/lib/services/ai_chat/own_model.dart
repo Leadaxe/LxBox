@@ -55,7 +55,6 @@ const kAiProviders = [
     models: [
       'gemini-3.5-flash-lite',
       'gemini-3.1-flash-lite',
-      'gemini-helium',
     ],
     keyPage: 'https://aistudio.google.com/apikey',
     limitsPage: 'https://aistudio.google.com/rate-limit',

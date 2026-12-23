@@ -622,6 +622,7 @@ class AiNoticeCard extends StatelessWidget {
     final link = TextButton.styleFrom(
       padding: EdgeInsets.zero,
       minimumSize: const Size(64, 40),
+      alignment: AlignmentDirectional.centerStart,
       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
     return Container(
