@@ -47,6 +47,10 @@ class WorkspaceController extends ChangeNotifier {
   bool _busy = false;
   bool get busy => _busy;
 
+  /// Возвращается снапшот: файлы уже на месте, но VPN ещё поднимается.
+  /// Другое пространство в это время не загрузить.
+  bool restoring = false;
+
   bool _switching = false;
 
   /// §515 — идёт смена сцены: от остановки VPN до [generation]++ (или до
@@ -79,6 +83,7 @@ class WorkspaceController extends ChangeNotifier {
     _generation = 0;
     _busy = false;
     _switching = false;
+    restoring = false;
     _loadingName = null;
     _pendingAutoConnect = false;
     _pendingSubscriptionRefresh = false;
@@ -101,7 +106,7 @@ class WorkspaceController extends ChangeNotifier {
     String name, {
     required Future<bool> Function() stopVpn,
   }) async {
-    if (_busy) return WorkspaceLoadOutcome.busy;
+    if (_busy || restoring) return WorkspaceLoadOutcome.busy;
     final target = name.trim();
     _busy = true;
     _loadingName = target;

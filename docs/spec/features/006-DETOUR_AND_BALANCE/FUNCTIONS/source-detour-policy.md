@@ -28,14 +28,16 @@ when there are native chains or personal detours of folder members):
 | Mode | Storage | What is in the config |
 |---|---|---|
 | Use subscription detour servers / Use servers' own detours | use=on, no override | the native chain as is |
-| Add detour → Outbound + **Fill missing** | use=on, override, replace=off | node → native chain → override as the tail; without a chain — node → override |
-| Add detour → Outbound + **Replace all** | use=on, override, replace=on | native chain discarded, node → override |
+| Add detour → Outbound + **Replace existing** | use=on, override, replace=on | native chain discarded, node → override |
+| Add detour → Outbound + **Add to all** (default) | use=on, override, replace=off | node → native chain → override as the tail; without a chain — node → override |
+| Add detour → Outbound + **Only where missing** | use=on, override, replace=off, only_missing=on | a node with a native chain — the chain as is, no override; without a chain — node → override |
 | Don't use detour servers | use=off | `detour` removed, override ignored |
 
 The "Add detour" caption reflects the choice: "Append an outbound to the end
-of the chain" / "Fill missing → X" / "Replace all → X".
+of the chain" / "Replace existing → X" / "Add to all → X" / "Only where
+missing → X".
 
-With Use and Fill missing — toggles (stored independently of the mode):
+With Use, Add to all and Only where missing — toggles (stored independently of the mode):
 
 | Knob | Default | Effect |
 |---|---|---|
@@ -76,8 +78,8 @@ outbounds; the membership of selectors and `<tag>-auto`.
   marker, although new links no longer get it since 404) and a folder member
   that another member's personal detour points to behave as a link: into node selection
   and auto-select — only via the register toggles.
-- Folder: a member's personal detour is kept with Use and Fill missing; with
-  Replace all it is overridden by the folder's. If the folder override
+- Folder: a member's personal detour is kept with Use, Add to all and Only
+  where missing; with Replace existing it is overridden by the folder's. If the folder override
   points to its own member X, X and everything reachable from it via
   personal detours behave as Use — otherwise the path would loop onto X.
 - Auto-select nodes and nodes that cannot be an exit (Tailscale without an
@@ -104,6 +106,6 @@ outbounds; the membership of selectors and `<tag>-auto`.
 | 5 | [096](../../../tasks/096-unified-negate-toggle.md) | DONE | Three-position detour filter on the main screen |
 | 6 | [111](../../../tasks/111-subscription-detour-without-native-chain.md) | Done | Detour for a subscription without native chains |
 | 7 | [239](../../../tasks/239-folder-detour-symmetry.md) | implemented | Folder symmetric to subscription: intra-chains, exempt |
-| 8 | [245](../../../tasks/245-detour-mode-wording.md) | implemented | "Replace all" / "Fill missing" instead of a toggle |
+| 8 | [245](../../../tasks/245-detour-mode-wording.md) | implemented | Named modes instead of a toggle; since 23.12.2026 three: "Replace existing" / "Add to all" / "Only where missing" |
 | 9 | [404](../../../tasks/404-dialer-proxy-signature.md) | Code ready | Link name is the provider's tag, without `⚙` |
 | 10 | [488](../../../tasks/488-xray-dialer-proxy-freedom-fragment.md) | Released v2.25.0 | `dialerProxy` to freedom — end of the chain |

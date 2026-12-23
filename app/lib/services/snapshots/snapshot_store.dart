@@ -95,11 +95,12 @@ final class SnapshotInfo {
 }
 
 /// Незаконченное восстановление. Файлы ([files]) кладутся заново целиком;
-/// дальше остаются VPN и личности Tailscale.
+/// дальше остаётся VPN.
 final class SnapshotJournal {
-  const SnapshotJournal(this.name, {required this.files});
+  const SnapshotJournal(this.name, {required this.files, required this.at});
   final String name;
   final bool files;
+  final DateTime at;
 }
 
 /// Файлы снапшотов: `no_backup/snapshots/<имя>/` — в бэкап телефона не уходят,
@@ -201,14 +202,30 @@ class SnapshotStore {
         return s;
       });
 
-  /// Дописать выбор групп, узнанный после снятия.
-  Future<void> updatePicks(String name, Map<String, String> picks) =>
+  /// Дописать выбор групп, узнанный после снятия; узнанный раньше главнее.
+  Future<void> addPicks(String name, Map<String, String> picks) =>
       WorkspaceStore.I.exclusive(() async {
         final s = await read(name);
         if (s == null) return;
         await _write(File('${(await _dir(name)).path}/$_infoName'),
-            jsonEncode(s.withPicks(picks).toJson()));
+            jsonEncode(s.withPicks({...picks, ...s.picks}).toJson()));
       });
+
+  /// Член группы [group] по умолчанию в конфиге снапшота; `null` — нет.
+  Future<String?> defaultOf(String name, String group) async {
+    try {
+      final j = jsonDecode(
+          await File('${(await _dir(name)).path}/$_configName').readAsString());
+      for (final o in (j as Map)['outbounds'] as List) {
+        if (o is Map && o['tag'] == group && o['default'] is String) {
+          return o['default'] as String;
+        }
+      }
+    } catch (_) {
+      // Конфига нет или он без этой группы.
+    }
+    return null;
+  }
 
   Future<bool> delete(String name) => WorkspaceStore.I.exclusive(() async {
         final dir = await _dir(name);
@@ -227,12 +244,19 @@ class SnapshotStore {
   /// Положить файлы [s] на сцену. Журнал пишется до первого файла: убитый
   /// процесс доведёт [recover]. Ответ — отстал ли конфиг от настроек.
   Future<bool> copyBack(SnapshotInfo s) => WorkspaceStore.I.exclusive(() async {
-        await _writeJournal(SnapshotJournal(s.name, files: true));
+        final from = (await WorkspaceStore.I.readManifest()).current;
+        await _writeJournal(s.name, files: true);
         try {
           return await _copyBack(s);
         } catch (_) {
           // Процесс жив: человек продолжит работу, и доводка на следующем
           // запуске стёрла бы его правки. Повторит он сам.
+          try {
+            await WorkspaceStore.I.backTo(from);
+          } catch (e) {
+            AppLog.I.error('snapshot "${s.name}": scene of "$from" not '
+                'returned: $e');
+          }
           await clearJournal();
           rethrow;
         }
@@ -240,10 +264,19 @@ class SnapshotStore {
 
   Future<bool> _copyBack(SnapshotInfo s) async {
     final dir = await _dir(s.name);
+    await WorkspaceStore.I.leaveFor(s.workspace);
+    await debugAfterStep?.call('workspace');
     await WorkspaceStore.I.copyToScene(dir);
     await debugAfterStep?.call('scene');
-    await WorkspaceStore.I.restoreCurrent(s.workspace);
-    await debugAfterStep?.call('workspace');
+    // Личности Tailscale — до первой сборки новых контроллеров: узлу без
+    // записи она выдала бы пустой каталог, и он попросил бы вход.
+    final m = await WorkspaceStore.I.readManifest();
+    await _tailscale((root) => TailscaleStateStore.I.forkSlot(
+        root: root,
+        from: '${TailscaleStateStore.snapshotPrefix}${s.name}',
+        to: s.workspace,
+        slotNames: m.names,
+        deleteUnused: false));
     final configDir = await ConfigDirtyCheck.configDir();
     // Конфиг другой версии приложения ядро могло бы не принять.
     var dirty = s.dirty || s.appVersion != VersionInfo.I.version;
@@ -271,25 +304,14 @@ class SnapshotStore {
       }
     }
     await debugAfterStep?.call('picks');
-    await _writeJournal(SnapshotJournal(s.name, files: false));
+    await _writeJournal(s.name, files: false);
     return dirty;
   }
-
-  /// Личности Tailscale снапшота — снова у его пространства. После VPN: до
-  /// перезапуска прежнее ядро ещё держит каталоги отменённых узлов.
-  Future<void> restoreTailscale(SnapshotInfo s) =>
-      WorkspaceStore.I.exclusive(() async {
-        final m = await WorkspaceStore.I.readManifest();
-        await _tailscale((root) => TailscaleStateStore.I.forkSlot(
-            root: root,
-            from: '${TailscaleStateStore.snapshotPrefix}${s.name}',
-            to: m.current,
-            slotNames: m.names));
-      });
 
   /// На старте, до первого чтения настроек: довести восстановление, убитое
   /// посреди файлов. `null` — доводить нечего; иначе — отстал ли конфиг.
   Future<bool?> recover() => WorkspaceStore.I.exclusive(() async {
+        await _sweep();
         final j = await readJournal();
         if (j == null || !j.files) return null;
         final s = await read(j.name);
@@ -316,7 +338,10 @@ class SnapshotStore {
       if (!await f.exists()) return null;
       final j = jsonDecode(await f.readAsString());
       if (j is Map && j['name'] is String) {
-        return SnapshotJournal(j['name'] as String, files: j['files'] == true);
+        return SnapshotJournal(j['name'] as String,
+            files: j['files'] == true,
+            at: DateTime.fromMillisecondsSinceEpoch(
+                j['at'] is int ? j['at'] as int : 0));
       }
     } catch (_) {
       // Журнал пишется через rename и битым не бывает; не прочёлся — нет его.
@@ -324,8 +349,29 @@ class SnapshotStore {
     return null;
   }
 
-  Future<void> _writeJournal(SnapshotJournal j) async =>
-      _write(await _journal(), jsonEncode({'name': j.name, 'files': j.files}));
+  Future<void> _writeJournal(String name, {required bool files}) async =>
+      _write(
+          await _journal(),
+          jsonEncode({
+            'name': name,
+            'files': files,
+            'at': DateTime.now().millisecondsSinceEpoch,
+          }));
+
+  /// Папки снапшотов, снятие которых оборвалось: без описания это не снапшот.
+  Future<void> _sweep() async {
+    try {
+      final dir = await root();
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(followLinks: false)) {
+        if (e is Directory && !await File('${e.path}/$_infoName').exists()) {
+          await e.delete(recursive: true);
+        }
+      }
+    } catch (e) {
+      AppLog.I.warning('snapshots: leftovers not removed: $e');
+    }
+  }
 
   Future<void> clearJournal() async {
     final f = await _journal();

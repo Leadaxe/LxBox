@@ -259,7 +259,15 @@ class PendingGroupPicks {
   /// конфига, Debug API) или конфиг закреплён в Debug API, теги могут к
   /// нему не относиться: пара пишется без члена и ждёт сборки (выбор уже в
   /// настройках, сборка даст члена).
-  static Future<void> picked(String group, String member) =>
+  static Future<void> picked(String group, String member) {
+    onPick?.call(group);
+    return _picked(group, member);
+  }
+
+  /// Выбор в группе сейчас сменят (снапшоты запоминают прежний).
+  static void Function(String group)? onPick;
+
+  static Future<void> _picked(String group, String member) =>
       _edit((s, dir) async {
         final built = await _rebase(s, dir);
         s.picks[group] = built ? member : '';
@@ -268,7 +276,12 @@ class PendingGroupPicks {
 
   /// Выбор группы [group] сменился в настройках, член станет известен при
   /// сохранении конфига сборкой.
-  static Future<void> awaitBuild(String group) => _edit((s, dir) async {
+  static Future<void> awaitBuild(String group) {
+    onPick?.call(group);
+    return _awaitBuild(group);
+  }
+
+  static Future<void> _awaitBuild(String group) => _edit((s, dir) async {
         await _rebase(s, dir);
         s.picks[group] = '';
         return true;
@@ -373,8 +386,11 @@ class PendingGroupPicks {
         final old = _State.from(raw);
         s.picks
           ..clear()
-          ..addAll(old.picks)
-          ..addAll(picks);
+          ..addAll(old.picks);
+        // Ждущий выбор новее того, что стояло в ядре.
+        for (final e in picks.entries) {
+          if ((s.picks[e.key] ?? '').isEmpty) s.picks[e.key] = e.value;
+        }
         s.replacedOn = old.replacedOn;
         s.workspace = workspace;
         s.sha = _configSha(dir);

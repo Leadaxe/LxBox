@@ -116,7 +116,8 @@ final class ProbeDetourPlan {
 }
 
 /// Политика активна так же, как в боевой сборке (`server_list_build.dart`):
-/// REPLACE применяет ссылку и при `useDetourServers=false`, APPEND — нет.
+/// REPLACE применяет ссылку и при `useDetourServers=false`, прочие режимы — нет.
+/// Политика узла — уже после `DetourPolicy.forNode`.
 bool _linkActive(DetourPolicy p) =>
     p.overrideDetour.isNotEmpty &&
     (p.useDetourServers || p.replaceDetourChain);
@@ -161,9 +162,10 @@ ProbeDetourPlan probeDetourPlanOf(ServerList source, List<ServerList> all) {
 
 ProbeDetourRoute _routeFor(
   NodeSpec node,
-  DetourPolicy policy,
+  DetourPolicy sourcePolicy,
   List<ServerList> all,
 ) {
+  final policy = sourcePolicy.forNode(node);
   if (!_linkActive(policy)) return const ProbeDetourRoute.none();
   // Узел, который проба не тестирует (группа §336, Tailscale §435), пометки
   // не требует: вердикт у него свой.
@@ -183,7 +185,7 @@ ProbeDetourRoute _routeFor(
     return const ProbeDetourRoute.unapplied();
   }
   // Прокси за прокси — один уровень (решение владельца 15.11.2026).
-  final targetPolicy = _effectivePolicy(source, index);
+  final targetPolicy = _effectivePolicy(source, index).forNode(target);
   if (_linkActive(targetPolicy)) return const ProbeDetourRoute.unapplied();
   return ProbeDetourRoute.applied(
     target: target,

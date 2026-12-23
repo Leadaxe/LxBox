@@ -367,6 +367,7 @@ const _entryFields = {
   'register_detour_in_auto',
   'use_detour_servers',
   'replace_detour_chain',
+  'detour_only_missing',
   'override_detour',
   'tls',
 };
@@ -432,6 +433,25 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
   return body;
 }
 
+/// Режим цепочки из флагов тела `replace_detour_chain` /
+/// `detour_only_missing`; `null` — ни одного нет. Флаг, которого в теле нет,
+/// берётся из [current]; включённый флаг снимает другой, оба сразу — 400.
+DetourChainMode? _chainModeField(
+    Map<String, dynamic> body, DetourChainMode current) {
+  final replace = fieldBool(body, 'replace_detour_chain');
+  final onlyMissing = fieldBool(body, 'detour_only_missing');
+  if (replace == null && onlyMissing == null) return null;
+  if (replace == true && onlyMissing == true) {
+    throw const BadRequest('"replace_detour_chain" and "detour_only_missing" '
+        'cannot both be true');
+  }
+  return DetourPolicy.chainModeOf(
+    replace: replace ??
+        (onlyMissing != true && current == DetourChainMode.replace),
+    onlyMissing: onlyMissing ?? current == DetourChainMode.onlyMissing,
+  );
+}
+
 Future<DebugResponse> _update(
   String id,
   DebugRequest req,
@@ -463,10 +483,10 @@ Future<DebugResponse> _update(
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
   final patchedUse = fieldBool(body, 'use_detour_servers');
-  final patchedReplace = fieldBool(body, 'replace_detour_chain');
+  final patchedChain = _chainModeField(body, entry.detourChainMode);
   if (patchedOverride != null ||
       patchedUse != null ||
-      patchedReplace != null) {
+      patchedChain != null) {
     final list = entry.list;
     final policy = entry.detourPolicy.copyWith(
       overrideDetour: patchedOverride == null
@@ -476,7 +496,7 @@ Future<DebugResponse> _update(
                   patchedOverride, list.id, containerRawTagSet(list))
               : patchedOverride,
       useDetourServers: patchedUse,
-      replaceDetourChain: patchedReplace,
+      chainMode: patchedChain,
     );
     final active = policy.useDetourServers || policy.replaceDetourChain;
     if (active) {
@@ -520,8 +540,7 @@ Future<DebugResponse> _update(
   if (regDetourServers != null) entry.registerDetourServers = regDetourServers;
   if (regDetourInAuto != null) entry.registerDetourInAuto = regDetourInAuto;
   if (patchedUse != null) entry.useDetourServers = patchedUse;
-  // §073 — был пропущен (асимметрия: соседние detour-поля маппились, это нет).
-  if (patchedReplace != null) entry.replaceDetourChain = patchedReplace;
+  if (patchedChain != null) entry.detourChainMode = patchedChain;
   // §636 — TLS-политика: частичная правка, `null` поля — «наследовать».
   // Разобрана до первых записей (негодное тело — 400 без побочных правок).
   if (tls != null) entry.tls = tls;

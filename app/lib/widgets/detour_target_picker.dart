@@ -310,10 +310,11 @@ bool Function(NodeLink candidate) detourNodeLoopCheck({
     if (!l.enabled) continue;
     switch (l) {
       case UserServer():
-        final d = _effectiveDetour(l.detourPolicy);
         for (final n in l.nodes) {
           final a = nodeAddressIn(l, n);
-          if (a != null) next.putIfAbsent(a, () => d);
+          if (a == null) continue;
+          next.putIfAbsent(
+              a, () => _effectiveDetour(l.detourPolicy.forNode(n)));
         }
       case FolderServers():
         final plan = FolderDetourPlan(l);
@@ -323,26 +324,31 @@ bool Function(NodeLink candidate) detourNodeLoopCheck({
           final a = nodeAddressIn(l, nodes[i], raw: raw);
           if (a == null) continue;
           next.putIfAbsent(
-              a, () => _effectiveDetour(plan.policyFor(i, l.detourPolicy)));
+              a,
+              () => _effectiveDetour(
+                  plan.policyFor(i, l.detourPolicy).forNode(nodes[i])));
         }
       case SubscriptionServers():
         // Узлы подписки целью пикера не бывают, а их тысячи: карту по ним
         // не строим — путь заходит в подписку только по чужой ссылке, тогда
-        // сырые теги считаются лениво (detour у всех узлов подписки общий).
+        // сырые теги считаются лениво.
         subs[l.id] = l;
     }
   }
-  final subTags = <String, Set<String>>{};
+  final subNodes = <String, Map<String, NodeSpec>>{};
   NodeLink nextOf(NodeLink cur) {
     final known = next[cur];
     if (known != null) return known;
     final sub = cur.isRoot ? null : subs[cur.folderId];
     if (sub == null) return NodeLink.none;
-    final tags =
-        subTags.putIfAbsent(sub.id, () => containerRawTagSet(sub));
-    return tags.contains(cur.tag)
-        ? _effectiveDetour(sub.detourPolicy)
-        : NodeLink.none;
+    final node = subNodes.putIfAbsent(
+        sub.id,
+        () => {
+              for (final e in containerRawTags(sub).entries) e.value: e.key,
+            })[cur.tag];
+    return node == null
+        ? NodeLink.none
+        : _effectiveDetour(sub.detourPolicy.forNode(node));
   }
 
   final target = holder.toSet();

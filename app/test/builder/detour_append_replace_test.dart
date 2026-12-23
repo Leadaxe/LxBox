@@ -106,7 +106,7 @@ void main() {
         tagPrefix: '',
         detourPolicy: const DetourPolicy(
           overrideDetour: NodeLink(tag: 'jump-out'),
-          replaceDetourChain: true,
+          chainMode: DetourChainMode.replace,
         ),
         origin: UserSource.paste,
         nodes: [spec],
@@ -554,7 +554,7 @@ void main() {
     test('true: serialized round-trip', () {
       const original = DetourPolicy(
         overrideDetour: NodeLink(tag: 'x'),
-        replaceDetourChain: true,
+        chainMode: DetourChainMode.replace,
       );
       final record = sourceToRecord(withPolicy(original));
       expect(record['detour'], {'tag': 'x'});

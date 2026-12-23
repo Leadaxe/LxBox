@@ -73,7 +73,7 @@ SubscriptionServers _sub(String id, List<NodeSpec> nodes,
 
 DetourPolicy _via(NodeLink link, {bool replace = false, bool use = true}) =>
     DetourPolicy(
-        overrideDetour: link, replaceDetourChain: replace, useDetourServers: use);
+        overrideDetour: link, chainMode: replace ? DetourChainMode.replace : DetourChainMode.append, useDetourServers: use);
 
 void main() {
   setUpAll(loadEngineSections);

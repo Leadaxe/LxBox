@@ -56,9 +56,10 @@ are hidden from node selection.
   "detour to itself — the carrier drops out", "cascade: the target dropped —
   the one going through it drops too". **Mutation:** remove the `detour` key
   and keep the node.
-- **P2. Append vs Replace.** "Fill missing" (the default) keeps the node's
-  native chain and appends the chosen outbound as the tail; "Replace all"
-  discards the native chain; "Don't use detour servers" removes detour and
+- **P2. Append vs Replace.** "Add to all" (the default) keeps the node's
+  native chain and appends the chosen outbound as the tail; "Replace existing"
+  discards the native chain; "Only where missing" leaves a node with a native
+  chain alone and gives the outbound to the rest; "Don't use detour servers" removes detour and
   wins over the chosen outbound. **Witness:** units "append (default):
   main.detour = override (1-hop)", "replace (explicit toggle)",
   "useDetourServers=false + override → no detour". **Mutation:** the
@@ -153,8 +154,8 @@ are hidden from node selection.
 |---|---|---|---|---|
 | Node (server, folder member) | Detour server | None · member of its own folder · detour Direction · free server | None | `detour` |
 | Subscription / folder | Detour servers (mode) | Use … own detours · Add detour · Don't use | Use | `detour` of links |
-| ↳ Add detour | Outbound + Replace all / Fill missing | reference · mode | — · Fill missing | `detour` of the tail |
-| ↳ Use / Fill missing | Register detour servers / in auto group | on/off | off/off | links in `selector` / `<tag>-auto` |
+| ↳ Add detour | Outbound + Replace existing / Add to all / Only where missing | reference · mode | — · Add to all | `detour` of the tail |
+| ↳ Use / Add to all / Only where missing | Register detour servers / in auto group | on/off | off/off | links in `selector` / `<tag>-auto` |
 | Direction | Use as detour | on/off | off | — |
 | Direction | Include auto (urltest): Mode | Fastest · Load balance | Fastest | `urltest.mode` |
 | Auto-select (Direction, node, fold) | Pool size / Pool tolerance / Sticky session by | ≥1 / ms, 0 = the whole live pool / process, domain, source ip, dest ip, dest port | 3 / 0 / process+domain | `balancer{…}` |
@@ -210,7 +211,7 @@ notifications about healed references.
 
 ```
 sources ─► nodes get final tags ─► reference dictionary
-   │  (native chain + source policy: Use / Fill missing / Replace all / none)
+   │  (native chain + source policy: Use / Add to all / Only where missing / Replace existing / none)
    ▼
 second reference pass: detour → final tag | carrier dropped (cascade)
    ▼
@@ -267,7 +268,7 @@ core ─► group selections + measurements ─► dependency graph ─► ⚠ /
 | Function | What it does | Promises | File |
 |---|---|---|---|
 | Node detour | Routes a server or folder member through another server first, with a target picker, a path preview and fail-closed handling of broken references. | P1 P12 | [node-detour.md](FUNCTIONS/node-detour.md) |
-| Source detour and jump servers | Sets one detour policy for a whole subscription or folder (Use, Add detour with Fill missing or Replace all, Don't use) and decides whether provider chain links are shown as nodes. | P2 | [source-detour-policy.md](FUNCTIONS/source-detour-policy.md) |
+| Source detour and jump servers | Sets one detour policy for a whole subscription or folder (Use, Add detour with Replace existing, Add to all or Only where missing, Don't use) and decides whether provider chain links are shown as nodes. | P2 | [source-detour-policy.md](FUNCTIONS/source-detour-policy.md) |
 | Hop chains | Builds a multi-hop route as a `type: chain` outbound in packet order, drops an invalid chain whole and shortens a chain when one of its sources is deleted. | P7 P8 P9 P10 | [hop-chains.md](FUNCTIONS/hop-chains.md) |
 | Chain editor | Edits a hop chain in a form with a position picker and save-blocking checks, and measures each hop with a per-layer probe. | P11 P16 | [chain-editor.md](FUNCTIONS/chain-editor.md) |
 | Detour dependency graph | Repairs loops and dangling references before start, cancels the start with named culprits when a loop cannot be broken, and flags dead nodes that others route through. | P6 P15 | [detour-graph.md](FUNCTIONS/detour-graph.md) |

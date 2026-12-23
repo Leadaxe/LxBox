@@ -320,7 +320,7 @@ const Set<String> _memberKeys = {
 
 const Set<String> _detourPolicyKeys = {
   'register_detour_servers', 'register_detour_in_auto', 'use_detour_servers',
-  'replace_detour_chain',
+  'replace_detour_chain', 'detour_only_missing',
 };
 
 const Set<String> _identityKeys = {
@@ -604,7 +604,10 @@ DetourPolicy _detourPolicyFromRecord(
         _bool(p['register_detour_in_auto'], d.registerDetourInAuto),
     useDetourServers: _bool(p['use_detour_servers'], d.useDetourServers),
     overrideDetour: nodeLinkFromRecord(j['detour']) ?? NodeLink.none,
-    replaceDetourChain: _bool(p['replace_detour_chain'], d.replaceDetourChain),
+    chainMode: DetourPolicy.chainModeOf(
+      replace: _bool(p['replace_detour_chain'], d.replaceDetourChain),
+      onlyMissing: _bool(p['detour_only_missing'], d.detourOnlyMissing),
+    ),
   );
 }
 

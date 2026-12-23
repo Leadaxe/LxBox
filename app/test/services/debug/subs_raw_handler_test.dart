@@ -415,6 +415,8 @@ void main() {
       {'register_detour_in_auto': 1},
       {'use_detour_servers': 1},
       {'replace_detour_chain': 1},
+      {'detour_only_missing': 1},
+      {'replace_detour_chain': true, 'detour_only_missing': true},
       {'on_update_action': 'nope'},
       {'import_rules_enabled': 1},
       {'identity': 5},
@@ -431,6 +433,62 @@ void main() {
     ]) {
       await refused<BadRequest>(
           id, {'raw': raw, 'tag_prefix': 'P', 'enabled': false, ...bad});
+    }
+  });
+
+  test('режим detour: флаги тела, ответ GET /subs и /folders, запись на диск',
+      () async {
+    final now = DateTime.utc(2026, 12, 23);
+    sub.debugSetEntries([
+      SubscriptionEntry(
+          list: SubscriptionServers(
+        id: 'sub-1',
+        name: 'Sub',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example.com/sub',
+        lastUpdated: now,
+      )),
+      SubscriptionEntry(
+          list: FolderServers(
+        id: 'fold-1',
+        name: 'Fold',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+      )),
+    ]);
+    // Тело → режим после него; каждый шаг начинается с итога прошлого.
+    const steps = <(Map<String, dynamic>, DetourChainMode)>[
+      ({'detour_only_missing': true}, DetourChainMode.onlyMissing),
+      ({'replace_detour_chain': false}, DetourChainMode.onlyMissing),
+      ({'replace_detour_chain': true}, DetourChainMode.replace),
+      ({'detour_only_missing': false}, DetourChainMode.replace),
+      ({'detour_only_missing': true}, DetourChainMode.onlyMissing),
+      (
+        {'replace_detour_chain': false, 'detour_only_missing': false},
+        DetourChainMode.append
+      ),
+      ({'name': 'N'}, DetourChainMode.append),
+    ];
+    for (final id in ['sub-1', 'fold-1']) {
+      for (final (body, mode) in steps) {
+        await patch(id, body);
+        final got = await call('GET', '/subs/$id');
+        final policy = got['detour_policy'] as Map;
+        expect(policy['replace_detour_chain'], mode == DetourChainMode.replace,
+            reason: '$id $body');
+        expect(
+            policy['detour_only_missing'], mode == DetourChainMode.onlyMissing,
+            reason: '$id $body');
+        final disk = (await stored()).singleWhere((l) => l.id == id);
+        expect(disk.detourPolicy.chainMode, mode, reason: '$id $body');
+        // Ответ, присланный обратно, режим не меняет.
+        await patch(id, got);
+        expect(
+            sub.entries.singleWhere((e) => e.id == id).detourChainMode, mode);
+      }
     }
   });
 

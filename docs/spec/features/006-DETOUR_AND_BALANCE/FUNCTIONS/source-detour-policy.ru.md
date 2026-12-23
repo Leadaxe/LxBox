@@ -27,14 +27,15 @@ outbound поверх них или вместо них, либо прямое �
 | Режим | Хранение | Что в конфиге |
 |---|---|---|
 | Use subscription detour servers / Use servers' own detours | use=вкл, override нет | родная цепочка как есть |
-| Add detour → Outbound + **Fill missing** | use=вкл, override, replace=выкл | узел → родная цепочка → override хвостом; без цепочки — узел → override |
-| Add detour → Outbound + **Replace all** | use=вкл, override, replace=вкл | родная цепочка отброшена, узел → override |
+| Add detour → Outbound + **Replace existing** | use=вкл, override, replace=вкл | родная цепочка отброшена, узел → override |
+| Add detour → Outbound + **Add to all** (умолчание) | use=вкл, override, replace=выкл | узел → родная цепочка → override хвостом; без цепочки — узел → override |
+| Add detour → Outbound + **Only where missing** | use=вкл, override, replace=выкл, only_missing=вкл | у узла с родной цепочкой — она как есть, без override; без цепочки — узел → override |
 | Don't use detour servers | use=выкл | `detour` снят, override игнорируется |
 
 Подпись «Add detour» отражает выбор: «Append an outbound to the end of
-the chain» / «Fill missing → X» / «Replace all → X».
+the chain» / «Replace existing → X» / «Add to all → X» / «Only where missing → X».
 
-При Use и Fill missing — переключатели (хранятся независимо от режима):
+При Use, Add to all и Only where missing — переключатели (хранятся независимо от режима):
 
 | Ручка | Умолчание | Эффект |
 |---|---|---|
@@ -74,8 +75,8 @@ outbound'ы; состав селекторов и `<tag>-auto`.
   звена, хотя новые звенья его с 404 не получают), и член папки, на
   которого указывает личный detour другого члена, ведут себя как звено: в выбор узлов и
   автовыбор — только по register-переключателям.
-- Папка: личный detour члена сохраняется при Use и Fill missing; при
-  Replace all перекрывается папочным. Если папочный override указывает на
+- Папка: личный detour члена сохраняется при Use, Add to all и Only
+  where missing; при Replace existing перекрывается папочным. Если папочный override указывает на
   своего члена X, X и всё, что достижимо из него по личным detour, ведут
   себя как Use — иначе путь замкнулся бы на X.
 - Узлы автовыбора и узлы, не способные быть выходом (Tailscale без exit
@@ -102,6 +103,6 @@ outbound'ы; состав селекторов и `<tag>-auto`.
 | 5 | [096](../../../tasks/096-unified-negate-toggle.md) | DONE | Трёхпозиционный фильтр detour на главном |
 | 6 | [111](../../../tasks/111-subscription-detour-without-native-chain.md) | Done | Detour для подписки без родных цепочек |
 | 7 | [239](../../../tasks/239-folder-detour-symmetry.md) | реализовано | Папка симметрична подписке: интра-цепочки, exempt |
-| 8 | [245](../../../tasks/245-detour-mode-wording.md) | реализовано | «Replace all» / «Fill missing» вместо тумблера |
+| 8 | [245](../../../tasks/245-detour-mode-wording.md) | реализовано | Именованные режимы вместо переключателя; с 23.12.2026 их три: «Replace existing» / «Add to all» / «Only where missing» |
 | 9 | [404](../../../tasks/404-dialer-proxy-signature.md) | Код готов | Имя звена — тег провайдера, без `⚙` |
 | 10 | [488](../../../tasks/488-xray-dialer-proxy-freedom-fragment.md) | Released v2.25.0 | `dialerProxy` на freedom — конец цепочки |

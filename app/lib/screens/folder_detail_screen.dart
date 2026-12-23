@@ -1875,7 +1875,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       buildResults: widget.controller,
       overrideDetourRemoved: () {
         for (final m in _folder.members) {
-          if (m.detour.isNotEmpty && !widget.entry.replaceDetourChain) continue;
+          if (m.detour.isNotEmpty &&
+              widget.entry.detourChainMode != DetourChainMode.replace) {
+            continue;
+          }
           final w = detourRemovedWarning(_buildWarningsOfMember(m));
           if (w != null) return w;
         }
@@ -1914,10 +1917,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         setState(() => widget.entry.tls = v);
         unawaited(widget.controller.persistSources());
       },
-      onReplaceDetourChainChanged: (val) {
-        setState(() => widget.entry.replaceDetourChain = val);
-        unawaited(widget.controller.persistSources());
-      },
+      onDetourChainModeChanged: (val) => unawaited(_setDetourChainMode(val)),
       // Subscription-only колбэки — для папки блок скрыт
       // (`entry.list is SubscriptionServers` false), no-op заглушки.
       onCopyUrl: () {},
@@ -1951,6 +1951,29 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       }
     });
     unawaited(widget.controller.persistSources());
+  }
+
+  /// Replace existing ведёт через выбранный и те серверы, что шли своим
+  /// detour: главное Направление могло держаться только на них. Отказ — как
+  /// при выборе цели, прежний вариант остаётся. Прочие варианты новых серверов
+  /// через Направление не ведут.
+  Future<void> _setDetourChainMode(DetourChainMode mode) async {
+    final entry = widget.entry;
+    if (mode == DetourChainMode.replace) {
+      final before = entry.detourPolicy;
+      final err = await widget.controller.mainDirectionDetourCheck(
+          entry.withDetourPolicy(entry.detourPolicy.copyWith(chainMode: mode)),
+          [entry.overrideDetour]);
+      // За время проверки выбрали другое — действует последний выбор.
+      if (!mounted || entry.detourPolicy != before) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(err.render())));
+        return;
+      }
+    }
+    setState(() => entry.detourChainMode = mode);
+    await widget.controller.persistSources();
   }
 
   Future<void> _showOverrideDetourPicker() async {

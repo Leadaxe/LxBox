@@ -284,6 +284,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiAnswerEntry() => _answer(context, e),
         AiDataEntry() => AiDataCard(entry: e, chat: _chat),
         AiRunEntry() => AiRunCard(entry: e, chat: _chat),
+        AiSavedEntry() => AiServiceLine(
+            text: aiSavedText(e), state: AiCardState.done),
         AiUndoneEntry() => AiUndoneLine(entry: e),
         AiLaterEntry() => _laterQuestion(context, e),
         AiRatingEntry() => AiRatingCard(entry: e, chat: _chat),

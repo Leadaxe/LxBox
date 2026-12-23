@@ -48,15 +48,21 @@
   адресов получает под полем знак предупреждения с причиной сразу при вводе.
   Раньше об этом говорил только отчёт сборки.)
 
-- **The hint under Fill missing says what the mode does.** In a subscription every
-  server connects through the chosen outbound first, and the provider's own
-  detours are kept after it; the old text said that such servers do not get the
-  outbound. In a folder, servers with their own Detour server keep it. Only the
-  text changed. (RU: Подпись под Fill missing говорит, что делает режим. В
-  подписке каждый сервер подключается сначала через выбранный исходящий, а
-  промежуточные серверы провайдера сохраняются после него; прежний текст
-  утверждал, что такие серверы его не получают. В папке серверы со своим Detour
-  server сохраняют его. Изменился только текст.)
+- **Add detour has three modes instead of two.** In the settings of a subscription
+  or a folder whose servers already have detours: Replace existing (was Replace
+  all), Add to all (was Fill missing) and the new Only where missing, which sends
+  through the chosen outbound only the servers that have no detour. The line under
+  each mode shows the path of the traffic. Your saved choice stays and works as
+  before; an older version of the app reads the new mode as Add to all. The Debug
+  API has a new field for it, `detour_only_missing`, and `detour_policy` in the
+  answers now shows the mode. (RU: У Add detour три режима вместо двух. В
+  настройках подписки или папки, у серверов которой уже есть detour: Replace
+  existing (раньше Replace all), Add to all (раньше Fill missing) и новый Only
+  where missing — через выбранный исходящий идут только серверы без detour. Строка
+  под каждым режимом показывает путь трафика. Сохранённый выбор остаётся и
+  работает как прежде; старая версия приложения читает новый режим как Add to all.
+  В Debug API для него новое поле `detour_only_missing`, и `detour_policy` в
+  ответах теперь показывает режим.)
 
 - **WARP MASQUE servers work on the new 1.15 core.** That core no longer knows
   the old record of such a server; the app now writes the new one when it builds
@@ -586,6 +592,21 @@
   десктопном лаунчере этого пока нет.)
 
 ### Fixed
+
+- **Replace existing no longer leaves the main direction without servers.** When
+  the chosen outbound is the main direction and this choice would send every
+  server in it through itself, the app refuses with the same message as when you
+  pick the outbound, and the previous choice stays. (RU: Replace existing больше не
+  оставляет главное Направление без серверов. Если выбранный исходящий — главное
+  Направление и все его серверы пошли бы через него самого, приложение отказывает
+  с тем же сообщением, что и при выборе исходящего, прежний вариант остаётся.)
+
+- **A folder member with its own Detour server no longer gets a false "leads back
+  here".** With Add detour → Add to all, the window that picks servers for an auto
+  group treated such a member as going through the folder's outbound. (RU: Член
+  папки со своим Detour server больше не получает ложное «leads back here». При
+  Add detour → Add to all окно выбора серверов авто-группы считало, что такой член
+  идёт через исходящий папки.)
 
 - **The app picker always shows the ticked apps.** A ticked system app stays in
   the list while system apps are hidden; before, it was counted as selected but
