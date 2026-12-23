@@ -4,6 +4,12 @@ import '../context.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 
+/// `wait` у вызовов, поднимающих VPN, — описание для JSON-справки.
+const _kWaitParam =
+    '1..60 seconds: answer when the VPN has connected anew → + {connected:true, waited_ms}; '
+    'did not connect → 504 {error:{code:not_connected,message}, state, reason?, waited_ms}, '
+    'at once if the start failed or the permission is missing. Without it the answer comes before the VPN is up';
+
 /// `GET /help` — самодокументируемая карта Debug API. Без auth (как `/ping`),
 /// чтобы агент мог discover-нуть capability-карту до подсовывания токена.
 ///
@@ -138,8 +144,14 @@ POST /logs/clear[?source=app|core]  Clear AppLog. No source — everything; othe
 
 === Actions (mutating, POST) ===
 
-POST /action/start-vpn                         Start the tunnel (via Activity, may show consent) → {"ok":true}
-POST /action/start-vpn-headless[?guard=true]   Start WITHOUT Activity/consent (needs permission already granted)
+=== wait=<1..60 seconds> on start-vpn, start-vpn-headless, reconnect, reload-vpn ===
+Without it these four answer at once, before the VPN is up. With it the answer comes when the VPN has connected
+anew → the usual answer + {"connected":true,"waited_ms":N}. Did not connect → 504
+{"error":{"code":"not_connected","message"},"state":"<tunnel state>","reason"?:"<why, if known>","waited_ms":N}.
+A failed start and a missing VPN permission answer at once, without waiting for the limit. Not 1..60 → 400.
+
+POST /action/start-vpn[?wait=N]                Start the tunnel (via Activity, may show consent) → {"ok":true}
+POST /action/start-vpn-headless[?guard=true][&wait=N]  Start WITHOUT Activity/consent (needs permission already granted)
                                                   → {"started":bool,"needs_consent":bool}. For automation/self-test.
                                                   guard=true (feature 478): start through the core-reject GUARD —
                                                   the same state machine the Start button runs, but real starts go
@@ -165,8 +177,8 @@ POST /action/set-transient-timeout?connecting=<ms>&stopping=<ms>  Override trans
 POST /action/set-core-hang-limit?ms=<ms>      Exact limit for the core to come up on start and on restart, kept
                                                   in a file until ms=0 (ms=0: the formula). Over the
                                                   limit VPN stops with the reason; an abandoned core ends the process.
-POST /action/reconnect                         Stop→Start under one busy-wrap (delegates to start if down)
-POST /action/reload-vpn                        In-place sing-box reload (no service kill). → {"applied":<bool>}
+POST /action/reconnect[?wait=N]                Stop→Start under one busy-wrap (delegates to start if down)
+POST /action/reload-vpn[?wait=N]               In-place sing-box reload (no service kill). → {"applied":<bool>}
 POST /action/clear-error                       Dismiss the lastError banner
 POST /action/reset-network                     Light recovery: closeAllConnections + DNS flush + dialer
                                                   rebind. WITHOUT recreating box/Service/TUN. Spec 031.
@@ -1000,12 +1012,12 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/logs/core', 'description': 'Alias for /logs?source=core (same params)'},
     {'method': 'POST', 'path': '/logs/clear', 'description': 'Clear AppLog'},
     // Actions
-    {'method': 'POST', 'path': '/action/start-vpn', 'description': 'Start tunnel (via Activity, may show consent)'},
-    {'method': 'POST', 'path': '/action/start-vpn-headless', 'params': {'guard': 'true|false (default false)'}, 'description': 'Start without Activity/consent (needs permission granted) → {started,needs_consent}. guard=true (feature 478): start through the core-reject guard asynchronously with headless real starts → {guard:true, started:true, async:true}; read phase/outcome via GET /core_reject (409 if already running). Queue POST /core_reject/prompt?answer=keep before or while awaiting the round-limit dialog.'},
+    {'method': 'POST', 'path': '/action/start-vpn', 'params': {'wait': _kWaitParam}, 'description': 'Start tunnel (via Activity, may show consent)'},
+    {'method': 'POST', 'path': '/action/start-vpn-headless', 'params': {'guard': 'true|false (default false)', 'wait': _kWaitParam}, 'description': 'Start without Activity/consent (needs permission granted) → {started,needs_consent}. guard=true (feature 478): start through the core-reject guard asynchronously with headless real starts → {guard:true, started:true, async:true}; read phase/outcome via GET /core_reject (409 if already running). Queue POST /core_reject/prompt?answer=keep before or while awaiting the round-limit dialog.'},
     {'method': 'POST', 'path': '/action/check-config', 'params': {'timeout_ms': 'N (default 10000, capped by the request timeout)'}, 'body': 'optional raw sing-box config JSON (checks this text; omit → built config on disk)', 'description': 'Run Libbox.checkConfig — the same check the guard loops on, once, without a tunnel → {config_ok, error, ms, bytes}. error is the core RAW text (what PARSING_PRINCIPLES §9 parses). 409 on timeout.'},
     {'method': 'POST', 'path': '/action/stop-vpn', 'description': 'Stop tunnel'},
-    {'method': 'POST', 'path': '/action/reconnect', 'description': 'Stop→Start under one busy-wrap (start if down)'},
-    {'method': 'POST', 'path': '/action/reload-vpn', 'description': 'In-place sing-box reload (no service kill) → {applied}'},
+    {'method': 'POST', 'path': '/action/reconnect', 'params': {'wait': _kWaitParam}, 'description': 'Stop→Start under one busy-wrap (start if down)'},
+    {'method': 'POST', 'path': '/action/reload-vpn', 'params': {'wait': _kWaitParam}, 'description': 'In-place sing-box reload (no service kill) → {applied}'},
     {'method': 'POST', 'path': '/action/clear-error', 'description': 'Dismiss lastError banner'},
     {'method': 'POST', 'path': '/action/force-stop-vpn', 'description': 'Hard force-stop (doForceStop path): teardown→stopSelf, frees CommandServer port 63130. fire-and-forget.'},
     {'method': 'POST', 'path': '/action/set-core-hang-limit', 'params': {'ms': 'ms, 0 = formula'}, 'description': 'Exact limit (ms) for the core to come up on start and on restart, kept until ms=0; over it VPN stops with the reason.'},

@@ -508,6 +508,20 @@ itself. The person may write at that time: the message stops the work.
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
 
+## A batch that survives a broken connection (owner, 2026-12-23)
+
+The server and the model are often reached through the VPN that the batch turns
+off, so the batch has to finish on the phone alone.
+
+- `always: true` in a call: it runs after an earlier error too, a failed config
+  rebuild included, and does not resume the ordinary calls. A restart of the VPN
+  with `always` goes ahead on the previous config when the rebuild failed. A batch
+  refused before it starts, or cancelled, runs nothing. The card and the consent
+  are the same as for any call; in a batch of reads the field changes nothing.
+- `wait=<1..60>` in the four calls that bring the VPN up: the answer comes after
+  the connection, so the next call of the batch goes through the new VPN.
+- The step says `safe_batches: true`: both are understood.
+
 ## The Debug API follows the screens (owner, 2026-12-23)
 
 The assistant can do only what the Debug API can: «вкладку диагностика сделать в

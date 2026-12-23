@@ -820,6 +820,7 @@ void main() {
       replies = [later(300)];
       await chat.send('x');
       expect(sent.last['follow_ups'], true);
+      expect(sent.last['safe_batches'], true);
       chat.markSeen();
       pass(4);
       expect(chat.entries.last, isA<AiAnswerEntry>());

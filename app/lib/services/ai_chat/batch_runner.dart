@@ -6,6 +6,7 @@ import '../debug/bootstrap.dart' show appStartedAt;
 import '../debug/context.dart';
 import '../debug/debug_registry.dart';
 import '../debug/handlers/taildrop.dart' show kTaildropSendRequestTimeout;
+import '../debug/handlers/vpn_wait.dart' show vpnWaitBudget;
 import '../debug/handlers/warp_quick.dart' show kWarpQuickRequestTimeout;
 import '../debug/transport/middleware/error_mapper.dart';
 import '../debug/handlers/diagnostics.dart' show kDiagnosticsRequestTimeouts;
@@ -44,6 +45,7 @@ final class AiCall {
     required this.api,
     this.body,
     this.label = '',
+    this.always = false,
   }) : method = method.trim().toUpperCase();
 
   static AiCall? fromJson(Object? j) {
@@ -57,6 +59,7 @@ final class AiCall {
       api: api.trim(),
       body: j['body'],
       label: label is String ? label : '',
+      always: j['always'] == true,
     );
   }
 
@@ -66,6 +69,9 @@ final class AiCall {
 
   /// Подпись, которую написала модель.
   final String label;
+
+  /// Выполнить и после ошибки раньше в пачке: вернуть VPN, убрать за собой.
+  final bool always;
 
   /// Путь без query — для класса, согласия и журнала.
   String get path => Uri.tryParse(api)?.path ?? api.split('?').first;
@@ -204,7 +210,7 @@ class AiBatchRunner {
 
   /// Выполнить пачку по порядку. Изменения выполняются только с [approved]
   /// — человек нажал кнопку на карточке; такая пачка останавливается на
-  /// первой ошибке. [onResult] — для статусов на карточке.
+  /// первой ошибке, дальше идут только вызовы с [AiCall.always]. [onResult] — для статусов на карточке.
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
@@ -221,29 +227,36 @@ class AiBatchRunner {
     }
 
     void attach(({int status, Object? body}) r) {
-      out.last = out.last.withRebuild(r);
-      onResult?.call(out.length - 1, out.last);
+      // К последнему выполненному: пропущенные ничего не меняли.
+      var i = out.lastIndexWhere((x) => !x.skipped);
+      if (i < 0) i = out.length - 1;
+      out[i] = out[i].withRebuild(r);
+      onResult?.call(i, out[i]);
     }
 
     var stopped = false;
     var rebuildDue = false;
+    var rebuildFailed = false;
     for (final c in calls) {
-      if (stopped) {
+      if (stopped && !c.always) {
         put(const AiCallResult.skipped());
         continue;
       }
       final refusal = _refusal(c, consent, approved: approved);
       if (refusal != null) {
         put(refusal);
-        stopped = approved;
+        if (approved) stopped = true;
         continue;
       }
 
       if (_kRestarts.contains(c.path) &&
-          (rebuildDue || await _staleConfig())) {
+          (rebuildDue || (!rebuildFailed && await _staleConfig()))) {
         final r = await _rebuild();
         rebuildDue = false;
-        if (r.status >= 400) {
+        rebuildFailed = r.status >= 400;
+        // `always` возвращает VPN и на прежнем конфиге: ошибка сборки видна
+        // рядом.
+        if (rebuildFailed && !c.always) {
           // Ядро поднялось бы на прежнем конфиге, а человек видел бы успех.
           if (out.isEmpty) {
             put(AiCallResult.skipped(rebuild: r));
@@ -260,7 +273,7 @@ class AiBatchRunner {
           attach(r);
           put(await _execute(c, approved: approved));
         }
-        stopped = !out.last.ok;
+        if (rebuildFailed || !out.last.ok) stopped = true;
         continue;
       }
 
@@ -288,11 +301,7 @@ class AiBatchRunner {
       if (approved && !result.ok) stopped = true;
     }
     if (rebuildDue) {
-      // К последнему выполненному вызову: пропущенные ничего не меняли.
-      final r = await _rebuild();
-      final i = out.lastIndexWhere((x) => !x.skipped);
-      out[i] = out[i].withRebuild(r);
-      onResult?.call(i, out[i]);
+      attach(await _rebuild());
     }
     return out;
   }
@@ -403,11 +412,13 @@ class AiBatchRunner {
       ctx,
       [
         errorMapper,
-        timeoutMiddleware(ctx.config.requestTimeout, perPath: const {
-          ...kDiagnosticsRequestTimeouts,
-          '/taildrop/send': kTaildropSendRequestTimeout,
-          '/warp/quick': kWarpQuickRequestTimeout,
-        }),
+        timeoutMiddleware(ctx.config.requestTimeout,
+            extra: vpnWaitBudget,
+            perPath: const {
+              ...kDiagnosticsRequestTimeouts,
+              '/taildrop/send': kTaildropSendRequestTimeout,
+              '/warp/quick': kWarpQuickRequestTimeout,
+            }),
       ],
       _router.handle,
     );

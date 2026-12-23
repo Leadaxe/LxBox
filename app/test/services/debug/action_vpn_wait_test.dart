@@ -1,0 +1,279 @@
+// ignore_for_file: depend_on_referenced_packages
+
+// 802 — `wait` у вызовов, которые поднимают VPN: ответ после подключения,
+// ошибка — сразу, прежнее соединение за новое не принимается.
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/services/debug/context.dart';
+import 'package:lxbox/services/debug/contract/errors.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/action.dart';
+import 'package:lxbox/services/debug/handlers/vpn_wait.dart';
+import 'package:lxbox/services/debug/transport/request.dart';
+import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/haptic_service.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+
+class _FakePathProvider extends PathProviderPlatform
+    with MockPlatformInterfaceMixin {
+  _FakePathProvider(this.tempRoot);
+  final String tempRoot;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => tempRoot;
+  @override
+  Future<String?> getApplicationSupportPath() async => tempRoot;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const methods = MethodChannel('com.leadaxe.lxbox/methods');
+  const ccStatus = MethodChannel('lxbox/cc/status');
+  const ccGroups = MethodChannel('lxbox/cc/groups');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  late Directory tempDir;
+  late HomeController home;
+  late List<String> called;
+  late Map<String, Object? Function()> native;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('action_vpn_wait_test_');
+    PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
+    HapticService.I.enabled = false;
+    called = [];
+    native = {
+      'startVPN': () => true,
+      'stopVPN': () => true,
+      'reloadVPN': () => true,
+    };
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      called.add(call.method);
+      return native[call.method]?.call();
+    });
+    for (final ch in [ccStatus, ccGroups]) {
+      messenger.setMockMethodCallHandler(ch, (call) async => null);
+    }
+    home = HomeController();
+    DebugRegistry.I.home = home;
+  });
+
+  Future<void> settle([int ms = 50]) =>
+      Future<void>.delayed(Duration(milliseconds: ms));
+
+  tearDown(() async {
+    DebugRegistry.I.home = null;
+    home.dispose();
+    await settle();
+    for (final ch in [methods, ccStatus, ccGroups]) {
+      messenger.setMockMethodCallHandler(ch, null);
+    }
+    if (await tempDir.exists()) await tempDir.delete(recursive: true);
+  });
+
+  void event(String raw, {String? reason}) =>
+      home.debugHandleStatusEvent(TunnelStatusEvent(
+          status: TunnelStatus.fromNative(raw), raw: raw, errorReason: reason));
+
+  DebugRequest request(String api) => DebugRequest(
+        method: 'POST',
+        uri: Uri.parse('http://127.0.0.1:9269/action/$api'),
+        headers: const {},
+        body: Uint8List(0),
+        receivedAt: DateTime.utc(2026),
+      );
+
+  Future<Map<String, Object?>> post(String api) async {
+    final r = await actionHandler(
+        request(api),
+        DebugContext(
+            registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026)));
+    return ((r as JsonResponse).body as Map).cast<String, Object?>();
+  }
+
+  /// Ответ 504 вызова, который не дождался подключения.
+  Future<Map<String, Object?>> refused(Future<Object?> call) async {
+    try {
+      await call;
+    } on NotConnected catch (e) {
+      expect(e.status, 504);
+      final j = e.toJson();
+      expect((j['error'] as Map)['code'], 'not_connected');
+      return j;
+    }
+    fail('expected 504');
+  }
+
+  test('неверное число — 400, команда не ушла', () async {
+    for (final path in [
+      'start-vpn', 'start-vpn-headless', 'reconnect', 'reload-vpn', //
+    ]) {
+      for (final v in ['0', '61', '-1', 'x', '']) {
+        await expectLater(
+            post('$path?wait=$v'), throwsA(isA<BadRequest>()));
+      }
+    }
+    expect(called, isNot(contains('startVPN')));
+    expect(called, isNot(contains('startVpnHeadless')));
+  });
+
+  test('без wait ответ прежний и сразу', () async {
+    expect(await post('start-vpn'), {'ok': true, 'action': 'start-vpn'});
+    expect(await post('reload-vpn'),
+        {'ok': true, 'action': 'reload-vpn', 'applied': false});
+  });
+
+  test('предел запроса растёт на wait только у этих вызовов', () {
+    expect(vpnWaitBudget(request('start-vpn?wait=60')).inSeconds, 60);
+    expect(vpnWaitBudget(request('start-vpn')), Duration.zero);
+    expect(vpnWaitBudget(request('start-vpn?wait=600')), Duration.zero);
+    expect(vpnWaitBudget(request('stop-vpn?wait=60')), Duration.zero);
+  });
+
+  group('start-vpn', () {
+    test('отвечает после подключения', () async {
+      var done = false;
+      final f = post('start-vpn?wait=5')..then((_) => done = true).ignore();
+      await settle();
+      event('Starting');
+      await settle();
+      expect(done, isFalse);
+      event('Started');
+      final r = await f;
+      expect([r['ok'], r['action'], r['connected']], [true, 'start-vpn', true]);
+      expect(r['waited_ms'], greaterThanOrEqualTo(90));
+    });
+
+    test('VPN уже поднят — ждать нечего', () async {
+      event('Started');
+      expect((await post('start-vpn?wait=5'))['connected'], true);
+    });
+
+    test('ошибка старта — сразу, с причиной', () async {
+      final f = refused(post('start-vpn?wait=30'));
+      await settle();
+      event('Starting');
+      event('Stopped', reason: 'Failed to start service: bad outbound');
+      final r = await f.timeout(const Duration(seconds: 2));
+      expect(r['state'], 'disconnected');
+      expect('${r['reason']}', contains('bad outbound'));
+      expect(r['waited_ms'], isA<int>());
+    });
+
+    test('служба не приняла старт — сразу, хотя экран погасил ошибку',
+        () async {
+      native['startVPN'] = () => false;
+      home.addListener(home.clearError);
+      final r = await refused(post('start-vpn?wait=30'))
+          .timeout(const Duration(seconds: 2));
+      expect('${r['reason']}', isNotEmpty);
+      expect(r['reason'], isNotNull);
+    });
+
+    test('не дождались — 504 без причины', () async {
+      final f = refused(post('start-vpn?wait=1'));
+      await settle();
+      event('Starting');
+      final r = await f;
+      expect([r['state'], r.containsKey('reason')], ['connecting', false]);
+      expect(r['waited_ms'], greaterThanOrEqualTo(990));
+    });
+  });
+
+  group('start-vpn-headless', () {
+    test('нет разрешения — сразу', () async {
+      native['startVpnHeadless'] =
+          () => {'started': false, 'needs_consent': true};
+      final r = await refused(post('start-vpn-headless?wait=30'))
+          .timeout(const Duration(seconds: 2));
+      expect(r['reason'], 'VPN permission is not granted');
+    });
+
+    test('подключился', () async {
+      native['startVpnHeadless'] =
+          () => {'started': true, 'needs_consent': false};
+      final f = post('start-vpn-headless?wait=5');
+      await settle();
+      event('Starting');
+      event('Started');
+      final r = await f;
+      expect([r['started'], r['needs_consent'], r['guard'], r['connected']],
+          [true, false, false, true]);
+    });
+  });
+
+  group('reconnect', () {
+    test('прежнее соединение не считается новым', () async {
+      event('Started');
+      await settle();
+      var done = false;
+      final f = post('reconnect?wait=5')..then((_) => done = true).ignore();
+      event('Started'); // повтор прежнего статуса
+      await settle();
+      expect(done, isFalse);
+      // Остановка могла прийти позже, чем служба ответила на неё.
+      event('Stopped');
+      await settle();
+      expect(done, isFalse);
+      event('Starting');
+      event('Started');
+      expect((await f)['connected'], true);
+    });
+
+    test('новый старт не удался — сразу, с причиной', () async {
+      event('Started');
+      await settle();
+      final f = refused(post('reconnect?wait=30'));
+      await settle();
+      event('Stopped');
+      event('Starting');
+      event('Stopped', reason: 'Failed to start service: no route');
+      final r = await f.timeout(const Duration(seconds: 2));
+      expect('${r['reason']}', contains('no route'));
+    });
+  });
+
+  group('reload-vpn', () {
+    test('ждёт конца перезапуска, а не прежнего connected', () async {
+      event('Started');
+      await settle();
+      var count = 3;
+      native['getReloadsDone'] = () => count;
+      var done = false;
+      final f = post('reload-vpn?wait=5')..then((_) => done = true).ignore();
+      await settle(450);
+      event('Started');
+      expect(called, contains('reloadVPN'));
+      expect(done, isFalse);
+      count = 4;
+      final r = await f;
+      expect([r['applied'], r['connected']], [true, true]);
+    });
+
+    test('ядро не поднялось после перезапуска — сразу', () async {
+      event('Started');
+      await settle();
+      native['getReloadsDone'] = () => 0;
+      final f = refused(post('reload-vpn?wait=30'));
+      await settle(250);
+      event('Stopped', reason: 'Failed to start service: boom');
+      final r = await f.timeout(const Duration(seconds: 2));
+      expect('${r['reason']}', contains('boom'));
+    });
+
+    test('VPN выключен — сразу', () async {
+      final r = await refused(post('reload-vpn?wait=30'))
+          .timeout(const Duration(seconds: 2));
+      expect([r['state'], r['reason']],
+          ['disconnected', 'VPN is off, there is nothing to restart']);
+      expect(called, isNot(contains('reloadVPN')));
+    });
+  });
+}

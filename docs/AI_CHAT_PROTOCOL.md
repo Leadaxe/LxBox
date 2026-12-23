@@ -105,6 +105,7 @@ Authorization: Bearer <token>
   "several_asks": true,
   "progress_steps": true,
   "follow_ups": true,
+  "safe_batches": true,
   "recent": ["c_71hd02kq"],
   "level": "high",
   "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
@@ -116,7 +117,8 @@ Authorization: Bearer <token>
 returns the earlier answer and does not call the model again. `delimiter` is the marker of secret labels in this
 conversation. `several_asks` says that the app takes several `request` and `run` items in one answer; without it the
 server gives them one by one. `progress_steps` says that the app takes a long step in parts, see `status` below. `follow_ups` says that the app can
-ask a question later, see `later`. `recent` — up to five past
+ask a question later, see `later`. `safe_batches` says that the app understands `always` in a call
+and `wait` in the calls that bring the VPN up, see `run`. `recent` — up to five past
 conversations of this phone, the newest first: the server gives the assistant its short notes about these and no others. `level` (`low`, `medium`, `high`) and `permissions` are the chat settings; they come with every step and only
 tell the server what to expect, the app decides by itself.
 
@@ -156,7 +158,7 @@ tell the server what to expect, the app decides by itself.
 |---|---|---|
 | `text` | `text` | shows the message |
 | `request` | `what[]`, `why` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline** |
-| `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`; `lost` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words |
+| `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`, `always`; `lost` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words. A batch with changes stops at the first error; a call with `always: true` still runs after it (after a failed config rebuild too) and does not resume the others. Nothing runs when the batch is refused before it starts or cancelled |
 | `status` | `text` | shows what the assistant is doing now, in place of the previous such line, and sends `continue` at once; the line is not a part of the conversation. A message of the person goes instead of `continue` and stops the work |
 | `later` | `after_s` (60–7200), `text` | shows the question in the chat after this time, with an orange dot on the menu; dropped if the person writes earlier. No request to the server, no notification |
 | `open` | `label`, `link` | shows a button that opens a screen of the app |

@@ -146,6 +146,14 @@
 
 ### Added
 
+- **Debug API: a start of the VPN can answer after the connection.** `wait=<1..60>`
+  seconds in `start-vpn`, `start-vpn-headless`, `reconnect` and `reload-vpn`: the
+  answer comes when the VPN has connected anew, or `504 not_connected` with the
+  reason. A failed start answers at once. (RU: Debug API: старт VPN может ответить
+  после подключения. `wait=<1..60>` секунд у `start-vpn`, `start-vpn-headless`,
+  `reconnect` и `reload-vpn`: ответ приходит, когда VPN подключился заново, или
+  `504 not_connected` с причиной. Ошибка старта — сразу.)
+
 - **OpenVPN servers can be added from an `.ovpn` profile.** Pick the file, paste
   the text of the profile, or give a subscription that returns one. Add server
   has an OpenVPN tab with a form; **Load .ovpn file…** fills it from a profile.

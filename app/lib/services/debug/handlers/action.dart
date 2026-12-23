@@ -22,6 +22,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import 'vpn_wait.dart';
 
 /// `/action/*` — side-effect triggers. Все endpoints требуют POST.
 ///
@@ -46,12 +47,12 @@ Future<DebugResponse> actionHandler(
     '/action/urltest-all' => _urltestAll(ctx),
     '/action/switch-node' => _switchNode(req, ctx),
     '/action/set-group' => _setGroup(req, ctx),
-    '/action/start-vpn' => _startVpn(ctx),
+    '/action/start-vpn' => _startVpn(req, ctx),
     '/action/start-vpn-headless' => _startVpnHeadless(req, ctx),
     '/action/check-config' => _checkConfig(req, ctx),
     '/action/stop-vpn' => _stopVpn(ctx),
-    '/action/reconnect' => _reconnect(ctx),
-    '/action/reload-vpn' => _reloadVpn(ctx),
+    '/action/reconnect' => _reconnect(req, ctx),
+    '/action/reload-vpn' => _reloadVpn(req, ctx),
     '/action/clear-error' => _clearError(ctx),
     '/action/force-stop-vpn' => _forceStopVpn(ctx),
     '/action/set-transient-timeout' => _setTransientTimeout(req, ctx),
@@ -309,7 +310,15 @@ Future<DebugResponse> _setGroup(DebugRequest req, DebugContext ctx) async {
   return _ok('set-group', {'group': group});
 }
 
-Future<DebugResponse> _startVpn(DebugContext ctx) async {
+Future<DebugResponse> _startVpn(DebugRequest req, DebugContext ctx) async {
+  final wait = vpnWaitOf(req);
+  if (wait != null) {
+    final home = ctx.requireHome();
+    return _ok('start-vpn', await waitVpnStart(home, wait, () async {
+      await home.start();
+      return home.startProblem;
+    }));
+  }
   await automation.actionStartVpn(ctx);
   return _ok('start-vpn');
 }
@@ -343,7 +352,21 @@ Future<DebugResponse> _startVpnHeadless(
   DebugRequest req,
   DebugContext ctx,
 ) async {
+  final wait = vpnWaitOf(req);
   if (!req.qBool('guard')) {
+    if (wait != null) {
+      final waited = await waitVpnStart(ctx.requireHome(), wait, () async {
+        final r = await BoxVpnClient().startVpnHeadless();
+        if (r.started) return null;
+        return r.needsConsent ? 'VPN permission is not granted' : '';
+      });
+      return _ok('start-vpn-headless', {
+        'started': true,
+        'needs_consent': false,
+        'guard': false,
+        ...waited,
+      });
+    }
     final r = await BoxVpnClient().startVpnHeadless();
     return _ok('start-vpn-headless', {
       'started': r.started,
@@ -356,6 +379,12 @@ Future<DebugResponse> _startVpnHeadless(
   }
   final home = ctx.requireHome();
   final sub = ctx.requireSub();
+  if (wait != null) {
+    final waited = await waitVpnGuard(home, wait,
+        () => runCoreRejectGuard(home: home, sub: sub, headless: true));
+    return _ok('start-vpn-headless',
+        {'guard': true, 'started': true, 'async': true, ...waited});
+  }
   // Однопоточный HTTP-сервер не должен висеть на всём прогоне: стартуем
   // асинхронно, состояние читается через GET /core_reject. Ошибку ловим
   // здесь — иначе unawaited-future роняет зону.
@@ -446,8 +475,12 @@ Future<DebugResponse> _forceStopVpn(DebugContext ctx) async {
 /// busy-wrap). Если туннель не up — делегирует в start(). Базовый automation-
 /// глагол «починить соединение» — раньше требовал двух вызовов (stop-vpn +
 /// start-vpn) с гонкой transient-таймаута.
-Future<DebugResponse> _reconnect(DebugContext ctx) async {
+Future<DebugResponse> _reconnect(DebugRequest req, DebugContext ctx) async {
   final home = ctx.requireHome();
+  final wait = vpnWaitOf(req);
+  if (wait != null) {
+    return _ok('reconnect', await waitVpnReconnect(home, wait));
+  }
   await home.reconnect();
   return _ok('reconnect', {'error': ?home.reloadRefusal});
 }
@@ -456,8 +489,13 @@ Future<DebugResponse> _reconnect(DebugContext ctx) async {
 /// Android-сервиса (cooldown-gated через canReload). Чистый примитив «применить
 /// изменение конфига/настроек» — туннель дропается на ~3с, сервис жив. Если
 /// reload недоступен (не connected / в cooldown) — возвращает applied:false.
-Future<DebugResponse> _reloadVpn(DebugContext ctx) async {
+Future<DebugResponse> _reloadVpn(DebugRequest req, DebugContext ctx) async {
   final home = ctx.requireHome();
+  final wait = vpnWaitOf(req);
+  if (wait != null) {
+    return _ok(
+        'reload-vpn', {'applied': true, ...await waitVpnReload(home, wait)});
+  }
   final canReload = home.canReload;
   if (canReload) await home.reloadVpn();
   // Задача 818 — ядро не приняло конфиг: reload не выполнен, VPN на прежнем.

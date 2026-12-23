@@ -576,6 +576,7 @@ class AiChatController extends ChangeNotifier {
                       'method': c.method,
                       'api': c.api,
                       'body': ?c.body,
+                      if (c.always) 'always': true,
                     },
                 ],
                 'lost': e.lost,
@@ -936,6 +937,8 @@ class AiChatController extends ChangeNotifier {
       'progress_steps': true,
       // Помощник может попросить спросить человека позже.
       'follow_ups': true,
+      // В пачке есть `always`, у вызовов, поднимающих VPN, — `wait`.
+      'safe_batches': true,
       // Подсказка модели, о чём её всё равно спросят; решает приложение.
       'level': _device.level.name,
       'recent': [

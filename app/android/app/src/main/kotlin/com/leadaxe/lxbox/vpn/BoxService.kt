@@ -1562,6 +1562,7 @@ class BoxService(
             }
             result
                 .onSuccess {
+                    TunnelState.reloadDone()
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }

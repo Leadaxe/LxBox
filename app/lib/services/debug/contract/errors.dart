@@ -111,6 +111,32 @@ class NotImplemented extends DebugError {
       : super(status: 501, code: 'not_implemented');
 }
 
+/// 504 — вызов с `wait` не дождался подключения VPN. Сверх обычного тела:
+/// `state` — состояние VPN, `reason` — причина, если известна, `waited_ms`.
+class NotConnected extends DebugError {
+  const NotConnected({
+    required this.state,
+    required this.waitedMs,
+    this.reason,
+  }) : super(
+          reason == null ? 'VPN did not connect' : 'VPN did not connect: $reason',
+          status: 504,
+          code: 'not_connected',
+        );
+
+  final String state;
+  final int waitedMs;
+  final String? reason;
+
+  @override
+  Map<String, Object?> toJson() => {
+        ...super.toJson(),
+        'state': state,
+        'reason': ?reason,
+        'waited_ms': waitedMs,
+      };
+}
+
 /// 504 — handler не уложился в `requestTimeout`.
 class RequestTimeout extends DebugError {
   const RequestTimeout()

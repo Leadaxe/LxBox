@@ -33,6 +33,7 @@ import '../handlers/settings.dart';
 import '../handlers/state.dart';
 import '../handlers/subs.dart';
 import '../handlers/warp.dart';
+import '../handlers/vpn_wait.dart';
 import '../handlers/warp_quick.dart';
 import '../handlers/wifi_history.dart';
 import '../handlers/workspaces.dart';
@@ -270,7 +271,7 @@ class DebugServer {
         usageEvent(856);
         return next();
       },
-      timeoutMiddleware(config.requestTimeout, perPath: {
+      timeoutMiddleware(config.requestTimeout, extra: vpnWaitBudget, perPath: {
         ...kDiagnosticsRequestTimeouts,
         '/taildrop/send': config.requestTimeout > kTaildropSendRequestTimeout
             ? config.requestTimeout

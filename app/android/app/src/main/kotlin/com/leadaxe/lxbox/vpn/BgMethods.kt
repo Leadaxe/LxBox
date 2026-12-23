@@ -51,6 +51,7 @@ object BgMethods {
             // Снимок с меткой порядка — окно ведёт по нему свою копию
             // `TunnelState` и отвечает Dart на `getVpnStatus`.
             "tunnelSnapshot" -> BgEvents.wireToMap(TunnelState.wire())
+            "getReloadsDone" -> TunnelState.reloadsDone
             "getTunnelUptimeMs" -> {
                 // §187 — прошедшие мс с реального старта туннеля. Монотонные
                 // часы общие для процессов, но считаем там же, где метка.
