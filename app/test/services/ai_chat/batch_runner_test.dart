@@ -47,7 +47,7 @@ void main() {
   AiBatchRunner fake({int max = kAiMaxResultBytes}) {
     final router = Router();
     for (final p in ['/rules', '/subs', '/action', '/config', '/logs',
-      '/files', '/assistant', '/device', '/folders']) {
+      '/files', '/assistant', '/device', '/folders', '/settings']) {
       router.mount(p, (req, ctx) async {
         final body = utf8.decode(req.body);
         seen.add('${req.method} ${req.uri}${body.isEmpty ? '' : ' $body'}');
@@ -131,8 +131,15 @@ void main() {
       answers['GET /folders/f'] = body({
         'members': [{'enabled': false}, {'enabled': true}],
       });
+      const dns = '/settings/dns_options';
+      answers['GET $dns/servers/a'] = body({'enabled': true, 'kind': 'user'});
+      answers['GET $dns/servers/p'] = body({'enabled': true, 'kind': 'preset'});
+      answers['GET $dns/rules/r-1'] = body({'enabled': true, 'kind': 'user'});
+      answers['GET $dns/rules/r-2'] = body({'enabled': false, 'kind': 'user'});
       final can = {
         for (final x in [
+          'DELETE $dns/servers/a?target=b', 'DELETE $dns/servers/p',
+          'DELETE $dns/rules/r-1', 'DELETE $dns/rules/r-2',
           'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /subs/off',
           'DELETE /subs/f', 'DELETE /subs/gone', 'DELETE /rules/r',
           'DELETE /rules/lock', 'DELETE /folders/f', 'DELETE /folders/f/members/0',
@@ -144,7 +151,15 @@ void main() {
       expect(can, {
         'DELETE /subs/s', 'DELETE /subs/u?rebuild=true', 'DELETE /rules/r',
         'DELETE /folders/f/members/1',
+        'DELETE $dns/servers/a?target=b', 'DELETE $dns/rules/r-1',
       });
+    });
+
+    test('у DNS-сервера замена остаётся и при выключении', () async {
+      const path = '/settings/dns_options/servers/a?target=b';
+      await fake().run([call('DELETE $path')],
+          consent: all, approved: true, disable: true);
+      expect(seen, ['PATCH $path {"enabled":false}']);
     });
 
     test('выключает на месте удаления, остальные идут; ключи метками',

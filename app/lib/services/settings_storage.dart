@@ -1041,6 +1041,16 @@ class SettingsStorage {
   /// отсутствующего ключа, различать по нему нельзя.
   static Future<bool> hasDnsServersList() => _hasDnsServersList();
 
+  /// Записи `dns.<key>[]` (`servers` или `rules`) как лежат, копией: и те,
+  /// что кодек не читает, и с ключами, которых он не знает.
+  static Future<List<Object?>> dnsRecords(String key) => _dnsRecords(key);
+
+  /// Пишет записи [dnsRecords] без перекодирования, вместе со всем, что
+  /// отложено (`flush: false`).
+  static Future<void> saveDnsRecords(
+          {List<Object?>? servers, List<Object?>? rules}) =>
+      _saveDnsRecords(servers: servers, rules: rules);
+
   /// Сохраняет список серверов целиком. Orphan-cleanup и auto-discovery —
   /// забота вызывающего (`resolveDnsServersList`).
   static Future<void> saveDnsServers(List<DnsServerRef> servers,

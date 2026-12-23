@@ -526,6 +526,27 @@ field, a limit or an inactive code.
 - Broken connection, closed app, a limit: the queue is kept on the phone and goes
   once, with Try again.
 
+## One DNS server, one DNS rule (owner, 2026-12-23)
+
+The owner: «Надо бы точечно действовать, а не переписывать весь список». The
+assistant had sent a `PUT` with three DNS servers to change one; eight servers of
+the app's catalog were gone from the list, and the default resolver with them.
+
+- Calls for one record: add, change, turn on and off, delete, move, for DNS servers
+  and for DNS rules. The other records stay in the file as the same bytes, in the
+  same order, with keys of earlier versions. The storage format is the same.
+- A DNS rule has no id in the storage. Its address is computed from its content
+  without `enabled`, so a call of a batch cannot hit another rule when an earlier
+  call has moved the list. A name works while only one rule has it; else 409.
+- A server in use is not deleted and not turned off without a replacement: 409
+  names every place; `?target=` moves them all in the same call. A member of a
+  group can be turned off while the group has another enabled member. A group of
+  the app's template keeps its members: such a server can only be turned off.
+- Records of presets are kept by the preset: 400 with the exact call that turns
+  the DNS of the preset off.
+- `PUT` of the whole list stays; its reply names what was removed.
+- *Disable* on a deletion card works for these too, with the same replacement.
+
 ## Disable instead of delete (owner, 2026-12-23)
 
 A card with exactly one deletion of a subscription, a server (its own or in a

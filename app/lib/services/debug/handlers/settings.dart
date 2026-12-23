@@ -1,8 +1,4 @@
-import 'package:collection/collection.dart';
-
 import '../../../models/background_mode.dart';
-import '../../../models/dns_ref.dart';
-import '../../../models/record_codec.dart';
 import '../../l10n/locale_controller.dart';
 import '../../listed_values.dart';
 import '../../vpn_settings/vpn_settings_facade.dart';
@@ -15,6 +11,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
+import 'dns_options.dart';
 import 'mtu.dart';
 
 /// `/settings/*` — scoped writes на `SettingsStorage`. Не generic
@@ -30,8 +27,7 @@ import 'mtu.dart';
 /// - `GET|PUT /settings/mtu`                  размер пакета: туннель и узлы
 /// - `PUT    /settings/vars/{key}`              body `{"value":"..."}`
 /// - `DELETE /settings/vars/{key}`              — удалить var
-/// - `PUT    /settings/dns_options/servers`     body `{"servers":[...]}`
-/// - `PUT    /settings/dns_options/rules`       body `{"rules":[...]}`
+/// - `/settings/dns_options/*`                 — `dns_options.dart`
 /// - `GET|PUT /settings/vpn/allow_bypass`        body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/keep_on_exit`        body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/background_mode`     body `{"mode":"never|lazy|always"}`
@@ -41,6 +37,9 @@ import 'mtu.dart';
 /// Все `PUT`/`POST` принимают `?rebuild=true`.
 Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async {
   final path = req.path;
+  if (path.startsWith('/settings/dns_options/')) {
+    return dnsOptionsHandler(req, ctx);
+  }
 
   switch (path) {
     case '/settings/route_final':
@@ -61,14 +60,6 @@ Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async 
       if (req.method == 'GET') return _getVpnMode();
       if (req.method == 'PUT') return _putVpnMode(req, ctx);
       throw _methodNotAllowed(req.method, path);
-
-    case '/settings/dns_options/servers':
-      if (req.method != 'PUT') throw _methodNotAllowed(req.method, path);
-      return _putDnsServers(req, ctx);
-
-    case '/settings/dns_options/rules':
-      if (req.method != 'PUT') throw _methodNotAllowed(req.method, path);
-      return _putDnsRules(req, ctx);
 
     case '/settings/rebuild-config':
       if (req.method != 'POST') throw _methodNotAllowed(req.method, path);
@@ -394,179 +385,6 @@ Future<DebugResponse> _deleteVar(String key, DebugRequest req, DebugContext ctx)
     'ok': true,
     'action': 'settings-var-delete',
     'key': key,
-    ...extras,
-  });
-}
-
-// ---------------------------------------------------------------------------
-// dns_options
-// ---------------------------------------------------------------------------
-
-/// Образец записи DNS-сервера для текста 400.
-const String _dnsServerRecordSample =
-    '{"kind":"user","tag":"my-dns","enabled":true,"body":{"type":"udp","server":"1.1.1.1"}}';
-
-/// Образец записи DNS-правила для текста 400.
-const String _dnsRuleRecordSample =
-    '{"kind":"user","name":"corp","enabled":true,"body":{"domain_suffix":[".corp"],"server":"my-dns"}}';
-
-/// Поля записей DNS по виду. Кодек читает хранение терпимо и незнакомый ключ
-/// пропускает, поэтому вход API сверяется здесь.
-const _dnsServerFields = {
-  'user': {'kind', 'tag', 'enabled', 'body', 'description'},
-  'preset': {'kind', 'ref', 'tag', 'enabled', 'description'},
-  'template': {'kind', 'tag', 'enabled', 'vars', 'description'},
-};
-const _dnsRuleFields = {
-  'user': {'kind', 'name', 'enabled', 'body'},
-  'srs': {'kind', 'name', 'id', 'srsUrl', 'server', 'rule', 'body', 'enabled'},
-  'preset': {'kind', 'ref', 'enabled'},
-  'template': {'kind', 'name', 'enabled'},
-};
-
-/// Записи `dns.<key>[]` хранения: их берут из `/state/storage` и отправляют
-/// обратно, поэтому такая запись не сверяется — в ней мог остаться ключ прежней
-/// версии.
-Future<List<Object?>> _storedDns(String key) async {
-  final dns = (await SettingsStorage.exportRaw())['dns'];
-  final list = dns is Map ? dns[key] : null;
-  return list is List ? list : const [];
-}
-
-bool _isStored(List<Object?> stored, Object? record) =>
-    stored.any((s) => const DeepCollectionEquality().equals(s, record));
-
-/// §439 §3.4 — ключ формы 2.23.2 в записи 1.0 → 400. Кодек записей незнакомые
-/// ключи пропускает, и template-сервер с `varValues` лёг бы без значений
-/// переменных при ответе 200, а preset-правило с `presetId` получило бы 400 без
-/// названия поля.
-void _rejectLegacyDnsKeys(
-  Map<dynamic, dynamic> record,
-  List<String> legacyKeys,
-  String sample,
-  String kinds,
-) {
-  for (final key in legacyKeys) {
-    if (record.containsKey(key)) {
-      throw BadRequest('"$key" is the 2.23.2 storage form; expected a record '
-          'like $sample ($kinds)');
-    }
-  }
-}
-
-/// §439 §3.4 — `{"servers": [<запись dns.servers[] 1.0>]}`: `kind`
-/// `user|preset|template`, тег сервера — поле записи, у `preset` — `ref`
-/// `<preset_id>:<tag>`. Каждая запись читается кодеком записей хранения;
-/// нечитаемая (в том числе форма 2.23.2 `kind: inline` и снимок без `kind`) —
-/// 400 с образцом формы записи.
-Future<DebugResponse> _putDnsServers(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'servers'});
-  if (!body.containsKey('servers')) {
-    throw const BadRequest('field "servers" required (list of dns-server objects)');
-  }
-  final raw = body['servers'];
-  if (raw is! List) {
-    throw const BadRequest('field "servers" must be array');
-  }
-  final stored = await _storedDns('servers');
-  final servers = <DnsServerRef>[];
-  for (final (i, s) in raw.indexed) {
-    if (s is! Map) {
-      throw const BadRequest('each servers[i] must be an object');
-    }
-    // `vars` записи 1.0 — `varValues` формы 2.23.2.
-    _rejectLegacyDnsKeys(s, const ['varValues'], _dnsServerRecordSample,
-        'kind user|preset|template');
-    final read = dnsServerFromRecord(s.cast<String, dynamic>());
-    final server = read.value;
-    if (server == null) {
-      throw BadRequest('${read.dropped}; expected a record like '
-          '$_dnsServerRecordSample (kind user|preset|template)');
-    }
-    if (!_isStored(stored, s)) {
-      checkFields(s, _dnsServerFields[s['kind']]!, at: 'servers[$i]');
-      final b = s['body'];
-      if (b is Map && b.containsKey('tag') && b['tag'] != s['tag']) {
-        throw BadRequest('field "servers[$i].body.tag" is not read; '
-            'the server tag is "servers[$i].tag"');
-      }
-      if (server is DnsServerTemplate) {
-        await _checkDnsServerVars(server, stored, at: 'servers[$i]');
-      }
-    }
-    servers.add(server);
-  }
-  await SettingsStorage.saveDnsServers(servers);
-  final extras = await maybeRebuild(req, ctx);
-  return JsonResponse({
-    'ok': true,
-    'action': 'settings-dns-servers',
-    'count': servers.length,
-    ...extras,
-  });
-}
-
-/// Переменные template-сервера с закрытым списком: чужое значение — 400. Уже
-/// сохранённое у сервера с этим тегом не сверяется.
-Future<void> _checkDnsServerVars(
-  DnsServerTemplate server,
-  List<Object?> stored, {
-  required String at,
-}) async {
-  final template = await TemplateLoader.load();
-  final had = stored
-      .whereType<Map>()
-      .where((s) => s['kind'] == 'template' && s['tag'] == server.tag)
-      .firstOrNull?['vars'];
-  for (final MapEntry(:key, :value) in server.varValues.entries) {
-    final decl = dnsServerVarDecl(template, server.tag, key);
-    if (recordValueFits(decl, value)) continue;
-    if (had is Map && had[key] == value) continue;
-    throw BadRequest('$at.vars.$key must be one of: '
-        '${listedValuesText(decl!.optionValues)}');
-  }
-}
-
-Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'rules'});
-  // §439 §3.4 — `{"rules": [<запись dns.rules[] 1.0>, …]}`: `kind`
-  // `user|preset|srs|template`, читает кодек записей хранения. Форма 2.23.2
-  // (`kind: inline`, `presetId`) и строка `rules_json` — 400.
-  final arr = body['rules'];
-  if (arr is! List) {
-    throw const BadRequest('field "rules" required (array of dns rule records)');
-  }
-  final stored = await _storedDns('rules');
-  final rules = <DnsRuleRef>[];
-  for (final (i, r) in arr.indexed) {
-    if (r is! Map) {
-      throw const BadRequest('each rules[i] must be an object');
-    }
-    // `ref` записи 1.0 — `presetId` формы 2.23.2.
-    _rejectLegacyDnsKeys(r, const ['presetId'], _dnsRuleRecordSample,
-        'kind user|preset|srs|template');
-    final read = dnsRuleFromRecord(r.cast<String, dynamic>());
-    final rule = read.value;
-    if (rule == null) {
-      throw BadRequest('${read.dropped}; expected a record like '
-          '$_dnsRuleRecordSample (kind user|preset|srs|template)');
-    }
-    if (!_isStored(stored, r)) {
-      checkFields(r, _dnsRuleFields[r['kind']]!, at: 'rules[$i]');
-      // §593 — `enabled` записи пресета не читается.
-      if (r['kind'] == 'preset' && r['enabled'] == false) {
-        throw BadRequest('field "rules[$i].enabled" is not read for a preset '
-            'record: its DNS is turned off by the preset variable "dns_enable"');
-      }
-    }
-    rules.add(rule);
-  }
-  await SettingsStorage.saveDnsRulesList(rules);
-  final extras = await maybeRebuild(req, ctx);
-  return JsonResponse({
-    'ok': true,
-    'action': 'settings-dns-rules',
-    'count': rules.length,
     ...extras,
   });
 }

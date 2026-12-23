@@ -892,11 +892,40 @@ PUT    /settings/vars/{key}                    body {"value":"..."}; blocklist: 
                                                  A template var with a closed list takes only its values, else 400
                                                  that lists them (tun_stack: go|system; gvisor and mixed are saved as go)
 DELETE /settings/vars/{key}                    Delete var
+GET    /settings/dns_options/servers           DNS servers in order: {servers:[{tag,kind,enabled,record,used_by:[{kind,name}]}]}
+GET    /settings/dns_options/servers/{tag}     One DNS server
+POST   /settings/dns_options/servers           Add one at the end: {"kind":"user","tag":"my-dns","body":{"type":"udp","server":"1.1.1.1"}}
+                                                 or {"kind":"template","tag"} from GET /catalog/dns_servers. Tag taken → 409
+PATCH  /settings/dns_options/servers/{tag}[?target=T]  Change one, only the fields sent: {enabled, description,
+                                                 body (by key, null removes the key), vars (the same), tag (kind
+                                                 user; references follow)}. The other servers are not touched
+DELETE /settings/dns_options/servers/{tag}[?target=T]  Remove one. A server in use (dns_final,
+                                                 dns_default_domain_resolver, DNS rules, rules, groups, domain_resolver
+                                                 of servers and nodes, mixins) needs target, the tag that takes the
+                                                 references over; without it 409 with "conflicts" and nothing changes.
+                                                 The same for "enabled": false. Reply: moved {target, refs}
+POST   /settings/dns_options/servers/move      {"tag","after":"<tag>"|null} — null puts it first
+GET    /settings/dns_options/rules             DNS rules in order: {rules:[{key,index,kind,name,enabled,record}]}
+GET    /settings/dns_options/rules/{key}       One DNS rule. The key comes from the content, not from the place, and
+                                                 stays when the rule is moved or turned off; a new name or body gives
+                                                 a new key (in the reply), so put all edits of a rule in one PATCH.
+                                                 A name or a preset ref works too if only one rule has it, else 409
+POST   /settings/dns_options/rules             Add one at the top: {"kind":"user","name","body":{"domain_suffix":[".corp"],"server":"<tag>"}}
+PATCH  /settings/dns_options/rules/{key}       Change one, only the fields sent: {name, enabled, body (by key)}
+DELETE /settings/dns_options/rules/{key}       Remove one
+POST   /settings/dns_options/rules/move        {"rule":"<key>","after":"<key>"|null}. Rules of presets move as one group
+                                                 A server or a rule of a preset cannot be deleted or turned off here:
+                                                 400 with the exact PATCH /rules/{id} that does it. All the calls
+                                                 above take ?rebuild=true
 PUT    /settings/dns_options/servers           body {"servers":[{"kind":"user|preset|template","tag"?:"...","ref"?:"<preset_id>:<tag>","enabled":bool,"body"?:{...}}]}
+                                                 replaces the whole list: every server not in the body is
+                                                 DELETED (reply: removed). To change one server use the calls above.
                                                  storage records only; kind "inline" or no "kind" → 400;
                                                  kind=template: "vars" with a closed list take only its
                                                  values, else 400 that lists them
 PUT    /settings/dns_options/rules             body {"rules":[{"kind":"user|preset|srs|template","name"?,"ref"?,"enabled","body"?}]}
+                                                 replaces the whole list: every rule not in the body is
+                                                 DELETED (reply: removed). To change one rule use the calls above.
                                                  storage records only; kind "inline", "presetId" or a JSON string → 400
 PUT    /settings/config_locked                 toggle auto-rebuild lock. body {"locked":true|false}.
                                                  true → SubscriptionController.generateConfig returns null
@@ -1225,8 +1254,20 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/mtu', 'params': {'rebuild': 'true|false'}, 'body': '{"tun":1280..65535} or {"node":"<tag>","mtu":576..9000}', 'description': 'Set the packet size (MTU) of the VPN interface or of one node. Sites that hang through one WireGuard/WARP node: lower the mtu of that node, not tun; POST /action/pathmtu gives the sizes in recommend. Works after rebuild-config and reload-vpn. A node of a subscription → 409'},
     {'method': 'PUT', 'path': '/settings/vars/{key}', 'body': '{"value":"..."}', 'description': 'Set var (blocklist: debug_token/debug_enabled/debug_port). A value outside the closed list of a template var → 400 that lists the allowed ones'},
     {'method': 'DELETE', 'path': '/settings/vars/{key}', 'description': 'Delete var'},
-    {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'Set DNS servers list (storage records; kind user|preset|template, other forms → 400)'},
-    {'method': 'PUT', 'path': '/settings/dns_options/rules', 'body': '{"rules":[{kind,name?,ref?,enabled,body?}]}', 'description': 'Set DNS rules (storage records; kind user|preset|srs|template, other forms → 400)'},
+    {'method': 'GET', 'path': '/settings/dns_options/servers', 'description': 'DNS servers in order: {servers:[{tag,kind,enabled,record,used_by}]}'},
+    {'method': 'GET', 'path': '/settings/dns_options/servers/{tag}', 'description': 'One DNS server.'},
+    {'method': 'POST', 'path': '/settings/dns_options/servers', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,tag,body} or {kind:template,tag}', 'description': 'Add one DNS server at the end. Tag taken → 409.'},
+    {'method': 'PATCH', 'path': '/settings/dns_options/servers/{tag}', 'params': {'target': 'tag that takes the references over, with enabled:false', 'rebuild': 'true|false'}, 'body': 'Any subset: {enabled,description,body,vars,tag}; body and vars are merged by key, null removes a key', 'description': 'Change one DNS server, the others are not touched. Turning off a server in use without target → 409 with conflicts.'},
+    {'method': 'DELETE', 'path': '/settings/dns_options/servers/{tag}', 'params': {'target': 'tag that takes the references over', 'rebuild': 'true|false'}, 'description': 'Remove one DNS server. In use and no target → 409 with conflicts. Server of a preset → 400 with the exact call that turns it off.'},
+    {'method': 'POST', 'path': '/settings/dns_options/servers/move', 'params': {'rebuild': 'true|false'}, 'body': '{"tag":"...","after":"<tag>"|null}', 'description': 'Move one DNS server; null puts it first.'},
+    {'method': 'GET', 'path': '/settings/dns_options/rules', 'description': 'DNS rules in order: {rules:[{key,index,kind,name,enabled,record}]}'},
+    {'method': 'GET', 'path': '/settings/dns_options/rules/{key}', 'description': 'One DNS rule by key; a name or a preset ref works if only one rule has it, else 409 with conflicts.'},
+    {'method': 'POST', 'path': '/settings/dns_options/rules', 'params': {'rebuild': 'true|false'}, 'body': 'One record: {kind:user,name,body:{...,server}}', 'description': 'Add one DNS rule at the top.'},
+    {'method': 'PATCH', 'path': '/settings/dns_options/rules/{key}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {name,enabled,body}; body is merged by key, null removes a key', 'description': 'Change one DNS rule, the others are not touched. A new name or body gives a new key, see the reply.'},
+    {'method': 'DELETE', 'path': '/settings/dns_options/rules/{key}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove one DNS rule. Rule of a preset → 400 with the exact call that turns it off.'},
+    {'method': 'POST', 'path': '/settings/dns_options/rules/move', 'params': {'rebuild': 'true|false'}, 'body': '{"rule":"<key>","after":"<key>"|null}', 'description': 'Move one DNS rule; null puts it first. Rules of presets move as one group.'},
+    {'method': 'PUT', 'path': '/settings/dns_options/servers', 'body': '{"servers":[{kind,tag?,ref?,enabled,body?}]}', 'description': 'Replaces the whole list: every DNS server not in the body is DELETED (reply: removed). For one server use POST, PATCH, DELETE (storage records; kind user|preset|template, other forms → 400)'},
+    {'method': 'PUT', 'path': '/settings/dns_options/rules', 'body': '{"rules":[{kind,name?,ref?,enabled,body?}]}', 'description': 'Replaces the whole list: every DNS rule not in the body is DELETED (reply: removed). For one rule use POST, PATCH, DELETE (storage records; kind user|preset|srs|template, other forms → 400)'},
     {'method': 'GET', 'path': '/settings/core_logs_enabled', 'description': 'Whether sing-box logs are forwarded into /logs/core'},
     {'method': 'PUT', 'path': '/settings/core_logs_enabled', 'body': '{"enabled":true|false}', 'description': 'Toggle core-log forwarding (default false)'},
     {'method': 'GET', 'path': '/settings/core_logs_verbose', 'description': 'Whether TRACE/DEBUG core lines pass the volume filter'},

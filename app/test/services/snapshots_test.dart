@@ -13,6 +13,7 @@ import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/settings.dart';
 import 'package:lxbox/services/debug/handlers/snapshots.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
@@ -193,6 +194,50 @@ void main() {
     expect(await SnapshotStore.I.readJournal(), isNull);
     // Снапшот остаётся.
     expect((await snaps.list()).single.name, 's');
+  });
+
+  test('точечные вызовы DNS откатываются вместе со всем', () async {
+    SettingsStorage.resetCacheForTesting();
+    await write(settings(), jsonEncode({
+      'storage_version': 3,
+      'vars': {'scene': 'before', 'dns_final': 'a', 'dns_default_domain_resolver': 'a'},
+      'dns': {
+        'servers': [
+          for (final t in ['a', 'b'])
+            {'kind': 'user', 'tag': t, 'body': {'type': 'udp', 'server': '9.9.9.9'}, 'old': 1},
+        ],
+        'rules': [
+          {'kind': 'user', 'name': 'r', 'body': {'domain': ['x.example'], 'server': 'a'}},
+        ],
+      },
+    }));
+    Future<String> dns() async {
+      final doc = await SettingsStorage.exportRaw();
+      return jsonEncode([doc['vars'], doc['dns']]);
+    }
+
+    final was = await dns();
+    final s = await snaps.take('s');
+    Future<void> call(String method, String path, [Object? body]) =>
+        settingsHandler(
+          DebugRequest(
+            method: method,
+            uri: Uri.parse('/settings/dns_options$path'),
+            headers: const {},
+            body: utf8.encode(body == null ? '' : jsonEncode(body)),
+            receivedAt: DateTime.utc(2026),
+          ),
+          DebugContext(
+              registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026)),
+        );
+    await call('DELETE', '/servers/a?target=b');
+    await call('PATCH', '/rules/r', {'name': 'r2'});
+    await call('POST', '/servers/move', {'tag': 'b', 'after': null});
+    final now = await SettingsStorage.exportRaw();
+    expect((now['vars'] as Map)['dns_final'], 'b');
+    expect((now['dns'] as Map)['servers'], hasLength(1));
+    await snaps.restore(s);
+    expect(await dns(), was);
   });
 
   test('настройки были новее конфига — остаются такими', () async {

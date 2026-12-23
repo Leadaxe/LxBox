@@ -221,6 +221,10 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 | Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; always after a card if it sends a stored key to an address its server does not have yet |
 | Dangerous change | deletions, whole-state writes, anything that sends data off the phone | always after a red card that says what will be lost |
 
+To change one DNS server or one DNS rule the model uses the calls for one record (`POST`, `PATCH`, `DELETE`,
+`…/move` under `/settings/dns_options/servers` and `/settings/dns_options/rules`). A `PUT` of the whole list deletes every
+record that is not in the body; its reply names them in `removed`.
+
 The label on a card line is written by the model; the method and path under it are written by the app from the call it
 is about to run.
 

@@ -201,9 +201,11 @@ class AiBatchRunner {
   }
 
   /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
-  /// папке, правило. Ответ — где прочесть, включено ли оно.
+  /// папке, правило, DNS-сервер, правило DNS. Ответ — где прочесть, включено
+  /// ли оно.
   static final _switchable = RegExp(
-      r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+))$');
+      r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+)|'
+      r'(settings/dns_options)/(?:servers|rules)/[^/]+)$');
 
   /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
   /// она включена. Не узнали — нет.
@@ -214,6 +216,10 @@ class AiBatchRunner {
       final folder = m[3];
       final body = await read(folder == null ? c.path : '/folders/$folder');
       if (body is! Map) return false;
+      if (m[5] != null) {
+        // Запись пресета держит сам пресет.
+        return body['enabled'] == true && body['kind'] != 'preset';
+      }
       if (folder == null) {
         final preset = body['preset'];
         if (preset is Map && preset['locked'] == true) return false;
@@ -330,7 +336,13 @@ class AiBatchRunner {
       final AiCallResult result;
       if (disable && c.method == 'DELETE') {
         final r = await _execute(
-            AiCall(method: 'PATCH', api: c.path, body: const {'enabled': false}),
+            AiCall(
+                method: 'PATCH',
+                // Замена (`target`) нужна DNS-серверу и при выключении.
+                api: c.path.startsWith('/settings/dns_options/')
+                    ? c.api
+                    : c.path,
+                body: const {'enabled': false}),
             approved: approved);
         result = AiCallResult.disabled((status: r.status, body: r.body));
       } else {

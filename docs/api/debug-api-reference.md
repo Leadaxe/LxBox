@@ -1639,8 +1639,20 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/mtu` | PUT | `{"tun":1280..65535}` или `{"node":"<тег>","mtu":576..9000}`. Вступает в силу после `rebuild-config` и `reload-vpn`. Узел подписки, одно имя у нескольких узлов → 409; узла с MTU нет → 404. Размеры даёт `POST /action/pathmtu` (`recommend`). |
 | `/settings/vars/{key}` | PUT | `{"value":"<str>"}`. Для ключей с side-effect-hook (`app_language`) запись идёт через владеющий сервис, не через голый `setVar` — см. «Side-effect vars» ниже. У переменной шаблона с закрытым списком (`tun_stack`, `log_level`, `dns_strategy`, `mtu_align`, `wg_build_max` и другие) значение не из списка → 400 с перечнем допустимых, ничего не записано. `tun_stack`: `go`, `system`; прежние `gvisor` и `mixed` принимаются и записываются как `go`, в ответе `value` — записанное. Открытый список (`urltest_interval` и подобные) и переменная без списка принимают любую строку. |
 | `/settings/vars/{key}` | DELETE | — (удаляет ключ; не пишет пустую строку). Для hook-ключей = сброс к дефолту через тот же сервис. |
-| `/settings/dns_options/servers` | PUT | `{"servers":[<запись dns.servers[]>]}` — только записи формы 1.0, как их отдаёт `GET /state/storage` → `dns.servers`: `{kind:"user", tag, enabled, body, description?}` (`body` — partial sing-box без `tag`), `{kind:"preset", ref:"<preset_id>:<tag>", enabled}` (`<tag>` — тег внутри пресета; вся строка — тег сервера в конфиге, например `ru-direct:dns_ru`; повтор пространства `ru-direct:ru-direct:…` ранних сборок 2.23.3 читается как одно), `{kind:"template", tag, enabled, vars?}` (значение `vars` не из закрытого списка переменной, например `dns_ip`, → 400 с перечнем; сохранённая запись принимается обратно). Список заменяется целиком. Форма 2.23.2 (`kind: inline`, `varValues`, снимок без `kind`) → 400 с образцом записи, хранение не трогается. → `{ok, action:"settings-dns-servers", count}`. Путь URL прежний: это адрес API, не ключ файла. |
-| `/settings/dns_options/rules` | PUT | `{"rules":[<запись dns.rules[]>]}` — только записи формы 1.0: `{kind:"user", name, enabled, body}` (`body` — правило sing-box с `server`), `{kind:"preset", ref:"<preset_id>", enabled}`, `{kind:"srs", name, id, …}`, `{kind:"template", name, enabled}`. Форма 2.23.2 (`kind: inline` с `rule`, `presetId`) и строка JSON (`rules_json`) → 400 с образцом записи. → `{ok, action:"settings-dns-rules", count}`. |
+| `/settings/dns_options/servers` | GET | → `{servers:[{tag, kind, enabled, record, used_by:[{kind,name}]}]}` в порядке списка; `record` — запись хранилища как лежит. |
+| `/settings/dns_options/servers/{tag}` | GET | → один такой сервер. Тег пресетного — с пространством: `ru-direct:dns_ru`. |
+| `/settings/dns_options/servers` | POST | Одна запись в конец списка: `{kind:"user", tag, enabled?, body, description?}` или `{kind:"template", tag, vars?}` из `GET /catalog/dns_servers`. Тег занят → 409, `kind:"preset"` → 400. → 201, сервер. |
+| `/settings/dns_options/servers/{tag}` | PATCH | Только меняемые поля: `enabled`, `description`, `body` и `vars` (сливаются по ключам, `null` убирает ключ), `tag` (только `kind:"user"`, ссылки переходят на новый). `"enabled": false` у сервера, на который ссылаются, → 409 с `conflicts`, с `?target=<тег>` ссылки переходят на него. Группу без единого включённого члена не включить → 409. |
+| `/settings/dns_options/servers/{tag}` | DELETE | Сервер, на который ссылаются, без `?target=<тег>` → 409 с `conflicts`, ничего не удалено. → `{ok, action, tag, moved?:{target, refs}}`. Своя правка сервера пресета удаляется в сервер пресета (`action:"dns-server-reset"`). |
+| `/settings/dns_options/servers/move` | POST | `{"tag","after":"<тег>"\|null}`; `null` — в начало. → `{ok, order:[tag]}`. |
+| `/settings/dns_options/rules` | GET | → `{rules:[{key, index, kind, name, enabled, record}]}` в порядке списка. |
+| `/settings/dns_options/rules/{key}` | GET | → одно правило. |
+| `/settings/dns_options/rules` | POST | Одно правило в начало списка: `{kind:"user", name, enabled?, body}` (`body` — правило sing-box с `server`) или `kind:"srs"`. Сервера нет или он выключен → 400; такое же правило уже есть → 409. |
+| `/settings/dns_options/rules/{key}` | PATCH | `name`, `enabled`, `body` (сливается по ключам, `null` убирает ключ). |
+| `/settings/dns_options/rules/{key}` | DELETE | → `{ok, action, key, kind, name}`. |
+| `/settings/dns_options/rules/move` | POST | `{"rule":"<key>","after":"<key>"\|null}`. Правила пресетов двигаются одной группой. → `{ok, order:[…]}`. |
+| `/settings/dns_options/servers` | PUT | `{"servers":[<запись dns.servers[]>]}` — только записи формы 1.0, как их отдаёт `GET /state/storage` → `dns.servers`: `{kind:"user", tag, enabled, body, description?}` (`body` — partial sing-box без `tag`), `{kind:"preset", ref:"<preset_id>:<tag>", enabled}` (`<tag>` — тег внутри пресета; вся строка — тег сервера в конфиге, например `ru-direct:dns_ru`; повтор пространства `ru-direct:ru-direct:…` ранних сборок 2.23.3 читается как одно), `{kind:"template", tag, enabled, vars?}` (значение `vars` не из закрытого списка переменной, например `dns_ip`, → 400 с перечнем; сохранённая запись принимается обратно). **Список заменяется целиком: сервер, которого в теле нет, удаляется** (`removed` в ответе); для одного сервера — вызовы выше. Форма 2.23.2 (`kind: inline`, `varValues`, снимок без `kind`) → 400 с образцом записи, хранение не трогается. → `{ok, action:"settings-dns-servers", count, removed:[tag]}`. Путь URL прежний: это адрес API, не ключ файла. |
+| `/settings/dns_options/rules` | PUT | `{"rules":[<запись dns.rules[]>]}` — только записи формы 1.0: `{kind:"user", name, enabled, body}` (`body` — правило sing-box с `server`), `{kind:"preset", ref:"<preset_id>", enabled}`, `{kind:"srs", name, id, …}`, `{kind:"template", name, enabled}`. Форма 2.23.2 (`kind: inline` с `rule`, `presetId`) и строка JSON (`rules_json`) → 400 с образцом записи. **Правило, которого в теле нет, удаляется** (`removed`: имя, `ref` или `key`). → `{ok, action:"settings-dns-rules", count, removed:[…]}`. |
 | `/settings/config_locked` | PUT | `{"locked": true\|false}` — toggle auto-rebuild lock. true → `generateConfig` возвращает null silently, custom config через `PUT /config` не перетирается UI. |
 | `/settings/core_logs_enabled` | GET | →`{"enabled": bool}` — текущее состояние forwarding'а sing-box логов в `/logs/core`. |
 | `/settings/core_logs_enabled` | PUT | `{"enabled": true\|false}` — включить/выключить forward. **Требует полного рестарта процесса** (`am force-stop` + relaunch, либо UI Quit & reopen) — `Libbox.setup` one-shot per process, stop/start VPN **не** перечитывает флаг. Default false. Storage в SharedPreferences (`boxvpn_boot.core_logs_enabled`), не в `lxbox_settings.json`. |
@@ -1662,6 +1674,28 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/vpn/background_mode` | GET | →`{"mode": "never"\|"lazy"\|"always"}` — Foreground-service режим. |
 | `/settings/vpn/background_mode` | PUT | `{"mode": "never"\|"lazy"\|"always"}` — `never` — туннель всегда активен (default); `lazy` — pause только в deep Doze; `always` — pause при выключении экрана. `mode` вне набора → 400 (валидатор `BackgroundMode.isValid`; в отличие от чтения, где мусор молча fallback'ит в `never`). Применяется при следующем VPN connect. |
 | `/settings/rebuild-config` | POST | — (alias для `/action/rebuild-config`) |
+
+**DNS по одной записи.** Меняется одна запись, остальные лежат в файле теми же
+байтами и в том же порядке, с ключами прежних версий.
+
+- Адрес правила — `key` (`r-…`): своего id у записи нет, имя бывает пустым и
+  повторяется. `key` считается из содержимого без `enabled`, поэтому не зависит
+  от места и выключателя: предыдущий вызов сдвинул список — следующий всё равно
+  попадёт в своё правило или получит 404. После правки `name` или `body` он
+  новый, приходит в ответе. Вместо `key` годятся имя, `ref` пресета и `id`
+  srs-правила, если подходят одному правилу; иначе 409 с перечнем в `conflicts`.
+- `conflicts[].kind` у сервера: `dns_final`, `dns_default_domain_resolver`,
+  `dns_rule`, `rule` (DNS и Resolve правила маршрутизации, JSON-правило,
+  переменная пресета), `dns_group`, `dns_server` (`domain_resolver`), `node`
+  (`domain_resolver` своего узла), `mixin`, `preset`. `fixed: true` — место в
+  шаблоне, `target` его не переводит: такой сервер можно только выключить.
+- Замена — включённый сервер списка, который сам на удаляемом не держится; для
+  резолверов и групп не `fakeip` и не `hosts`. Негодная → 400 с перечнем годных.
+- Выключить можно члена группы, в которой остаются другие включённые.
+- Запись пресета (`kind:"preset"`) здесь не удаляется и не выключается: сборка
+  вернула бы её. 400 называет готовый вызов — `PATCH /rules/{id}` с
+  `vars_values`, где `dns_enable` = `"false"`, а у пресета без него
+  `{"enabled": false}`.
 
 **Route final:**
 ```bash
