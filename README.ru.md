@@ -98,6 +98,21 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 <img src="docs/screenshots/home_dark.jpg" width="240" alt="Тёмная тема"/>
 </p>
 
+### Помощник — в следующей версии
+
+Опишите задачу своими словами. Помощник смотрит настройки только после вашего разрешения, показывает каждое изменение до того, как его внести, и сохраняет копию перед удалением.
+
+<p align="center">
+<img src="docs/screenshots/ai_checkup.jpg" width="240" alt="Помощник: проверка настроек и что стоит поправить в первую очередь"/>
+<img src="docs/screenshots/ai_country.jpg" width="240" alt="Помощник: одно приложение через выбранную страну, изменения на карточке до применения"/>
+<img src="docs/screenshots/ai_verify.jpg" width="240" alt="Помощник: после применения проверяет новый маршрут и сообщает, что изменилось"/>
+</p>
+<p align="center">
+<img src="docs/screenshots/ai_changes.jpg" width="240" alt="Помощник: каждое изменение на карточке с кнопками Apply и Cancel"/>
+<img src="docs/screenshots/ai_delete.jpg" width="240" alt="Помощник: удаление — на красной карточке, сначала сохраняется копия"/>
+<img src="docs/screenshots/ai_rules.jpg" width="240" alt="Помощник: правила маршрутизации простыми словами"/>
+</p>
+
 ---
 
 ## Возможности
