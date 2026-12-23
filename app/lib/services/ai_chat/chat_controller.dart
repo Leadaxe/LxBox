@@ -1823,8 +1823,6 @@ class AiChatController extends ChangeNotifier {
             'own_model_missing' ||
             'own_model_failed':
         keep();
-        // Поставщик не ответил вовсе — как молчание сервера.
-        if (reply.error['model_status'] == 0) await _suspect();
         final wait = reply.error['retry_after_s'];
         final path = lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
@@ -2359,15 +2357,9 @@ class AiChatController extends ChangeNotifier {
     _keep();
   }
 
-  /// Ответит ли помощник: сервер, а со своей моделью ещё и её поставщик.
-  Future<bool> _reachable() async {
-    final own = _mode;
-    final alive = await Future.wait([
-      _client.ping(_address),
-      if (own != null) _models.ping(own.provider),
-    ]);
-    return !alive.contains(false);
-  }
+  /// Ответит ли помощник. Только наш сервер: пропал поставщик своей модели —
+  /// изменения остаются (владелец, 23.12.2026).
+  Future<bool> _reachable() => _client.ping(_address);
 
   /// Ждать ответа помощника. Нет сети вовсе — ждать её, но не дольше срока.
   Future<AiLink> _checkLink() async {

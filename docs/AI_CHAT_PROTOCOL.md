@@ -71,8 +71,8 @@ Links keep everything that is not a key:
 
 | What | What is sent |
 |---|---|
-| Server link (`vless`, `trojan`, `hysteria2`, `tuic`, `anytls`, `wireguard`, `masque`, `ssh`, `socks`, `http`, `naive`) | `vless://<label>@host:443?…&sni=…#name`: the keys are labels, the rest is visible |
-| A link with the key inside base64 (`vmess`, `ss`, `tt`, `vpn`, base64 forms of the others), a link the app cannot read | one label for the whole link |
+| Server link (`vless`, `trojan`, `ss`, `hysteria2`, `tuic`, `anytls`, `wireguard`, `masque`, `ssh`, `socks`, `http`, `naive`) | `vless://<label>@host:443?…&sni=…#name`: the keys are labels, the rest is visible. In `ss` and `socks` a base64 part before `@` is one label |
+| A link with the host inside base64 too (`vmess`, `tt`, `vpn`, the fully encoded `ss`, base64 forms of the others), a link the app cannot read | one label for the whole link |
 | WireGuard and AmneziaWG INI | labels for `PrivateKey`, `PresharedKey`, `HeaderProtectionKey` |
 | Subscription link; in a message, any web link with a path or parameters | `https://host/<label>`: the path and the parameters are one label |
 

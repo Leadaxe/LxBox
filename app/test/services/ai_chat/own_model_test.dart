@@ -184,9 +184,9 @@ void main() {
   late List<String> calls;
   void Function()? onRestart;
 
-  /// Проверки связи с поставщиком: их заголовки и ответит ли он.
-  late List<Map<String, String>> pings;
-  late bool Function(int n) google;
+  /// Ответит ли сервер на проверку связи с номером n.
+  late bool Function(int n) serverUp;
+  late int pings;
 
   /// Путь к поставщику: узнаётся не сразу.
   late Completer<AiModelPath> path;
@@ -198,7 +198,10 @@ void main() {
   AiChatController create() => AiChatController(
         client: AiChatClient(
           client: () => MockClient((req) async {
-            if (req.url.path == '/health') return http.Response('{"ok":true}', 200);
+            if (req.url.path == '/health') {
+              if (serverUp(++pings)) return http.Response('{"ok":true}', 200);
+              throw const SocketException('cut');
+            }
             if (req.method == 'GET') return http.Response('no', 404);
             server.raw.add(req.body);
             if (req.url.host == 'script.google.com') {
@@ -218,11 +221,6 @@ void main() {
           retryDelays: const [Duration.zero, Duration.zero],
           findPath: (_) => path.future,
           client: () => MockClient((r) async {
-            if (r.method == 'GET') {
-              pings.add(r.headers);
-              if (google(pings.length)) return http.Response('', 404);
-              throw const SocketException('cut');
-            }
             asked.add(
                 (url: r.url, auth: r.headers['authorization'], body: r.body));
             return provider(asked.length, r);
@@ -287,8 +285,8 @@ void main() {
     system = _System();
     calls = [];
     onRestart = null;
-    pings = [];
-    google = (_) => true;
+    pings = 0;
+    serverUp = (_) => true;
     provider = (n, r) => http.Response('{"choices":[],"n":$n}', 200);
     DebugRegistry.I.home = HomeController();
     DebugRegistry.I.sub = SubscriptionController();
@@ -1022,20 +1020,34 @@ void main() {
             .lastWhere((s) => s['model_results'] == null)['events'] as List)
         .single as Map;
 
-    test('сервер отвечает, поставщик нет: изменение отменено, ключ и модель '
-        'прежние', () async {
+    test('сервер отвечает, Google нет: изменение остаётся, отменить можно',
+        () async {
+      await activated();
+      provider = (n, r) => n == 1
+          ? http.Response('{}', 200)
+          : throw const SocketException('cut');
+      server.finals = [changesDns()];
+      await chat.send('do');
+      expect(system.log, isNot(contains('restore ai_step')));
+      expect(chat.entries.whereType<AiRunEntry>().single.undone, isFalse);
+      final notice = chat.entries.whereType<AiNoticeEntry>().last;
+      expect([notice.kind, notice.noConnection], [AiNoticeKind.ownModel, true]);
+      // Ни вопроса, ни отката позже.
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(system.log, isNot(contains('restore ai_step')));
+      await chat.undoAll();
+      expect(system.log.last, 'restore ai_start');
+    });
+
+    test('сервер пропал: изменение отменено, ключ и модель прежние', () async {
       await activated();
       final before = await store.file.readAsString();
-      google = (n) => n == 1;
+      serverUp = (n) => n == 1;
       server.finals = [changesDns(), _says('ok')];
       await chat.send('do');
       expect(system.log, ['take ai_start', 'take ai_step', 'restore ai_step']);
       expect([results()['rolled_back'], results()['rollback_reason']],
           [true, 'no_connection']);
-      for (final h in pings) {
-        expect('$h', isNot(contains(_key)));
-        expect(h.keys, isNot(contains('authorization')));
-      }
       expect([chat.ownModel!.key, chat.ownModel!.model, chat.ownOn],
           [_key, _google.models.first, true]);
       Object? saved(String s) => (jsonDecode(s) as Map)['own_model'];
@@ -1049,81 +1061,6 @@ void main() {
         expect([s['snapshots'], s['delete_choice'], s['own_model'] != null],
             [true, 'all', true]);
       }
-      server.finals = [_says('fine')];
-      await chat.undoAll();
-      await chat.send('next');
-      expect(server.steps.any((s) => (s['events'] as List)
-          .any((e) => (e as Map)['type'] == 'undone_all')), isTrue);
-    });
-
-    Map<String, Object?> restarts() => {
-          'items': [
-            {
-              'type': 'run',
-              'id': 'b2',
-              'calls': [
-                {'label': 'R', 'method': 'POST', 'api': '/action/reconnect'},
-              ],
-            },
-          ],
-          'done': false,
-        };
-
-    test('правило ещё не действует, поставщик пропал после перезапуска: '
-        'отменены оба шага, помощник знает', () async {
-      await activated();
-      system.inForce = false;
-      server.finals = [changesDns(), _says('added')];
-      await chat.send('block');
-      expect(system.log, isNot(contains('restore ai_step')));
-
-      onRestart = () {
-        system.inForce = true;
-        google = (_) => false;
-      };
-      system.onRestore = () => google = (_) => true;
-      server.finals = [restarts(), _says('ok')];
-      await chat.send('restart');
-      if ((chat.entries.whereType<AiRunEntry>().last).state ==
-          AiCardState.waiting) {
-        await chat.approveRun(chat.entries.whereType<AiRunEntry>().last);
-      }
-      expect(system.log.where((x) => x == 'take ai_step'), hasLength(1));
-      expect(system.log.last, 'restore ai_step');
-      expect([for (final e in chat.entries.whereType<AiRunEntry>()) e.undone],
-          [true, true]);
-      final told = jsonEncode([for (final s in server.steps) s['events']]);
-      expect(told, contains('undone_all'));
-      expect(answer(), 'ok');
-    });
-
-    test('VPN перезапустил человек, поставщик пропал: приложение спрашивает',
-        () async {
-      await activated();
-      system.inForce = false;
-      server.finals = [changesDns(), _says('added')];
-      await chat.send('block');
-      system.inForce = true;
-      google = (_) => false;
-      provider = (n, r) => throw const SocketException('cut');
-      await chat.send('hi');
-      for (var i = 0;
-          i < 200 && !chat.entries.whereType<AiNoticeEntry>().any(
-              (e) => e.kind == AiNoticeKind.undoAskPlain);
-          i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      expect([for (final e in chat.entries.whereType<AiNoticeEntry>()) e.kind],
-          contains(AiNoticeKind.undoAskPlain));
-      expect(system.log, isNot(contains('restore ai_step')));
-    });
-
-    test('обычный режим поставщика не спрашивает', () async {
-      await activated(on: false);
-      google = (_) => false;
-      server.regular = [changesDns(), _says('ok')];
-      await chat.send('do');
-      expect([pings, system.log.contains('restore ai_step')], [isEmpty, false]);
     });
   });
 

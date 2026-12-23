@@ -377,8 +377,9 @@ and puts the secret back in the model's calls before running them.
      link, not by searching for its value: a short password cannot be
      searched for, and one equal to the host would spoil the link. Every key
      of the parsed node must be found and the link put back together must
-     give the same node; otherwise — `vmess`, `ss` and other base64 forms, an
-     unreadable link — one label for the whole value;
+     give the same node; otherwise — `vmess` and other forms with the host inside
+     base64, an unreadable link — one label for the whole value. In `ss` and
+     `socks` links with a base64 pair before `@` that part is one label;
    - of a subscription link the host is visible, the path and the parameters
      are one label. In a message any web link with a path or parameters is
      treated so;
@@ -647,8 +648,9 @@ api ключ и указать поставщика»; «пока работае
   every change waits for a card: a light model rewrote the DNS rules by itself in the
   owner's trial. Once, at connecting; a new model, a new key or a promo code do not touch
   the person's choice. In a chat already on, a line in the conversation says so.
-- The link check around a change asks the provider's address too (any HTTP answer, no key):
-  a change that cuts Google off is undone like one that cuts our server off. The key
+- The link check around a change asks only our server, directly or by the backup way, in
+  both modes (owner, 2026-12-23). When only the provider stops answering after a change,
+  the change stays: the person sees the usual refusal, and **Undo all** works. The key
   and the model are not part of a snapshot.
 - The way to the model is that of any request of the app: with the VPN on it goes
   into the tunnel, in the allow-list mode too, and the routing rules choose the

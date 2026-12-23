@@ -77,6 +77,20 @@ void main() {
           '?private_key_passphrase=pass%2Bphrase#S',
       ['loginname', _odd, 'pass+phrase']
     ),
+    'ss': (
+      'ss://${base64.encode(utf8.encode('aes-256-gcm:testpass123'))}'
+          '@node.example.com:8388#SS',
+      ['testpass123', base64.encode(utf8.encode('aes-256-gcm:testpass123'))]
+    ),
+    'ss без base64': (
+      'ss://2022-blake3-aes-256-gcm:$_oddUrl@node.example.com:8388#SS',
+      [_odd]
+    ),
+    'socks, логин и пароль в base64': (
+      'socks5://${base64.encode(utf8.encode('loginname:testpass123'))}'
+          '@node.example.com:1080#S',
+      ['testpass123', base64.encode(utf8.encode('loginname:testpass123'))]
+    ),
     'wireguard': (
       'wireguard://${Uri.encodeComponent(_wg)}@node.example.com:51820'
           '?publickey=${Uri.encodeComponent(_pub)}&address=10.0.0.2/32'
@@ -85,7 +99,7 @@ void main() {
     ),
   };
 
-  /// Ключ внутри base64 — метка на всю ссылку.
+  /// Внутри base64 и хост — метка на всю ссылку.
   final whole = <String, String>{
     'vmess': 'vmess://${base64.encode(utf8.encode(jsonEncode({
           'v': '2',
@@ -95,11 +109,8 @@ void main() {
           'id': _uuid,
           'net': 'tcp',
         })))}',
-    'ss': 'ss://${base64.encode(utf8.encode('aes-256-gcm:testpass123'))}'
-        '@node.example.com:8388#SS',
-    'socks, логин и пароль в base64':
-        'socks5://${base64.encode(utf8.encode('loginname:testpass123'))}'
-            '@node.example.com:1080#S',
+    'ss, внутри base64 и хост': 'ss://${base64.encode(utf8.encode(
+        'aes-256-gcm:testpass123@node.example.com:8388'))}#SS',
     'hysteria2 в обёртке': 'hysteria2://${base64.encode(utf8.encode(
         '$_uuid@node.example.com:443?sni=a.example.com'))}',
     'не разбирается': 'vless://$_uuid@',

@@ -11,7 +11,7 @@ import '../parser/uri_parsers.dart';
 typedef AiLinkKey = ({int start, int end, String value});
 
 /// Где в ссылке на сервер её ключи. `null` — вырезать их по отдельности
-/// нельзя (не разобралась, ключ внутри base64): прячется вся ссылка.
+/// нельзя (не разобралась, внутри base64 и хост): прячется вся ссылка.
 ///
 /// Ключ ищется по месту поля, а не поиском строки: короткий пароль поиском не
 /// взять, а совпавший с именем или хостом испортил бы ссылку.
@@ -87,7 +87,12 @@ List<AiLinkKey>? _linkKeys(String link) {
 
   // Каждый ключ узла должен быть найден; остаток — без них и без второй
   // ссылки. Хост виден как есть: у base64-форм его в ссылке нет.
-  if (!secrets.every((s) => keys.any((k) => _same(s, k.value)))) return null;
+  bool found(String s) => keys.any((k) {
+        if (_same(s, k.value)) return true;
+        final pair = _unpacked(k.value);
+        return pair != null && (pair.startsWith('$s:') || pair.endsWith(':$s'));
+      });
+  if (!secrets.every(found)) return null;
   final rest = StringBuffer();
   var i = 0;
   for (final k in keys) {
@@ -173,6 +178,17 @@ final _nameRe = RegExp(r'pass|secret|token|private|psk|preshared|^auth|^key$|uui
 final _innerRe = RegExp(
     r'''(?:pass(?:word|wd)?|secret|token|private_?key|uuid)["']?\s*[=:]''',
     caseSensitive: false);
+
+/// `метод:пароль` или `логин:пароль`, записанные в base64 перед хостом.
+String? _unpacked(String s) {
+  try {
+    final text = utf8.decode(base64.decode(base64.normalize(
+        s.replaceAll('-', '+').replaceAll('_', '/'))));
+    return text.contains(':') ? text : null;
+  } on FormatException {
+    return null;
+  }
+}
 
 /// base64 с разным написанием — один ключ.
 bool _same(String a, String b) => a == b || _plain(a) == _plain(b);

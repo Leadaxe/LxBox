@@ -88,7 +88,7 @@ class AiDataCard extends StatelessWidget {
         AiDataKind.config => (
             Icons.settings_outlined,
             getLocalText.s("App settings"),
-            getLocalText.s("Servers with addresses, rules, subscriptions. Keys, passwords and subscription links are cut out."),
+            getLocalText.s("Servers with addresses, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out."),
           ),
         AiDataKind.logs => (
             Icons.article_outlined,
