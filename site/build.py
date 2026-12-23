@@ -161,7 +161,7 @@ AI = json.loads((pathlib.Path(__file__).parent / 'content/assistant.json').read_
 PICK = json.loads((pathlib.Path(__file__).parent / 'content/picker.json').read_text(encoding='utf-8'))
 ART = articles.load()
 # В <head> каждой страницы: тема до первой отрисовки и общий скрипт
-HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=3"></script>'
+HEAD_JS = lambda up: '<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>\n<script defer src="' + up + 'assets/site.js?v=4"></script>'
 
 CMP = json.loads((pathlib.Path(__file__).parent / 'content/compare.json').read_text(encoding='utf-8')) if (pathlib.Path(__file__).parent / 'content/compare.json').exists() else None
 
@@ -316,18 +316,18 @@ def page(k):
 </div>
 <figure class="dg">{diagram(t['dg'])}<figcaption>{e(t['dg']['cap'])}</figcaption></figure>
 </section>
-{easy(k)}{assistant(k, up)}{picker(k)}<section class="w">
+{easy(k)}<section class="w">
+<h2>{e(t['shots_h'])}</h2>
+<div class="shots" id="shots" tabindex="0">
+{shots}</div>
+</section>
+{picker(k)}<section class="w">
 <h2>{e(t['uses_h'])}</h2>
 <ul class="uses">
 {uses}</ul>
 <p class="allc"><a href="{cup}cases/">{x['all']}</a></p>
 </section>
-{compare(k)}<section class="w">
-<h2>{e(t['shots_h'])}</h2>
-<div class="shots" id="shots" tabindex="0">
-{shots}</div>
-</section>
-<section class="w">
+{assistant(k, up)}{compare(k)}<section class="w">
 <h2>{e(t['num_h'])}</h2>
 <p class="proto"><b>{e(t['proto'])}</b> {sep.join(PROTO)}{'。' if k == 'zh' else '.'}</p>
 <table>

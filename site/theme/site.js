@@ -115,29 +115,57 @@
   // ---------- страница кейсов: поиск и темы ----------
   function gallery() { all('.shots').forEach(gal); }
   function gal(box) {
-    var figs = all('figure', box), nav = el('div', { 'class': 'shn' }), lock = 0;
+    var figs = all('figure', box), nav = el('div', { 'class': 'shn' }), lock = 0, cur = 0, zoom = null;
     var btns = figs.map(function (f, i) {
       var b = el('button', { type: 'button' }, f.getAttribute('data-t'));
-      b.addEventListener('click', function () { mark(i); lock = Date.now(); box.scrollTo({ left: f.offsetLeft - figs[0].offsetLeft }); });
+      b.addEventListener('click', function () { go(i); });
       nav.appendChild(b); return b;
     });
-    function mark(i) { btns.forEach(function (b, n) { b.classList.toggle('on', n === i); }); }
+    function mark(i) {
+      cur = i;
+      btns.forEach(function (b, n) { b.classList.toggle('on', n === i); });
+      figs.forEach(function (f, n) { f.classList.toggle('on', n === i); });
+    }
+    function go(i) {
+      var f = figs[i]; mark(i); lock = Date.now();
+      box.scrollTo({ left: f.offsetLeft - figs[0].offsetLeft - (box.clientWidth - f.offsetWidth) / 2 });
+      if (zoom) zoom(i);
+    }
     box.parentNode.insertBefore(nav, box); mark(0);
     box.addEventListener('scroll', function () {
       if (Date.now() - lock < 700) return;
-      var x = box.scrollLeft + figs[0].offsetLeft, best = 0;
-      figs.forEach(function (f, i) { if (Math.abs(f.offsetLeft - x) < Math.abs(figs[best].offsetLeft - x)) best = i; });
-      if (box.scrollLeft + box.clientWidth >= box.scrollWidth - 4 && best < figs.length - 1 && x > figs[best].offsetLeft + 40) best = figs.length - 1;
+      var l = box.scrollLeft + figs[0].offsetLeft, r = l + box.clientWidth, f = figs[cur];
+      if (f.offsetLeft >= l - 40 && f.offsetLeft + f.offsetWidth <= r + 40) return;
+      var mid = (l + r) / 2, best = 0;
+      figs.forEach(function (g, i) { if (Math.abs(g.offsetLeft + g.offsetWidth / 2 - mid) < Math.abs(figs[best].offsetLeft + figs[best].offsetWidth / 2 - mid)) best = i; });
       mark(best);
     });
-    box.addEventListener('click', function (e) {
-      if (e.target.tagName !== 'IMG') return;
-      var z = el('div', { 'class': 'zoom' }), im = el('img', { src: e.target.src, alt: e.target.alt });
-      z.appendChild(im); doc.body.appendChild(z);
-      function close() { z.remove(); doc.removeEventListener('keydown', key); }
-      function key(ev) { if (ev.key === 'Escape') close(); }
-      z.addEventListener('click', close); doc.addEventListener('keydown', key);
+    figs.forEach(function (f, i) {
+      f.querySelector('img').addEventListener('click', function () { mark(i); open(i); });
     });
+    function open(i) {
+      var z = el('div', { 'class': 'zoom' }), im = el('img'), cap = el('p');
+      var prev = el('button', { type: 'button', 'class': 'zp', 'aria-label': 'Previous' }, '\u2039');
+      var next = el('button', { type: 'button', 'class': 'zn', 'aria-label': 'Next' }, '\u203a');
+      z.appendChild(prev); z.appendChild(im); z.appendChild(next); z.appendChild(cap); doc.body.appendChild(z);
+      zoom = function (n) {
+        var src = figs[n].querySelector('img');
+        im.src = src.src; im.alt = src.alt;
+        cap.textContent = figs[n].getAttribute('data-t') + ' \u00b7 ' + (n + 1) + ' / ' + figs.length;
+      };
+      zoom(i);
+      function step(d) { go((cur + d + figs.length) % figs.length); }
+      function close() { z.remove(); zoom = null; doc.removeEventListener('keydown', key); }
+      function key(ev) {
+        if (ev.key === 'Escape') close();
+        else if (ev.key === 'ArrowLeft') step(-1);
+        else if (ev.key === 'ArrowRight') step(1);
+      }
+      prev.addEventListener('click', function (ev) { ev.stopPropagation(); step(-1); });
+      next.addEventListener('click', function (ev) { ev.stopPropagation(); step(1); });
+      im.addEventListener('click', function (ev) { ev.stopPropagation(); step(1); });
+      z.addEventListener('click', close); doc.addEventListener('keydown', key);
+    }
   }
   function cases() {
     var box = doc.getElementById('find'); if (!box || box.firstChild) return;

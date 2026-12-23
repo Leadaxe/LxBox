@@ -20,8 +20,9 @@ figcaption{font-size:15px;color:var(--soft);margin-top:12px}
 .uses .r span{white-space:nowrap}
 .uses .more{font-size:16px}
 .allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
-.shots{display:flex;gap:22px;margin-top:22px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;scrollbar-width:thin}
-.shots figure{flex:0 0 270px;margin:0;scroll-snap-align:start}
+.shots{display:flex;gap:22px;margin:16px -6px 0;overflow-x:auto;padding:6px 6px 14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0}
+.shots figure.on img{border-color:var(--link);box-shadow:0 0 0 3px var(--link)}
 .shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
 .shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
 .shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}

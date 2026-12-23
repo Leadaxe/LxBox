@@ -75,5 +75,8 @@ table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
 .shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
 .zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
-.zoom img{max-height:94vh;max-width:94vw;width:auto;height:auto;border-radius:24px}
+.zoom{grid-template-columns:auto auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;gap:10px 14px}
+.zoom img{max-height:86vh;max-width:70vw;width:auto;height:auto;border-radius:24px;cursor:pointer}
+.zoom p{grid-column:1/-1;margin:0;text-align:center;color:#fff;font-size:15px}
+.zoom button{font:inherit;font-size:34px;line-height:1;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
 @media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
