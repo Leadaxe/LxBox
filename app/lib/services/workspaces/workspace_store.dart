@@ -523,6 +523,16 @@ class WorkspaceStore {
         m.withSlotSaved(m.current, DateTime.now()).copyWith(current: name));
   }
 
+  /// Снапшот не лёг: вернуть на сцену пространство [name], которое
+  /// [leaveFor] сохранило в слот. Звать под замком.
+  Future<void> backTo(String name) async {
+    final m = await readManifest();
+    if (m.current == name) return;
+    await _copySlotToScene(name);
+    await _touchSettings();
+    await _writeManifest(m.copyWith(current: name));
+  }
+
   Future<T> _locked<T>(Future<T> Function() body) {
     final prev = _lock;
     final completer = Completer<void>();

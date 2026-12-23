@@ -398,6 +398,12 @@ class AiChatController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// После отката новых шагов ещё не было: пачки, написанные под отменённое
+  /// состояние, выполнять нельзя.
+  bool _outdated = false;
+  static const _outdatedError = 'not started: the previous changes were undone, '
+      'read the state again';
+
   /// Последний шаг проверен. Без «Откатить всё» его снапшот больше не нужен.
   void _checked() {
     _unchecked = null;
@@ -999,7 +1005,7 @@ class AiChatController extends ChangeNotifier {
 
   Future<void> approveRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy || _working) return;
-    if (e.changes && !await _stepChecked()) return;
+    if (e.changes && !await _stepChecked(e)) return;
     if (e.state != AiCardState.waiting || _busy || _working) return;
     await _execute(e);
     await _pump();
@@ -1008,7 +1014,7 @@ class AiChatController extends ChangeNotifier {
   /// Вместо удаления выключить; остальные вызовы пачки идут, как шли бы.
   Future<void> disableRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy || _working) return;
-    if (!await _stepChecked()) return;
+    if (!await _stepChecked(e)) return;
     // Пока карточка висела, вещь могли удалить или выключить: тогда кнопка
     // уходит, а решать снова человеку.
     await _offerDisable(e);
@@ -1024,9 +1030,16 @@ class AiChatController extends ChangeNotifier {
 
   /// Новые изменения — только когда прошлые проверены: их снапшот иначе
   /// заменился бы состоянием, в котором связи уже нет.
-  Future<bool> _stepChecked() async {
-    if (_unchecked == null) return true;
-    await _lateCheck();
+  Future<bool> _stepChecked(AiRunEntry card) async {
+    if (_unchecked != null) await _lateCheck();
+    if (_outdated) {
+      if (card.state == AiCardState.waiting && !_busy && !_working) {
+        card.state = AiCardState.cancelled;
+        _results(card.id, _notStarted(card.calls, 409, _outdatedError));
+        await _pump();
+      }
+      return false;
+    }
     if (_unchecked == null) return true;
     if (!entries.any((e) =>
         _isUndoNotice(e) ||
@@ -1236,6 +1249,7 @@ class AiChatController extends ChangeNotifier {
       for (final k in const [0, 1, 2]) ..._next.where((e) => rank(e) == k),
     ].take(_maxEvents).toList();
     final epoch = _epoch;
+    _outdated = false;
     final step = _Step(events, await _encode(events));
     // Из очереди — только с готовым шагом: до этого разговор могли записать.
     if (epoch == _epoch) _next.removeWhere((e) => events.any((x) => identical(x, e)));
@@ -1563,6 +1577,10 @@ class AiChatController extends ChangeNotifier {
       _results(id, refused);
       return;
     }
+    if (_outdated && AiBatchRunner.needsCard(calls)) {
+      _results(id, _notStarted(calls, 409, _outdatedError));
+      return;
+    }
     // Прошлая пачка этого же ответа осталась без проверки связи.
     if (_unchecked != null && AiBatchRunner.needsCard(calls)) {
       _results(id, _notStarted(calls, 503,
@@ -1652,11 +1670,19 @@ class AiChatController extends ChangeNotifier {
           },
         );
     var edited = false;
+    var after = '';
     AiVpnMark? mark;
     try {
       if (linked) {
         mark = await system.vpnMark();
-        r = await system.watched(run, () {
+        r = await system.watched(() async {
+          final done = await run();
+          // Сразу: дальше ждём VPN, и правка за это время — уже человека.
+          after = await system.fingerprint();
+          if (!edited) _unchecked = (run: e.id, print: after);
+          _keep();
+          return done;
+        }, () {
           edited = true;
           // Убьют приложение — на запуске не откатывать молча.
           _unchecked = (run: e.id, print: _editedPrint);
@@ -1674,7 +1700,7 @@ class AiChatController extends ChangeNotifier {
     }
     if (e.changes) {
       if (linked) {
-        extra = await _verify(e, mark, edited: edited);
+        extra = await _verify(e, mark, after: after, edited: edited);
       } else if (!e.noRollback) {
         extra = const {'rolled_back': false, 'rollback_reason': 'was_offline'};
       }
@@ -1717,13 +1743,17 @@ class AiChatController extends ChangeNotifier {
 
   /// После изменений: связь есть — всё; пропала — вернуть как было.
   Future<Map<String, Object?>> _verify(AiRunEntry e, AiVpnMark? mark,
-      {required bool edited}) async {
+      {required String after, required bool edited}) async {
     try {
       _setPhase(AiGuardPhase.checking);
       final vpnCalled = e.calls.any((c) => _vpnPaths.contains(c.path));
       if (vpnCalled) await Future<void>.delayed(times.vpnGrace);
-      final vpnMoved = mark != null && await system.vpnSettled(mark);
-      final print = edited ? _editedPrint : await system.fingerprint();
+      final starting = e.calls.any((c) => c.path.startsWith('/action/start-vpn'));
+      final vpnMoved =
+          mark != null && await system.vpnSettled(mark, starting: starting);
+      final print = edited
+          ? _editedPrint
+          : aiPrintOf(settings: after, later: await system.fingerprint());
       _unchecked = (run: e.id, print: print);
       _keep();
       var link = await _checkLink();
@@ -1826,6 +1856,7 @@ class AiChatController extends ChangeNotifier {
       final at = e == null ? entries.length : entries.indexOf(e) + 1;
       entries.insert(at, AiUndoneEntry(all: false, note: note ?? ''));
       _undo?.runs.remove(run);
+      _outdated = true;
       _checked();
       _unseen = true;
       return {
@@ -1941,6 +1972,7 @@ class AiChatController extends ChangeNotifier {
       }
       entries.add(AiUndoneEntry(all: true, note: note ?? ''));
       _next.add({'type': 'undone_all', 'runs': u.runs, 'error': ?note});
+      _outdated = true;
       _undo = null;
       _savedIsGone();
       _unchecked = null;

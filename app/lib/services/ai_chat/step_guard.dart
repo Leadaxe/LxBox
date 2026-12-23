@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../debug/debug_registry.dart';
+import '../pending_group_picks.dart';
 import '../settings_storage.dart';
 import '../snapshots/snapshot_service.dart';
 
@@ -70,19 +71,36 @@ class AiStepSystem {
 
   /// Дождаться, пока VPN поднимется, остановится или кончит перезапуск,
   /// заказанный после [mark]. Ответ — менялось ли с VPN что-нибудь.
-  Future<bool> vpnSettled(AiVpnMark mark) async {
-    final limit = DateTime.now().add(const Duration(seconds: 60));
+  /// [starting] — старт заказан: выключенный VPN — ещё не итог.
+  Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async {
+    final from = DateTime.now();
+    final limit = from.add(const Duration(seconds: 60));
     while (true) {
       final now = await vpnMark();
       final sent = now.reloadsSent - mark.reloadsSent;
       final done = (now.reloadsDone ?? 0) - (mark.reloadsDone ?? 0);
       final busy = now.status == TunnelStatus.connecting ||
           now.status == TunnelStatus.stopping ||
+          starting &&
+              now.status == TunnelStatus.disconnected &&
+              DateTime.now().difference(from) < const Duration(seconds: 10) ||
           // Статус при перезапуске ядра не меняется.
           now.status == TunnelStatus.connected && sent > 0 && done < sent;
       if (!busy || DateTime.now().isAfter(limit)) {
-        return sent > 0 || done > 0 || now.status != mark.status;
+        final moved = sent > 0 || done > 0 || now.status != mark.status;
+        if (moved && now.status == TunnelStatus.connected) await _picksGiven();
+        return moved;
       }
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+  }
+
+  /// Служба отдаёт ядру выбор серверов не сразу после подъёма: до этого
+  /// отпечаток увидел бы прежний.
+  Future<void> _picksGiven() async {
+    for (var i = 0; i < 30; i++) {
+      final left = await PendingGroupPicks.read();
+      if (left.values.every((m) => m.isEmpty)) return;
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
   }
@@ -99,10 +117,14 @@ class AiStepSystem {
       last = next;
       if (Zone.current[#aiBatch] != true) onEdit();
     };
+    SettingsStorage.editObserver = () {
+      if (Zone.current[#aiBatch] != true) onEdit();
+    };
     try {
       return await runZoned(body, zoneValues: {#aiBatch: true});
     } finally {
       SettingsStorage.saveObserver = null;
+      SettingsStorage.editObserver = null;
     }
   }
 
@@ -137,7 +159,7 @@ const _ownFields = {
   'total_node_count',
   'consecutive_fails',
   'warnings',
-  'last_seen',
+  'wifi_history',
 };
 
 String aiStateFingerprint(
@@ -162,6 +184,13 @@ String aiStateFingerprint(
     picks.isEmpty ? '' : sha(clean(picks)),
     vpnUp ? 'on' : 'off',
   ].join(':');
+}
+
+/// Настройки — из [settings], снятого сразу после пачки; выбор серверов и VPN —
+/// из [later], когда VPN успокоился.
+String aiPrintOf({required String settings, required String later}) {
+  final a = settings.split(':'), b = later.split(':');
+  return a.length == 3 && b.length == 3 ? '${a[0]}:${b[1]}:${b[2]}' : settings;
 }
 
 /// Менял ли человек что-то между отпечатками. [vpn] — считать ли правкой
