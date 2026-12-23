@@ -774,7 +774,7 @@ api ключ и указать поставщика»; «пока работае
   not asked twice. `model_lost` starts the step again, at most five times, and is
   not shown.
 - A refusal shows the server's words, the words of the provider, the time of the
-  retry; for a used-up limit also **Choose another model** and a link to the limits at
+  retry; for a used-up limit also a link to the limits at
   the provider. The app does not switch the mode or the model by itself.
 - Connecting an own model turns off *Bypass permissions* and *Change configuration*, so
   every change waits for a card: a light model rewrote the DNS rules by itself in the
