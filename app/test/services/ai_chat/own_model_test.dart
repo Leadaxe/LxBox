@@ -945,6 +945,71 @@ void main() {
     expect(server.steps.last['seq'], 1);
   });
 
+  group('отказ после перезапуска тот же', () {
+    Future<AiNoticeEntry> restarted() async {
+      await chat.saved;
+      chat.dispose();
+      chat = create();
+      await chat.load();
+      expect(chat.entries.whereType<AiNoticeEntry>(), hasLength(1));
+      return notice();
+    }
+
+    test('обрыв связи: путь и кнопка; «Повторить» отправляет вопрос', () async {
+      await activated();
+      provider = (n, r) => throw const SocketException('no route');
+      path.complete(const AiModelPath(AiPathKind.exit,
+          direction: 'vpn-2', directionName: 'AI NL', exit: 'Netherlands'));
+      await chat.send('hi');
+      await pumpEventQueue();
+      final n = await restarted();
+      expect([n.kind, n.noConnection], [AiNoticeKind.ownModel, true]);
+      final p = n.path!;
+      expect([p.kind, p.direction, p.directionName, p.exit],
+          [AiPathKind.exit, 'vpn-2', 'AI NL', 'Netherlands']);
+      provider = (n, r) => http.Response('{}', 200);
+      server.finals = [_says('ok')];
+      await chat.retry();
+      expect([answer(), chat.entries.length], ['ok', 2]);
+    });
+
+    test('негодный ключ', () async {
+      await activated();
+      provider = (n, r) => http.Response('', 401);
+      await chat.send('hi');
+      final n = await restarted();
+      expect([n.kind, n.message, n.noConnection, n.modelLimit],
+          [AiNoticeKind.ownModel, 'msg-own_model_key', false, false]);
+    });
+
+    test('отказали все: лимит, слова поставщика и срок', () async {
+      await activated();
+      await chat.setOwnLevel(AiLevel.medium);
+      provider = (n, r) => http.Response('{}', 429);
+      await chat.send('hi');
+      expect(asked, hasLength(2));
+      final at = notice().retryAt!;
+      final n = await restarted();
+      expect([n.message, n.detail, n.modelLimit],
+          ['msg-own_model_limit', 'quota', true]);
+      expect(n.retryAt!.difference(at).inSeconds, 0);
+    });
+
+    test('разговор прежней сборки, без причины — прежний текст', () async {
+      await activated();
+      provider = (n, r) => http.Response('', 401);
+      await chat.send('hi');
+      await chat.saved;
+      final j = (await store.readConversation())!;
+      (j['entries'] as List).removeWhere((e) => e['t'] == 'own_refused');
+      chat.dispose();
+      await store.writeConversation(jsonEncode(j));
+      chat = create();
+      await chat.load();
+      expect(notice().kind, AiNoticeKind.upstream);
+    });
+  });
+
   test('возврат к обычному режиму: тот же вопрос без own_model', () async {
     await activated();
     provider = (n, r) => http.Response('', 401);

@@ -1275,6 +1275,16 @@ class AiChatController extends ChangeNotifier {
             'at': e.at.millisecondsSinceEpoch,
           },
         AiRatingEntry() => {'t': 'rating', 'good': ?e.good},
+        // Отказ своей модели: и после перезапуска видно, чей он и почему.
+        AiNoticeEntry(kind: AiNoticeKind.ownModel) => {
+            't': 'own_refused',
+            'message': e.message,
+            'detail': e.detail,
+            if (e.modelLimit) 'limit': true,
+            if (e.noConnection) 'no_connection': true,
+            'path': ?e.path?.toJson(),
+            'retry_at': ?e.retryAt?.millisecondsSinceEpoch,
+          },
         AiNoticeEntry() => null,
       };
 
@@ -1324,7 +1334,9 @@ class AiChatController extends ChangeNotifier {
     if (_typed) _dropWaiting();
     // Приложение закрыли посреди шага: сообщение цело, отправит человек.
     if (!_cardWaits &&
-        (_step != null || _hasToSend || _asks.isNotEmpty)) {
+        (_step != null || _hasToSend || _asks.isNotEmpty) &&
+        !entries.any((e) =>
+            e is AiNoticeEntry && e.kind == AiNoticeKind.ownModel)) {
       entries.add(AiNoticeEntry(AiNoticeKind.upstream));
     }
   }
@@ -1429,6 +1441,14 @@ class AiChatController extends ChangeNotifier {
         return AiLaterEntry(j['text'] as String, _time(j['at'])!);
       case 'rating':
         return AiRatingEntry(j['good'] as bool?);
+      case 'own_refused':
+        return AiNoticeEntry(AiNoticeKind.ownModel,
+            message: j['message'] as String,
+            detail: j['detail'] as String,
+            modelLimit: j['limit'] == true,
+            noConnection: j['no_connection'] == true,
+            retryAt: _time(j['retry_at']))
+          ..path = AiModelPath.fromJson(j['path']);
       default:
         throw FormatException('entry ${j['t']}');
     }
@@ -2048,6 +2068,7 @@ class AiChatController extends ChangeNotifier {
         entries.add(e);
         unawaited(path?.then((p) {
           e.path = p;
+          if (entries.contains(e)) _keep();
           notifyListeners();
         }));
       case 'code_limit':

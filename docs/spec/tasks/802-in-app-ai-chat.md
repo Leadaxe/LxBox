@@ -638,6 +638,9 @@ on 29 servers, and the card named it after the first of them.
 - No connection to the provider: on the card in the chat a full sentence with the path and a
   button (the Direction, the rules, the VPN settings); on the check a short advice with the
   same button. A Direction opens on the main screen: its server is chosen there.
+- A refusal of the own model is kept with the conversation: after the app is started again the
+  card has the same reason, path and button. A conversation of an earlier build has none and
+  shows «The assistant did not answer».
 - A connected model has no **Connect**: everything is saved by itself. **Delete the key** asks
   first. With a promo code the chat goes on with it, the conversation stays; without one it is
   the same as turning the AI chat off, and the question says so.

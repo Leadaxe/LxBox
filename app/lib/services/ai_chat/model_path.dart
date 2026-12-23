@@ -37,6 +37,23 @@ final class AiModelPath {
   /// Сервер, выбранный в направлении.
   final String exit;
 
+  Map<String, Object?> toJson() => {
+        'kind': kind.name,
+        if (direction.isNotEmpty) 'direction': direction,
+        if (directionName.isNotEmpty) 'direction_name': directionName,
+        if (exit.isNotEmpty) 'exit': exit,
+      };
+
+  static AiModelPath? fromJson(Object? j) {
+    if (j is! Map) return null;
+    String of(String k) => '${j[k] ?? ''}';
+    return AiModelPath(
+        AiPathKind.values.asNameMap()[j['kind']] ?? AiPathKind.unknown,
+        direction: of('direction'),
+        directionName: of('direction_name'),
+        exit: of('exit'));
+  }
+
   /// Проверка пути — та же, что у `/assistant/check-url`: сервер и направление
   /// берутся в момент вызова, поэтому звать её надо сразу после обрыва.
   static Future<AiModelPath> find(String url) {
