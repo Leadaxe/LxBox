@@ -555,30 +555,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // §025 — официальный двухтональный логотип-облако Cloudflare
-            // (Wikimedia Commons, ~2.8:1). Ширина = доля экрана (≈40%,
-            // зажата 120..200 px), чтобы масштабировалось под любой телефон;
-            // BoxFit.contain сохраняет пропорции и не обрезает макушку.
-            Builder(builder: (context) {
-              final w = MediaQuery.of(context).size.width;
-              final logoW = (w * 0.40).clamp(120.0, 200.0);
-              return Image.asset('assets/icons/cloudflare.png',
-                  width: logoW, fit: BoxFit.contain);
-            }),
-            const SizedBox(height: 16),
-            Text(
-              // l10n-exempt: brand name heading
-              'Cloudflare WARP',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              getLocalText.s("Registers a free WireGuard tunnel on Cloudflare. The private key is generated on this device and never leaves it."),
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: cs.onSurfaceVariant,
-                  ),
+            WarpHeader(
+              description: getLocalText.s("Registers a free WireGuard tunnel on Cloudflare. The private key is generated on this device and never leaves it."),
             ),
             const SizedBox(height: 16),
             // §130 — выбор транспорта WARP. WireGuard (дефолт) или MASQUE
@@ -1046,8 +1024,6 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
             ),
             ],
             const SizedBox(height: 24),
-            const WarpTermsLine(),
-            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _busy ? null : _register,
               icon: _busy

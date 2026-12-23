@@ -10,6 +10,13 @@
 
 ### Changed
 
+- **Get WARP: the Auto tab has the same header as Manual.** The Cloudflare cloud,
+  the title and the description are shown until the check starts. On Manual the
+  line with the link to the Cloudflare terms moved from the bottom to the header.
+  (RU: Get WARP: на вкладке Auto такая же шапка, как на Manual. Облако Cloudflare,
+  заголовок и описание видны, пока проверка не запущена. На Manual строка со
+  ссылкой на условия Cloudflare переехала снизу в шапку.)
+
 - **Import rules: Create the field if the node has none.** The checkbox appears
   with Set whole value and is on by default, as before. Turned off, the rule only
   replaces the field where the node already has it. (RU: Правила импорта:
