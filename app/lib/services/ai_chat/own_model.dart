@@ -182,7 +182,9 @@ class AiModelCaller {
     }
   }
 
-  static const _pingTimeout = Duration(seconds: 8);
+  /// Через медленный выход рукопожатие с поставщиком занимает и 15 секунд:
+  /// запрос к модели при этом проходит, значит, связь есть.
+  static const _pingTimeout = Duration(seconds: 20);
 
   /// Доступен ли поставщик: годится любой ответ, ключ не уходит.
   Future<bool> ping(AiProvider provider) async {
