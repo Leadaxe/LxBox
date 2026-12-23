@@ -692,6 +692,11 @@ api ключ и указать поставщика»; «пока работае
   server. It goes past the VPN when L×Box itself is in the deny-list or a rule sends
   the address to `direct`, or in the proxy-only mode.
 
+`stop-vpn` answers when the VPN has stopped, without a parameter: up to 10 s, `wait` changes
+the limit; `already_stopped`, `waited_ms`, 504 `not_stopped`. Before, it answered at once: in
+the owner's trial the probe of a folder right after it got «VPN is running», the batch
+stopped and the phone stayed without the VPN.
+
 ## Snapshots and the way back (owner, 2026-12-23)
 
 A change by the assistant may cut the person off from the assistant itself. The

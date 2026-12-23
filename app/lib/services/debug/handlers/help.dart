@@ -171,7 +171,11 @@ POST /action/check-config[?timeout_ms=N]       Run Libbox.checkConfig — the sa
                                                   rebuild). → {config_ok:bool, error, ms, bytes}. error is the
                                                   core's RAW text (what PARSING_PRINCIPLES §9 parses). Waits at most timeout_ms
                                                   (default 10000, capped by the request timeout) → 409.
-POST /action/stop-vpn                          Stop it
+POST /action/stop-vpn[?wait=N]                 Stop it. The answer comes when the VPN HAS STOPPED (up to 10 s, wait=1..60 changes
+                                                  that) → {"ok":true,"already_stopped":bool,"waited_ms":N}: calls that need the VPN off
+                                                  (POST /folders/{id}/probe) can follow at once. already_stopped=true — it was off
+                                                  before the call. Not in time → 504 {"error":{"code":"not_stopped","message"},"state",
+                                                  "waited_ms"}: it may still be stopping.
 POST /action/force-stop-vpn                    Hard force-stop (doForceStop): teardown→stopSelf, frees CommandServer
                                                   port 63130 when a normal stop hung. Fire-and-forget.
 POST /action/set-transient-timeout?connecting=<ms>&stopping=<ms>  Override transient-timeout thresholds (§140).
@@ -1074,7 +1078,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/start-vpn', 'params': {'wait': _kWaitParam}, 'description': 'Start tunnel (via Activity, may show consent) → already_running: true if the VPN was on before the call: nothing started, a changed config is not applied'},
     {'method': 'POST', 'path': '/action/start-vpn-headless', 'params': {'guard': 'true|false (default false)', 'wait': _kWaitParam}, 'description': 'Start without Activity/consent (needs permission granted) → {started,needs_consent,already_running}. guard=true (feature 478): start through the core-reject guard asynchronously with headless real starts → {guard:true, started:true, async:true}; read phase/outcome via GET /core_reject (409 if already running). Queue POST /core_reject/prompt?answer=keep before or while awaiting the round-limit dialog.'},
     {'method': 'POST', 'path': '/action/check-config', 'params': {'timeout_ms': 'N (default 10000, capped by the request timeout)'}, 'body': 'optional raw sing-box config JSON (checks this text; omit → built config on disk)', 'description': 'Run Libbox.checkConfig — the same check the guard loops on, once, without a tunnel → {config_ok, error, ms, bytes}. error is the core RAW text (what PARSING_PRINCIPLES §9 parses). 409 on timeout.'},
-    {'method': 'POST', 'path': '/action/stop-vpn', 'description': 'Stop tunnel'},
+    {'method': 'POST', 'path': '/action/stop-vpn', 'params': {'wait': '1..60 seconds (default 10): the limit'}, 'description': 'Stop tunnel; answers when it has stopped → {already_stopped, waited_ms}; not in time → 504 not_stopped'},
     {'method': 'POST', 'path': '/action/reconnect', 'params': {'wait': _kWaitParam}, 'description': 'Stop→Start under one busy-wrap (start if down)'},
     {'method': 'POST', 'path': '/action/reload-vpn', 'params': {'wait': _kWaitParam}, 'description': 'In-place sing-box reload (no service kill) → {applied}'},
     {'method': 'POST', 'path': '/action/clear-error', 'description': 'Dismiss lastError banner'},

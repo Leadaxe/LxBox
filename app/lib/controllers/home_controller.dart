@@ -1415,7 +1415,9 @@ class HomeController extends ChangeNotifier
     }
   }
 
-  Future<void> stop() async {
+  /// `true` — служба остановила туннель, ядро уже закрыто.
+  Future<bool> stop() async {
+    var ok = false;
     // Фича 478, ревью после v2.25.1 (M2): любой Stop — жест «туннель не
     // нужен», и идущий прогон страховки он гасит так же, как кнопка Start в
     // фазе тихого цикла. Иначе автомат доводил цикл до чистого `check` и
@@ -1428,7 +1430,7 @@ class HomeController extends ChangeNotifier
     AppLog.I.coreTeardown = true;
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
-      final ok = await _stopInternal();
+      ok = await _stopInternal();
       if (!ok) {
         _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.stopTimedOut)));
       }
@@ -1438,6 +1440,7 @@ class HomeController extends ChangeNotifier
     } finally {
       _emit(_state.copyWith(busy: false));
     }
+    return ok;
   }
 
   /// Можно ли сейчас триггерить in-place reload (cooldown-aware). UI bind'ит

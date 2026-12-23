@@ -137,6 +137,20 @@ class NotConnected extends DebugError {
       };
 }
 
+/// 504 — `stop-vpn` не дождался остановки VPN; она может ещё идти.
+class NotStopped extends DebugError {
+  const NotStopped({required this.state, required this.waitedMs})
+      : super('VPN did not stop in time, it may still be stopping',
+            status: 504, code: 'not_stopped');
+
+  final String state;
+  final int waitedMs;
+
+  @override
+  Map<String, Object?> toJson() =>
+      {...super.toJson(), 'state': state, 'waited_ms': waitedMs};
+}
+
 /// 504 — handler не уложился в `requestTimeout`.
 class RequestTimeout extends DebugError {
   const RequestTimeout()

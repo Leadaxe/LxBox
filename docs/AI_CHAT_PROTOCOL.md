@@ -238,6 +238,8 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 
 `start-vpn` and `start-vpn-headless` always answer `already_running`: `true` — the VPN was on before the call, nothing was
 started and a changed config is not applied. If a connection was still in progress: `false` and `already_connecting: true`.
+`stop-vpn` answers when the VPN has stopped (up to 10 s, `wait=<1..60>` changes that), with `already_stopped` and
+`waited_ms`; not in time — 504 `not_stopped`. A call that needs the VPN off can be the next one in the same batch.
 
 To change one DNS server or one DNS rule the model uses the calls for one record (`POST`, `PATCH`, `DELETE`,
 `…/move` under `/settings/dns_options/servers` and `/settings/dns_options/rules`). A `PUT` of the whole list deletes every

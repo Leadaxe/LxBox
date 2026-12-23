@@ -131,6 +131,96 @@ void main() {
         {'ok': true, 'action': 'reload-vpn', 'applied': false});
   });
 
+  group('остановка', () {
+    /// Служба отвечает на `stopVPN`, когда закрыла ядро; до тех пор проба
+    /// узлов отказывает «VPN is running».
+    late Completer<bool> stopped;
+    late String status;
+    setUp(() {
+      stopped = Completer();
+      status = 'Started';
+      native['getVpnStatus'] = () => {'status': status};
+      native['stopVPN'] = () => stopped.future;
+      event('Started');
+    });
+
+    void finish() {
+      status = 'Stopped';
+      stopped.complete(true);
+      event('Stopped');
+    }
+
+    test('ответ после остановки, а не раньше', () async {
+      var answered = false;
+      final f = post('stop-vpn').whenComplete(() => answered = true);
+      await settle(20);
+      status = 'Stopping';
+      event('Stopping');
+      await settle(200);
+      expect(answered, isFalse);
+      finish();
+      final r = await f;
+      expect([r['ok'], r['action'], r['already_stopped'], r['waited_ms'] is int],
+          [true, 'stop-vpn', false, true]);
+      expect(home.state.tunnel, TunnelStatus.disconnected);
+    });
+
+    test('срок вышел — 504 not_stopped', () async {
+      event('Stopping');
+      try {
+        await post('stop-vpn?wait=1');
+        fail('expected 504');
+      } on NotStopped catch (e) {
+        final j = e.toJson();
+        expect([e.status, (j['error'] as Map)['code'], j['state']],
+            [504, 'not_stopped', 'stopping']);
+        expect(j['waited_ms'], greaterThanOrEqualTo(900));
+      }
+      finish();
+    });
+
+    test('уже выключен — сразу, already_stopped', () async {
+      event('Stopped');
+      status = 'Stopped';
+      stopped.complete(true);
+      final r = await post('stop-vpn');
+      expect(r['already_stopped'], isTrue);
+      expect(r['waited_ms'], lessThan(500));
+    });
+
+    test('выключить → проба → включить: проба видит остановленное ядро',
+        () async {
+      native['startVpnHeadless'] =
+          () => {'started': true, 'needs_consent': false};
+      for (var i = 0; i < 3; i++) {
+        stopped = Completer();
+        status = 'Started';
+        event('Started');
+        final f = post('stop-vpn');
+        await settle(30);
+        finish();
+        await f;
+        // Условие отказа пробы: служба не «остановлена».
+        expect([status, stopped.isCompleted, home.state.tunnelUp],
+            ['Stopped', true, false]);
+        final up = post('start-vpn-headless?wait=5');
+        await settle(20);
+        event('Starting');
+        event('Started');
+        expect((await up)['connected'], isTrue);
+      }
+    });
+
+    test('неверное число — 400, VPN не тронут', () async {
+      for (final v in ['0', '61', 'x', '']) {
+        await expectLater(
+            post('stop-vpn?wait=$v'), throwsA(isA<BadRequest>()));
+      }
+      expect(called, isNot(contains('stopVPN')));
+      stopped.complete(true);
+    });
+  });
+
   test('старт говорит, был ли VPN уже включён или подключается', () async {
     native['startVpnHeadless'] =
         () => {'started': true, 'needs_consent': false};
@@ -163,7 +253,9 @@ void main() {
     expect(vpnWaitBudget(request('start-vpn?wait=60')).inSeconds, 60);
     expect(vpnWaitBudget(request('start-vpn')), Duration.zero);
     expect(vpnWaitBudget(request('start-vpn?wait=600')), Duration.zero);
-    expect(vpnWaitBudget(request('stop-vpn?wait=60')), Duration.zero);
+    expect(vpnWaitBudget(request('stop-vpn?wait=60')),
+        const Duration(seconds: 60));
+    expect(vpnWaitBudget(request('stop-vpn')), const Duration(seconds: 10));
   });
 
   group('start-vpn', () {

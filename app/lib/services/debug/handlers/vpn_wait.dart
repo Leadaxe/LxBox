@@ -18,6 +18,11 @@ const Set<String> _kVpnWaitPaths = {
 
 const int kMaxVpnWaitSeconds = 60;
 
+const String _kStopPath = '/action/stop-vpn';
+
+/// Сколько `stop-vpn` ждёт остановки, если `wait` не задан.
+const int kVpnStopSeconds = 10;
+
 /// Сколько ждать; `null` — параметра нет, ответ сразу, как раньше.
 Duration? vpnWaitOf(DebugRequest req) {
   final s = req.qInt('wait');
@@ -35,8 +40,10 @@ Duration vpnWaitBudget(DebugRequest req) {
   if (req.path.startsWith('/snapshots/') && req.path.endsWith('/restore')) {
     return const Duration(seconds: kMaxVpnWaitSeconds);
   }
-  if (!_kVpnWaitPaths.contains(req.path)) return Duration.zero;
-  final s = int.tryParse(req.query['wait'] ?? '') ?? 0;
+  final stop = req.path == _kStopPath;
+  if (!stop && !_kVpnWaitPaths.contains(req.path)) return Duration.zero;
+  final s =
+      int.tryParse(req.query['wait'] ?? '') ?? (stop ? kVpnStopSeconds : 0);
   return s < 1 || s > kMaxVpnWaitSeconds ? Duration.zero : Duration(seconds: s);
 }
 
@@ -125,6 +132,39 @@ Future<Map<String, Object?>> waitVpnReload(
         await Future<void>.delayed(_kReloadPoll);
       }
     });
+
+/// Остановка. Ответ — когда служба закрыла ядро и объявила «остановлен»: по
+/// этому же состоянию проба узлов и другие вызовы отказывают «VPN is running».
+Future<Map<String, Object?>> waitVpnStop(
+  HomeController home,
+  Duration wait,
+) async {
+  final clock = Stopwatch()..start();
+  final before = await BoxVpnClient().getVpnStatus();
+  final off = before == TunnelStatus.disconnected ||
+      before == TunnelStatus.revoked;
+  // И при выключенном VPN: остановка гасит идущий прогон страховки.
+  final ok = await home.stop().timeout(wait, onTimeout: () => false);
+  bool shown() => switch (home.state.tunnel) {
+        TunnelStatus.disconnected || TunnelStatus.revoked => true,
+        _ => false,
+      };
+  // Экран узнаёт об остановке событием, оно отстаёт; служба не ответила в
+  // свой срок — событие и есть ответ.
+  final limit = ok ? _kStopEvent : wait - clock.elapsed;
+  final event = Stopwatch()..start();
+  while (!shown() && event.elapsed < limit) {
+    await Future<void>.delayed(_kStopPoll);
+  }
+  if (!ok && !shown()) {
+    throw NotStopped(
+        state: home.state.tunnel.name, waitedMs: clock.elapsedMilliseconds);
+  }
+  return {'already_stopped': off, 'waited_ms': clock.elapsedMilliseconds};
+}
+
+const Duration _kStopPoll = Duration(milliseconds: 50);
+const Duration _kStopEvent = Duration(seconds: 1);
 
 class _Waiter {
   _Waiter(this._home) : _connectsBefore = _home.connectCount;

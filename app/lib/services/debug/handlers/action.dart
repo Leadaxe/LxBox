@@ -51,7 +51,7 @@ Future<DebugResponse> actionHandler(
     '/action/start-vpn' => _startVpn(req, ctx),
     '/action/start-vpn-headless' => _startVpnHeadless(req, ctx),
     '/action/check-config' => _checkConfig(req, ctx),
-    '/action/stop-vpn' => _stopVpn(ctx),
+    '/action/stop-vpn' => _stopVpn(req, ctx),
     '/action/reconnect' => _reconnect(req, ctx),
     '/action/reload-vpn' => _reloadVpn(req, ctx),
     '/action/clear-error' => _clearError(ctx),
@@ -337,9 +337,9 @@ Future<Map<String, Object?>> _vpnBeforeStart() async {
   };
 }
 
-Future<DebugResponse> _stopVpn(DebugContext ctx) async {
-  await automation.actionStopVpn(ctx);
-  return _ok('stop-vpn');
+Future<DebugResponse> _stopVpn(DebugRequest req, DebugContext ctx) async {
+  final wait = vpnWaitOf(req) ?? const Duration(seconds: kVpnStopSeconds);
+  return _ok('stop-vpn', await waitVpnStop(ctx.requireHome(), wait));
 }
 
 /// `POST /action/start-vpn-headless` — §165. Поднять VPN БЕЗ Activity/consent —
