@@ -31,6 +31,10 @@ Duration? vpnWaitOf(DebugRequest req) {
 
 /// Прибавка к пределу времени запроса. Неверное число ответит обработчик.
 Duration vpnWaitBudget(DebugRequest req) {
+  // Возврат снапшота ждёт перезапуска или подъёма VPN сам.
+  if (req.path.startsWith('/snapshots/') && req.path.endsWith('/restore')) {
+    return const Duration(seconds: kMaxVpnWaitSeconds);
+  }
   if (!_kVpnWaitPaths.contains(req.path)) return Duration.zero;
   final s = int.tryParse(req.query['wait'] ?? '') ?? 0;
   return s < 1 || s > kMaxVpnWaitSeconds ? Duration.zero : Duration(seconds: s);

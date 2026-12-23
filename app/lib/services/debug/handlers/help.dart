@@ -482,6 +482,18 @@ DNS servers that named the direction — an outbound-type variable of a
 template server, body.detour of a user server: the value degrades to vpn-1
 (disable/delete), like a rule target.
 
+=== Snapshots (the whole state under a name, and the way back) ===
+
+GET    /snapshots                                {snapshots:[{name,saved_at,workspace,vpn_up,size_bytes}]}
+POST   /snapshots                                Body {"name":"..."}: remember settings, sources, rules, rule sets,
+                                                 the built config, the selected servers, VPN on or off → 201.
+                                                 Name taken → 409.
+POST   /snapshots/{name}/restore                 Put it all back. The app is not restarted, its open screens close,
+                                                 a running VPN restarts the core once. Edits made after the snapshot
+                                                 are lost. → {ok,restored,vpn_up,"vpn_error"?}: with vpn_error the
+                                                 settings are back, the VPN is not. The snapshot stays.
+DELETE /snapshots/{name}                         Delete it. ai_step and ai_start belong to the AI chat → 409.
+
 === Workspaces (named copies of all settings) ===
 
 GET    /workspaces                               {current, workspaces:[{name,current,saved_at,size_bytes}]}
@@ -1083,6 +1095,10 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'DELETE', 'path': '/directions/{tag}', 'params': {'target': 'replacement target, default vpn-1', 'rebuild': 'true|false'}, 'description': 'Remove direction. vpn-1 not deletable (409). Rules (outbound and outbound-type preset variables), route_final and DNS servers (outbound-type variables of template servers, body.detour of user servers) that name the direction or its <tag>-auto switch to one target: ?target= (any rule target — direct-out, an enabled direction, block — except the direction itself and its -auto; else 400), default vpn-1. Detour references reset to None; the tag is stripped from every other direction include[], chain positions and auto group members. Response carries "healed":{target,rules,detours,includes,chain_positions,dns_servers} and "link_groups" when groups lost a member.'},
     {'method': 'POST', 'path': '/directions/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[tag,...]}', 'description': 'Reorder (exactly the current tags). Order = emit order in config.'},
     // Workspaces
+    {'method': 'GET', 'path': '/snapshots', 'description': 'Snapshots of the whole state → {snapshots:[{name,saved_at,workspace,vpn_up,size_bytes}]}'},
+    {'method': 'POST', 'path': '/snapshots', 'body': '{"name":"..."}', 'description': 'Remember settings, sources, rules, rule sets, the built config, selected servers and VPN on or off under a name → 201. Name taken → 409.'},
+    {'method': 'POST', 'path': '/snapshots/{name}/restore', 'description': 'Put the whole state back: edits made after the snapshot are lost, a running VPN restarts the core once, the app is not restarted → {ok,restored,vpn_up,vpn_error?}. vpn_error: the settings are back, the VPN is not. The snapshot stays.'},
+    {'method': 'DELETE', 'path': '/snapshots/{name}', 'description': 'Delete a snapshot → the list. ai_step and ai_start belong to the AI chat → 409.'},
     {'method': 'GET', 'path': '/workspaces', 'description': 'Named copies of all settings → {current, workspaces:[{name,current,saved_at,size_bytes}]}'},
     {'method': 'POST', 'path': '/workspaces', 'body': '{"name":"..."}', 'description': 'Copy the current settings, subscriptions and rule sets under a new name → 201 + the list. The current workspace stays the same; nothing restarts. Name taken → 409, invalid name → 400. Use it before large changes. Only the user switches workspaces, on the home screen.'},
     {'method': 'PATCH', 'path': '/workspaces/{name}', 'body': '{"name":"new name"}', 'description': 'Rename (the name in the path is URL-encoded) → the list. Unknown → 404, name taken → 409.'},

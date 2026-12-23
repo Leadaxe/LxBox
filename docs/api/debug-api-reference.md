@@ -82,6 +82,7 @@ auth), а не факт, что за границей всё открыто.
   - [`reveal` и `warnings` у одной записи](#reveal-и-warnings-у-одной-записи)
 - [Nodes — `/nodes/*`](#nodes--nodes)
 - [Directions CRUD — `/directions/*`](#directions-crud--directions)
+- [Снапшоты — `/snapshots/*`](#снапшоты--snapshots)
 - [Workspaces — `/workspaces/*`](#workspaces--workspaces)
 - [Mixins CRUD — `/mixins/*`](#mixins-crud--mixins)
 - [Chains CRUD — `/chains/*`](#chains-crud--chains)
@@ -1010,6 +1011,28 @@ curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   regex в `node_filter`) → 400, Направление не создано.
 
 ---
+
+## Снапшоты — `/snapshots/*`
+
+Всё состояние приложения под именем и возврат к нему без перезапуска
+приложения: настройки, источники, правила, наборы правил, кэш подписок,
+собранный конфиг, выбранные серверы, VPN включён или выключен.
+
+| Путь | Метод | Тело / ответ |
+|---|---|---|
+| `/snapshots` | GET | — → `{snapshots:[{name, saved_at, workspace, vpn_up, size_bytes}]}` |
+| `/snapshots` | POST | `{"name":"..."}` → 201; имя занято → 409 |
+| `/snapshots/{name}/restore` | POST | — → `{ok, restored, vpn_up, vpn_error?}` |
+| `/snapshots/{name}` | DELETE | — → список |
+
+- Возврат стирает всё, что изменили после снапшота. Открытые экраны, кроме
+  AI-чата, закрываются; работающий VPN один раз перезапускает ядро. Ответ
+  приходит, когда VPN снова в прежнем состоянии, до 60 с.
+- `vpn_error` — настройки вернулись, а VPN нет, с причиной.
+- Не возвращаются: отправленное наружу, сохранённые файлы, очищенный журнал.
+- `ai_step` и `ai_start` ведёт AI-чат: их видно и можно вернуть, создать и
+  удалить нельзя (409).
+- Снапшоты лежат вне настроек: в Workspaces и в бэкап не попадают.
 
 ## Workspaces — `/workspaces/*`
 

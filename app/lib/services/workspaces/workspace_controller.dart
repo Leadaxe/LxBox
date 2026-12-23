@@ -67,6 +67,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Ставит `main()`: навигатором владеет `LxBoxApp`.
   void Function()? onExternalRemount;
 
+  /// Закрыть экраны поверх AI-чата (без него — все) перед [runSceneRestore].
+  void Function()? onSceneRestored;
+
   /// Одноразовый флаг «VPN был поднят до загрузки — поднять снова». Читает
   /// новый `HomeScreen` после bootstrap-пересборки.
   /// Сброс к состоянию свежего процесса — между тест-файлами в общей сборке.
@@ -205,6 +208,39 @@ class WorkspaceController extends ChangeNotifier {
       return await write();
     } finally {
       await remountAfterExternalWrite();
+    }
+  }
+
+  /// Сцена возвращается из снапшота: [copy] кладёт файлы и отвечает, отстал ли
+  /// конфиг от настроек (`true` — пересобрать). Тот же путь, что у загрузки
+  /// слота, — удержание записей, перечитывание, [generation]++, — но VPN не
+  /// останавливается, конфиг вернулся вместе с настройками, а чат на экране
+  /// остаётся. Перечитывание идёт, даже если [copy] бросил: часть могла лечь.
+  Future<void> runSceneRestore(Future<bool> Function() copy) async {
+    while (_busy || _switching) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    _busy = true;
+    _switching = true;
+    notifyListeners();
+    var dirty = true;
+    try {
+      await SettingsStorage.holdWritesForSceneSwap();
+      try {
+        dirty = await copy();
+      } finally {
+        SettingsStorage.releaseWritesAfterSceneSwap(dropCache: true);
+        SettingsStorage.configDirty = dirty;
+        await _reloadStateFromDisk();
+        SettingsStorage.configDirty = dirty;
+        _manifest = await _store.readManifest();
+        onSceneRestored?.call();
+        _generation++;
+      }
+    } finally {
+      _busy = false;
+      _switching = false;
+      notifyListeners();
     }
   }
 

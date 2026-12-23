@@ -20,6 +20,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show Widget;
 
 /// Разобранная lxbox-ссылка: действие + сырой payload.
 @immutable
@@ -60,6 +61,13 @@ const kNudgeRouteScreens = <String>{
   'about',
   'profiler',
 };
+
+/// Маршрут AI-чата: возврат снапшота закрывает экраны поверх него, а не его.
+const kAiChatRouteName = 'ai-chat';
+
+/// Экран по внутренней ссылке у нынешнего `HomeScreen`. Чат переживает его
+/// пересоздание, поэтому берёт экраны отсюда, а не у того, кто его открыл.
+Widget? Function(NudgeLinkAction action)? currentRouteScreen;
 
 /// Вкладки экранов: второй сегмент `route:<screen>/<tab>`. Первая в списке
 /// открывается и без него; незнакомая — тоже первая. Разбирает

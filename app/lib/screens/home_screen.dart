@@ -316,6 +316,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     ActiveTimeTracker.I.uptimeMsProvider = _vpn.getTunnelUptimeMs;
     // §031 Debug API: публикуем контроллеры в реестр и, если пользователь
     // включал Debug API раньше, поднимаем сервер на старте.
+    currentRouteScreen = _buildNudgeScreen;
     DebugRegistry.I.home = _controller;
     DebugRegistry.I.sub = _subController;
     DebugRegistry.I.autoUpdater = _autoUpdater;

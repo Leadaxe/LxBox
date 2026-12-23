@@ -349,6 +349,38 @@ class PendingGroupPicks {
   }
 
   /// Ждущие пары (для тестов и диагностики).
+  /// Содержимое файла для снапшота; `null` — файла нет.
+  static Future<Map<String, Object?>?> exportState() async {
+    await _drain();
+    final f = File('${(await ConfigDirtyCheck.configDir()).path}/$fileName');
+    try {
+      if (!f.existsSync()) return null;
+      final j = jsonDecode(f.readAsStringSync());
+      return j is Map<String, dynamic> ? j : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Вернуть состояние снапшота: прежние ждущие пары [raw] и выбор групп
+  /// [picks], сделанный при работавшем ядре. Конфиг снапшота уже на диске.
+  static Future<void> restoreState(
+    Map<String, Object?>? raw, {
+    required Map<String, String> picks,
+    required String workspace,
+  }) =>
+      _edit((s, dir) async {
+        final old = _State.from(raw);
+        s.picks
+          ..clear()
+          ..addAll(old.picks)
+          ..addAll(picks);
+        s.replacedOn = old.replacedOn;
+        s.workspace = workspace;
+        s.sha = _configSha(dir);
+        return true;
+      });
+
   static Future<Map<String, String>> read() async {
     await _drain();
     final dir = await ConfigDirtyCheck.configDir();
@@ -396,29 +428,31 @@ class _State {
 
   static _State read(File f) {
     try {
-      if (f.existsSync()) {
-        final j = jsonDecode(f.readAsStringSync());
-        if (j is Map && j['format'] == PendingGroupPicks.formatVersion) {
-          final p = j['picks'];
-          return _State(
-            j['config_sha256'] is String ? j['config_sha256'] as String : '',
-            {
-              if (p is Map)
-                for (final e in p.entries)
-                  if (e.key is String && e.value is String)
-                    e.key as String: e.value as String,
-            },
-            j['workspace'] is String ? j['workspace'] as String : null,
-            switch (j[PendingGroupPicks.replacedKey]) {
-              final String sha => sha,
-              true => '',
-              _ => null,
-            },
-          );
-        }
-      }
+      if (f.existsSync()) return from(jsonDecode(f.readAsStringSync()));
     } catch (_) {
       // Битый файл — ждущих пар нет.
+    }
+    return _State('', {}, null);
+  }
+
+  static _State from(Object? j) {
+    if (j is Map && j['format'] == PendingGroupPicks.formatVersion) {
+      final p = j['picks'];
+      return _State(
+        j['config_sha256'] is String ? j['config_sha256'] as String : '',
+        {
+          if (p is Map)
+            for (final e in p.entries)
+              if (e.key is String && e.value is String)
+                e.key as String: e.value as String,
+        },
+        j['workspace'] is String ? j['workspace'] as String : null,
+        switch (j[PendingGroupPicks.replacedKey]) {
+          final String sha => sha,
+          true => '',
+          _ => null,
+        },
+      );
     }
     return _State('', {}, null);
   }

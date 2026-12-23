@@ -36,10 +36,10 @@ class HomeDrawer extends StatelessWidget {
   /// Экран по внутренней ссылке — для кнопок в ответах AI-чата.
   final Widget? Function(NudgeLinkAction action) buildRouteScreen;
 
-  void _go(BuildContext context, Widget screen) {
+  void _go(BuildContext context, Widget screen, {String? name}) {
     Navigator.of(context).pop();
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: RouteSettings(name: name), builder: (_) => screen));
   }
 
   @override
@@ -111,7 +111,12 @@ class HomeDrawer extends StatelessWidget {
                     ? const Icon(Icons.circle, size: 10, color: Colors.orange)
                     : null,
                 onTap: () =>
-                    _go(context, AiChatScreen(buildScreen: buildRouteScreen)),
+                    _go(
+                        context,
+                        AiChatScreen(
+                            buildScreen: (a) => (currentRouteScreen ??
+                                buildRouteScreen)(a)),
+                        name: kAiChatRouteName),
               ),
             ),
             ListTile(

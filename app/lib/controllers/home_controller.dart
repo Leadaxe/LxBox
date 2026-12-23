@@ -24,6 +24,7 @@ import '../services/build_records_store.dart' show BuildRecordsStore;
 import '../services/pending_group_picks.dart';
 import '../services/rule_name_resolver.dart';
 import '../services/selector_info.dart';
+import '../services/snapshots/snapshot_service.dart';
 import '../services/settings_storage.dart';
 import '../services/speed_meter.dart';
 import '../services/workspaces/workspace_controller.dart';
@@ -1476,6 +1477,19 @@ class HomeController extends ChangeNotifier
               healer) =>
       _reloadRefusalHealer = healer;
 
+  /// Ядро перезапущено мимо [reloadVpn] (возврат снапшота): снимок работающего
+  /// конфига и плашка «нужен перезапуск» — от нового экземпляра.
+  void coreRestartedOutside() {
+    if (_disposed || !_state.tunnelUp) return;
+    _reloadCount++;
+    _coreCountingSince = DateTime.now();
+    final stale = _state.runningConfigRaw;
+    _emit(_state.copyWith(
+        runningConfigRaw: _invalidateRunningConfig(),
+        configChangedNeedRestart: false));
+    unawaited(_captureRunningConfig(staleRaw: stale));
+  }
+
   /// 801 — число успешных reload'ов: по разнице до и после реакции на
   /// автообновление экран решает, перезапускался ли туннель.
   int get reloadCount => _reloadCount;
@@ -2352,6 +2366,7 @@ class HomeController extends ChangeNotifier
   /// Вызывается из стрима И из `reloadProxies` (pull-refresh / после switchNode).
   @override
   void _applyGroups(List<CcGroup> ccGroups) {
+    SnapshotService.I.noteGroups(ccGroups);
     _usageGroups(ccGroups);
     // §251 — снапшот «тег группы → её текущий выбор» для fold'а
     // «селектор (выбор)» в routing-строках и пикере detour. Все группы

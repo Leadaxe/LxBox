@@ -27,6 +27,7 @@ import 'services/stderr_reader.dart';
 import 'services/subscription/subscription_identity.dart';
 import 'services/debug/bootstrap.dart' as debug_bootstrap;
 import 'widgets/home_return_observer.dart';
+import 'services/nudges/nudge_nav.dart' show kAiChatRouteName;
 import 'services/settings_storage.dart';
 import 'services/taildrop_tags_sync.dart' show migrateLegacyTaildropPrefs;
 import 'services/template_loader.dart';
@@ -34,6 +35,8 @@ import 'services/url_launcher.dart';
 import 'services/usage_stats/usage_counters.dart';
 import 'services/usage_stats/usage_events.dart';
 import 'services/version_info.dart';
+import 'services/snapshots/snapshot_service.dart';
+import 'services/snapshots/snapshot_store.dart';
 import 'services/workspaces/workspace_controller.dart';
 import 'services/workspaces/workspace_store.dart';
 import 'services/startup_timing.dart';
@@ -129,7 +132,11 @@ void main() async {
     final workspaceRecovered = await WorkspaceStore.I.recover();
     // §447 — доведённая загрузка слота: конфиг от прежнего слота. Флаг явно,
     // mtime-признак первые же записи бутстрапа ниже выровняли бы.
-    if (workspaceRecovered) SettingsStorage.markConfigDirty();
+    // Возврат снапшота, убитый посреди файлов, — тоже до чтения настроек.
+    final snapshotDirty = await SnapshotStore.I.recover();
+    if (workspaceRecovered || (snapshotDirty ?? false)) {
+      SettingsStorage.markConfigDirty();
+    }
     // §118 — идентичность фетча подписок (UA override + HWID + device-meta).
     // После VersionInfo (UA дефолт зависит от версии) и recover (читает
     // SettingsStorage), до runApp — `_fetch` читает значения синхронно.
@@ -245,6 +252,10 @@ void main() async {
   // пишутся), поэтому закрываются до пересоздания.
   WorkspaceController.I.onExternalRemount =
       () => _rootNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+  // Возврат снапшота: по той же причине, но чат остаётся — он контроллеров
+  // главного экрана не держит, а откатывает изменения именно он.
+  WorkspaceController.I.onSceneRestored = () => _rootNavigatorKey.currentState
+      ?.popUntil((r) => r.isFirst || r.settings.name == kAiChatRouteName);
   // Статистика использования — начало суточного счёта (пишется один раз,
   // без ожидания: старт не задерживает).
   unawaited(() async {
@@ -254,6 +265,9 @@ void main() async {
   }());
   StartupTiming.I.mark('runApp');
   runApp(const LxBoxApp());
+  unawaited(SnapshotService.I.finishPending().catchError((Object e) {
+    AppLog.I.error('snapshot: unfinished restore: $e');
+  }));
 }
 
 /// §220 — применяет сохранённый `allow_rotation`-флаг к preferred

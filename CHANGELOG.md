@@ -146,6 +146,13 @@
 
 ### Added
 
+- **Debug API: snapshots.** `/snapshots` remembers the whole state of the app under
+  a name — settings, sources, rules, the built config, the selected servers, VPN on
+  or off — and puts it back without restarting the app. (RU: Debug API: снапшоты.
+  `/snapshots` запоминает под именем всё состояние приложения — настройки,
+  источники, правила, собранный конфиг, выбранные серверы, включён ли VPN — и
+  возвращает его без перезапуска приложения.)
+
 - **Debug API: a start of the VPN can answer after the connection.** `wait=<1..60>`
   seconds in `start-vpn`, `start-vpn-headless`, `reconnect` and `reload-vpn`: the
   answer comes when the VPN has connected anew, or `504 not_connected` with the
