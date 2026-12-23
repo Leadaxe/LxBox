@@ -386,7 +386,8 @@ and puts the secret back in the model's calls before running them.
    - in a WireGuard INI the keys get labels;
    - a label inside a server link gets its value back URL-encoded. The host
      on the card is the one the app's own parser reads. A key that goes to a
-     host its record does not have is always asked about;
+     host its record does not have is asked about unless *Send keys to new
+     addresses* or *Bypass permissions* is on;
    - each secret is also searched for in its URL-encoded and JSON-escaped
      forms;
    - in every URL the user-info (`user:password@`) gets a label. The query
@@ -992,7 +993,8 @@ nothing leaves before the person activates a code or writes in the chat.
 | The state could not be saved — the changes do not start | AI PM: otherwise there is nothing to go back to |
 | The link is not checked after the previous changes — new ones do not start | AI PM: the restore point would be a wrong one |
 | Changes proposed before a restore do not run after it | AI PM: they were meant for the undone state |
-| A key for an address its record does not have is always asked about; also a host without a dot or an IP written as a number | the question — as before; the odd forms — AI PM: without them the question can be bypassed |
+| A key for an address its record does not have is asked about, unless *Send keys to new addresses* (off at first) or *Bypass permissions* is on | owner: «я бы добавил это в настройки и при обших разрешениях не учитывал бы» |
+| A host without a dot or an IP written as a number counts as a new address too | AI PM: without them the question can be bypassed |
 | A step the server has lost (`model_lost`) starts again, at most five times | owner |
 | No separate warning on the card about a key for another address: the line «uses key: … → address» is enough | owner: «чушь какая-то» |
 | Connecting an own model turns off *Bypass permissions* and *Change configuration* once | asked, no answer yet |

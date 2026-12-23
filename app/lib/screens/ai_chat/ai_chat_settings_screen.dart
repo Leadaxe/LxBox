@@ -153,7 +153,7 @@ class AiChatSettingsScreen extends StatelessWidget {
                 secondary: Icon(aiPermissionsIcon(bypass: p.bypass)),
                 title: Text(getLocalText.s("Bypass permissions")),
                 subtitle: Text(p.bypass
-                    ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.")
+                    ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data.")
                     : getLocalText.s("The assistant does what is on below without asking. It asks in the chat about the rest.")),
                 value: p.bypass,
                 onChanged: (v) => chat.setPermissions(p.copyWith(bypass: v)),
@@ -179,6 +179,13 @@ class AiChatSettingsScreen extends StatelessWidget {
                 getLocalText.s("Servers, rules, Directions, DNS, settings and VPN restart."),
                 p.change,
                 (v) => p.copyWith(change: v),
+              ),
+              row(
+                Icons.vpn_key_outlined,
+                getLocalText.s("Send keys to new addresses"),
+                getLocalText.s("The key of a server or a subscription, where it is not used yet."),
+                p.keys,
+                (v) => p.copyWith(keys: v),
               ),
               row(
                 Icons.troubleshoot_outlined,

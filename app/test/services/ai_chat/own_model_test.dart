@@ -963,6 +963,7 @@ void main() {
       await chat.connectOwn(own());
       expect(p(), [false, false, true, true, true]);
       expect(chat.entries.single, isA<AiAsksFirstEntry>());
+      expect(chat.permissions.keys, isFalse);
 
       // Смена DNS ждёт карточку, хотя чтения идут сами.
       server.finals = [changesDns(), _says('ok')];

@@ -8942,8 +8942,8 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "AI-помощь не ответила. Сообщение не потеряно."
   },
-  "The assistant does everything below without asking. It still asks before deleting data or sending a key to a new address.": {
-    "value": "AI-помощь делает всё перечисленное ниже без вопросов. Перед удалением данных и отправкой ключа на новый адрес она всё же спросит."
+  "The assistant does everything below without asking. It still asks before deleting data.": {
+    "value": "AI-помощь делает всё перечисленное ниже без вопросов. Перед удалением данных она всё же спросит."
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "Включённое ниже AI-помощь делает без вопросов. Об остальном спрашивает в чате."
@@ -9228,6 +9228,12 @@
       "many": "Потом — ещё %d действий.",
       "other": "Потом — ещё %d действия."
     }
+  },
+  "Send keys to new addresses": {
+    "value": "Отправлять ключ на новый адрес"
+  },
+  "The key of a server or a subscription, where it is not used yet.": {
+    "value": "Ключ сервера или подписки, который там ещё не используется."
   },
   "Own model": {
     "value": "Своя модель"

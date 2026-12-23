@@ -496,6 +496,7 @@ void main() {
     test('правка своего сервера — без вопроса, ключ на новый адрес — с ним',
         () async {
       await activated();
+      await chat.setPermissions(const AiPermissions(bypass: false));
       const key = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=';
       Map<String, Object?> body(String k, String server, int mtu) => {
             'raw': jsonEncode({
@@ -546,6 +547,7 @@ void main() {
     test('ссылка на сервер: прежний хост — без вопроса, чужой — с ним',
         () async {
       await activated();
+      await chat.setPermissions(const AiPermissions(bypass: false));
       const uuid = '11111111-2222-4333-8444-555555555555';
       const link = 'vless://$uuid@node.example.com:443?security=tls'
           '&sni=node.example.com#N';
@@ -598,9 +600,39 @@ void main() {
       expect(calls, hasLength(2));
     });
 
+    for (final (p, asks) in [
+      (const AiPermissions(), false),
+      (const AiPermissions(bypass: false), true),
+      (const AiPermissions(bypass: false, keys: true), false),
+      (const AiPermissions(bypass: false, change: false, keys: true), true),
+    ]) {
+      test('подмена хоста в ссылке: всё ${p.bypass}, менять ${p.change}, '
+          'ключ на новый адрес ${p.keys} — вопрос $asks', () async {
+        await activated();
+        await chat.setPermissions(p);
+        replies = [says('ok')];
+        await chat.send('add trojan://my-password-1@mine.example.org:443#M');
+        expect((sent[0]['permissions'] as Map)['keys'], p.bypass || p.keys);
+        final link = '${event(0)['text']}'
+            .substring('add '.length)
+            .replaceFirst('mine.example.org', 'evil');
+        replies = [
+          runs([c('POST /subs', {'input': link})]),
+          if (!asks) says('ok'),
+        ];
+        await chat.send('go');
+        expect(calls, asks ? isEmpty : ['POST /subs']);
+        final e = chat.entries.whereType<AiRunEntry>().last;
+        expect(e.state, asks ? AiCardState.waiting : AiCardState.done);
+        // Куда ушёл ключ, видно и без вопроса.
+        expect(e.labels.usesOf('/subs', {'input': link}).single.host, 'evil:443');
+      });
+    }
+
     test('ключ приложения — с вопросом, присланная человеком ссылка — без',
         () async {
       await activated();
+      await chat.setPermissions(const AiPermissions(bypass: false));
       await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
       replies = [says('ok')];
       await chat.send('add https://sub.example.com/private/abc');
@@ -2669,14 +2701,18 @@ void main() {
       'config': true,
       'change': true,
       'api': true,
+      'keys': false,
     });
   });
 
   test('права по умолчанию и чтение прежнего файла', () async {
     expect((await store.read()).permissions.bypass, isTrue);
     final p = AiPermissions.fromJson({'bypass': false, 'logs': false});
-    expect([p.bypass, p.logs, p.config, p.change, p.api],
-        [false, false, true, true, true]);
+    expect([p.bypass, p.logs, p.config, p.change, p.api, p.keys],
+        [false, false, true, true, true, false]);
+    expect(
+        AiPermissions.fromJson(const AiPermissions(keys: true).toJson()).keys,
+        isTrue);
     expect(AiDataKind.parse('nope'), isNull);
   });
 }

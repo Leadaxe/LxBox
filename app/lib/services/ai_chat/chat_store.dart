@@ -16,6 +16,7 @@ class AiPermissions {
     this.config = true,
     this.change = true,
     this.api = true,
+    this.keys = false,
   });
 
   final bool bypass;
@@ -26,12 +27,16 @@ class AiPermissions {
   /// Проверки и чтения через API; сведения о приложениях, устройстве и сети.
   final bool api;
 
+  /// Отправлять ключ сервера или подписки туда, где он ещё не используется.
+  final bool keys;
+
   AiPermissions copyWith({
     bool? bypass,
     bool? logs,
     bool? config,
     bool? change,
     bool? api,
+    bool? keys,
   }) =>
       AiPermissions(
         bypass: bypass ?? this.bypass,
@@ -39,6 +44,7 @@ class AiPermissions {
         config: config ?? this.config,
         change: change ?? this.change,
         api: api ?? this.api,
+        keys: keys ?? this.keys,
       );
 
   Map<String, Object?> toJson() => {
@@ -47,6 +53,7 @@ class AiPermissions {
         'config': config,
         'change': change,
         'api': api,
+        'keys': keys,
       };
 
   factory AiPermissions.fromJson(Object? j) {
@@ -57,6 +64,8 @@ class AiPermissions {
       config: on('config'),
       change: on('change'),
       api: on('api'),
+      // Нет в файле прежней сборки — спрашивать.
+      keys: j is Map && j['keys'] == true,
     );
   }
 }

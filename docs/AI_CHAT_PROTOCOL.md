@@ -8,8 +8,7 @@ and what comes back. It describes protocol version 1.
 The AI chat is an optional screen. It works only after the person enters a promo code or connects their own model. The person writes a request;
 a language model on the L×Box chat server answers in text, asks for data it needs, or proposes actions. Every piece of
 data goes out as a visible line or card in the chat. What the assistant may do without asking is set in the chat
-settings: by default it reads and changes the settings by itself, and it always asks before deleting data or sending
-a stored key to a new address. Keys and passwords are cut out of the settings and configs, also from inside server and subscription links: the app
+settings: by default it reads and changes the settings by itself, and it always asks before deleting data. Keys and passwords are cut out of the settings and configs, also from inside server and subscription links: the app
 replaces them with labels before sending. Logs are sent as they are. The server never executes anything on the phone; it only returns
 text and a list of calls, and the app decides what to do with them.
 
@@ -49,8 +48,8 @@ after two cuts in a row. A new conversation starts with the direct way.
 ### Kinds of data
 
 The person agrees to sending when the code is activated. The chat settings have a switch for each group of actions:
-*Read logs*, *Read configs*, *Change configuration*, *Use the app API* (checks, apps, device, network), and *Bypass
-permissions*, which turns all four on. A switch that is off makes the app ask with a card; a kind agreed to on a card
+*Read logs*, *Read configs*, *Change configuration*, *Use the app API* (checks, apps, device, network), *Send keys to
+new addresses* (off at first), and *Bypass permissions*, which turns all five on. A switch that is off makes the app ask with a card; a kind agreed to on a card
 stays agreed until the end of the conversation.
 
 | Kind | What it contains |
@@ -127,7 +126,7 @@ Authorization: Bearer <token>
   "snapshots": true,
   "recent": ["c_71hd02kq"],
   "level": "high",
-  "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true},
+  "permissions": {"all": true, "logs": true, "config": true, "change": true, "api": true, "keys": true},
   "events": [ … ]
 }
 ```
@@ -233,7 +232,7 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 | Class | Examples | Runs |
 |---|---|---|
 | Read | every `GET`; checks that store nothing | at once if *Use the app API* is on, otherwise after **Allow** |
-| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; always after a card if it sends a stored key to an address its server does not have yet |
+| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; also after a card if it sends a stored key to an address its server does not have yet and neither *Send keys to new addresses* nor *Bypass permissions* is on. The card and the finished step name the address |
 | Dangerous change | deletions, whole-state writes, anything that sends data off the phone | always after a red card that says what will be lost |
 
 `start-vpn` and `start-vpn-headless` always answer `already_running`: `true` — the VPN was on before the call, nothing was

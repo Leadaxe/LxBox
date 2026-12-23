@@ -1748,6 +1748,7 @@ class AiChatController extends ChangeNotifier {
         'config': permissions.config,
         'change': permissions.change,
         'api': permissions.api,
+        'keys': permissions.bypass || permissions.keys,
       },
       'events': [
         for (final e in events)
@@ -2202,12 +2203,13 @@ class AiChatController extends ChangeNotifier {
         ? (p.bypass || p.change) &&
             !e.dangerous &&
             !e.noRollback &&
-            !await _sendsKeyAway(e.calls)
+            (p.bypass || p.keys || !await _sendsKeyAway(e.calls))
         : p.bypass || p.api;
   }
 
   /// Ключ уйдёт не туда, где он уже используется: вызов ставит его рядом с
-  /// адресом, которого нет в записи его сервера. Об этом спрашивают всегда.
+  /// адресом, которого нет в записи его сервера. Без права
+  /// на это — вопрос.
   /// Правка самого сервера (MTU, SNI, порт) вопроса не требует.
   Future<bool> _sendsKeyAway(List<AiCall> calls) async {
     for (final c in calls) {
