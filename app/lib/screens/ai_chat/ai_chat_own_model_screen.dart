@@ -5,6 +5,7 @@ import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/own_model.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/url_launcher.dart' as ul;
+import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_code_view.dart';
@@ -15,25 +16,23 @@ import 'ai_chat_text.dart';
 Future<bool> pickAiModel(BuildContext context, AiChatController chat) async {
   final own = chat.ownModel;
   if (own == null) return false;
-  final id = await showModalBottomSheet<String>(
+  final id = await showAppBottomSheet<String>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 8), // bottom-inset: handled — SafeArea
-        child: DpadRadioGroup<String>(
-          groupValue: own.model,
-          onChanged: (m) => Navigator.of(ctx).pop(m),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            ListTile(
-              leading: const AiOwnModelIcon(),
-              title: Text(getLocalText.s("Model"),
-                  style: Theme.of(ctx).textTheme.titleMedium),
-            ),
-            for (final m in own.provider.models)
-              RadioListTile<String>(value: m, title: Text(m)),
-          ]),
-        ),
+    builder: (ctx) => SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: DpadRadioGroup<String>(
+        groupValue: own.model,
+        onChanged: (m) => Navigator.of(ctx).pop(m),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: const AiOwnModelIcon(),
+            title: Text(getLocalText.s("Model"),
+                style: Theme.of(ctx).textTheme.titleMedium),
+          ),
+          for (final m in own.provider.models)
+            RadioListTile<String>(value: m, title: Text(m)),
+        ]),
       ),
     ),
   );
