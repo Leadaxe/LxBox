@@ -18,6 +18,7 @@ import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/ai_chat/secret_labels.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/router.dart';
@@ -318,6 +319,24 @@ void main() {
     });
     await tester.pump();
     expect(find.text('Thank you, the rating is sent'), findsOneWidget);
+  });
+
+  testWidgets('чтение без согласия — не красная строка', (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    final run = AiRunEntry('r1', [
+      AiCall(method: 'GET', api: '/config', label: 'Read the config'),
+      AiCall(method: 'GET', api: '/state', label: 'Read the state'),
+      AiCall(method: 'GET', api: '/nope', label: 'Read something'),
+    ], '', AiSecretLabels(), AiCardState.done);
+    run.results[0] = const AiCallResult(403, {'error': 'consent_required'});
+    run.results[1] = const AiCallResult(200, {});
+    run.results[2] = const AiCallResult(404, {'error': 'not_found'});
+    chat.entries.add(run);
+    await act(tester, () => chat.setLevel(AiLevel.low)); // перерисовать
+    await tester.pump();
+    expect(find.textContaining('Read the config'), findsNothing);
+    expect(find.textContaining('Read the state'), findsOneWidget);
+    expect(find.textContaining('404'), findsOneWidget);
   });
 
   testWidgets('новый разговор переспрашивает', (tester) async {

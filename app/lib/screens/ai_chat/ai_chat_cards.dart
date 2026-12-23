@@ -222,14 +222,16 @@ class AiRunCard extends StatelessWidget {
     if (!e.changes && e.state != AiCardState.waiting) {
       return Column(children: [
         for (final (i, c) in e.calls.indexed)
-          AiServiceLine(
-            text: aiPresent(e.labels, c.label),
-            state: e.state == AiCardState.running && e.results[i] == null
-                ? AiCardState.running
-                : AiCardState.done,
-            ok: e.results[i]?.ok ?? false,
-            status: e.results[i]?.status,
-          ),
+          // Согласие спрашивает карточка: для человека это не ошибка.
+          if (!(e.results[i]?.needsConsent ?? false))
+            AiServiceLine(
+              text: aiPresent(e.labels, c.label),
+              state: e.state == AiCardState.running && e.results[i] == null
+                  ? AiCardState.running
+                  : AiCardState.done,
+              ok: e.results[i]?.ok ?? false,
+              status: e.results[i]?.status,
+            ),
       ]);
     }
     final theme = Theme.of(context);

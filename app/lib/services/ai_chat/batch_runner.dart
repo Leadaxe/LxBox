@@ -107,6 +107,14 @@ final class AiCallResult {
   /// Пересборка конфига, которую приложение сделало рядом с этим вызовом.
   final ({int status, Object? body})? rebuild;
 
+  /// Чтение ждёт согласия на вид данных: это не ошибка вызова.
+  bool get needsConsent =>
+      status == 403 &&
+      switch (body) {
+        {'error': 'consent_required'} => true,
+        _ => false,
+      };
+
   bool get ok => !skipped && status < 400;
 
   AiCallResult withRebuild(({int status, Object? body}) r) => skipped

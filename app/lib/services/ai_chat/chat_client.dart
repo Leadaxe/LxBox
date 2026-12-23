@@ -105,6 +105,13 @@ final class AiChatReply {
   }
 }
 
+/// Вид и текст сбоя связи одной строкой: «ClientException: Connection closed».
+String _reason(Object e) {
+  final text = '$e'.replaceAll('\n', ' ');
+  final all = text.startsWith('${e.runtimeType}') ? text : '${e.runtimeType}: $text';
+  return all.length > 200 ? all.substring(0, 200) : all;
+}
+
 /// Запросы к серверу чата. `null` вместо ответа — связи нет.
 class AiChatClient {
   AiChatClient({http.Client Function()? client})
@@ -236,7 +243,7 @@ class AiChatClient {
           '${reply?.errorCode == null ? '' : ' ${reply!.errorCode}'}');
       return reply;
     } catch (e) {
-      AppLog.I.warning('[ai-chat] relay $path: no answer (${e.runtimeType})');
+      AppLog.I.warning('[ai-chat] relay $path: no answer (${_reason(e)})');
       return null;
     } finally {
       client.close();
@@ -268,7 +275,7 @@ class AiChatClient {
           '${reply?.errorCode == null ? '' : ' ${reply!.errorCode}'}');
       return reply;
     } catch (e) {
-      AppLog.I.warning('[ai-chat] server $path: no answer (${e.runtimeType})');
+      AppLog.I.warning('[ai-chat] server $path: no answer (${_reason(e)})');
       return null;
     } finally {
       client.close();
