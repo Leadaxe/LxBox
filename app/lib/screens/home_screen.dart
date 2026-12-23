@@ -859,24 +859,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
             SnackBar(content: Text(lxboxLinkErrorText(e.message))));
         return;
       }
-      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => SubscriptionsScreen(
-          subController: _subController,
-          homeController: _controller,
-          autoUpdater: _autoUpdater,
-          link: link,
-        ),
-      )));
+      _showLinkScreen((_) => SubscriptionsScreen(
+            subController: _subController,
+            homeController: _controller,
+            autoUpdater: _autoUpdater,
+            link: link,
+          ));
       return;
     }
-    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => RoutingScreen(
-        subController: _subController,
-        homeController: _controller,
-        initialTab: RoutingTab.rules,
-        rulesLink: link,
-      ),
-    )));
+    _showLinkScreen((_) => RoutingScreen(
+          subController: _subController,
+          homeController: _controller,
+          initialTab: RoutingTab.rules,
+          rulesLink: link,
+        ));
+  }
+
+  /// Экран, открытый прошлой ссылкой. Пока он сверху, новая ссылка его
+  /// заменяет: иначе каждая добавляла бы ещё один шаг «назад».
+  Route<void>? _linkRoute;
+
+  void _showLinkScreen(WidgetBuilder builder) {
+    final route = MaterialPageRoute<void>(builder: builder);
+    final navigator = Navigator.of(context);
+    final replace = _linkRoute?.isCurrent ?? false;
+    _linkRoute = route;
+    unawaited(replace
+        ? navigator.pushReplacement<void, void>(route)
+        : navigator.push(route));
   }
 
   @override
