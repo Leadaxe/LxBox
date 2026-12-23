@@ -1,0 +1,84 @@
+import '../../vpn/box_vpn_client.dart';
+import '../../vpn/platform_channels.dart';
+import '../app_log.dart';
+import '../settings_storage.dart';
+
+/// Каким путём приложение шло к поставщику модели, когда соединения не вышло.
+enum AiPathKind {
+  /// VPN выключен.
+  vpnOff,
+
+  /// Через направление.
+  exit,
+
+  /// VPN включён, но правило отправляет адрес напрямую.
+  direct,
+
+  /// Мимо VPN идёт само приложение: режим Proxy или исключение из списка.
+  outside,
+
+  /// Правило закрывает адрес.
+  blocked,
+
+  /// VPN включён, путь узнать не удалось.
+  unknown,
+}
+
+final class AiModelPath {
+  const AiModelPath(this.kind,
+      {this.direction = '', this.directionName = '', this.exit = ''});
+
+  final AiPathKind kind;
+
+  /// Тег направления — для перехода на его экран.
+  final String direction;
+  final String directionName;
+
+  /// Сервер, выбранный в направлении.
+  final String exit;
+
+  /// Проверка пути — та же, что у `/assistant/check-url`: сервер и направление
+  /// берутся в момент вызова, поэтому звать её надо сразу после обрыва.
+  static Future<AiModelPath> find(String url) async {
+    try {
+      final client = BoxVpnClient.I;
+      if (!(await client.getVpnStatus()).isUp) {
+        return const AiModelPath(AiPathKind.vpnOff);
+      }
+      // В этом режиме VPN не забирает трафик приложений, и сам чат тоже.
+      if ((await SettingsStorage.getVpnMode()).mode == 'proxy') {
+        return const AiModelPath(AiPathKind.outside);
+      }
+      final r = await client.assistantCheckUrl(url,
+          app: PlatformChannels.packageName);
+      if (r is! Map) return const AiModelPath(AiPathKind.unknown);
+      if (r['outcome'] == 'vpn_off') {
+        return const AiModelPath(AiPathKind.vpnOff);
+      }
+      final findings = r['findings'];
+      if (findings is List && findings.contains('excluded_from_vpn')) {
+        return const AiModelPath(AiPathKind.outside);
+      }
+      final route = r['route'];
+      if (route is! Map) return const AiModelPath(AiPathKind.unknown);
+      if (route['blocked'] == true) {
+        return const AiModelPath(AiPathKind.blocked);
+      }
+      if (route['direct'] == true) return const AiModelPath(AiPathKind.direct);
+      final tag = '${route['direction'] ?? ''}';
+      final exit = '${route['exit'] ?? ''}';
+      if (tag.isEmpty) return const AiModelPath(AiPathKind.unknown);
+      final d = (await SettingsStorage.getDirections())
+          .where((d) => d.tag == tag)
+          .firstOrNull;
+      // Правило может вести и прямо на сервер: направления тогда нет.
+      return d == null
+          ? AiModelPath(AiPathKind.exit, exit: exit.isEmpty ? tag : exit)
+          : AiModelPath(AiPathKind.exit,
+              direction: tag, directionName: d.displayLabel, exit: exit);
+    } catch (e) {
+      AppLog.I.warning('[ai-chat] model path: ${e.runtimeType}');
+      return const AiModelPath(AiPathKind.unknown);
+    }
+  }
+}

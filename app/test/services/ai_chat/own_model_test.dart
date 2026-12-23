@@ -15,6 +15,7 @@ import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/app_log.dart';
@@ -187,6 +188,9 @@ void main() {
   late List<Map<String, String>> pings;
   late bool Function(int n) google;
 
+  /// Путь к поставщику: узнаётся не сразу.
+  late Completer<AiModelPath> path;
+
   /// Обрывы запросов серверу: номер → до него или после.
   late Map<int, bool> cuts;
   late int chatCalls;
@@ -212,6 +216,7 @@ void main() {
         ),
         models: () => AiModelCaller(
           retryDelays: const [Duration.zero, Duration.zero],
+          findPath: (_) => path.future,
           client: () => MockClient((r) async {
             if (r.method == 'GET') {
               pings.add(r.headers);
@@ -276,6 +281,7 @@ void main() {
     server = _Server();
     asked = [];
     cuts = {};
+    path = Completer();
     chatCalls = 0;
     statistics = 0;
     system = _System();
@@ -416,6 +422,30 @@ void main() {
     provider = (n, r) => http.Response('{}', 200);
     await chat.retry();
     expect([answer(), server.steps.last['seq']], ['again', 2]);
+  });
+
+  test('соединения не было — отказ про связь сразу, путь приходит позже; '
+      'поставщик ответил ошибкой — отказ прежний', () async {
+    await activated();
+    server.finals = [_says('done')];
+    provider = (n, r) => throw const HandshakeException('cut');
+    await chat.send('hi');
+    expect([notice().kind, notice().noConnection, notice().path],
+        [AiNoticeKind.ownModel, true, null]);
+    var told = 0;
+    chat.addListener(() => told++);
+    path.complete(const AiModelPath(AiPathKind.exit,
+        direction: 'vpn-4', directionName: 'AI NL', exit: 'NL'));
+    await Future<void>.delayed(Duration.zero);
+    expect([notice().path?.exit, told], ['NL', 1]);
+
+    final check = await chat.checkOwn(own());
+    expect((await chat.checkLostPath(check))?.exit, 'NL');
+
+    provider = (n, r) => http.Response('{}', 500);
+    await chat.retry();
+    expect([notice().noConnection, notice().path], [false, null]);
+    expect(chat.checkLostPath(await chat.checkOwn(own())), isNull);
   });
 
   test('медленный ответ модели ждут до срока: ни обрыва, ни повтора', () async {

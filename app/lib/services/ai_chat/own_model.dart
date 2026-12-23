@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
-import 'package:http/io_client.dart';
 
 import '../app_log.dart';
 import '../l10n/locale_controller.dart';
 import '../subscription/user_agent.dart';
+import 'model_path.dart';
 
 /// Поставщик моделей с API формата OpenAI.
 final class AiProvider {
@@ -152,21 +152,59 @@ final class AiOwnModel {
   }
 }
 
+/// Клиент, который помнит, было ли соединение: `openUrl` отвечает, когда TLS
+/// уже готов. Обрыв до этого — связь, после — молчание модели.
+class _ModelClient extends http.BaseClient {
+  final _inner = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  bool connected = false;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final body = await request.finalize().toBytes();
+    final out = await _inner.openUrl(request.method, request.url);
+    connected = true;
+    out
+      ..followRedirects = request.followRedirects
+      ..contentLength = body.length;
+    request.headers.forEach(out.headers.set);
+    out.add(body);
+    final r = await out.close();
+    return http.StreamedResponse(r, r.statusCode,
+        contentLength: r.contentLength < 0 ? null : r.contentLength);
+  }
+
+  @override
+  void close() => _inner.close(force: true);
+}
+
 /// Запросы к модели человека с телефона. Ответ — запись для `model_results`.
 class AiModelCaller {
   AiModelCaller({
     http.Client Function()? client,
+    this.findPath = AiModelPath.find,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
       Duration(seconds: 10),
       Duration(seconds: 20),
     ],
-  }) : _newClient = client ??
-            (() => IOClient(HttpClient()
-              ..connectionTimeout = const Duration(seconds: 15)));
+  }) : _newClient = client ?? _ModelClient.new;
 
   final http.Client Function() _newClient;
+
+  final Future<AiModelPath> Function(String url) findPath;
+
+  /// До поставщика не дошёл последний запрос: каким путём он шёл. `null` —
+  /// соединение было, и дело в самой модели.
+  Future<AiModelPath>? get lostPath => _lostPath;
+  Future<AiModelPath>? _lostPath;
+
+  /// Соединения не было вовсе. Поддельный клиент тестов о соединении не
+  /// говорит — там хватает вида ошибки.
+  static bool _notConnected(http.Client client, Object e) =>
+      client is _ModelClient
+          ? !client.connected
+          : e is SocketException || e is TlsException;
 
   /// Обрыв (перезапуск VPN, приложение свернули) — те же байты ещё раз.
   final List<Duration> retryDelays;
@@ -222,6 +260,7 @@ class AiModelCaller {
     final body = jsonEncode(request['body']);
     final generation = _generation;
     final clock = Stopwatch()..start();
+    _lostPath = null;
     for (var i = 0;; i++) {
       final client = _newClient();
       _open.add(client);
@@ -236,13 +275,19 @@ class AiModelCaller {
           return http.Response.fromStream(await client.send(post));
         }()
             .timeout(limit - clock.elapsed);
+        _lostPath = null;
         AppLog.I.info('[ai-chat] model ${own.model} → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
         return {'id': id, 'status': r.statusCode, 'body': _body(own, r)};
       } catch (e) {
+        // Путь — сразу: позже могут выбрать другой сервер. Ждать его незачем.
+        _lostPath = generation == _generation && _notConnected(client, e)
+            ? _lostPath ?? findPath(own.provider.baseUrl)
+            : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
         AppLog.I.warning('[ai-chat] model ${own.model}: '
-            'no answer (${e.runtimeType})');
+            '${_lostPath == null ? 'no answer' : 'no connection'} '
+            '(${e.runtimeType})');
         if (e is TimeoutException ||
             !retry ||
             i >= retryDelays.length ||

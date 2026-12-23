@@ -18,6 +18,7 @@ import 'batch_runner.dart';
 import 'chat_client.dart';
 import 'chat_store.dart';
 import 'data_kinds.dart';
+import 'model_path.dart';
 import 'own_model.dart';
 import 'secret_labels.dart';
 import 'secret_sources.dart';
@@ -191,6 +192,7 @@ final class AiNoticeEntry extends AiChatEntry {
       {this.message = '',
       this.detail = '',
       this.modelLimit = false,
+      this.noConnection = false,
       this.retryAt,
       this.limit});
   final AiNoticeKind kind;
@@ -201,6 +203,12 @@ final class AiNoticeEntry extends AiChatEntry {
 
   /// Исчерпан лимит модели: у другой он свой.
   final bool modelLimit;
+
+  /// До поставщика модели запрос не дошёл: дело в связи, а не в модели.
+  final bool noConnection;
+
+  /// Каким путём он шёл; узнаётся после показа, до этого — `null`.
+  AiModelPath? path;
   final DateTime? retryAt;
 
   /// Сообщений в час.
@@ -795,6 +803,13 @@ class AiChatController extends ChangeNotifier {
         ) ??
         const AiChatReply(ok: false);
   }
+
+  /// Путь, которым «Проверить» не дошла до поставщика; `null` — дошла.
+  Future<AiModelPath>? checkLostPath(AiChatReply r) => lostPathOf(r, _checks);
+
+  /// Сервер чата знает только «ответа нет». Было ли соединение, знает телефон.
+  static Future<AiModelPath>? lostPathOf(AiChatReply r, AiModelCaller models) =>
+      r.error['model_status'] == 0 ? models.lostPath : null;
 
   /// Чат включён: статистика, чистый разговор, приветствие.
   Future<void> _welcome() async {
@@ -1759,12 +1774,19 @@ class AiChatController extends ChangeNotifier {
         // Поставщик не ответил вовсе — как молчание сервера.
         if (reply.error['model_status'] == 0) await _suspect();
         final wait = reply.error['retry_after_s'];
-        entries.add(AiNoticeEntry(AiNoticeKind.ownModel,
+        final path = lostPathOf(reply, _models);
+        final e = AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
             detail: '${reply.error['detail'] ?? ''}'.trim(),
             modelLimit: code == 'own_model_limit',
+            noConnection: path != null,
             retryAt:
-                wait is num ? now().add(Duration(seconds: wait.toInt())) : null));
+                wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
+        entries.add(e);
+        unawaited(path?.then((p) {
+          e.path = p;
+          notifyListeners();
+        }));
       case 'code_limit':
         keep();
         notice(AiNoticeKind.codeLimit);
