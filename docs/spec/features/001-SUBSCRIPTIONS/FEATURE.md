@@ -156,7 +156,9 @@ on the main screen — [007-NODE_LIST](../007-NODE_LIST/FEATURE.md).
 Fixed constants: pause between subscriptions 10 s ± 2 s; min-retry 15 min;
 failure cap per session 5; periodic tick 1 h; delay after the VPN
 connects 2 min; 3 request attempts with pauses of 1 s and 3 s, attempt timeout
-9 s; 4xx is not retried.
+9 s; 4xx is not retried. In the Proxy mode, after a network failure of all three — one
+more attempt through the app's own proxy, up to 9 s
+([fetch-cache-offline.md](FUNCTIONS/fetch-cache-offline.md)).
 
 The feature emits no core config keys: a disabled subscription or a disabled node
 is left out of the build ([003-CONFIG_BUILD](../003-CONFIG_BUILD/FEATURE.md)).

@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart' show IOClient;
 
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -14,6 +16,8 @@ import '../parser/engine/decoders.dart' show decodeUtf8Lenient;
 import '../app_log.dart';
 import '../parser/parse_all.dart';
 import '../parser/text_lines.dart';
+import '../url_mask.dart';
+import '../usage_stats/usage_sender.dart' show resolveUsagePath, usagePathClient;
 import '../utf8_decode.dart';
 import 'http_cache.dart';
 import 'input_helpers.dart' show isFileSubscription;
@@ -39,7 +43,8 @@ final class UrlSource extends SubscriptionSource {
     this.url, {
     this.identity,
     // Короткий таймаут на попытку. Fetch делает 3 попытки с exp backoff
-    // (1s, 3s): 9+1+9+3+9 ≈ 31s worst case (см. `_fetch`).
+    // (1s, 3s): 9+1+9+3+9 ≈ 31s worst case (см. `_fetch`); в режиме Proxy
+    // при поднятом подключении ещё одна, через свой прокси (≤ 9s).
     this.timeout = const Duration(seconds: 9),
   });
 }
@@ -220,6 +225,59 @@ String subscriptionBodyText(http.Response resp) {
   return utf8DecodeOrNull(resp.bodyBytes) ?? resp.body;
 }
 
+/// Прямой путь не дал ответа: таймаут, соединение, DNS, TLS. Ответ с кодом
+/// HTTP и петля перенаправлений сюда не относятся — сервер достижим.
+bool _isNetworkFailure(Object? e) => switch (e) {
+      TimeoutException() || SocketException() || TlsException() => true,
+      http.ClientException(message: final m) => !m.startsWith('Redirect'),
+      _ => false,
+    };
+
+/// Одна запасная попытка через собственный локальный прокси приложения. В
+/// режиме Proxy туннеля нет, и запрос приложения идёт мимо VPN; прокси ведёт
+/// его через узел. `null` — попытки не было или она не удалась: наружу уходит
+/// исходная ошибка [direct].
+///
+/// Путь — тот же, что у статистики ([resolveUsagePath]): подключение выключено
+/// или прокси только SOCKS — `null`, есть туннель — обычный трафик (`viaProxy`
+/// == false). На поиск пути и сам запрос вместе — не дольше [limit].
+Future<http.Response?> _getViaOwnProxy(
+  Uri target,
+  Map<String, String> headers, {
+  required Duration limit,
+  required Object? direct,
+}) async {
+  final spent = Stopwatch()..start();
+  final where = maskSubscriptionUrl('$target');
+  // `uri=` в тексте исключения повторяет адрес, хост уже назван в строке.
+  String text(Object? e) => '$e'.replaceFirst(RegExp(r', uri=\S*$'), '');
+  http.Client? client;
+  try {
+    final path = await resolveUsagePath(true).timeout(limit);
+    if (path == null || !path.viaProxy) return null;
+    AppLog.I.warning('Direct fetch failed for $where: ${text(direct)} — '
+        "trying through the app's own proxy (${path.proxy})");
+    client = IOClient(usagePathClient(path));
+    final resp = await client
+        .get(target, headers: headers)
+        .timeout(limit - spent.elapsed);
+    if (resp.statusCode >= 400) {
+      throw HttpException('HTTP ${resp.statusCode}');
+    }
+    AppLog.I.info("Fetch through the app's own proxy succeeded for $where");
+    return resp;
+  } catch (e) {
+    // Клиента ещё нет — не узнали путь: попытки не было.
+    if (client != null) {
+      AppLog.I.warning(
+          "Fetch through the app's own proxy failed for $where: ${text(e)}");
+    }
+    return null;
+  } finally {
+    client?.close();
+  }
+}
+
 Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async {
   switch (source) {
     case UrlSource(
@@ -265,6 +323,11 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
       // после TCP-open, DDoS-guard challenge, 5xx). 4xx — permanent,
       // не ретраим (auth fail, removed subscription).
       Object? lastErr;
+      var answered = false; // сервер хоть раз ответил кодом HTTP
+      FetchResult result(http.Response resp) => FetchResult(
+          subscriptionBodyText(resp),
+          _metaFromHeaders(resp.headers),
+          Map<String, String>.from(resp.headers));
       final backoffs = _fetchBackoffsOverride ?? _prodFetchBackoffs;
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
@@ -277,10 +340,10 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
           if (resp.statusCode >= 500) {
             throw HttpException('HTTP ${resp.statusCode} for $shown');
           }
-          return FetchResult(subscriptionBodyText(resp), _metaFromHeaders(resp.headers),
-              Map<String, String>.from(resp.headers));
+          return result(resp);
         } on HttpException catch (e) {
           lastErr = e;
+          answered = true;
           // 4xx permanent — не ретраим.
           if (e.message.contains(RegExp(r'HTTP 4\d\d'))) rethrow;
           if (attempt < backoffs.length) {
@@ -292,6 +355,11 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
             await Future<void>.delayed(backoffs[attempt]);
           }
         }
+      }
+      if (!answered && _isNetworkFailure(lastErr)) {
+        final resp = await _getViaOwnProxy(target, reqHeaders,
+            limit: t, direct: lastErr);
+        if (resp != null) return result(resp);
       }
       throw lastErr ?? Exception('fetch failed');
     case FileSource(file: final f):

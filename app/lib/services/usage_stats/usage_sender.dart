@@ -811,12 +811,11 @@ UsagePath? usageProxyFor({
       user: withAuth ? user : null, password: withAuth ? password : null);
 }
 
-/// Один POST: короткий тайм-аут, без повторов и перенаправлений, тело ответа —
-/// не больше 4 КБ.
-Future<UsageAnswer> postUsage(UsagePath path, String apiPath, String body,
-    {String server = kUsageStatsServer}) async {
+/// HTTP-клиент пути [path]: напрямую или через локальный прокси приложения
+/// с его логином и паролем. Закрывает вызывающий. Им же идёт запасная попытка
+/// скачать подписку (`subscription/sources.dart`).
+HttpClient usagePathClient(UsagePath path) {
   final hc = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 10)
     ..findProxy = (_) => path.viaProxy ? 'PROXY ${path.proxy}' : 'DIRECT';
   final proxy = path.proxy;
   final user = path.user;
@@ -825,6 +824,15 @@ Future<UsageAnswer> postUsage(UsagePath path, String apiPath, String body,
     hc.addProxyCredentials(proxy.substring(0, i), int.parse(proxy.substring(i + 1)),
         '', HttpClientBasicCredentials(user, path.password ?? ''));
   }
+  return hc;
+}
+
+/// Один POST: короткий тайм-аут, без повторов и перенаправлений, тело ответа —
+/// не больше 4 КБ.
+Future<UsageAnswer> postUsage(UsagePath path, String apiPath, String body,
+    {String server = kUsageStatsServer}) async {
+  final hc = usagePathClient(path)
+    ..connectionTimeout = const Duration(seconds: 10);
   try {
     return await () async {
       final req = await hc.postUrl(Uri.parse('$server$apiPath'));

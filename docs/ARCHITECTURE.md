@@ -936,7 +936,8 @@ builder/                     # NodeSpec + template → sing-box config
   post_steps/heal_invalid_reality.dart          # §343 insurance against a malformed REALITY block (short_id)
   post_steps/tun_packages.dart    #   applyTunPackages — the OS split tunnel (§046, the last step)
 subscription/                # fetching and auto-updating subscriptions
-  sources.dart               #   sealed SubscriptionSource (Url/File/Clipboard/Inline/Qr) + fetch (3-try backoff);
+  sources.dart               #   sealed SubscriptionSource (Url/File/Clipboard/Inline/Qr) + fetch (3-try backoff;
+                             #   Proxy mode: one more try through the app's own proxy, path from usage_sender);
                              #   §129 a file subscription: url=file:<uuid> (input_helpers.isFileSubscription) reads
                              #   from the cache, not the network; switching online↔file is transactional
   auto_updater.dart          #   a five-trigger refresh plus a per-sub interval, retry/fail caps and dedup (§027)

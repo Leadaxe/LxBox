@@ -175,6 +175,16 @@
 
 ### Added
 
+- **Proxy mode: a subscription that cannot be downloaded directly is tried through
+  the app's own proxy.** One more attempt, only while the VPN is connected and only
+  when the server could not be reached; the subscription provider then sees the
+  address of the VPN server. It does not work when the local proxy is set to SOCKS
+  only. (RU: Режим Proxy: подписку, которую не удалось скачать напрямую, приложение
+  пробует скачать через собственный прокси. Одна дополнительная попытка, только при
+  включённом подключении и только если сервер недоступен; провайдер подписки при
+  этом видит адрес VPN-сервера. Не работает, если локальный прокси настроен только
+  на SOCKS.)
+
 - **Debug API: snapshots.** `/snapshots` remembers the whole state of the app under
   a name — settings, sources, rules, the built config, the selected servers, VPN on
   or off — and puts it back without restarting the app. (RU: Debug API: снапшоты.
