@@ -622,15 +622,16 @@ class AiChatController extends ChangeNotifier {
   }
 
   /// Ключи самого чата тоже уходят метками.
+  String? get _ownKey => _device.own?.key ?? _device.ownDraft?.key;
+
   void _hideOwnKeys() {
     for (final k in [
       _device.token,
       _device.code,
-      _device.own?.key,
-      _device.ownDraft?.key,
     ]) {
       _labels.collect({'token': k});
     }
+    if (_ownKey case final k?) _labels.hideOwnKey(k);
   }
 
   Future<void>? _loading;
@@ -648,6 +649,7 @@ class AiChatController extends ChangeNotifier {
           } else {
             try {
               _restore(saved);
+              if (_labels.hadOwnKey) _keep();
             } catch (e) {
               AppLog.I.warning('[ai-chat] saved conversation: ${e.runtimeType}');
               entries.clear();
@@ -1105,7 +1107,7 @@ class AiChatController extends ChangeNotifier {
   void _keep() {
     final json = entries.isEmpty && _step == null && _held == null
         ? null
-        : jsonEncode(_toJson());
+        : _labels.withoutOwnKeys(jsonEncode(_toJson()));
     final own = json == null ? null : _conversation;
     final prune = !_pruned || own != _answersOf;
     _pruned = true;
@@ -1127,11 +1129,12 @@ class AiChatController extends ChangeNotifier {
 
   /// Ответы пачки — на диск, чтобы раскрыть шаг и после перезапуска.
   void _saveAnswers(String run, String json) {
+    final clean = _labels.withoutOwnKeys(json);
     final conversation = _conversation;
     _saving = _saving.then((_) async {
       if (conversation != _conversation) return;
       try {
-        await (await _store()).answers.write(conversation, run, json);
+        await (await _store()).answers.write(conversation, run, clean);
       } catch (e) {
         AppLog.I.warning('[ai-chat] answers not saved: ${e.runtimeType}');
       }
@@ -1176,7 +1179,7 @@ class AiChatController extends ChangeNotifier {
         'saved': now().millisecondsSinceEpoch,
         'conversation': _conversation,
         'seq': _seq,
-        'labels': _labels.toJson(),
+        'labels': _labels.toJson(ownKey: _ownKey),
         'consent': [for (final k in _consent) k.name],
         'entries': [for (final e in entries) ?_entryJson(e)],
         'asks': _asks,
@@ -1296,7 +1299,8 @@ class AiChatController extends ChangeNotifier {
     if (saved == null || now().difference(saved) > _keepFor) return;
     _conversation = j['conversation'] as String;
     _seq = j['seq'] as int;
-    _useLabels(AiSecretLabels.fromJson(j['labels'] as Map<String, dynamic>));
+    _useLabels(AiSecretLabels.fromJson(j['labels'] as Map<String, dynamic>,
+        ownKey: _ownKey));
     _consent = {
       for (final k in j['consent'] as List) ?AiDataKind.parse(k),
     };

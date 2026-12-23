@@ -18,6 +18,7 @@ import 'package:lxbox/services/ai_chat/chat_store.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/ai_chat/model_usage.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
+import 'package:lxbox/services/ai_chat/secret_labels.dart';
 import 'package:lxbox/services/ai_chat/step_guard.dart';
 import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -265,6 +266,7 @@ void main() {
             })
             ..mount('/dns', (r, _) async {
               calls.add('${r.method} ${r.path}');
+              if (r.path == '/dns/key') return const JsonResponse({'x': _key});
               return const JsonResponse({'ok': true});
             })
             ..mount('/rules', (_, _) async => const JsonResponse({'ok': true})),
@@ -943,6 +945,135 @@ void main() {
     expect(answer(), 'ok');
     expect(server.steps.last['own_model'], {'model': 'gemini-big', 'auto': true});
     expect(server.steps.last['seq'], 1);
+  });
+
+  group('ключ своей модели на диске — только в её хранилище', () {
+    /// Файлы чата, где есть ключ.
+    Future<List<String>> holders() async {
+      await chat.saved;
+      return [
+        for (final f in store.dir.listSync(recursive: true).whereType<File>())
+          if ((f.path.endsWith('.gz')
+                  ? utf8.decode(gzip.decode(f.readAsBytesSync()))
+                  : f.readAsStringSync())
+              .contains(_key))
+            f.uri.pathSegments.last,
+      ];
+    }
+
+    Future<void> restart() async {
+      await chat.saved;
+      chat.dispose();
+      chat = create();
+      await chat.load();
+    }
+
+    /// Разговор: ключ вставлен в сообщение, чтение ответило им же.
+    Future<void> talk() async {
+      await activated();
+      server.finals = [
+        {
+          'items': [
+            {
+              'type': 'run',
+              'id': 'b1',
+              'calls': [
+                {'label': 'Read', 'method': 'GET', 'api': '/dns/key'},
+              ],
+            },
+          ],
+          'done': false,
+        },
+        _says('ok'),
+      ];
+      await chat.setPermissions(const AiPermissions());
+      await chat.send('my key is $_key');
+      await idle();
+      expect(answer(), 'ok');
+    }
+
+    test('после разговора, перезапуска и удаления', () async {
+      await talk();
+      for (final raw in server.raw) {
+        expect(raw, isNot(contains(_key)));
+      }
+      expect(await holders(), ['state.json']);
+      expect(await store.readConversation(), isNotNull);
+
+      await restart();
+      expect(chat.entries.whereType<AiRunEntry>(), hasLength(1));
+      // Метка та же и после перезапуска: серверу ключ не уходит.
+      server
+        ..raw.clear()
+        ..finals = [_says('two')];
+      await chat.send('again $_key');
+      expect(server.raw, isNotEmpty);
+      for (final raw in server.raw) {
+        expect(raw, isNot(contains(_key)));
+      }
+      expect(await holders(), ['state.json']);
+
+      await chat.removeOwn();
+      expect(await holders(), isEmpty);
+      expect(chat.entries, isNotEmpty);
+      await restart();
+      expect(await holders(), isEmpty);
+      expect(chat.entries, isNotEmpty);
+    });
+
+    test('файл прежней сборки: ключ уходит при первой загрузке, метки те же',
+        () async {
+      for (final kept in [true, false]) {
+        final l = AiSecretLabels()
+          ..collect({'token': _key})
+          ..collect({'password': 'server-password-1'});
+        final label = l.maskText('server-password-1');
+        await store.write(AiChatDeviceState(
+            token: 't' * 43,
+            active: true,
+            code: 'AB2C-3D4E-5FGH',
+            own: kept ? own() : null));
+        final old = l.toJson();
+        expect('$old', contains(_key));
+        await store.writeConversation(jsonEncode({
+          'v': 1,
+          'saved': DateTime.now().millisecondsSinceEpoch,
+          'conversation': 'c',
+          'seq': 2,
+          'labels': old,
+          'consent': <String>[],
+          'entries': [
+            {'t': 'user', 'text': 'hi'},
+          ],
+          'asks': <Object?>[],
+          'next': <Object?>[],
+          'rated': false,
+        }));
+        chat.dispose();
+        chat = create();
+        await chat.load();
+        expect(chat.entries, hasLength(1));
+        expect(await holders(), [if (kept) 'state.json']);
+        expect(chat.debugRestore(label), 'server-password-1');
+      }
+    });
+
+    test('место удалённого ключа пустое: метка — незнакомая', () {
+      final l = AiSecretLabels()
+        ..hideOwnKey(_key)
+        ..collect({'password': 'server-password-1'});
+      final label = l.maskText(_key);
+      expect(label, isNot(contains(_key)));
+      Map<String, dynamic> disk(String? k) =>
+          jsonDecode(jsonEncode(l.toJson(ownKey: k))) as Map<String, dynamic>;
+      expect(
+          AiSecretLabels.fromJson(disk(_key), ownKey: _key).restoreBody(label),
+          _key);
+      final gone = AiSecretLabels.fromJson(disk(null));
+      expect(() => gone.restoreBody(label), throwsA(isA<AiUnknownLabel>()));
+      expect(gone.restoreBody(l.maskText('server-password-1')),
+          'server-password-1');
+    });
   });
 
   group('отказ после перезапуска тот же', () {

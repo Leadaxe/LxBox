@@ -638,6 +638,12 @@ on 29 servers, and the card named it after the first of them.
 - No connection to the provider: on the card in the chat a full sentence with the path and a
   button (the Direction, the rules, the VPN settings); on the check a short advice with the
   same button. A Direction opens on the main screen: its server is chosen there.
+- The key of the own model is on disk only in the settings of that model (`state.json`). The file
+  of the conversation has its place in the table of labels without the value, which is put
+  there when the conversation is read; a key typed into a message is saved as `***`; the
+  answers of the steps have a label. The key deleted — it is nowhere. Its label in an old
+  conversation is then an unknown one, and if the person types the same key again it gets a
+  new label. Files of earlier builds are cleaned when they are first read.
 - A refusal of the own model is kept with the conversation: after the app is started again the
   card has the same reason, path and button. A conversation of an earlier build has none and
   shows «The assistant did not answer».

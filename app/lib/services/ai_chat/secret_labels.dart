@@ -89,9 +89,25 @@ class AiSecretLabels {
   }
 
   /// Таблица сохранённого разговора: номера меток прежние.
-  factory AiSecretLabels.fromJson(Map<String, dynamic> j) {
+  /// Ключа своей модели в файле нет, только его место: [ownKey] — из хранилища
+  /// модели, а удалённый не вернётся ([_forgotten]).
+  factory AiSecretLabels.fromJson(Map<String, dynamic> j, {String? ownKey}) {
     final l = AiSecretLabels(delimiter: j['delimiter'] as String);
     for (final s in (j['secrets'] as List).cast<List>()) {
+      final value = s[0];
+      // Прежние сборки ключ писали; удалённый узнаётся по виду.
+      final own = value == null ? s.length > 1 : value == ownKey;
+      if (own && ownKey != null && ownKey.isNotEmpty) {
+        l.hadOwnKey |= value != null;
+        l._ownKeys.add(ownKey);
+        l._register(ownKey);
+        continue;
+      }
+      if (value == null || own || _googleKeyRe.hasMatch('$value')) {
+        l.hadOwnKey |= value != null;
+        l._all.add(_forgotten(l._all.length + 1));
+        continue;
+      }
       l._register(s[0] as String,
           AiSecretOrigin.values.byName(s[1] as String), s[2] as String,
           s.length > 3 ? {...(s[3] as List).cast<String>()} : const {},
@@ -100,17 +116,49 @@ class AiSecretLabels {
     return l;
   }
 
-  Map<String, Object?> toJson() => {
+  static final _googleKeyRe = RegExp(r'^(?:AIza[\w-]{30,}|AQ\.[\w.-]{30,})$');
+
+  /// Место ключа, которого больше нет: номера остальных меток прежние.
+  static AiSecret _forgotten(int number) =>
+      AiSecret(number, '', AiSecretOrigin.other, '');
+
+  /// Ключи своей модели, нынешний и прежние: значения живут только в памяти.
+  final Set<String> _ownKeys = {};
+
+  /// В прочитанном файле лежал ключ: файл пора переписать.
+  bool hadOwnKey = false;
+
+  /// Ключ своей модели: прячется, как любой секрет, но на диск не пишется.
+  void hideOwnKey(String key) {
+    if (key.isEmpty) return;
+    collect({'token': key});
+    _ownKeys.add(key);
+  }
+
+  /// Текст для диска: ключ, который человек вставил в сообщение, — звёздочками.
+  String withoutOwnKeys(String text) {
+    var out = text;
+    for (final k in _ownKeys) {
+      if (k.length >= _kMinPlainLength) out = out.replaceAll(k, '***');
+    }
+    return out;
+  }
+
+  /// [ownKey] — нынешний ключ своей модели: по нему место узнают при чтении.
+  Map<String, Object?> toJson({String? ownKey}) => {
         'delimiter': delimiter,
         'secrets': [
           for (final s in _all)
-            [
-              s.value,
-              s.origin.name,
-              s.ownerName,
-              if (s.home.isNotEmpty || s.keyNo > 0) [...s.home],
-              if (s.keyNo > 0) s.keyNo,
-            ],
+            if (s.value.isEmpty || _ownKeys.contains(s.value))
+              [null, if (s.value.isNotEmpty && s.value == ownKey) 'own']
+            else
+              [
+                s.value,
+                s.origin.name,
+                s.ownerName,
+                if (s.home.isNotEmpty || s.keyNo > 0) [...s.home],
+                if (s.keyNo > 0) s.keyNo,
+              ],
         ],
       };
 
@@ -526,7 +574,9 @@ class AiSecretLabels {
 
   AiSecret _byLabel(String number) {
     final n = int.tryParse(number) ?? 0;
-    if (n < 1 || n > _all.length) throw AiUnknownLabel('KEY$number');
+    if (n < 1 || n > _all.length || _all[n - 1].value.isEmpty) {
+      throw AiUnknownLabel('KEY$number');
+    }
     return _all[n - 1];
   }
 
