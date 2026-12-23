@@ -43,7 +43,7 @@ List<String> _googleSteps() => [
       getLocalText.s("Open Google AI Studio with the button below. You need a Google account."),
       getLocalText.s("Tap Create API key. If it asks for a project, choose Create project, any name will do."),
       getLocalText.s("Copy the key (Copy key), come back here and paste it."),
-      getLocalText.s("Tap “Check model”."),
+      getLocalText.s("Tap “Check connection”."),
     ];
 
 /// Все поставщики; новый — это ещё одна запись.

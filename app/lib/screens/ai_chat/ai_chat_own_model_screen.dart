@@ -93,6 +93,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
   void dispose() {
     // Уход с экрана любым путём. Не сразу: чат под ним сейчас не перерисовать.
     scheduleMicrotask(_keeping());
+    widget.chat.cancelCheck();
     _check.dispose();
     _lifecycle.dispose();
     _keyFocus.dispose();

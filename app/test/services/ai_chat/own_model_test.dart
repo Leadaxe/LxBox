@@ -558,6 +558,40 @@ void main() {
       expect(store.file.readAsStringSync(), isNot(contains('own_usage')));
     });
 
+    test('ключ удалён, пока сервер готовил запрос: в Google не уходит',
+        () async {
+      await activated();
+      server.check = {'ok': true, 'tools': true};
+      late Future<bool> off;
+      server.evict = (_, _) {
+        off = chat.turnOff();
+        return false;
+      };
+      await chat.checkOwn(own());
+      expect(await off, isTrue);
+      expect(asked, isEmpty);
+      await chat.saved;
+      expect(chat.usedToday, kAiNothingUsed);
+    });
+
+    test('чат выключен, пока отвечала модель: счётчик не возвращается',
+        () async {
+      await activated();
+      final reply = Completer<http.Response>();
+      provider = (_, _) => reply.future;
+      server.check = {'ok': true, 'tools': true};
+      final check = chat.checkOwn(own());
+      while (asked.isEmpty) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      await chat.turnOff();
+      reply.complete(spent(10, 10));
+      await check;
+      await chat.saved;
+      expect(chat.usedToday, kAiNothingUsed);
+      expect(store.file.readAsStringSync(), isNot(contains('own_usage')));
+    });
+
     test('другой день — с нуля, разговор считается дальше', () {
       final day = DateTime(2026, 12, 24, 23, 59);
       final next = day.add(const Duration(minutes: 2));

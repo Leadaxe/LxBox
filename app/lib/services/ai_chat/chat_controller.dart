@@ -700,6 +700,7 @@ class AiChatController extends ChangeNotifier {
   /// Записи идут по одной: настройку меняют и посреди шага, который пишет сам.
   /// Своя модель спрошена ещё раз.
   void _count(String model, int tokens, String? conversation) {
+    if (_device.token == null) return; // чат уже выключен, расход стёрт
     unawaited(_save(_device.copyWith(
         usage: _device.usage.plus(model, tokens,
             now: now(), from: conversation, current: _conversation))));
@@ -863,11 +864,20 @@ class AiChatController extends ChangeNotifier {
   }
 
   /// [restart] — идущий шаг не ждёт ответа своей модели.
+  int _checkRun = 0;
+
+  /// Бросить «Проверить»: ушли с экрана, ключ удалён.
+  void cancelCheck() {
+    _checkRun++;
+    _checks.cancel();
+  }
+
   /// Удалить ключ своей модели. Есть промокод — чат идёт дальше на нём, нет —
   /// выключается. `false` — нет связи с сервером, ничего не изменилось.
   Future<bool> removeOwn() async {
     if (!hasPromo) return await turnOff();
     if (_device.own == null) return true;
+    cancelCheck();
     _device = _device.withoutOwn();
     _modeChanged();
     await _save(_device);
@@ -885,6 +895,8 @@ class AiChatController extends ChangeNotifier {
   /// разговор, текущего не касается. Ответ с `check` — успех; иначе ошибка,
   /// где `errorCode == null` — нет связи.
   Future<AiChatReply> checkOwn(AiOwnModel own) async {
+    cancelCheck(); // проверка одна: прошлая могла остаться от закрытого экрана
+    final run = _checkRun;
     if (!_device.active) {
       final r = await _register(null);
       if (r.errorCode != null || !r.ok) return r;
@@ -907,7 +919,7 @@ class AiChatController extends ChangeNotifier {
           answers: {},
           models: _checks,
           checking: true,
-          current: () => true,
+          current: () => run == _checkRun,
         ) ??
         const AiChatReply(ok: false);
   }
@@ -947,6 +959,7 @@ class AiChatController extends ChangeNotifier {
   /// Выключить чат: сервер стирает переписку и освобождает код. `false` —
   /// нет связи, ничего не изменилось.
   Future<bool> turnOff() async {
+    cancelCheck();
     final token = _device.token;
     if (token != null) {
       final r = await _client.deactivate(_address, token);
@@ -1863,6 +1876,8 @@ class AiChatController extends ChangeNotifier {
         continue;
       }
       if (r.modelRequests.isEmpty) return r;
+      // Режим сменили или ключ удалили, пока сервер готовил запрос.
+      if (own != null && mode() == null) continue;
       final asked = own;
       if (asked == null) break;
       asks = [

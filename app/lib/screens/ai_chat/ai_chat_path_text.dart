@@ -71,7 +71,9 @@ AiPathOpen? aiPathOpen(AiModelPath? p) {
         label: getLocalText.s("Open %s", p.directionName),
         // Сервер направления выбирают на главном экране.
         go: (context) {
-          DebugRegistry.I.home?.applyGroup(p.direction);
+          DebugRegistry.I.home
+            ?..setSelectedGroup(p.direction)
+            ..applyGroup(p.direction);
           Navigator.of(context).popUntil((r) => r.isFirst);
         },
       ),
