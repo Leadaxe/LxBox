@@ -74,7 +74,7 @@ Links keep everything that is not a key:
 | A link with the host inside base64 too (`vmess`, `tt`, `vpn`, the fully encoded `ss`, base64 forms of the others), a link the app cannot read | one label for the whole link |
 | WireGuard and AmneziaWG INI | labels for `PrivateKey`, `PresharedKey`, `HeaderProtectionKey` |
 | Subscription link; in a message, any web link with a path or parameters | `https://host/<label>`: the path and the parameters are one label |
-| The same on a public site: `github.com`, `raw.githubusercontent.com`, `*.github.io`, `gitlab.com`, `codeberg.org`, `bitbucket.org`, `*.wikipedia.org`, `t.me`, `4pda.to`, `youtube.com`, `youtu.be`, `play.google.com`, `f-droid.org`, with `www.` or `m.` too; not Gist, where a secret address looks like a public one | visible whole; labels only for a password before the host and for a key in the parameters (`?token=`, `secret=`) |
+| The same on a public site: `github.com`, `raw.githubusercontent.com`, `*.github.io`, `gitlab.com`, `codeberg.org`, `bitbucket.org`, `*.wikipedia.org`, `t.me`, `4pda.to`, `youtube.com`, `youtu.be`, `play.google.com`, `f-droid.org`, with `www.` or `m.` too; not Gist, where a secret address looks like a public one | visible whole; labels only for a password before the host, for a key in the parameters (`?token=`, `secret=`; in `tg://` links too) and for another, not public link inside |
 
 What counts as a key is set by the protocol registry; the public key of REALITY and WireGuard is not one. A link with
 labels can be changed — another host, port, SNI or name — and sent back in a call: the app puts the keys in, encoded for a

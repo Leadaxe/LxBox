@@ -46,19 +46,41 @@ final _linkKeyRe = RegExp(
     r'[^=&#;\s]*=([^&#;\s]+)',
     caseSensitive: false);
 
-/// Что скрыть в ссылке [url] на открытый сайт: места ключей в параметрах.
+/// Ссылка внутри ссылки (`?url=https://…`), и закодированная тоже.
+final _innerLinkRe =
+    RegExp(r'[a-z][a-z0-9+.\-]*(?::|%3A)(?:/|%2F){2}[^&#;\s]+', caseSensitive: false);
+
+/// Что скрыть в ссылке [url] на открытый сайт или в ссылке `tg://`: ключи в
+/// параметрах и вписанную внутрь ссылку, если она не такая же открытая.
 /// `null` — сайт не из списка, ссылка прячется как у подписки.
 List<({int start, int end})>? publicLinkKeys(String url) {
   final u = Uri.tryParse(url);
-  if (u == null || u.scheme != 'https' && u.scheme != 'http') return null;
+  if (u == null) return null;
+  final web = u.scheme == 'https' || u.scheme == 'http';
+  if (!web && u.scheme != 'tg') return null;
   final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(?:www|m)\.'), '');
-  if (!_publicHosts.contains(host) && !_publicZones.any(host.endsWith)) {
+  if (web &&
+      !_publicHosts.contains(host) &&
+      !_publicZones.any(host.endsWith)) {
     return null;
   }
-  return [
-    for (final m in _linkKeyRe.allMatches(url))
-      (start: m.end - m[1]!.length, end: m.end),
-  ];
+  final out = <({int start, int end})>[];
+  for (final m in _innerLinkRe.allMatches(url, url.indexOf('://') + 3)) {
+    String inner;
+    try {
+      inner = Uri.decodeComponent(m[0]!);
+    } on ArgumentError {
+      inner = '';
+    }
+    if (publicLinkKeys(inner)?.isEmpty ?? false) continue;
+    out.add((start: m.start, end: m.end));
+  }
+  for (final m in _linkKeyRe.allMatches(url)) {
+    final from = m.end - m[1]!.length;
+    if (out.any((k) => from < k.end && m.end > k.start)) continue;
+    out.add((start: from, end: m.end));
+  }
+  return out..sort((a, b) => a.start - b.start);
 }
 
 /// Адрес подписки для ответов API: ссылка на открытый сайт — целиком, кроме

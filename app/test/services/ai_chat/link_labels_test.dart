@@ -323,6 +323,26 @@ void main() {
         message: true);
     expect(sent, startsWith('https://t.me/proxy?server=a.io&port=1&secret='));
     expect(sent, isNot(contains('ee12')));
+    for (final message in [true, false]) {
+      sent = labels.maskText('tg://proxy?server=a.io&port=1&secret=dd34',
+          message: message);
+      expect(sent, startsWith('tg://proxy?server=a.io&port=1&secret=$_d'));
+      expect(sent, isNot(contains('dd34')));
+    }
+    expect(labels.maskText('tg://resolve?domain=lxbox', message: true),
+        'tg://resolve?domain=lxbox');
+    // Чужая ссылка внутри открытой.
+    const own = 'https://sub.example/k3yk3y';
+    for (final inner in [own, Uri.encodeComponent(own)]) {
+      sent = labels.maskText('https://who.github.io/conv?url=$inner&x=1',
+          message: true);
+      expect(sent, startsWith('https://who.github.io/conv?url=$_d'));
+      expect(sent, allOf(endsWith('&x=1'), isNot(contains('k3yk3y'))));
+      expect(labels.restoreBody(sent),
+          'https://who.github.io/conv?url=$inner&x=1');
+    }
+    const open = 'https://who.github.io/conv?url=https://github.com/a/b';
+    expect(labels.maskText(open, message: true), open);
     sent = labels.maskText('https://me:pa55word@github.com/a/b', message: true);
     expect(sent, allOf(endsWith('@github.com/a/b'), isNot(contains('pa55'))));
 
