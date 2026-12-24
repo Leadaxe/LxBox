@@ -41,6 +41,7 @@ const _pairs = <({String en, String ru})>[
   (en: 'docs/MIXINS.md', ru: 'docs/MIXINS.ru.md'),
   (en: 'docs/DONATE.md', ru: 'docs/DONATE.ru.md'),
   (en: 'docs/PRIVACY_POLICY.md', ru: 'docs/PRIVACY_POLICY.ru.md'),
+  (en: 'docs/AI_POLICY.md', ru: 'docs/AI_POLICY.ru.md'),
   (en: 'docs/SECURITY.md', ru: 'docs/SECURITY.ru.md'),
   (en: 'docs/AUTOMATION.md', ru: 'docs/AUTOMATION.ru.md'),
   (en: 'docs/AI_ASSISTANT.md', ru: 'docs/AI_ASSISTANT.ru.md'),

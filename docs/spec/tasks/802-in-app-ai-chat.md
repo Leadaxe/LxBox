@@ -1074,6 +1074,30 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
+## Stop (owner, 2026-12-24)
+
+«кстати нет кнопки остановить?» — after six minutes of one answer; «я хочу, чтобы кнопка «Стоп» вошла
+в ближайший релиз».
+
+- While the assistant is busy or a card waits and the input is empty, a square stands in place of
+  Send. Text typed — Send again: a new message interrupts as before.
+- The requests to the server and to the own model are cut at once. The action in progress is
+  finished, the next ones do not start; a VPN the batch turned off is turned on; the check of the
+  connection after changes runs as usual. A waiting card is closed as by Cancel, the server is not
+  told until the next message.
+- «Stopped» in the chat; what is done stays, with Undo all. The app sends nothing until the person
+  writes.
+- The step that was cut goes once more, by the same bytes, before the next message: the answer is
+  dropped, its requests are not done. With the own model the model is not asked for it again: its
+  events go with the new message under the same number.
+
+## AI policy (owner, 2026-12-24)
+
+«нужен отдельный документ… И на него ссылки должны быть», «ссылку, я думаю, нужно оставить в
+настройках». `docs/AI_POLICY.md` and `.ru.md`; links — Learn more at the activation and on the data
+card, a line in the chat settings, the Privacy Policy. The own key is called BYOK (Bring Your Own
+Key) there. The links lead to `main`: the documents must be there before the release.
+
 ## Copy a server or a folder by one call (owner, 2026-12-24)
 
 «в интерфейсе есть дублицирование. нам нужно такое в апи?» — «да». `POST /nodes/{tag}/copy` is

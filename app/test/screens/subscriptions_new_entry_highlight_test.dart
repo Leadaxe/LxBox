@@ -59,7 +59,7 @@ class _FakeSubController extends SubscriptionController {
 
   /// Duplicate сервера в памяти: копия следующей строкой, как настоящий.
   @override
-  Future<String?> duplicateServerAt(int index) async {
+  Future<String?> duplicateServerAt(int index, {String? name}) async {
     final copy = _entry('copy-${_seq++}', _newUri);
     debugSetEntries([...entries]..insert(index + 1, copy));
     notifyListeners();

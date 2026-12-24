@@ -154,7 +154,7 @@ class AiDataCard extends StatelessWidget {
             style: small),
         InkWell(
           onTap: () => ul.UrlLauncher.open(
-              ProjectLinks.privacyAiChatFor(LocaleController.I.effectiveTag)),
+              ProjectLinks.aiPolicyFor(LocaleController.I.effectiveTag)),
           child: Text(getLocalText.s("Learn more"),
               style: small?.copyWith(color: theme.colorScheme.primary)),
         ),
@@ -182,10 +182,14 @@ class AiServiceLine extends StatefulWidget {
     this.ok = true,
     this.status,
     this.details,
+    this.icon,
   });
 
   final String text;
   final AiCardState state;
+
+  /// Вместо галочки: ни удача, ни сбой.
+  final IconData? icon;
   final bool ok;
   final int? status;
 
@@ -215,8 +219,13 @@ class _AiServiceLineState extends State<AiServiceLine> {
                 padding: EdgeInsets.all(2),
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
-            : Icon(widget.ok ? Icons.check : Icons.close,
-                size: 16, color: widget.ok ? Colors.green : cs.error),
+            : Icon(widget.icon ?? (widget.ok ? Icons.check : Icons.close),
+                size: 16,
+                color: widget.icon != null
+                    ? cs.onSurfaceVariant
+                    : widget.ok
+                        ? Colors.green
+                        : cs.error),
       ),
       const SizedBox(width: 8),
       Expanded(

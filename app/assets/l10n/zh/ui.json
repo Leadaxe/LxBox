@@ -9047,6 +9047,12 @@
   "It brings back everything except what cannot be brought back.": {
     "value": "将恢复除无法恢复内容之外的所有内容。"
   },
+  "AI policy": {
+    "value": "AI 政策"
+  },
+  "What the assistant takes, where it is sent and how long it is kept.": {
+    "value": "助手会读取什么、发送到哪里以及保存多久。"
+  },
   "Own model": {
     "value": "自己的模型"
   },

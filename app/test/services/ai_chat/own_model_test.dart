@@ -868,6 +868,34 @@ void main() {
     expect(r['status'], 0);
   });
 
+  test('«Стоп», пока отвечает своя модель: дальше новое сообщение тем же шагом, '
+      'прежний вопрос модели заново не задаётся', () async {
+    await activated();
+    final hold = Completer<http.Response>();
+    server
+      ..rounds = [1]
+      ..finals = [_says('new')];
+    final usual = provider;
+    provider = (n, r) => n == 1 ? hold.future : usual(n, r);
+    final first = chat.send('do');
+    for (var i = 0; i < 200 && asked.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    chat.stop();
+    await first;
+    expect([chat.busy, asked.length], [false, 1]);
+    await chat.send('other');
+    expect([answer(), chat.entries.whereType<AiNoticeEntry>().length],
+        ['new', 0]);
+    final steps = server.steps.toList();
+    // Повтор остановленного шага, потом он же вместе с новыми словами.
+    expect([for (final x in steps) x['seq']], everyElement(1));
+    expect([for (final e in steps.last['model_results'] == null
+            ? steps.last['events'] as List
+            : steps[steps.length - 2]['events'] as List) (e as Map)['text']],
+        ['do', 'other']);
+  });
+
   test('сервер потерял шаг: исходный шаг заново, человек не видит', () async {
     await activated();
     server

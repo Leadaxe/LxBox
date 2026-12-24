@@ -9401,6 +9401,12 @@
   "It brings back everything except what cannot be brought back.": {
     "value": "Вернёт всё, кроме того, что вернуть нельзя."
   },
+  "AI policy": {
+    "value": "Политика работы с ИИ"
+  },
+  "What the assistant takes, where it is sent and how long it is kept.": {
+    "value": "Что берёт AI-помощь, куда это уходит и сколько хранится."
+  },
   "Own model": {
     "value": "Своя модель"
   },

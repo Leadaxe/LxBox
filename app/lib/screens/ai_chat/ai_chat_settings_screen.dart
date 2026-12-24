@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../services/project_links.dart';
+import '../../services/url_launcher.dart' as ul;
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_code_view.dart';
@@ -241,6 +243,14 @@ class AiChatSettingsScreen extends StatelessWidget {
                 _copyRow(context, Icons.support_agent_outlined, id,
                     getLocalText.s("Your ID in the chat. If something is wrong, send it to the developer to find your conversations."),
                     copy: id),
+              ListTile(
+                leading: const Icon(Icons.policy_outlined),
+                title: Text(getLocalText.s("AI policy")),
+                subtitle: Text(getLocalText.s("What the assistant takes, where it is sent and how long it is kept.")),
+                trailing: const Icon(Icons.open_in_new, size: 18),
+                onTap: () => ul.UrlLauncher.open(
+                    ProjectLinks.aiPolicyFor(LocaleController.I.effectiveTag)),
+              ),
               ListTile(
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),

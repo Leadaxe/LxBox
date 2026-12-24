@@ -281,6 +281,7 @@ class AiBatchRunner {
     required bool approved,
     bool disable = false,
     bool asBuilt = false,
+    bool Function()? stop,
     void Function(int index, AiCallResult result)? onResult,
   }) async {
     if (needsCard(calls) && !approved) {
@@ -303,7 +304,7 @@ class AiBatchRunner {
     var stopped = false;
     var rebuildDue = false;
     for (final c in calls) {
-      if (stopped) {
+      if (stopped || (stop?.call() ?? false)) {
         put(const AiCallResult.skipped());
         continue;
       }

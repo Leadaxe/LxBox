@@ -34,6 +34,7 @@ hand”. Both describe the same operations from opposite sides.
 | [../SECURITY.md](../SECURITY.md) | Security policy — how to report a vulnerability privately, scope, supported versions |
 | [SECURITY.md](SECURITY.md) · [RU](SECURITY.ru.md) | Threat model — protection against traffic leaks, the local attack surface, on-device secrets |
 | [PRIVACY_POLICY.md](PRIVACY_POLICY.md) · [RU](PRIVACY_POLICY.ru.md) | What the app stores, which requests it makes on its own, and which permissions it needs |
+| [AI_POLICY.md](AI_POLICY.md) · [RU](AI_POLICY.ru.md) | AI policy — the AI chat, your own key (BYOK), what is sent, how long it is kept |
 
 ## Development and operations
 
@@ -59,7 +60,7 @@ hand”. Both describe the same operations from opposite sides.
 | [DONATE.md](DONATE.md) · [RU](DONATE.ru.md) | Supporting the project (§362): crypto, and how to help without money. The in-app popup is sourced from `app/assets/donate.json` |
 
 > **RU/EN pairing (§360).** Ten documents are kept as pairs: README, USER_GUIDE,
-> ADVANCED_USER_GUIDE, AI_ASSISTANT, MIGRATION, MIXINS, DONATE, PRIVACY_POLICY, SECURITY and AUTOMATION. The translation is named
+> ADVANCED_USER_GUIDE, AI_ASSISTANT, MIGRATION, MIXINS, DONATE, PRIVACY_POLICY, AI_POLICY, SECURITY and AUTOMATION. The translation is named
 > `X.ru.md`. On every push and PR, CI compares the pair's skeleton — the number
 > and levels of sections, and the code blocks: a section added in one language
 > only fails the “Docs parity” step. Locally: `dart run
