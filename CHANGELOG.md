@@ -699,6 +699,16 @@
 
 ### Fixed
 
+- **The Handshake detour hint names the right addresses and Directions.** The
+  hint with Fix now also covers the WARP addresses `162.159.199.1` and
+  `162.159.192.1`, where a handshake detour never opens. A server left out
+  because of its handshake detour is explained with the name of the Direction,
+  not with its internal tag. (RU: Подсказка про Handshake detour знает все
+  неподходящие адреса и называет Направление по имени. Подсказка с Fix есть и
+  для адресов WARP `162.159.199.1` и `162.159.192.1`, где он не открывается
+  никогда. В причине, почему сервер исключён, стоит имя Направления, а не
+  внутренний тег.)
+
 - **Deleting a folder through the AI chat or the Debug API keeps its servers when
   asked to.** `keep_servers` written in the JSON body was lost, and the folder
   went away with its servers. Parameters of every deletion are now read from the

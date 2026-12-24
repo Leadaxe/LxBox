@@ -1553,9 +1553,9 @@ Future<BuildResult?> _buildConfig({
   }
   // Узлы WARP, оставленные вне конфига из-за помощника: запись на узел.
   for (final d in handshakeDrops) {
-    final w = handshakeDropCode(d);
+    final w = withDirectionGroupLabel(handshakeDropCode(d), directions);
     buildCodes.add(w);
-    emitWarnings.add(handshakeDropLine(d));
+    emitWarnings.add(handshakeDropLine(d, target: w.displayParams['target']));
     registryReport.warningsByEmittedTag.putIfAbsent(d.node, () => []).add(w);
     if (handshakeSource[d.node] case final id?) {
       sourceBuildCodes.putIfAbsent(id, () => []).add(w);
@@ -1765,18 +1765,20 @@ List<(String, String)> mergeDirectionTwinGroups(
   ];
 }
 
-/// Подпись Направления для показа человеку поверх тега в `group`
+/// Подпись Направления для показа человеку поверх тега в `group` и `target`
 /// ([RegistryWarning.displayParams]): Направление — [Direction.displayLabel],
 /// двойник — она же с `(auto)`; прочие группы — без подписи (тег и есть имя).
 RegistryWarning withDirectionGroupLabel(
     RegistryWarning w, List<Direction> directions) {
-  final group = w.params['group'];
-  String? label;
-  for (final d in directions) {
-    if (group == d.tag) label = d.displayLabel;
-    if (group == d.autoTag) label = '${d.displayLabel} (auto)';
-  }
-  if (label == null) return w;
+  final shown = <String, String>{
+    for (final key in const ['group', 'target'])
+      for (final d in directions)
+        if (w.params[key] == d.tag)
+          key: d.displayLabel
+        else if (w.params[key] == d.autoTag)
+          key: '${d.displayLabel} (auto)',
+  };
+  if (shown.isEmpty) return w;
   return RegistryWarning(
     code: w.code,
     path: w.path,
@@ -1784,7 +1786,7 @@ RegistryWarning withDirectionGroupLabel(
     params: w.params,
     ownerTag: w.ownerTag,
     applied: w.applied,
-    displayParams: {'group': label},
+    displayParams: {...w.displayParams, ...shown},
   );
 }
 

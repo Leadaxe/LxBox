@@ -204,7 +204,8 @@ POST /action/switch-node?tag=<tag>[&group=<g>] HomeController.switchNode; group 
 POST /action/set-group?group=<tag>             Change the active group
 POST /action/rebuild-config                    SubscriptionController.generateConfig + saveParsedConfig
 POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose time has come, force=true — all
-                                                 the enabled ones. Without wait the answer comes BEFORE anything is
+                                                 the enabled ones (the disabled too if the app is set to
+                                                 update them). Without wait the answer comes BEFORE anything is
                                                  loaded. wait=true (45 s, or 1..60) → after loading and parsing:
                                                  {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
                                                  changed,failed,skipped}; not in time → 504 still_loading.
@@ -1156,7 +1157,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/switch-node', 'params': {'tag': 'node tag', 'group': 'optional selector tag (e.g. a nested direction); default = home group'}, 'description': 'Selector switch via HomeController'},
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
-    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones, not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
+    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones (the disabled too if the app is set to update them), not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
     {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},

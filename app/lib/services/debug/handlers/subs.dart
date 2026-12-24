@@ -782,7 +782,8 @@ Future<bool> _loaded(SubscriptionController sub, SubscriptionEntry entry) async 
 /// Чем кончилась загрузка подписки.
 Map<String, Object?> subLoadResult(SubscriptionEntry e) => {
       'id': e.id,
-      'title': e.name,
+      // Имя, под которым подписку видит человек: своё бывает пустым.
+      'title': e.displayName,
       'last_update_status': e.lastUpdateStatus.name,
       'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
       'nodes_count': e.nodeCount,

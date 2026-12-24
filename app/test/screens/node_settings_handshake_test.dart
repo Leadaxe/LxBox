@@ -321,7 +321,7 @@ void main() {
     for (final (host, helper) in [
       (_dead, NodeLink.none),
       (_good, _de),
-      ('162.159.199.1', _de),
+      ('162.159.199.2', _de),
     ]) {
       await tester.pumpWidget(const SizedBox());
       SettingsStorage.resetCacheForTesting();
@@ -330,6 +330,19 @@ void main() {
         _server('d', _vless(_de.tag)),
       ]);
       expect(find.byKey(address), findsNothing, reason: host);
+    }
+  });
+
+  testWidgets('подсказка есть у каждого адреса, где помощник не открывается',
+      (tester) async {
+    for (final host in [_dead, '162.159.199.1', '162.159.192.1']) {
+      await tester.pumpWidget(const SizedBox());
+      SettingsStorage.resetCacheForTesting();
+      await open(tester, [
+        _server('w', _warp(host: host), helper: _de),
+        _server('d', _vless(_de.tag)),
+      ]);
+      expect(find.byKey(address), findsOneWidget, reason: host);
     }
   });
 

@@ -503,10 +503,14 @@ final class SubStatusNodes extends UiMsg {
 final class SubStatusUpdateFailed extends UiMsg {
   final int nodes;
   final bool zeroParsed;
-  const SubStatusUpdateFailed(this.nodes, {this.zeroParsed = false});
+
+  /// Почему не загрузилась: для Debug API, на экране не показывается.
+  final UiMsg? reason;
+  const SubStatusUpdateFailed(this.nodes,
+      {this.zeroParsed = false, this.reason});
 
   @override
-  List<Object?> get props => [nodes, zeroParsed];
+  List<Object?> get props => [nodes, zeroParsed, reason];
 
   @override
   String renderWith(GetLocalText t) => zeroParsed

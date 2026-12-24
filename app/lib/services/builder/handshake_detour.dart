@@ -105,7 +105,11 @@ enum HandshakeConflict {
 /// (замеры ядра 24.12.2026): временный туннель идёт к тому же серверу по
 /// HTTP/2, а они на HTTP/2 не отвечают. Сборка адрес не меняет, экран узла
 /// предлагает `recommended_host` из `warp_endpoints.json`.
-const Set<String> kHandshakeDetourDeadHosts = {'162.159.198.1'};
+const Set<String> kHandshakeDetourDeadHosts = {
+  '162.159.198.1',
+  '162.159.199.1',
+  '162.159.192.1',
+};
 
 HandshakeConflict? handshakeConflictOf(
   Map<String, dynamic> body, {
@@ -209,10 +213,10 @@ RegistryWarning handshakeDropCode(HandshakeDrop d) {
   );
 }
 
-/// Строка отчёта сборки об [d].
-String handshakeDropLine(HandshakeDrop d) =>
+/// Строка отчёта сборки об [d]; [target] — имя помощника для человека.
+String handshakeDropLine(HandshakeDrop d, {String? target}) =>
     'WARP server "${d.node}" is left out of the config: its handshake detour '
-    '"${d.target}" ${d.code == kHandshakeDetourUnavailableCode ? 'is not available' : 'cannot be used'}'
+    '"${target ?? d.target}" ${d.code == kHandshakeDetourUnavailableCode ? 'is not available' : 'cannot be used'}'
     ' — ${d.reason}. Without it the server would exit in its own country. '
     '[${d.code}]';
 

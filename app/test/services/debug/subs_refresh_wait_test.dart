@@ -15,6 +15,7 @@ import 'package:lxbox/services/debug/handlers/action_params.dart';
 import 'package:lxbox/services/debug/handlers/help.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/handlers/vpn_wait.dart';
+import 'package:lxbox/services/debug/serializers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/subscription/auto_updater.dart';
@@ -90,6 +91,10 @@ void main() {
     expect([r['nodes_count'], r['last_update_status'], r['changed'], hits],
         [3, 'ok', true, 2]);
     expect(r['last_update_at'], isNotNull);
+    // Без своего имени — то, что человек видит в списке.
+    expect(r['title'], 'p.example');
+    final shown = serializeSubEntry(sub.entries.single, reveal: false);
+    expect([shown['title'], shown['shown_as']], ['', 'p.example']);
     final again = await call('/subs/$id/refresh', body: {'wait': true});
     expect([again['changed'], hits], [false, 3]);
   });
@@ -99,7 +104,14 @@ void main() {
     await expectLater(
         call('/subs/$id/refresh', query: {'wait': '30'}),
         throwsA(isA<UpstreamError>().having((e) => e.message, 'message',
-            contains('the previous servers stay: 1'))));
+            allOf(contains('the previous servers stay: 1'), contains('404')))));
+    // Причина названа, адрес подписки в ней — нет.
+    answer = () async => throw http.ClientException(
+        'broken', Uri.parse('https://p.example/sub?token=SECRET'));
+    await expectLater(
+        call('/subs/$id/refresh', query: {'wait': '30'}),
+        throwsA(isA<UpstreamError>().having((e) => e.message, 'message',
+            allOf(contains('broken'), isNot(contains('SECRET'))))));
   });
 
   test('не успела — «ещё идёт», загрузка доходит до конца', () async {

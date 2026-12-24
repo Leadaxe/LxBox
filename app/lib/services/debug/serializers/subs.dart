@@ -9,6 +9,7 @@ import '../../../models/server_list.dart';
 import '../../../models/source_chain.dart';
 import '../../../models/source_entry.dart';
 import '../../../models/tls_policy.dart';
+import '../../../models/ui_msg.dart';
 import '../../contract/registry_warning.dart';
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
@@ -91,7 +92,14 @@ String? subProblem(SubscriptionEntry e) {
         'It belongs in a rule: POST /rules with "srs_url"';
   }
   final status = e.status?.renderEn() ?? '';
-  return status.isEmpty ? 'the last update failed' : status;
+  if (status.isEmpty) return 'the last update failed';
+  final why = switch (e.status) {
+    SubStatusUpdateFailed(:final reason?) => ': ${reason.renderEn()}',
+    _ => '',
+  };
+  // В тексте ошибки сети бывает адрес подписки целиком.
+  return '$status$why'.replaceAllMapped(
+      RegExp(r'https?://[^\s,]+'), (m) => maskSubscriptionUrl(m[0]!));
 }
 
 /// Одна запись подписки / пользовательского сервера для `/state/subs`.
@@ -110,6 +118,9 @@ Map<String, Object?> serializeSubEntry(
     },
     'url': reveal ? rawUrl : maskSubscriptionUrl(rawUrl),
     'title': e.name,
+    // Своего имени у подписки нет — под каким человек видит её в списке.
+    if (list is SubscriptionServers && e.name.isEmpty)
+      'shown_as': e.displayName,
     'enabled': e.enabled,
     'tag_prefix': e.tagPrefix,
     'nodes_count': e.nodeCount,

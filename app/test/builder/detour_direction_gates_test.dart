@@ -1406,6 +1406,15 @@ void main() {
     expect(w('vpn-2').renderEn(), '1 node(s) left out of ⚙ VPN ②');
     expect(w('vpn-2-auto').params['group'], 'vpn-2-auto');
     expect(w('vpn-2-auto').renderEn(), '1 node(s) left out of ⚙ VPN ② (auto)');
+    // Узел WARP, который открывается через Направление.
+    final warp = withDirectionGroupLabel(
+        const RegistryWarning(
+            code: 'handshake_detour_unavailable',
+            params: {'tag': 'WARP', 'target': 'vpn-2'}),
+        directions);
+    expect(warp.params['target'], 'vpn-2');
+    expect(warp.renderEn(),
+        'Node WARP left out: it cannot be opened through ⚙ VPN ②');
     expect(w('group-1').displayParams, isEmpty);
     expect(w('group-1').renderEn(), '1 node(s) left out of group-1');
     // Подсказка источника (текст и шторка, две записи одной группы): подпись,

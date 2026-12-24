@@ -3430,7 +3430,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       timing = null;
       AppLog.I.error('Fetch failed for $shortUrl: $e');
       entry.status = entry.nodeCount > 0
-          ? SubStatusUpdateFailed(entry.nodeCount)
+          ? SubStatusUpdateFailed(entry.nodeCount, reason: humanizeError(e))
           : PrefixedMsg(ErrPrefix.error, RawMsg('$e'));
       // Записываем factual fail-статус: nodes/lastUpdated сохраняем
       // (последнее успешное состояние), но lastUpdateAttempt + status=failed
