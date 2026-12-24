@@ -1711,7 +1711,7 @@ void main() {
       expect(chat.entries.indexOf(saved), chat.entries.indexOf(first) - 1);
       expect(saved.until, isNull);
       // Кнопки больше нет — строка её не обещает, и после перезапуска тоже.
-      await chat.undoAll();
+      await undone();
       expect(saved.until, clock);
       await reopen();
       expect(chat.entries.whereType<AiSavedEntry>().single.until, clock);

@@ -9263,8 +9263,79 @@
   "The code comes from the L×Box developer.": {
     "value": "Код выдаёт разработчик L×Box."
   },
-  "Your Google API key, no promo code.": {
-    "value": "Ваш API-ключ Google, промокод не нужен."
+  "Service": {
+    "value": "Сервис"
+  },
+  "Custom address": {
+    "value": "Свой адрес"
+  },
+  "API address (URL)": {
+    "value": "Адрес API (URL)"
+  },
+  "Protocol: OpenAI-compatible": {
+    "value": "Протокол: OpenAI-совместимый"
+  },
+  "The owner of this address sees your key and the conversation": {
+    "value": "Владелец адреса видит ваш ключ и переписку"
+  },
+  "Get a key": {
+    "value": "Где взять ключ"
+  },
+  "Models": {
+    "value": "Модели"
+  },
+  "Models, tried from top to bottom": {
+    "value": "Модели — пробуем сверху вниз"
+  },
+  "Low (at least one is needed)": {
+    "value": "Low (нужна хотя бы одна)"
+  },
+  "Choose or type": {
+    "value": "Выбрать или вписать"
+  },
+  "The service did not send a list of models. Type the names by hand": {
+    "value": "Сервис не отдал список моделей. Впишите имена вручную"
+  },
+  "The service did not accept the key.": {
+    "value": "Сервис не принял ключ."
+  },
+  "Asking the service for its models…": {
+    "value": "Запрашиваем список моделей у сервиса…"
+  },
+  "The service sent a list: %d models": {
+    "value": {
+      "one": "Сервис отдал список: %d модель",
+      "few": "Сервис отдал список: %d модели",
+      "many": "Сервис отдал список: %d моделей",
+      "other": "Сервис отдал список: %d модели"
+    }
+  },
+  "Fits": {
+    "value": "Подходит"
+  },
+  "Cannot call functions": {
+    "value": "Не умеет вызывать функции"
+  },
+  "No connection to the service": {
+    "value": "Нет связи с сервисом"
+  },
+  "Restore defaults": {
+    "value": "Вернуть исходные"
+  },
+  "Enter an address like %s": {
+    "value": "Введите адрес вида %s"
+  },
+  "Enter the API address.": {
+    "value": "Введите адрес API."
+  },
+  "Add at least one model to Low.": {
+    "value": "Добавьте в Low хотя бы одну модель."
+  },
+  "Only letters, digits and _ . : / @ ~ + -, up to 120 characters.": {
+    "value": "Только латинские буквы, цифры и _ . : / @ ~ + -, не длиннее 120 знаков."
+  },
+  "Your API key, no promo code.": {
+    "value": "Ваш API-ключ, промокод не нужен."
   },
   "open the settings of your model": {
     "value": "открыть настройки своей модели"
@@ -9503,14 +9574,8 @@
   "Own model": {
     "value": "Своя модель"
   },
-  "Provider": {
-    "value": "Поставщик"
-  },
   "API key": {
     "value": "API-ключ"
-  },
-  "How to get a %s key": {
-    "value": "Как получить ключ %s"
   },
   "Open Google AI Studio": {
     "value": "Открыть Google AI Studio"

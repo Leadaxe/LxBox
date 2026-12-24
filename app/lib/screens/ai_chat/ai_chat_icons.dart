@@ -35,21 +35,27 @@ class AiLevelIcon extends StatelessWidget {
   }
 }
 
-/// Своя модель — буква G. Контур взят из шрифта Outfit (Medium), лицензия OFL,
-/// см. LICENSING.md; сам шрифт в приложение не входит.
+/// Своя модель: Google — буква G, свой адрес — глобус. Контур буквы взят из
+/// шрифта Outfit (Medium), лицензия OFL, см. LICENSING.md; сам шрифт в
+/// приложение не входит.
 class AiOwnModelIcon extends StatelessWidget {
-  const AiOwnModelIcon({super.key});
+  const AiOwnModelIcon(this.provider, {super.key, this.size = 24});
+
+  final AiProvider provider;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-        size: const Size.square(24),
-        painter: _LetterPainter(IconTheme.of(context).color ??
-            Theme.of(context).colorScheme.onSurfaceVariant),
-      );
+  Widget build(BuildContext context) {
+    final color = IconTheme.of(context).color ??
+        Theme.of(context).colorScheme.onSurfaceVariant;
+    return provider.custom
+        ? Icon(Icons.language, size: size, color: color)
+        : CustomPaint(size: Size.square(size), painter: _LetterPainter(color));
+  }
 }
 
-/// Сила своей модели: та же фигура, что у промокода, и маленькая G в углу —
-/// отвечает своя. Место в кнопке не меняется.
+/// Сила своей модели: та же фигура, что у промокода, и маленький значок
+/// сервиса в углу — отвечает своя. Место в кнопке не меняется.
 class AiOwnLevelIcon extends StatelessWidget {
   const AiOwnLevelIcon(this.own, {super.key});
 
@@ -60,21 +66,23 @@ class AiOwnLevelIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           AiLevelIcon(own.provider.nearest(own.level)),
-          const _OwnMark(),
+          _OwnMark(own.provider),
         ],
       );
 }
 
 class _OwnMark extends StatelessWidget {
-  const _OwnMark();
+  const _OwnMark(this.provider);
+
+  final AiProvider provider;
 
   @override
-  Widget build(BuildContext context) => const Positioned(
+  Widget build(BuildContext context) => Positioned(
         right: -6,
         bottom: -2,
         width: 12,
         height: 12,
-        child: AiOwnModelIcon(),
+        child: AiOwnModelIcon(provider, size: 12),
       );
 }
 

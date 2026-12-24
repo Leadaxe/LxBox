@@ -48,7 +48,7 @@ class AiChatStartView extends StatelessWidget {
         option(
           Icons.vpn_key_outlined,
           getLocalText.s("Connect your own model"),
-          getLocalText.s("Your Google API key, no promo code."),
+          getLocalText.s("Your API key, no promo code."),
           AiChatOwnModelScreen(chat: chat),
         ),
       ],

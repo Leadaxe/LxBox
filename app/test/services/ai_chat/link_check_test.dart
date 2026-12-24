@@ -86,7 +86,8 @@ void main() {
     });
 
     Future<void> run() => check.run(
-        askModel: () async {
+        names: ['m'],
+        askModel: (_) async {
           asked++;
           return answer;
         },
@@ -114,6 +115,32 @@ void main() {
       expect([check.modelSkipped, check.model, asked, check.serverPath!.exit],
           [true, null, 0, 'US']);
       expect(paths.keys, ['server']);
+    });
+
+    test('несколько моделей: итог у каждой, по сервису — подошедшая', () async {
+      final replies = {
+        'a': const AiChatReply(
+            errorCode: 'own_model_limit', error: {'model_status': 429}),
+        'b': const AiChatReply(check: {'ok': true, 'tools': false}),
+        'c': good,
+        'd': const AiChatReply(
+            errorCode: 'own_model_key', error: {'model_status': 401}),
+        'e': good,
+      };
+      final order = <String>[];
+      await check.run(
+          names: replies.keys.toList(),
+          askModel: (n) async {
+            expect(check.asking, n);
+            order.add(n);
+            return (reply: replies[n]!, took: null, lostPath: null);
+          },
+          enough: (p) => p.reply.error['model_status'] == 401,
+          modelUrl: 'x');
+      expect(order, ['a', 'b', 'c', 'd']); // ключ не принят — дальше незачем
+      expect([for (final n in order) AiLinkCheck.fits(check.models[n])],
+          [false, false, true, false]);
+      expect([check.model!.reply, check.asking], [good, null]);
     });
 
     test('нет Google — путь тот, которым запрос шёл', () async {

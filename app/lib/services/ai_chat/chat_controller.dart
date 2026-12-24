@@ -701,6 +701,11 @@ class AiChatController extends ChangeNotifier {
 
   /// Ключи самого чата тоже уходят метками.
   String? get _ownKey => _device.own?.key ?? _device.ownDraft?.key;
+  Iterable<String> get _ownKeys => [
+        ?_device.own?.key,
+        ?_device.ownDraft?.key,
+        for (final s in _device.services) s.key,
+      ];
 
   void _hideOwnKeys() {
     for (final k in [
@@ -709,7 +714,7 @@ class AiChatController extends ChangeNotifier {
     ]) {
       _labels.collect({'token': k});
     }
-    if (_ownKey case final k?) _labels.hideOwnKey(k);
+    _ownKeys.forEach(_labels.hideOwnKey);
   }
 
   Future<void>? _loading;
@@ -879,6 +884,7 @@ class AiChatController extends ChangeNotifier {
         active: true,
         ownOnly: talking ? null : true,
         permissions: first ? permissions.copyWith(bypass: false, change: false) : null,
+        services: _servicesFor(own),
         own: own.turned(on: true)));
     if (talking) {
       if (first && free) entries.add(AiAsksFirstEntry());
@@ -897,29 +903,62 @@ class AiChatController extends ChangeNotifier {
     final own = _device.own;
     if (own == null) {
       final was = _device.ownDraft;
-      if (was == null && typed.key.isEmpty &&
-              typed.level == AiLevel.low ||
+      if (was == null && typed.blank && typed.level == AiLevel.low ||
           _same(was, typed)) {
         return;
       }
-      final saving = _save(_device.copyWith(ownDraft: typed.turned(on: false)));
+      final saving = _save(_device.copyWith(
+          services: _servicesFor(typed), ownDraft: typed.turned(on: false)));
       _hideOwnKeys();
       return saving;
     }
-    final next = typed.key.isEmpty ? own.withLevel(typed.level) : typed;
-    if (typed.key.isEmpty && typed.provider != own.provider ||
-        _same(own, next)) {
-      return;
+    final here = typed.provider.place == own.provider.place;
+    final next = here && typed.key.isEmpty
+        ? own.withProvider(typed.provider).withLevel(typed.level)
+        : typed;
+    if (_same(own, next)) return;
+    if (!next.complete) {
+      // Другой сервис ещё не дописан: отвечает прежний, введённое не теряется.
+      if (here || typed.blank) return;
+      final saving =
+          _save(_device.copyWith(services: _device.servicesWith(typed)));
+      _hideOwnKeys();
+      return saving;
     }
-    _device = _device.copyWith(own: next.turned(on: own.on));
+    _device = _device.copyWith(
+        services: _servicesFor(next), own: next.turned(on: own.on));
     _hideOwnKeys();
     notifyListeners();
     await _save(_device);
   }
 
+  /// Остальные сервисы, когда на экране или в чате теперь [m]: прежний
+  /// остаётся при своём ключе.
+  List<AiOwnModel> _servicesFor(AiOwnModel m) {
+    final was = _device.own ?? _device.ownDraft;
+    return [
+      for (final s in _device.servicesWith(was))
+        if (s.provider.place != m.provider.place) s,
+    ];
+  }
+
+  /// Что человек уже вводил для этого места; `null` — ничего.
+  AiOwnModel? savedFor(AiProvider p) => [
+        ?_device.own,
+        ?_device.ownDraft,
+        ..._device.services,
+      ].firstWhereOrNull((m) => m.provider.place == p.place);
+
+  /// Последнее введённое для сервиса [id]: у своего адреса их бывает много.
+  AiOwnModel? savedService(String id) => [
+        ?_device.own,
+        ?_device.ownDraft,
+        ..._device.services,
+      ].firstWhereOrNull((m) => m.provider.id == id);
+
   static bool _same(AiOwnModel? a, AiOwnModel b) =>
       a != null &&
-      a.provider == b.provider &&
+      a.provider.same(b.provider) &&
       a.key == b.key &&
       a.level == b.level;
 
@@ -1011,8 +1050,11 @@ class AiChatController extends ChangeNotifier {
           probeServer: () => _client.probe(_address),
           findPath: _checks.findPath);
 
-  Future<AiModelProbe> probeOwn(AiOwnModel own) async {
-    final r = await checkOwn(own);
+  /// Какие модели отдаёт сервис; подмена — для тестов.
+  Future<AiModelList> Function(AiOwnModel own) listModels = aiListModels;
+
+  Future<AiModelProbe> probeOwn(AiOwnModel own, String model) async {
+    final r = await checkOwn(own.withProvider(own.provider.only(model)));
     return (reply: r, took: _checks.lastTook, lostPath: checkLostPath(r));
   }
 

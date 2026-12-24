@@ -8918,8 +8918,76 @@
   "The code comes from the L×Box developer.": {
     "value": "优惠码由 L×Box 开发者提供。"
   },
-  "Your Google API key, no promo code.": {
-    "value": "使用您的 Google API 密钥，无需优惠码。"
+  "Service": {
+    "value": "服务"
+  },
+  "Custom address": {
+    "value": "自定义地址"
+  },
+  "API address (URL)": {
+    "value": "API 地址（URL）"
+  },
+  "Protocol: OpenAI-compatible": {
+    "value": "协议：兼容 OpenAI"
+  },
+  "The owner of this address sees your key and the conversation": {
+    "value": "此地址的所有者能看到您的密钥和对话"
+  },
+  "Get a key": {
+    "value": "获取密钥"
+  },
+  "Models": {
+    "value": "模型"
+  },
+  "Models, tried from top to bottom": {
+    "value": "模型，从上到下依次尝试"
+  },
+  "Low (at least one is needed)": {
+    "value": "Low（至少需要一个）"
+  },
+  "Choose or type": {
+    "value": "选择或输入"
+  },
+  "The service did not send a list of models. Type the names by hand": {
+    "value": "服务未提供模型列表。请手动输入名称"
+  },
+  "The service did not accept the key.": {
+    "value": "服务未接受该密钥。"
+  },
+  "Asking the service for its models…": {
+    "value": "正在向服务请求模型列表…"
+  },
+  "The service sent a list: %d models": {
+    "value": {
+      "other": "服务已提供列表：%d 个模型"
+    }
+  },
+  "Fits": {
+    "value": "适用"
+  },
+  "Cannot call functions": {
+    "value": "无法调用函数"
+  },
+  "No connection to the service": {
+    "value": "无法连接到服务"
+  },
+  "Restore defaults": {
+    "value": "恢复默认"
+  },
+  "Enter an address like %s": {
+    "value": "请输入类似 %s 的地址"
+  },
+  "Enter the API address.": {
+    "value": "请输入 API 地址。"
+  },
+  "Add at least one model to Low.": {
+    "value": "请在 Low 中至少添加一个模型。"
+  },
+  "Only letters, digits and _ . : / @ ~ + -, up to 120 characters.": {
+    "value": "仅限字母、数字和 _ . : / @ ~ + -，最多 120 个字符。"
+  },
+  "Your API key, no promo code.": {
+    "value": "使用您的 API 密钥，无需促销码。"
   },
   "open the settings of your model": {
     "value": "打开自己的模型设置"
@@ -9149,14 +9217,8 @@
   "Own model": {
     "value": "自己的模型"
   },
-  "Provider": {
-    "value": "服务商"
-  },
   "API key": {
     "value": "API 密钥"
-  },
-  "How to get a %s key": {
-    "value": "如何获取 %s 密钥"
   },
   "Open Google AI Studio": {
     "value": "打开 Google AI Studio"

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart' show NumberFormat;
 
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/model_usage.dart';
+import '../../services/ai_chat/own_model.dart';
 import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/url_launcher.dart' as ul;
@@ -78,7 +79,7 @@ class _Details extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ListTile(
-              leading: const AiOwnModelIcon(),
+              leading: AiOwnModelIcon(provider ?? aiProviders.first),
               title: Text(getLocalText.s("Model usage"),
                   style: theme.textTheme.titleMedium),
             ),
@@ -98,11 +99,11 @@ class _Details extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                 child: Text(
-                    getLocalText.s("Only this chat is counted here. The numbers in your %s account may differ.", provider.name),
+                    getLocalText.s("Only this chat is counted here. The numbers in your %s account may differ.", provider.title),
                     style: theme.textTheme.bodySmall
                         ?.copyWith(color: cs.onSurfaceVariant)),
               ),
-              Padding(
+              if (provider.limitsPage.isNotEmpty) Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.open_in_new, size: 18),

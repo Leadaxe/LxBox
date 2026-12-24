@@ -101,6 +101,12 @@ void main() {
   late Directory dir;
   var subs = <String, Object?>{};
 
+  /// Что сервис отвечает на запрос списка моделей.
+  AiModelList none(AiOwnModel own) =>
+      (models: const [], url: own.provider.baseUrl, refused: false);
+  late AiModelList Function(AiOwnModel own) listed = none;
+  final keyField = find.widgetWithText(TextField, 'API key');
+
   setUpAll(loadTestRegistry);
 
   Future<void> start(WidgetTester tester,
@@ -145,6 +151,7 @@ void main() {
             ..mount('/action', (_, _) async => const JsonResponse({})),
         ),
       );
+      chat.listModels = (own) async => listed(own);
       await chat.open();
     });
     addTearDown(() {
@@ -221,18 +228,24 @@ void main() {
         tester.widget(find.widgetWithText(FilledButton, 'Connect'));
     await tester.tap(find.text('Connect your own model'));
     await tester.pumpAndSettle();
-    expect(find.text('How to get a Google key'), findsOneWidget);
+    expect(find.text('Get a key'), findsOneWidget);
+    expect(find.text('Low 2 · Medium 1 · High 1'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(connect().onPressed, isNull);
     expect(find.text('Enter the key to connect the model.'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), ' AIza-1234\n5678 ');
-    await tester.pump();
+    await tester.drag(find.byType(ListView).last, const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    await tester.enterText(keyField, ' AIza-1234\n5678 ');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
     replies = [
-      {'ok': true},
-      {'check': {'ok': true, 'tools': false}},
-      {'ok': true},
-      {'check': {'ok': true, 'tools': true}},
+      for (final can in [false, true])
+        for (var i = 0; i < 4; i++) ...[
+          {'ok': true},
+          {'check': {'ok': true, 'tools': can && i != 1}},
+        ],
       {'ok': true},
       {'items': [{'type': 'text', 'text': 'Hello'}], 'done': true},
     ];
@@ -247,9 +260,11 @@ void main() {
     await tap('Check connection');
     expect(find.textContaining('L×Box server: connected · '), findsOneWidget);
     expect(find.textContaining('cannot perform actions'), findsOneWidget);
+    expect(find.text('✗ Cannot call functions'), findsWidgets);
     await tap('Check connection');
     expect(find.textContaining('cannot perform actions'), findsNothing);
     expect(find.textContaining('Google model: answers'), findsOneWidget);
+    expect(find.text('✓ Fits'), findsWidgets);
     await tap('Connect');
     expect([chat.active, chat.hasPromo, chat.ownModel!.key],
         [true, false, 'AIza-12345678']);
@@ -322,18 +337,11 @@ void main() {
       await quiet(tester);
     }
 
-    final screen = find.text('How to get a Google key');
+    final screen = find.text('Get a key');
     Future<void> open() async {
       await tester.longPress(find.byType(AiOwnLevelIcon));
       await tester.pumpAndSettle();
       expect(screen, findsOneWidget);
-    }
-
-    Future<void> pick(String model) async {
-      await tester.ensureVisible(find.text(model).last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(model).last);
-      await settle();
     }
 
     /// Что лежит на диске. Каждый шаг записи ждёт кадра теста.
@@ -381,13 +389,11 @@ void main() {
       expect(screen, findsNothing);
     }
 
-    final field = find.byType(TextField);
+    final field = keyField;
 
-    // Сменил модель и вышел назад.
-    await open();
-    await pick('Medium');
+    // Силу выбирают в чате.
+    await act(tester, () => chat.setOwnLevel(AiLevel.medium));
     await expectSaved(['medium', 'AIza-12345678']);
-    await leave();
     expect(chat.ownModel!.level, AiLevel.medium);
 
     // Ключ: на каждую букву не сохраняется, при выходе — да.
@@ -503,6 +509,97 @@ void main() {
     expect(find.textContaining('Google model'), findsNothing);
   });
 
+  testWidgets('свой адрес: чужой ключ на него не уходит, список, модели, '
+      'возврат к прежнему сервису', (tester) async {
+    aiProviders = [aiProviders.first, kAiProviders.last];
+    final asked = <String>[];
+    listed = (own) {
+      asked.add('${own.provider.baseUrl} ${own.key}');
+      return own.provider.custom
+          ? (
+              models: [
+                (name: 'alpha', tools: true),
+                (name: 'beta', tools: false),
+              ],
+              url: own.provider.baseUrl,
+              refused: false,
+            )
+          : none(own);
+    };
+    addTearDown(() => listed = none);
+    await start(tester,
+        permissions: const AiPermissions(),
+        own: AiOwnModel(provider: aiProviders.first, key: 'AIza-12345678'));
+    await tester.longPress(find.byType(AiOwnLevelIcon));
+    await tester.pumpAndSettle();
+    final list = find.byType(ListView).last;
+    Future<void> scroll(double dy) async {
+      await tester.drag(list, Offset(0, dy));
+      await tester.pumpAndSettle();
+    }
+
+    final url = find.widgetWithText(TextField, 'API address (URL)');
+    final model = find.widgetWithText(TextField, 'Choose or type').first;
+    String text(Finder f) => tester.widget<TextField>(f).controller!.text;
+    Future<void> service(String from, String to) async {
+      await tester.tap(find.text(from).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(to).last);
+      await quiet(tester);
+    }
+
+    expect(tester.widget<TextField>(url).readOnly, isTrue);
+    await service('Google', 'Custom address');
+    expect([text(url), text(keyField)], ['', '']);
+    expect(find.textContaining('sees your key'), findsOneWidget);
+    await tester.enterText(url, 'https://one.example/v1/chat/completions');
+    await tester.pump();
+    await tester.enterText(keyField, 'key-one-123');
+    await tester.pump(const Duration(seconds: 2));
+    await quiet(tester);
+    expect(text(url), 'https://one.example/v1');
+    expect(asked, ['https://one.example/v1 key-one-123']);
+    expect(find.text('The service sent a list: 2 models'), findsOneWidget);
+    // Отвечает прежний, пока у нового нет модели.
+    expect(chat.ownModel!.key, 'AIza-12345678');
+    await scroll(-300);
+    await tester.enterText(model, 'alp');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('alpha').last);
+    await quiet(tester);
+    expect([chat.ownModel!.provider.title, chat.ownModel!.queue],
+        ['one.example', ['alpha']]);
+    // Имя не из списка и негодное.
+    await tester.enterText(model, 'my/own:1');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await quiet(tester);
+    expect(chat.ownModel!.queue, ['alpha', 'my/own:1']);
+    await tester.enterText(model, 'не то');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Only letters, digits'), findsOneWidget);
+
+    // Другой хост: ключ на него не уходит, поле пустое.
+    await scroll(1500);
+    await tester.enterText(url, 'https://two.example/v1');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await quiet(tester);
+    expect([text(keyField), chat.ownModel!.provider.title],
+        ['', 'one.example']);
+    // Назад — ключ на месте; к Google — тоже.
+    await tester.enterText(url, 'https://one.example/v1');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await quiet(tester);
+    expect(text(keyField), 'key-one-123');
+    await service('Custom address', 'Google');
+    expect([text(keyField), chat.ownModel!.key],
+        ['AIza-12345678', 'AIza-12345678']);
+    for (final a in asked) {
+      expect(a, startsWith('https://one.example/v1 key-one-123'));
+    }
+  });
+
   testWidgets('своя модель до Connect: введённое — черновик', (tester) async {
     await start(tester);
     Future<void> settle() async {
@@ -512,13 +609,11 @@ void main() {
     Future<TextField> open() async {
       await tester.tap(find.text('Connect your own model'));
       await tester.pumpAndSettle();
-      await tester.drag(find.byType(ListView).last, const Offset(0, -900));
-      await tester.pumpAndSettle();
-      return tester.widget<TextField>(find.byType(TextField));
+      return tester.widget<TextField>(keyField);
     }
 
     await open();
-    await tester.enterText(find.byType(TextField), 'AIza-draft');
+    await tester.enterText(keyField, 'AIza-draft');
     await tester.pump();
     await tester.pageBack();
     await settle();
@@ -533,7 +628,7 @@ void main() {
     expect([disk.ownDraft?.key, disk.own], ['AIza-draft', null]);
     expect((await open()).controller!.text, 'AIza-draft');
     // Черновик стирается полем: другого места для этого нет.
-    await tester.enterText(find.byType(TextField), '');
+    await tester.enterText(keyField, '');
     await tester.pump();
     await tester.pageBack();
     await settle();
