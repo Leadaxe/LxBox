@@ -785,6 +785,8 @@ api ключ и указать поставщика»; «пока работае
   - The key belongs to a place: scheme, host and port. Another place → the field is empty;
     back → the key is there. Up to 10 places are kept in `own_services` of the chat file,
     erased with the chat. Redirects are not followed.
+  - An `http://` address is allowed, also of the home network; the screen warns that the key
+    goes unencrypted (owner, 2026-12-24: «да так нормально»).
   - `GET {address}/models` with the key, when the address and the key are entered (for
     Google, when *Models* is opened). 404 → `/v1` and `/v1beta/openai` of the same host; the
     one that answered is put into the field. `supported_parameters` without `tools` and

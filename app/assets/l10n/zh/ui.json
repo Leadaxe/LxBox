@@ -8977,6 +8977,9 @@
   "The chat does not use this key, the conversation stays.": {
     "value": "聊天未使用此密钥，对话会保留。"
   },
+  "An http:// address: the key goes unencrypted": {
+    "value": "http:// 地址：密钥以未加密方式传输"
+  },
   "Fits": {
     "value": "适用"
   },

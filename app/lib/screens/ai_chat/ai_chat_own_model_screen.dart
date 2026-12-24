@@ -453,17 +453,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             ),
             onChanged: (_) => _edited(() {}),
           ),
+          if (Uri.tryParse(own.provider.baseUrl)?.isScheme('http') ?? false)
+            _warning(cs, getLocalText.s("An http:// address: the key goes unencrypted")),
           if (_service.custom)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(Icons.warning_amber_rounded, size: 20, color: cs.error),
-                const SizedBox(width: 10),
-                Expanded(
-                    child: Text(getLocalText.s(
-                        "The owner of this address sees your key and the conversation"))),
-              ]),
-            ),
+            _warning(cs, getLocalText.s("The owner of this address sees your key and the conversation")),
           const SizedBox(height: 16),
           TextField(
             controller: _key,
@@ -579,6 +572,15 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
       ),
     );
   }
+
+  Widget _warning(ColorScheme cs, String text) => Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.warning_amber_rounded, size: 20, color: cs.error),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ]),
+      );
 
   Widget _howToGetKey(ThemeData theme, TextStyle? small) => Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),

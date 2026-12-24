@@ -552,7 +552,15 @@ void main() {
     await service('Google', 'Custom address');
     expect([text(url), text(keyField)], ['', '']);
     expect(find.textContaining('sees your key'), findsOneWidget);
+    final plain = find.textContaining('the key goes unencrypted');
+    expect(plain, findsNothing);
+    await tester.enterText(url, 'http://192.168.1.5:11434/v1');
+    await tester.pump();
+    expect(plain, findsOneWidget);
+    expect(find.textContaining('sees your key'), findsOneWidget);
     await tester.enterText(url, 'https://one.example/v1/chat/completions');
+    await tester.pump();
+    expect(plain, findsNothing);
     await tester.pump();
     await tester.enterText(keyField, 'key-one-123');
     await tester.pump(const Duration(seconds: 2));
