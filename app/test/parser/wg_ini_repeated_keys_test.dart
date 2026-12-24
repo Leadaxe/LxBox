@@ -115,6 +115,48 @@ void main() {
       expect(body(server(c).nodes.single)['address'], [v4, v6]);
     });
 
+    // Форма обращения: файл Proton, сервер в папке, две строки Address подряд.
+    test('сохранённый член папки: после запуска в конфиг идут оба адреса',
+        () async {
+      const raw = '[Interface]\n'
+          '# Bouncing = 0\n'
+          'PrivateKey = $priv\n'
+          'Address = $v4\n'
+          'Address = $v6\n'
+          '\n'
+          '[Peer]\n'
+          '# CH-FREE#11\n'
+          'PublicKey = $pub\n'
+          'AllowedIPs = 0.0.0.0/0, ::/0\n'
+          'Endpoint = 194.180.34.8:51820\n';
+      await File('${tmp.path}/lxbox_settings.json').writeAsString(jsonEncode({
+        'storage_version': 1,
+        'directions_migrated': true,
+        'sources': [
+          sourceToRecord(FolderServers(
+            id: 'f',
+            name: 'Proton',
+            enabled: true,
+            tagPrefix: '',
+            detourPolicy: DetourPolicy.defaults,
+            members: [FolderMember(raw: raw)],
+          )),
+        ],
+      }));
+      SettingsStorage.resetCacheForTesting();
+      final c = SubscriptionController();
+      addTearDown(c.dispose);
+      await c.init();
+      await c.rehydrationDone;
+      final folder = c.entries.single.list as FolderServers;
+      expect(folder.members.single.raw, raw);
+      final config = jsonDecode((await c.generateConfig())!) as Map;
+      final wg = (config['endpoints'] as List)
+          .cast<Map>()
+          .firstWhere((e) => e['type'] == 'wireguard');
+      expect(wg['address'], [v4, v6]);
+    });
+
     test('правка источника: вторая строка Address читается, текст прежний',
         () async {
       final c = await boot(conf(addresses: [v6]));
