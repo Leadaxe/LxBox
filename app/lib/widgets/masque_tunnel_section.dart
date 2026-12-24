@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 
 import '../services/l10n/locale_controller.dart';
 import '../services/masque_tunnel_status.dart';
-import '../vpn/cc_channel.dart';
 import 'app_bottom_sheet.dart';
 
 /// Секция Tunnel окна узла WARP по MASQUE: состояние туннеля из
@@ -27,9 +26,9 @@ class MasqueTunnelSection extends StatefulWidget {
 
   final bool tunnelUp;
 
-  /// Тесты: свой источник вместо [CcChannel.getMasqueStatus].
+  /// Тесты: свой источник вместо CcChannel.getMasqueStatus.
   @visibleForTesting
-  final Future<CcMasqueStatus> Function(String tag)? fetch;
+  final MasqueStatusFetch? fetch;
 
   @override
   State<MasqueTunnelSection> createState() => _MasqueTunnelSectionState();
