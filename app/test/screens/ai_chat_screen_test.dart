@@ -230,15 +230,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Get a key'), findsOneWidget);
     expect(find.text('Low 2 · Medium 1 · High 1'), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(connect().onPressed, isNull);
     expect(find.text('Enter the key to connect the model.'), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, 1500));
+    await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, 1500));
     await tester.pumpAndSettle();
     await tester.enterText(keyField, ' AIza-1234\n5678 ');
     await tester.pump(const Duration(seconds: 2));
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     replies = [
       for (final can in [false, true])
@@ -532,7 +532,7 @@ void main() {
         own: AiOwnModel(provider: aiProviders.first, key: 'AIza-12345678'));
     await tester.longPress(find.byType(AiOwnLevelIcon));
     await tester.pumpAndSettle();
-    final list = find.byType(ListView).last;
+    final list = find.byType(SingleChildScrollView).last;
     Future<void> scroll(double dy) async {
       await tester.drag(list, Offset(0, dy));
       await tester.pumpAndSettle();
@@ -1338,7 +1338,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_open_outlined), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
     expect(find.text('High'), findsOneWidget);
   });
@@ -1382,7 +1382,7 @@ void main() {
     expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.copy_outlined).first);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -900));
     await tester.pumpAndSettle();
     expect(chat.supportId, matches(RegExp(r'^LX-[0-9A-F]{4}-[0-9A-F]{4}$')));
     expect(find.text(chat.supportId!), findsOneWidget);

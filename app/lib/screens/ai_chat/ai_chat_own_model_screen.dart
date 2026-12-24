@@ -406,11 +406,12 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
         width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2));
     return Scaffold(
       appBar: AppBar(title: Text(getLocalText.s("Own model"))),
-      body: ListView(
+      // Не ListView: высота экрана нужна точная — итог проверки ниже всего.
+      body: SingleChildScrollView(
         controller: _scroll,
         padding:
             const EdgeInsets.fromLTRB(20, 12, 20, 24).withSafeBottom(context),
-        children: [
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButtonFormField<String>(
             key: ValueKey(_service.id),
             initialValue: _service.id,
@@ -568,7 +569,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             // Отказ одной модели уже назван у неё.
             failure: (r) => _enough(r) ? _reason(r.reply) : '',
           ),
-        ],
+        ]),
       ),
     );
   }
