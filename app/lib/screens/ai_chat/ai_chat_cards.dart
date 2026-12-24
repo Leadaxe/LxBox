@@ -519,18 +519,21 @@ class AiRunCard extends StatelessWidget {
         ]),
       );
 
-  /// Что пропадёт и вернётся ли оно.
+  /// Что пропадёт и вернётся ли оно. Что пропадёт — только пока решают; о
+  /// сделанном говорит строка у «Откатить всё», здесь — лишь когда её нет.
   List<Widget> _loss(BuildContext context, AiRunEntry e) {
-    final back = _return(e);
-    if (e.lost.isEmpty && back == null) return const [];
+    final asks = e.state == AiCardState.waiting;
+    final back = asks || _undoNote() == null ? _return(e) : null;
+    final lost = asks ? e.lost : '';
+    if (lost.isEmpty && back == null) return const [];
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme.bodyMedium;
     return [
       const Divider(),
-      if (e.lost.isNotEmpty) ...[
+      if (lost.isNotEmpty) ...[
         Text(getLocalText.s("What will be lost"),
             style: const TextStyle(fontWeight: FontWeight.w500)),
-        Text(aiPresent(e.labels, e.lost),
+        Text(aiPresent(e.labels, lost),
             style: text?.copyWith(color: cs.onSurfaceVariant)),
       ],
       if (back != null)

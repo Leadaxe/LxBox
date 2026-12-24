@@ -862,13 +862,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Undo all'), findsOneWidget);
     expect(find.text(brings), findsOneWidget);
-    seen(0, 0, 1);
+    seen(0, 0, 0); // «What will be lost» — только пока решают
 
     final third = await ask('b3', 'DELETE', '/workspaces/Home', 'The copy.');
-    seen(0, 1, 2);
+    seen(0, 1, 1);
     replies = [done];
     await act(tester, () => chat.cancelRun(third));
-    seen(0, 0, 2);
+    seen(0, 0, 0);
     // Не удаление по методу, но вернуть нельзя: сказано и без слов модели.
     final fourth = await ask('b4', 'POST', '/logs/clear');
     expect(find.text(cannot), findsOneWidget);
@@ -986,6 +986,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
           n('It brings back everything except what cannot be brought back.'), 1);
+      expect(n('This cannot be undone.'), 0);
       await end(tester);
     });
 
