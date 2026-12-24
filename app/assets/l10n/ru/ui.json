@@ -6675,6 +6675,9 @@
   "asleep": {
     "value": "спит"
   },
+  "Tunnel": {
+    "value": "Туннель"
+  },
   "Connected · %s": {
     "value": "Подключено · %s"
   },

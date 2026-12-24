@@ -6378,6 +6378,9 @@
   "asleep": {
     "value": "休眠"
   },
+  "Tunnel": {
+    "value": "隧道"
+  },
   "Connected · %s": {
     "value": "已连接 · %s"
   },
