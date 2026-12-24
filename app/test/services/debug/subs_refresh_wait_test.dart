@@ -1,0 +1,164 @@
+// 802 — `wait` у загрузки подписок: ответ после разбора, а не до загрузки.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/services/debug/context.dart';
+import 'package:lxbox/services/debug/contract/errors.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/action.dart';
+import 'package:lxbox/services/debug/handlers/subs.dart';
+import 'package:lxbox/services/debug/handlers/vpn_wait.dart';
+import 'package:lxbox/services/debug/transport/request.dart';
+import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/subscription/auto_updater.dart';
+
+import '../../parser/engine_test_setup.dart';
+import '../../storage_migration/golden_harness.dart';
+
+void main() {
+  setUpAll(loadEngineSections);
+  late StorageSandbox box;
+  late SubscriptionController sub;
+  late Future<http.Response> Function() answer;
+  late int hits;
+
+  String body(int n) => [
+        for (var i = 0; i < n; i++)
+          'vless://u$i@h$i.example:443?type=ws&security=tls#N$i',
+      ].join('\n');
+
+  DebugRequest request(String path, Map<String, String> query, Object? body) =>
+      DebugRequest.forTest(
+          method: 'POST',
+          path: path,
+          query: query,
+          body: body == null ? const [] : utf8.encode(jsonEncode(body)));
+
+  Future<Map<String, dynamic>> call(String path,
+      {Map<String, String> query = const {}, Object? body}) async {
+    final ctx = DebugContext(
+        registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026, 12, 24));
+    final req = request(path, query, body);
+    final r = path.startsWith('/subs')
+        ? await subsHandler(req, ctx)
+        : await actionHandler(req, ctx);
+    return jsonDecode(jsonEncode((r as JsonResponse).body))
+        as Map<String, dynamic>;
+  }
+
+  late String id;
+  setUp(() async {
+    box = await StorageSandbox.create();
+    sub = SubscriptionController();
+    await sub.init();
+    hits = 0;
+    answer = () async => http.Response(body(1), 200);
+    sub.httpClientForTesting = MockClient((_) {
+      hits++;
+      return answer();
+    });
+    DebugRegistry.I.sub = sub;
+    DebugRegistry.I.autoUpdater = AutoUpdater(sub);
+    id = (await call('/subs', body: {'input': 'https://p.example/sub'}))['id']
+        as String;
+  });
+  tearDown(() async {
+    DebugRegistry.I.sub = null;
+    DebugRegistry.I.autoUpdater?.dispose();
+    DebugRegistry.I.autoUpdater = null;
+    await box.dispose();
+  });
+
+  Future<http.Response> slow(int n) => Future.delayed(
+      const Duration(milliseconds: 150), () => http.Response(body(n), 200));
+
+  test('одна подписка: без wait — до загрузки, с wait — после разбора',
+      () async {
+    answer = () => slow(3);
+    expect(await call('/subs/$id/refresh'),
+        {'ok': true, 'action': 'subs-refresh', 'id': id});
+    expect(sub.entries.single.nodeCount, 1);
+    // Уже загружается: второго запроса нет, ответ — когда кончится первая.
+    final r = await call('/subs/$id/refresh', query: {'wait': 'true'});
+    expect([r['nodes_count'], r['last_update_status'], r['changed'], hits],
+        [3, 'ok', true, 2]);
+    expect(r['last_update_at'], isNotNull);
+    final again = await call('/subs/$id/refresh', body: {'wait': true});
+    expect([again['changed'], hits], [false, 3]);
+  });
+
+  test('не загрузилась — ошибка, прежние серверы названы', () async {
+    answer = () async => http.Response('no', 404);
+    await expectLater(
+        call('/subs/$id/refresh', query: {'wait': '30'}),
+        throwsA(isA<UpstreamError>().having((e) => e.message, 'message',
+            contains('the previous servers stay: 1'))));
+  });
+
+  test('не успела — «ещё идёт», загрузка доходит до конца', () async {
+    final go = Completer<http.Response>();
+    answer = () => go.future;
+    await expectLater(
+        call('/subs/$id/refresh', query: {'wait': '1'}),
+        throwsA(isA<StillLoading>()
+            .having((e) => [e.status, e.code], 'код', [504, 'still_loading'])));
+    go.complete(http.Response(body(2), 200));
+    for (var i = 0; i < 100 && sub.entries.single.nodeCount != 2; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    expect(sub.entries.single.nodeCount, 2);
+  });
+
+  test('все подписки: force из тела, итог по каждой', () async {
+    // Срок обновления не подошёл: без force никого не грузит, и это видно.
+    final idle = await call('/action/refresh-subs', query: {'wait': 'true'});
+    expect([idle['force'], idle['loaded'], idle['skipped']], [false, isEmpty, 1]);
+    answer = () => slow(4);
+    final r = await call('/action/refresh-subs',
+        body: {'force': true, 'wait': true});
+    expect([r['force'], r['changed'], r['failed'], r['skipped']],
+        [true, 1, 0, 0]);
+    expect((r['loaded'] as List).single,
+        allOf(containsPair('id', id), containsPair('nodes_count', 4)));
+    // Без wait ответ прежний, а force из тела не теряется.
+    expect(await call('/action/refresh-subs', body: {'force': true}),
+        {'ok': true, 'action': 'refresh-subs', 'force': true});
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    await expectLater(
+        call('/action/refresh-subs', query: {'wait': 'true'}),
+        throwsA(isA<Conflict>())); // идёт прежний проход
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+  });
+
+  test('негодное — 400', () async {
+    for (final (path, body) in [
+      ('/subs/$id/refresh', {'wait': 0}),
+      ('/subs/$id/refresh', {'wait': 61}),
+      ('/subs/$id/refresh', {'force': true}),
+      ('/action/refresh-subs', {'wait': 'soon'}),
+      ('/action/refresh-subs', {'force': 'maybe'}),
+      ('/action/refresh-subs', {'forse': true}),
+    ]) {
+      await expectLater(call(path, body: body), throwsA(isA<BadRequest>()),
+          reason: '$path $body');
+    }
+  });
+
+  test('предел запроса растёт на время ожидания', () {
+    int extra(String path, {Map<String, String> query = const {}, Object? body}) =>
+        vpnWaitBudget(request(path, query, body)).inSeconds;
+    expect([
+      extra('/subs/x/refresh'),
+      extra('/subs/x/refresh', query: {'wait': 'true'}),
+      extra('/subs/x/refresh', body: {'wait': 20}),
+      extra('/action/refresh-subs', query: {'wait': '60'}),
+      extra('/action/refresh-subs', query: {'wait': 'x'}),
+      extra('/subs/x', query: {'wait': 'true'}),
+      extra('/action/reload-vpn', query: {'wait': '30'}),
+    ], [0, 45, 20, 60, 0, 0, 30]);
+  });
+}

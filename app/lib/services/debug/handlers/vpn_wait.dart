@@ -6,6 +6,7 @@ import '../../../vpn/box_vpn_client.dart';
 import '../../core_reject/core_reject_guard.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
+import 'load_wait.dart';
 
 /// `wait=<секунды>` у вызовов, которые поднимают VPN: ответ приходит, когда
 /// VPN подключился, а не когда команда принята.
@@ -48,7 +49,7 @@ Duration vpnWaitBudget(DebugRequest req) {
     return s < 1 || s > kMaxVpnWaitSeconds ? Duration.zero : Duration(seconds: s);
   }
   final stop = req.path == _kStopPath;
-  if (!stop && !_kVpnWaitPaths.contains(req.path)) return Duration.zero;
+  if (!stop && !_kVpnWaitPaths.contains(req.path)) return loadWaitBudget(req);
   final s =
       int.tryParse(req.query['wait'] ?? '') ?? (stop ? kVpnStopSeconds : 0);
   return s < 1 || s > kMaxVpnWaitSeconds ? Duration.zero : Duration(seconds: s);

@@ -1001,6 +1001,24 @@ API: `POST /snapshots {"name"}`, `GET /snapshots`, `POST /snapshots/{name}/resto
 `DELETE /snapshots/{name}`; `ai_step`, `ai_start` and `ai_last` belong to the app,
 through the API they are listed and restored only.
 
+## Loading of subscriptions: `wait` (AI PM, 2026-12-24)
+
+A person on rc.6: the assistant added an import rule, called `POST /subs/{id}/refresh`, then
+at once `rebuild-config` and `reload-vpn`. The answer had come before the subscription was
+loaded, the VPN restarted with the previous servers, and the assistant said «applied».
+
+- `POST /subs/{id}/refresh` and `POST /action/refresh-subs` take `wait`: `true` (45 s) or
+  1..60 seconds. The answer comes after loading and parsing, with the result. Without `wait`
+  nothing changed. The limit of a request grows by the same time.
+- Not loaded → 502, not in time → 504 `still_loading`. Both are errors on purpose: a batch
+  stops at them, so the rebuild and the restart that follow are not done over old servers.
+- `force` and `wait` are read from the query and from the JSON body: in the body `force` used
+  to be lost. An unknown field of the body → 400.
+- `POST /subs/{id}/refresh` does not rebuild the config, also when the subscription is set to
+  do it on update; `/action/refresh-subs` does, by that setting. The config is marked as
+  outdated and is rebuilt on the way back to the home screen or at Start, without a banner.
+  After `rebuild-config` with the VPN on the banner «Config changed» is shown.
+
 ## The Debug API follows the screens (owner, 2026-12-23)
 
 The assistant can do only what the Debug API can: «вкладку диагностика сделать в

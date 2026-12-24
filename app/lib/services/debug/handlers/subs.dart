@@ -21,6 +21,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
+import 'load_wait.dart';
 
 /// `/subs/*` — CRUD для subscriptions / user servers.
 ///
@@ -37,7 +38,8 @@ import '_shared.dart';
 /// - `PATCH  /subs/{id}`          → update meta (enabled/name/url/identity/...);
 ///   у одиночного сервера ещё `raw` — текст самого узла (031F)
 /// - `DELETE /subs/{id}`          → remove
-/// - `POST   /subs/{id}/refresh`  → force refresh (HTTP fetch)
+/// - `POST   /subs/{id}/refresh`  → force refresh (HTTP fetch); `wait` — ответ
+///   после загрузки и разбора
 ///
 /// §346 — import-правила подписки (§302) под-ресурсом (список упорядоченный и
 /// потенциально длинный — целиком в PATCH его слать нельзя: гонка двух
@@ -731,14 +733,60 @@ Future<DebugResponse> _refresh(
   if (entry.list is! SubscriptionServers) {
     throw const Conflict('refresh requires SubscriptionServers (UserServer has no URL)');
   }
-  // Fire-and-forget: долгий HTTP fetch, не держим TCP-коннект открытым.
-  unawaited(sub.refreshEntry(entry));
+  final wait = loadWaitOf(req, loadBody(req, const {'wait'}));
+  if (wait == null) {
+    // Fire-and-forget: долгий HTTP fetch, не держим TCP-коннект открытым.
+    unawaited(sub.refreshEntry(entry));
+    return JsonResponse({
+      'ok': true,
+      'action': 'subs-refresh',
+      'id': id,
+    });
+  }
+  final changed = await _loaded(sub, entry).timeout(wait,
+      onTimeout: () => throw StillLoading(
+          'the subscription is still loading after ${wait.inSeconds} s, the load '
+          'goes on: its servers are the previous ones, do not rebuild the config '
+          'yet, read GET /subs/$id later'));
+  // Отказ — ошибкой: за вызовом обычно идут пересборка и перезапуск VPN, а
+  // применять нечего.
+  if (entry.lastUpdateStatus != UpdateStatus.ok) {
+    throw UpstreamError('the subscription was not loaded'
+        '${switch (subProblem(entry)) { final p? => ': $p', _ => '' }}; '
+        'the previous servers stay: ${entry.nodeCount}');
+  }
   return JsonResponse({
     'ok': true,
     'action': 'subs-refresh',
-    'id': id,
+    ...subLoadResult(entry),
+    'changed': changed,
   });
 }
+
+/// Загрузить и разобрать [entry]. Её уже загружает кто-то другой — дождаться
+/// его: второй запрос контроллер не начинает.
+Future<bool> _loaded(SubscriptionController sub, SubscriptionEntry entry) async {
+  if (entry.lastUpdateStatus != UpdateStatus.inProgress) {
+    final changed = await sub.refreshEntry(entry);
+    if (entry.lastUpdateStatus != UpdateStatus.inProgress) return changed;
+  }
+  final was = entry.nodeCount;
+  while (entry.lastUpdateStatus == UpdateStatus.inProgress &&
+      sub.entries.contains(entry)) {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  return entry.nodeCount != was;
+}
+
+/// Чем кончилась загрузка подписки.
+Map<String, Object?> subLoadResult(SubscriptionEntry e) => {
+      'id': e.id,
+      'title': e.name,
+      'last_update_status': e.lastUpdateStatus.name,
+      'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
+      'nodes_count': e.nodeCount,
+      'problem': ?subProblem(e),
+    };
 
 Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'order'});
