@@ -13,12 +13,13 @@
 - **A WireGuard or AmneziaWG `.conf` with several `Address` lines is read in
   full.** IPv4 and IPv6 on separate lines, and repeated `AllowedIPs` and `DNS`,
   add up, as in wg-quick. Only the last line used to count: IPv4 was lost and
-  sites did not open. Servers added before are fixed after the update by
-  themselves. (RU: `.conf` WireGuard и AmneziaWG с несколькими строками `Address`
+  sites did not open. A server added before need not be added again: with the
+  VPN off, tap ⟳ on the home screen once. (RU: `.conf` WireGuard и AmneziaWG с несколькими строками `Address`
   читается целиком. IPv4 и IPv6 отдельными строками, а также повторы
   `AllowedIPs` и `DNS` складываются, как в wg-quick. Раньше действовала только
-  последняя строка: IPv4 терялся, и сайты не открывались. Добавленные раньше
-  серверы исправятся после обновления сами.)
+  последняя строка: IPv4 терялся, и сайты не открывались. Добавленный раньше
+  сервер заново добавлять не нужно: при выключенном VPN один раз нажмите ⟳ на
+  главном экране.)
 
 ## [2.27.0] — 2026-12-24
 
