@@ -155,6 +155,7 @@ tell the server what to expect, the app decides by itself.
 | `results` | `run`, `results[]` — one `{status, body}` per call, in order; `{status:0, skipped:true}` for calls not run; `{status:0, skipped:true, user_choice:"disable", deleted:false, disable:{status, body}}` in place of a deletion when the person chose **Disable**. After changes also `rolled_back` (`true`, `false`), `rollback_reason` (`no_connection` — the server stopped answering; `was_offline` — it did not answer before the batch either, nothing was put back), `rollback_error`. When a batch turned the VPN off and stopped on an error before its own start call, the app runs that call: `connection_restored` (`true`, `false`), `connection_restore_error`; the call itself stays `skipped`. `declined: true` — the app shows a batch in parts, and the person refused a later one: the calls before it were run, the rest is `skipped` | a batch was run |
 | `undone_all` | `runs[]`, `error` | the person pressed **Undo all**: the settings are as before the first change of the conversation. With `reason: "no_connection"` — the app itself put back only the listed runs, later than their `results` were sent. Goes with the next step, before the messages |
 | `run_cancelled` | `run` | the person pressed **Cancel** on a card |
+| `stopped` | — | the person pressed **Stop**: the last answer was not shown, the calls with `skipped` were not done. First in the step and only together with `message` |
 | `rating` | `value` (`good`, `bad`), `note` | the person rated the conversation; the app asks once, after 30 minutes of silence |
 | `continue` | — | the last item of the previous answer was `status` |
 | `report` | `seq` of the answer | the person reported an answer |
@@ -267,7 +268,8 @@ An error is the same envelope with `error` instead of `items`:
 | `code_limit` | 429 | the spending limit of this code is used up |
 | `budget_exhausted` | 429 | the server's daily limit is used up; `retry_at` |
 | `rate_limited` | 429 | more than 100 messages in an hour with one code; `retry_at`, `limit` |
-| `region_unsupported` | 403 | the AI service does not serve the country the request comes from; the app tries the relay once |
+| `region_unsupported` | 403 | the AI service does not serve the country the request comes from; the app tries the relay, three times at most |
+| `chat_off` | 403 | the developer turned the chat off; `scope`: `own` — only for own keys, `all` — for everyone. The app shows `message`, keeps the events of the step for the next message, undoes nothing |
 | `too_large` | 413 | the request is over the size limit |
 | `bad_request` | 400 | malformed request or wrong order of events |
 | `unknown_conversation` | 404 | the conversation is older than 30 days or does not exist |

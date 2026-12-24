@@ -2203,8 +2203,10 @@ class AiChatController extends ChangeNotifier {
           if (entries.contains(e)) _keep();
           notifyListeners();
         }));
-      case 'region_unsupported':
-        keep(); // не дошло: слова уйдут со следующей попыткой
+      case 'region_unsupported' || 'chat_off':
+        // Чат закрыт для страны или выключен владельцем: ответ сервера, а не
+        // обрыв. Слова и ответы телефона уйдут со следующим сообщением.
+        step.isStart ? _step = null : keep();
         notice(AiNoticeKind.message);
       case 'code_limit':
         keep();

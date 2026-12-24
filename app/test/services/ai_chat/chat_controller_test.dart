@@ -2657,7 +2657,25 @@ void main() {
       replies = [says('ok')];
       await chat.send('b');
       expect(sent[1]['seq'], 1);
-      expect(texts(), ['a', 'a', 'b']);
+      expect([for (final e in sent[1]['events'] as List) (e as Map)['text']],
+          ['a', 'b']);
+    });
+
+    test('чат выключен владельцем: текст сервера, результаты не теряются, отката '
+        'нет', () async {
+      await activated();
+      replies = [runs([c('POST /rules', {'a': 1})]), fails('chat_off')];
+      await chat.send('a');
+      final n = chat.entries.last as AiNoticeEntry;
+      expect([n.kind, n.message], [AiNoticeKind.message, 'msg-chat_off']);
+      final e = chat.entries.whereType<AiRunEntry>().single;
+      expect([e.undone, chat.offersUndo(e), chat.canWrite, sent.length],
+          [false, true, true, 2]);
+      replies = [says('ok')];
+      await chat.send('b');
+      expect(sent[2]['seq'], sent[1]['seq']);
+      expect([for (final e in sent[2]['events'] as List) (e as Map)['type']],
+          ['results', 'message']);
     });
 
     test('код отозван: чат закрыт, переписка на экране', () async {
