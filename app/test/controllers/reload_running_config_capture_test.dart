@@ -145,4 +145,21 @@ void main() {
         const Duration(seconds: 10));
     expect(controller.state.runningConfigRaw, newCfg);
   }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('два Reload подряд: второй пришёлся на чтение снимка после первого',
+      () async {
+    await File('${tempDir.path}/singbox_config.json').writeAsString(oldCfg);
+    controller.debugSetConfigRaw(oldCfg);
+    coreSwapAfter = const Duration(days: 1); // конфиг тот же: чтение ~6 с
+    HomeController.recoveryCooldownForTesting = Duration.zero;
+    addTearDown(() => HomeController.recoveryCooldownForTesting = null);
+
+    expect(await controller.reloadVpn(), isTrue);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(controller.state.runningConfigRaw, isNull);
+    expect(await controller.reloadVpn(), isTrue);
+    await waitUntil(() => controller.state.runningConfigRaw != null,
+        const Duration(seconds: 15));
+    expect(controller.state.runningConfigRaw, oldCfg);
+  }, timeout: const Timeout(Duration(seconds: 40)));
 }
