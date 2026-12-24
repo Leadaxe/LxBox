@@ -8974,6 +8974,9 @@
   "Add “%s”": {
     "value": "添加“%s”"
   },
+  "The chat does not use this key, the conversation stays.": {
+    "value": "聊天未使用此密钥，对话会保留。"
+  },
   "Fits": {
     "value": "适用"
   },

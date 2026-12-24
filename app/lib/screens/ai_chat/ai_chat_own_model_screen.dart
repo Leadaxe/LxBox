@@ -330,8 +330,28 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
         modelUrl: own.provider.baseUrl));
   }
 
+  /// Сервис на экране — тот, что подключён.
+  bool get _connected =>
+      widget.chat.ownModel?.provider.place == _service.place;
+
+  /// Есть что удалять: у сервиса на экране сохранён ключ. Пока правят адрес,
+  /// чей это ключ, ещё не решено.
+  bool get _hasSavedKey =>
+      !_urlFocus.hasFocus &&
+      (widget.chat.savedFor(_service)?.key.isNotEmpty ?? false);
+
   Future<void> _deleteKey() async {
     final chat = widget.chat;
+    if (!_connected) {
+      final ok = await showDeleteConfirmDialog(context,
+          title: getLocalText.s("Delete the key?"),
+          message: getLocalText.s("The chat does not use this key, the conversation stays."));
+      if (ok != true || !mounted) return;
+      _edited(() => _key.clear());
+      _keep();
+      _askList();
+      return;
+    }
     final ok = await showDeleteConfirmDialog(context,
         title: getLocalText.s("Delete the key?"),
         message: chat.hasPromo
@@ -529,13 +549,12 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
                   onPressed: ready && !_busy ? _connect : null,
                   child:
                       _connecting ? spinner : Text(getLocalText.s("Connect")),
-                )
-              // Другой сервис на экране: его ключ стирают в поле.
-              else if (widget.chat.ownModel!.provider.place == _service.place)
+                ),
+              if (_hasSavedKey)
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.error),
                   onPressed: _busy ? null : _deleteKey,
-                  child: _connecting
+                  child: _connecting && _connected
                       ? spinner
                       : Text(getLocalText.s("Delete the key")),
                 ),

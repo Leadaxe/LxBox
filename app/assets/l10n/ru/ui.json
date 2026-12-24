@@ -9322,6 +9322,9 @@
   "Add “%s”": {
     "value": "Добавить «%s»"
   },
+  "The chat does not use this key, the conversation stays.": {
+    "value": "Чат этим ключом не пользуется, разговор останется."
+  },
   "Fits": {
     "value": "Подходит"
   },

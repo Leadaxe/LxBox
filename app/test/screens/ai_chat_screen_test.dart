@@ -597,8 +597,44 @@ void main() {
     await service('Custom address', 'Google');
     expect([text(keyField), chat.ownModel!.key],
         ['AIza-12345678', 'AIza-12345678']);
+    // «Удалить ключ» — о том сервисе, что на экране: подключён Google.
+    await service('Google', 'Custom address');
+    expect(chat.ownModel!.provider.title, 'one.example'); // дописан — отвечает
+    await service('Custom address', 'Google');
+    await tester.enterText(find.widgetWithText(TextField, 'API key'), 'AIza-2');
+    await service('Google', 'Custom address');
+    await tester.enterText(url, 'https://two.example/v1');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await quiet(tester);
+    expect(find.text('Delete the key'), findsNothing); // ключа нет
+    // Без моделей новый адрес не дописан: отвечает прежний.
+    await scroll(-600);
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byIcon(Icons.close).first);
+      await tester.pumpAndSettle();
+    }
+    await scroll(1500);
+    await tester.enterText(keyField, 'key-two-456');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await quiet(tester);
+    await scroll(-1500);
+    await tester.tap(find.text('Delete the key'));
+    await tester.pumpAndSettle();
+    expect(find.text('The chat does not use this key, the conversation stays.'),
+        findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await quiet(tester);
+    expect([chat.active, chat.ownModel!.key, find.text('Delete the key').evaluate()],
+        [true, 'key-one-123', isEmpty]);
+    expect([
+      for (final u in ['https://two.example/v1', 'https://one.example/v1'])
+        chat.savedFor(kAiProviders.last.at(u))?.key,
+    ], ['', 'key-one-123']);
     for (final a in asked) {
-      expect(a, startsWith('https://one.example/v1 key-one-123'));
+      expect(
+          a,
+          anyOf('https://one.example/v1 key-one-123',
+              'https://two.example/v1 key-two-456'));
     }
   });
 

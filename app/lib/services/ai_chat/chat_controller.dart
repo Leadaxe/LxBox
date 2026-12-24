@@ -919,7 +919,7 @@ class AiChatController extends ChangeNotifier {
     if (_same(own, next)) return;
     if (!next.complete) {
       // Другой сервис ещё не дописан: отвечает прежний, введённое не теряется.
-      if (here || typed.blank) return;
+      if (here || typed.blank && savedFor(typed.provider) == null) return;
       final saving =
           _save(_device.copyWith(services: _device.servicesWith(typed)));
       _hideOwnKeys();
