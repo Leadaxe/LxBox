@@ -46,8 +46,10 @@ const _publicZones = ['.github.io', '.wikipedia.org'];
 /// `author`, `keyword`, `design` — не ключи.
 const _keyWords = {
   'token', 'key', 'secret', 'pass', 'password', 'passwd', 'pwd', //
-  'sig', 'signature', 'auth', 'authorization', 'credential', 'session',
-  'code', 'apikey', 'accesstoken', 'authtoken', 'privatetoken', 'sessionid',
+  'sig', 'signature', 'auth', 'authorization', 'session', 'code',
+  // Слитные: на слова их не разбить.
+  'apikey', 'accesskey', 'authkey', 'privatekey', 'accesstoken', 'authtoken',
+  'privatetoken', 'sessionid',
 };
 final _wordRe = RegExp('[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+');
 

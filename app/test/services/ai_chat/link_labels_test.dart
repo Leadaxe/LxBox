@@ -335,12 +335,14 @@ void main() {
         'GET $raw?token=${_d}KEY1$_d 404');
 
     // Имя параметра — по целому слову.
-    for (final q in ['author=Leadaxe12', 'keyword=x', 'design=y', 'monkey=z']) {
+    for (final q in ['author=Leadaxe12', 'keyword=x', 'design=y', 'monkey=z', //
+        'encode=a', 'passage=b', 'codec=c']) {
       expect(labels.maskText('https://github.com/a/commits?$q', message: true),
           'https://github.com/a/commits?$q');
     }
     for (final q in ['access_token', 'api-key', 'apikey', 'authToken', //
-        'X-Amz-Signature', 'KEY', 'private_token']) {
+        'X-Amz-Signature', 'KEY', 'private_token', 'accesskey', 'key2',
+        '%74ok%zzen']) {
       expect(labels.maskText('$raw?$q=S3CR', message: true),
           startsWith('$raw?$q=$_d'), reason: q);
     }
