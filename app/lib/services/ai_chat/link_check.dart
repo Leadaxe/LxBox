@@ -37,10 +37,12 @@ class AiLinkCheck extends ChangeNotifier {
   AiLinkCheck({
     required this.probeServer,
     this.findPath = AiModelPath.find,
-  });
+    Future<AiModelPath> Function(String url)? findModelPath,
+  }) : findModelPath = findModelPath ?? findPath;
 
   final Future<AiServerProbe> Function() probeServer;
   final Future<AiModelPath> Function(String url) findPath;
+  final Future<AiModelPath> Function(String url) findModelPath;
 
   bool _running = false;
   bool get running => _running;
@@ -113,7 +115,7 @@ class AiLinkCheck extends ChangeNotifier {
         asking = null;
         _tell();
         if (model case final m?) {
-          _path(run, m.lostPath ?? findPath(modelUrl), (p) => modelPath = p);
+          _path(run, m.lostPath ?? findModelPath(modelUrl), (p) => modelPath = p);
         }
       }
     } finally {

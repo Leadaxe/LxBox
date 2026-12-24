@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../app_log.dart';
 import '../l10n/locale_controller.dart';
 import '../subscription/user_agent.dart';
+import '../usage_stats/usage_sender.dart'
+    show UsagePath, resolveUsagePath, usagePathClient;
 import 'ai_level.dart';
 import 'model_path.dart';
 
@@ -349,16 +352,52 @@ final class AiOwnModel {
   }
 }
 
+/// Путь к модели через собственный прокси приложения; `null` — обычным
+/// трафиком. В режиме Proxy туннеля нет, и запрос приложения шёл бы мимо VPN,
+/// хотя человек включил его и ради модели. Прокси только SOCKS клиент не умеет,
+/// адрес самого телефона (модель на нём же) через сервер не открыть.
+Future<UsagePath?> aiModelProxy(Uri url) async {
+  final host = url.host.toLowerCase();
+  if (host == 'localhost' ||
+      (InternetAddress.tryParse(host)?.isLoopback ?? false)) {
+    return null;
+  }
+  try {
+    final path =
+        await aiOwnProxyPath().timeout(const Duration(seconds: 3));
+    return path != null && path.viaProxy ? path : null;
+  } catch (e) {
+    AppLog.I.warning('[ai-chat] path to the model: ${e.runtimeType}');
+    return null;
+  }
+}
+
+/// Путь, как у статистики и загрузки подписок. Подмена — для тестов.
+@visibleForTesting
+Future<UsagePath?> Function() aiOwnProxyPath = _ownProxyPath;
+Future<UsagePath?> _ownProxyPath() => resolveUsagePath(true);
+
 /// Клиент, который помнит, было ли соединение: `openUrl` отвечает, когда TLS
 /// уже готов. Обрыв до этого — связь, после — молчание модели.
 class _ModelClient extends http.BaseClient {
-  final _inner = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+  HttpClient? _inner;
+  bool _closed = false;
   bool connected = false;
+
+  Future<HttpClient> _open(Uri url) async {
+    if (_inner case final c?) return c;
+    final path = await aiModelProxy(url);
+    // Пока узнавали путь, запрос бросили.
+    if (_closed) throw http.ClientException('closed');
+    return _inner ??= usagePathClient(path ?? const UsagePath.plain())
+      ..connectionTimeout = const Duration(seconds: 15);
+  }
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) async {
     final body = await request.finalize().toBytes();
-    final out = await _inner.openUrl(request.method, request.url);
+    final client = await _open(request.url);
+    final out = await client.openUrl(request.method, request.url);
     connected = true;
     out
       ..followRedirects = request.followRedirects
@@ -371,14 +410,17 @@ class _ModelClient extends http.BaseClient {
   }
 
   @override
-  void close() => _inner.close(force: true);
+  void close() {
+    _closed = true;
+    _inner?.close(force: true);
+  }
 }
 
 /// Запросы к модели человека с телефона. Ответ — запись для `model_results`.
 class AiModelCaller {
   AiModelCaller({
     http.Client Function()? client,
-    this.findPath = AiModelPath.find,
+    Future<AiModelPath> Function(String url)? findPath,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -386,7 +428,9 @@ class AiModelCaller {
       Duration(seconds: 20),
     ],
     this.silence = const Duration(seconds: 45),
-  }) : _newClient = client ?? _ModelClient.new;
+  })  : _newClient = client ?? _ModelClient.new,
+        findPath = findPath ?? AiModelPath.ofModel,
+        findServerPath = findPath ?? AiModelPath.find;
 
   final http.Client Function() _newClient;
 
@@ -401,6 +445,9 @@ class AiModelCaller {
   }
 
   final Future<AiModelPath> Function(String url) findPath;
+
+  /// Каким путём приложение идёт к серверу чата: он не через свой прокси.
+  final Future<AiModelPath> Function(String url) findServerPath;
 
   /// До поставщика не дошёл последний запрос: каким путём он шёл. `null` —
   /// соединение было, и дело в самой модели.

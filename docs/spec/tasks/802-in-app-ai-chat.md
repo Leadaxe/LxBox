@@ -642,6 +642,11 @@ on 29 servers, and the card named it after the first of them.
   stands in the chat settings, with the line of the server only.
 - The server answered only by the backup address — it is said. Paths: the exit, *Direct*,
   «without VPN», «past the VPN» (Proxy mode, L×Box excluded), «path unknown».
+- Proxy mode (no TUN): requests to the own model go through the app's own local proxy, like the
+  download of subscriptions, with its login and password; no way through it — no connection, not
+  a request past the VPN. Directly as before: a SOCKS-only proxy, a model on the phone itself
+  (loopback), VPN off. Requests to the chat server stay direct, as before: they have a backup
+  address of their own.
 - No connection to the provider: on the card in the chat a full sentence with the path and a
   button (the Direction, the rules, the VPN settings); on the check a short advice with the
   same button. A Direction opens on the main screen: its server is chosen there.

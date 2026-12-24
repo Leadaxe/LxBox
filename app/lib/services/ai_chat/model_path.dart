@@ -2,6 +2,7 @@ import '../../vpn/box_vpn_client.dart';
 import '../../vpn/platform_channels.dart';
 import '../app_log.dart';
 import '../settings_storage.dart';
+import 'own_model.dart' show aiModelProxy;
 
 /// Каким путём приложение шло к поставщику модели, когда соединения не вышло.
 enum AiPathKind {
@@ -14,7 +15,8 @@ enum AiPathKind {
   /// VPN включён, но правило отправляет адрес напрямую.
   direct,
 
-  /// Мимо VPN идёт само приложение: режим Proxy или исключение из списка.
+  /// Мимо VPN идёт само приложение: исключение из списка или режим Proxy, если
+  /// запрос идёт не через свой прокси.
   outside,
 
   /// Правило закрывает адрес.
@@ -56,23 +58,31 @@ final class AiModelPath {
 
   /// Проверка пути — та же, что у `/assistant/check-url`: сервер и направление
   /// берутся в момент вызова, поэтому звать её надо сразу после обрыва.
-  static Future<AiModelPath> find(String url) {
+  static Future<AiModelPath> find(String url) => _next(url, false);
+
+  /// То же для запроса к своей модели: в режиме Proxy он идёт через свой прокси
+  /// ([aiModelProxy]).
+  static Future<AiModelPath> ofModel(String url) => _next(url, true);
+
+  static Future<AiModelPath> _next(String url, bool model) {
     // Проверка в приложении одна: вторая разом получила бы «занято».
-    final r = _queue.then((_) => _find(url));
+    final r = _queue.then((_) => _find(url, model));
     _queue = r;
     return r;
   }
 
   static Future<void> _queue = Future.value();
 
-  static Future<AiModelPath> _find(String url) async {
+  static Future<AiModelPath> _find(String url, bool model) async {
     try {
       final client = BoxVpnClient.I;
       if (!(await client.getVpnStatus()).isUp) {
         return const AiModelPath(AiPathKind.vpnOff);
       }
+      final proxied =
+          model && await aiModelProxy(Uri.parse(url)) != null;
       // В этом режиме VPN не забирает трафик приложений, и сам чат тоже.
-      if ((await SettingsStorage.getVpnMode()).mode == 'proxy') {
+      if (!proxied && (await SettingsStorage.getVpnMode()).mode == 'proxy') {
         return const AiModelPath(AiPathKind.outside);
       }
       final r = await client.assistantCheckUrl(url,
@@ -82,7 +92,10 @@ final class AiModelPath {
         return const AiModelPath(AiPathKind.vpnOff);
       }
       final findings = r['findings'];
-      if (findings is List && findings.contains('excluded_from_vpn')) {
+      // Список приложений — о туннеле, через прокси он не действует.
+      if (!proxied &&
+          findings is List &&
+          findings.contains('excluded_from_vpn')) {
         return const AiModelPath(AiPathKind.outside);
       }
       final route = r['route'];

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/services/ai_chat/ai_level.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
+import 'package:lxbox/services/usage_stats/usage_sender.dart' show UsagePath;
 import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
@@ -198,6 +199,20 @@ void main() {
           (await SettingsStorage.getVpnMode()).copyWith(mode: 'proxy'));
       expect((await find()).kind, AiPathKind.outside);
       expect(asked, isEmpty);
+      // Прокси только SOCKS — и модель мимо.
+      final was = aiOwnProxyPath;
+      addTearDown(() => aiOwnProxyPath = was);
+      Future<AiModelPath> model() =>
+          AiModelPath.ofModel('https://google.example/');
+      aiOwnProxyPath = () async => null;
+      expect((await model()).kind, AiPathKind.outside);
+      // Через свой прокси — путь настоящий, список приложений ни при чём.
+      aiOwnProxyPath = () async => const UsagePath.localProxy('127.0.0.1:2080');
+      check = () => route(
+          direction: 'vpn-4', exit: 'NL', findings: ['excluded_from_vpn']);
+      final p = await model();
+      expect([p.kind, p.direction, p.exit], [AiPathKind.exit, 'vpn-4', 'NL']);
+      expect((await find()).kind, AiPathKind.outside);
     });
 
     test('узнать не удалось', () async {

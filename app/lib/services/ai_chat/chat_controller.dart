@@ -1048,7 +1048,8 @@ class AiChatController extends ChangeNotifier {
   AiLinkCheck newLinkCheck() =>
       AiLinkCheck(
           probeServer: () => _client.probe(_address),
-          findPath: _checks.findPath);
+          findPath: _checks.findServerPath,
+          findModelPath: _checks.findPath);
 
   /// Какие модели отдаёт сервис; подмена — для тестов.
   Future<AiModelList> Function(AiOwnModel own) listModels = aiListModels;

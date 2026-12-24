@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/ai_chat/own_model.dart';
+import 'package:lxbox/services/usage_stats/usage_sender.dart';
 
 final _google = kAiProviders.firstWhere((p) => p.id == 'google');
 final _custom = kAiProviders.firstWhere((p) => p.custom);
@@ -48,6 +50,104 @@ void main() {
   });
 
   String at(String path) => 'http://127.0.0.1:${server.port}$path';
+
+  group('режим Proxy: к модели — через свой прокси', () {
+    setUp(() {
+      final was = aiOwnProxyPath;
+      addTearDown(() => aiOwnProxyPath = was);
+      aiOwnProxyPath = () async => UsagePath.localProxy(
+          '127.0.0.1:${server.port}',
+          user: 'me', password: 'p@s%s:x');
+    });
+
+    Map<String, dynamic> request(String text) => {
+          'id': 'm1',
+          'path': 'chat/completions',
+          'body': {
+            'messages': [
+              {'role': 'user', 'content': text},
+            ],
+          },
+        };
+
+    test('список и запрос с телом, логин прокси, ключ — сервису', () async {
+      final seen = <String>[];
+      answer = (r) async {
+        final login = r.headers.value('proxy-authorization') ?? '';
+        final body = await utf8.decodeStream(r);
+        seen.add('${r.method} ${r.uri} '
+            '${login.isEmpty ? '' : utf8.decode(base64.decode(login.split(' ').last))} '
+            '${body.contains('привет')}');
+        reply(r, 200, {
+          'data': [
+            {'id': 'a'},
+          ],
+          'choices': [],
+        });
+      };
+      final own = _own('http://model.example.invalid/v1');
+      expect((await aiListModels(own)).models.single.name, 'a');
+      final r = await AiModelCaller(retryDelays: const [])
+          .ask(own, request('привет'));
+      expect(r['status'], 200);
+      expect(seen, [
+        'GET http://model.example.invalid/v1/models me:p@s%s:x false',
+        'POST http://model.example.invalid/v1/chat/completions me:p@s%s:x true',
+      ]);
+      expect(got.every((x) => x.endsWith('Bearer service-key-1')), isTrue);
+    });
+
+    test('https: туннель через прокси; не вышло — мимо VPN не идём', () async {
+      final lines = <String>[];
+      final proxy = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(proxy.close);
+      proxy.listen((s) => s.listen((b) {
+            lines.add(latin1.decode(b).split('\r\n').first);
+            s.destroy();
+          }, onError: (_) {}));
+      aiOwnProxyPath =
+          () async => UsagePath.localProxy('127.0.0.1:${proxy.port}');
+      final paths = <String>[];
+      final caller = AiModelCaller(
+          retryDelays: const [],
+          findPath: (u) async {
+            paths.add(u);
+            return const AiModelPath(AiPathKind.exit, exit: 'NL');
+          });
+      final r = await caller.ask(
+          _own('https://model.example.invalid:${server.port}/v1', low: ['a']),
+          request('x'));
+      expect(r['status'], 0);
+      expect(lines, isNotEmpty);
+      expect(lines.toSet(),
+          {'CONNECT model.example.invalid:${server.port} HTTP/1.1'});
+      expect((await caller.lostPath)?.exit, 'NL');
+      expect(got, isEmpty);
+    });
+
+    test('напрямую: модель на самом телефоне, туннель, нет пути, сбой поиска',
+        () async {
+      answer = (r) => reply(r, 200, {
+            'data': [
+              {'id': 'a'},
+            ],
+          });
+      expect((await aiListModels(_own(at('/v1')))).models, hasLength(1));
+      expect(got.single, startsWith('GET /v1/models'));
+
+      final far = Uri.parse('https://a.example/v1');
+      for (final own in ['http://localhost:1/v1', 'http://[::1]:1/v1']) {
+        expect(await aiModelProxy(Uri.parse(own)), isNull, reason: own);
+      }
+      expect(await aiModelProxy(far), isNotNull);
+      aiOwnProxyPath = () async => const UsagePath.plain();
+      expect(await aiModelProxy(far), isNull);
+      aiOwnProxyPath = () async => null; // VPN выключен или прокси только SOCKS
+      expect(await aiModelProxy(far), isNull);
+      aiOwnProxyPath = () async => throw StateError('x');
+      expect(await aiModelProxy(far), isNull);
+    });
+  });
 
   test('адрес: пробелы, косая черта и хвосты убираются', () {
     for (final (raw, want) in [
