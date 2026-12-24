@@ -433,13 +433,30 @@ class AiModelCaller {
     return s.length > 300 ? '${s.substring(0, 300)}…' : s;
   }
 
-  /// Тело запроса для [model]. Глубину раздумий сервер ставит по первой модели
-  /// очереди: чужой сервис на этом поле может отказать.
-  static Map<Object?, Object?> _bodyFor(Object? body, String model) => {
-        if (body is Map) ...body,
-        'model': model,
-      }..removeWhere(
-          (k, _) => k == 'reasoning_effort' && !model.startsWith('gemini-'));
+  /// Тело запроса для [model]. Глубина раздумий и подпись мыслей у вызовов
+  /// (`extra_content`) — только для Gemini: без подписи он отказывает, а чужой
+  /// сервис может отказать на самих полях.
+  static Map<Object?, Object?> _bodyFor(Object? body, String model) {
+    final out = <Object?, Object?>{if (body is Map) ...body, 'model': model};
+    if (model.startsWith('gemini-')) return out;
+    out.remove('reasoning_effort');
+    if (out['messages'] case final List messages) {
+      out['messages'] = [
+        for (final m in messages)
+          if (m is Map && m['tool_calls'] is List)
+            {
+              ...m,
+              'tool_calls': [
+                for (final c in m['tool_calls'] as List)
+                  c is Map ? ({...c}..remove('extra_content')) : c,
+              ],
+            }
+          else
+            m,
+      ];
+    }
+    return out;
+  }
 
   /// Соединения не было вовсе. Поддельный клиент тестов о соединении не
   /// говорит — там хватает вида ошибки.

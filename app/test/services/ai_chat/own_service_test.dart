@@ -272,6 +272,57 @@ void main() {
       expect([for (final b in bodies) b['reasoning_effort']], ['low', null]);
     });
 
+    test('подпись мыслей: Gemini её получает, чужая модель нет, в любом порядке',
+        () async {
+      const signed = {
+        'id': 'c1',
+        'function': {'name': 'f', 'arguments': '{}'},
+        'extra_content': {
+          'google': {'thought_signature': 'sig'},
+        },
+      };
+      final request = {
+        'id': 'q',
+        'path': 'chat/completions',
+        'body': {
+          'reasoning_effort': 'low',
+          'messages': [
+            {'role': 'user', 'content': 'hi'},
+            {'role': 'assistant', 'content': null, 'tool_calls': [signed]},
+            {'role': 'tool', 'tool_call_id': 'c1', 'content': 'ok'},
+          ],
+        },
+      };
+      final before = jsonEncode(request);
+      final plain = {...signed}..remove('extra_content');
+      for (final low in [
+        ['gemini-x', 'other', 'gemini-y'],
+        ['other', 'gemini-x'],
+      ]) {
+        final got = <Object?, Object?>{};
+        answer = (r) async {
+          final j = jsonDecode(await utf8.decodeStream(r)) as Map;
+          final messages = j['messages'] as List;
+          expect([messages.first, messages.last], [
+            {'role': 'user', 'content': 'hi'},
+            {'role': 'tool', 'tool_call_id': 'c1', 'content': 'ok'},
+          ]);
+          got[j['model']] = [
+            j['reasoning_effort'],
+            ((messages[1] as Map)['tool_calls'] as List).single,
+          ];
+          reply(r, 429);
+        };
+        await AiModelCaller(retryDelays: const [])
+            .ask(_own(at('/v1'), low: low), request);
+        expect(got, {
+          for (final m in low)
+            m: m == 'other' ? [null, plain] : ['low', signed],
+        });
+      }
+      expect(jsonEncode(request), before); // запрос сервера не тронут
+    });
+
     test('ключ не принят — вторую не спрашивает', () async {
       answer = (r) => reply(r, 401);
       expect((await ask(_own(at('/v1'))))['status'], 401);
