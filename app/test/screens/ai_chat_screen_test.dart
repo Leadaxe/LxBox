@@ -171,6 +171,20 @@ void main() {
     expect(tester.takeException(), isNull);
   }
 
+  /// Дать дойти записи на диск: пока крутится индикатор, pumpAndSettle не
+  /// кончается, а сколько идёт запись, зависит от машины.
+  Future<void> quiet(WidgetTester tester) async {
+    for (var i = 0; i < 200; i++) {
+      await act(tester,
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      if (i >= 5 && find.byWidgetPredicate((w) => w is ProgressIndicator)
+          .evaluate().isEmpty) {
+        break;
+      }
+    }
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('код: ошибка под полем, успех — приветствие и 0 %',
       (tester) async {
     await start(tester);
@@ -314,11 +328,7 @@ void main() {
             key: 'AIza-12345678',
             level: AiLevel.low));
     Future<void> settle() async {
-      for (var i = 0; i < 4; i++) {
-        await act(tester,
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-      }
-      await tester.pumpAndSettle();
+      await quiet(tester);
     }
 
     final screen = find.text('How to get a Google key');
@@ -472,11 +482,7 @@ void main() {
       await tester.ensureVisible(f);
       await tester.pumpAndSettle();
       await act(tester, () => tester.tap(f));
-      for (var i = 0; i < 4; i++) {
-        await act(tester,
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-      }
-      await tester.pumpAndSettle();
+      await quiet(tester);
     }
 
     replies = [
@@ -509,11 +515,7 @@ void main() {
   testWidgets('своя модель до Connect: введённое — черновик', (tester) async {
     await start(tester);
     Future<void> settle() async {
-      for (var i = 0; i < 6; i++) {
-        await act(tester,
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-      }
-      await tester.pumpAndSettle();
+      await quiet(tester);
     }
 
     Future<TextField> open() async {
