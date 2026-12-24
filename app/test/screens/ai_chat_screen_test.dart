@@ -177,6 +177,7 @@ void main() {
     for (var i = 0; i < 200; i++) {
       await act(tester,
           () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100)); // анимация
       if (i >= 5 && find.byWidgetPredicate((w) => w is ProgressIndicator)
           .evaluate().isEmpty) {
         break;
@@ -206,9 +207,7 @@ void main() {
       {'items': [{'type': 'text', 'text': 'Hello **you**'}], 'done': true},
     ];
     await act(tester, () async => tester.tap(find.text('Activate')));
-    await act(tester,
-        () => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
+    await quiet(tester);
     expect(find.textContaining('Hello you', findRichText: true), findsWidgets);
     expect(find.text('Limit used: 0%'), findsOneWidget);
   });
@@ -216,15 +215,7 @@ void main() {
   testWidgets('своя модель: подключение, список моделей, отказ, промокод',
       (tester) async {
     await start(tester);
-    Future<void> settle() async {
-      // Запись на диск идёт по-настоящему, анимация — по часам теста.
-      for (var i = 0; i < 6; i++) {
-        await act(tester,
-            () => Future<void>.delayed(const Duration(milliseconds: 20)));
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      await tester.pumpAndSettle();
-    }
+    Future<void> settle() => quiet(tester);
 
     FilledButton connect() =>
         tester.widget(find.widgetWithText(FilledButton, 'Connect'));
@@ -807,9 +798,7 @@ void main() {
     expect(find.textContaining('What you changed yourself after that'),
         findsOneWidget);
     await act(tester, () async => tester.tap(find.text('Undo all').last));
-    await act(tester,
-        () => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
+    await quiet(tester);
     expect(find.text('All changes were undone.'), findsOneWidget);
     expect(find.text('Undo all'), findsNothing);
     // Знак у вызова и у строки.
@@ -988,9 +977,7 @@ void main() {
       await tester.tap(find.text('Undo all'));
       await tester.pumpAndSettle();
       await act(tester, () async => tester.tap(find.text('Undo all').last));
-      await act(tester,
-          () => Future<void>.delayed(const Duration(milliseconds: 100)));
-      await tester.pumpAndSettle();
+      await quiet(tester);
       expect([n('Undo all'), n('It brings back what was deleted too.')], [0, 0]);
       expect(find.byIcon(Icons.undo), findsNWidgets(6)); // и строка внизу
       await end(tester);
