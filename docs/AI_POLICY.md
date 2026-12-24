@@ -37,7 +37,7 @@ rest of this page is about the AI chat only.
 | | Promo code | Your own key, BYOK (Bring Your Own Key) |
 |---|---|---|
 | Who prepares the answer | An AI service on the developer's behalf | A model of the service you chose, under your key |
-| Whose terms | L×Box | For Google — its [terms for the Gemini API](https://ai.google.dev/gemini-api/terms); for your own address — the rules of its owner; and this policy |
+| Whose terms | L×Box | The rules of the service you chose and this policy |
 | Limits and payment | The limit of the promo code | Your limit or bill at the service you chose |
 | Where the key is | There is no key | Only on the phone |
 | Through the L×Box chat server | Yes | Yes |
@@ -55,17 +55,12 @@ the key are entered.
 
 If you entered your own address, its owner receives your key, your messages and
 the data the assistant has read. How they are kept and used is up to that owner.
-Enter only an address you trust.
+On the free quota Google uses requests and answers to improve its products, and
+people at Google may read them; on the paid quota it does not.
 
-If you chose Google, know its terms:
-
-* on the free quota Google uses requests and answers to improve its products,
-  and people at Google may read them. Google itself asks not to send personal or
-  confidential data there. On the paid quota requests are not used to improve
-  products.
-
-Google may change its terms; the current text is
-[on its site](https://ai.google.dev/gemini-api/terms).
+Use the app according to the laws that apply to you, and the key by the rules of
+the service you chose. For Google these are the
+[terms of the Gemini API](https://ai.google.dev/gemini-api/terms).
 
 ## What the assistant may take
 
