@@ -2301,6 +2301,57 @@
   "Detour only": {
     "value": "仅 detour"
   },
+  "Handshake detour": {
+    "value": "握手 Detour"
+  },
+  "Open WARP through another server to exit in its country. Traffic then goes directly.": {
+    "value": "通过另一台服务器打开 WARP，出口即为该服务器所在国家。之后流量直接传输。"
+  },
+  "WARP opens through %s, then traffic goes directly. Websites see that server's country.": {
+    "value": "WARP 通过 %s 打开，之后流量直接传输。网站看到的是该服务器所在的国家。"
+  },
+  "%s is not available, so this server is left out of the VPN. Pick another server or None.": {
+    "value": "%s 不可用，因此此服务器未加入 VPN。请选择其他服务器或“无”。"
+  },
+  "Not available with a detour server": {
+    "value": "使用 Detour 服务器时不可用"
+  },
+  "Not available with a handshake detour": {
+    "value": "使用握手 Detour 时不可用"
+  },
+  "Not available: the folder has a detour": {
+    "value": "不可用：文件夹已设置 Detour"
+  },
+  "Works only over HTTP/3": {
+    "value": "仅支持 HTTP/3"
+  },
+  "Needs an IPv4 server address": {
+    "value": "需要 IPv4 服务器地址"
+  },
+  "Works only with Cloudflare WARP": {
+    "value": "仅支持 Cloudflare WARP"
+  },
+  "This server address does not work with a handshake detour. Use %s.": {
+    "value": "此服务器地址无法与握手 Detour 配合使用。请使用 %s。"
+  },
+  "Fix": {
+    "value": "修正"
+  },
+  "Has a handshake detour": {
+    "value": "已设置握手 Detour"
+  },
+  "Node — opens through this server": {
+    "value": "节点 — 通过此服务器打开"
+  },
+  "Left out of the VPN: %s": {
+    "value": "未加入 VPN：%s"
+  },
+  "\"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — put it first, or use a copy of the node without the handshake detour.": {
+    "value": "“%s”位于第 %d 位（链路“%s”），已设置握手 Detour，会绕过前面的位置 — 请将其放在第一位，或使用未设置握手 Detour 的节点副本。"
+  },
+  "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — use a copy of the node without the handshake detour in \"%s\".": {
+    "value": "“%s”（位于“%s”内，第 %d 位，链路“%s”）已设置握手 Detour，会绕过前面的位置 — 请在“%s”中使用未设置握手 Detour 的节点副本。"
+  },
   "Detour server": {
     "value": "Detour 服务器"
   },

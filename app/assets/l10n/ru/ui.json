@@ -2538,6 +2538,57 @@
   "Detour only": {
     "value": "Только detour"
   },
+  "Handshake detour": {
+    "value": "Detour рукопожатия"
+  },
+  "Open WARP through another server to exit in its country. Traffic then goes directly.": {
+    "value": "WARP открывается через другой сервер, и выход будет в его стране. Дальше трафик идёт напрямую."
+  },
+  "WARP opens through %s, then traffic goes directly. Websites see that server's country.": {
+    "value": "WARP открывается через %s, дальше трафик идёт напрямую. Сайты видят страну этого сервера."
+  },
+  "%s is not available, so this server is left out of the VPN. Pick another server or None.": {
+    "value": "%s недоступен, поэтому этот сервер не участвует в VPN. Выберите другой сервер или «Нет»."
+  },
+  "Not available with a detour server": {
+    "value": "Недоступно вместе с detour-сервером"
+  },
+  "Not available with a handshake detour": {
+    "value": "Недоступно вместе с detour рукопожатия"
+  },
+  "Not available: the folder has a detour": {
+    "value": "Недоступно: у папки задан detour"
+  },
+  "Works only over HTTP/3": {
+    "value": "Работает только по HTTP/3"
+  },
+  "Needs an IPv4 server address": {
+    "value": "Нужен адрес сервера IPv4"
+  },
+  "Works only with Cloudflare WARP": {
+    "value": "Работает только с Cloudflare WARP"
+  },
+  "This server address does not work with a handshake detour. Use %s.": {
+    "value": "Этот адрес сервера не работает с detour рукопожатия. Нужен %s."
+  },
+  "Fix": {
+    "value": "Исправить"
+  },
+  "Has a handshake detour": {
+    "value": "Задан detour рукопожатия"
+  },
+  "Node — opens through this server": {
+    "value": "Узел — открывается через этот сервер"
+  },
+  "Left out of the VPN: %s": {
+    "value": "Не участвуют в VPN: %s"
+  },
+  "\"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — put it first, or use a copy of the node without the handshake detour.": {
+    "value": "У «%s» на позиции %d цепочки «%s» задан detour рукопожатия, и он пошёл бы мимо позиций перед ним — поставьте его первым или возьмите копию узла без detour рукопожатия."
+  },
+  "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — use a copy of the node without the handshake detour in \"%s\".": {
+    "value": "У «%s» внутри «%s» на позиции %d цепочки «%s» задан detour рукопожатия, и он пошёл бы мимо позиций перед ним — возьмите в «%s» копию узла без detour рукопожатия."
+  },
   "Detour server": {
     "value": "Detour-сервер"
   },

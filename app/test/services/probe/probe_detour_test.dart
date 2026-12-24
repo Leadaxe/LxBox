@@ -421,7 +421,7 @@ void main() {
   });
 
   group('помощник WARP', () {
-    const core = '1.15.0-lx.1-rc.11';
+    const core = '1.15.0-lx.1-rc.10';
     UserServer warp(NodeLink helper, {NodeLink detour = NodeLink.none}) {
       const raw = 'masque://cHJpdmF0ZS1rZXk%3D@162.159.198.2:443'
           '?publickey=cHVibGljLWtleQ%3D%3D&address=172.16.0.2%2F32'
@@ -492,7 +492,7 @@ void main() {
     test('старое ядро: не проверяется', () {
       final de = _server('d', _n('de'));
       final w = warp(const NodeLink(tag: 'de'));
-      for (final v in ['', '1.15.0-lx.1-rc.10', '1.14.10-lx.59']) {
+      for (final v in ['', '1.15.0-lx.1-rc.9', '1.14.10-lx.59']) {
         final cfg = buildProbeConfig(w.nodes,
             coreVersion: v, detourPlan: probeDetourPlanOf(w, [w, de]));
         expect(cfg.brokenByIndex, {0: kProbeNeedsVpn}, reason: v);

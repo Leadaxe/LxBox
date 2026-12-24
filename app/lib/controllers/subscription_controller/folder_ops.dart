@@ -1548,11 +1548,56 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Помощник WARP (`handshake_detour`) члена папки; отказы — как у
+  /// [setMemberDetour]. Возвращает null при успехе.
+  Future<UiMsg?> setMemberHandshakeDetour(
+      int index, int memberIndex, NodeLink helper) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.folderNotFound);
+    }
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
+    if (memberIndex < 0 || memberIndex >= folder.members.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final refusal =
+        await memberDetourRefusal(folder, memberIndex, helper, handshake: true);
+    if (refusal != null) return refusal;
+    final members = [...folder.members];
+    members[memberIndex] =
+        members[memberIndex].copyWith(handshakeDetour: helper);
+    entry._replaceList(folder.copyWith(members: members));
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  /// Помощник WARP одиночного сервера [index]. Возвращает null при успехе.
+  Future<UiMsg?> setServerHandshakeDetour(int index, NodeLink helper) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final entry = _entries[index];
+    final server = entry.list;
+    if (server is! UserServer) return const ErrMsg(ErrKey.serverNotFound);
+    final next = server.copyWith(handshakeDetour: helper);
+    final refusal = await mainDirectionDetourCheck(next, [helper]);
+    if (refusal != null) return refusal;
+    entry._replaceList(next);
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
   /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она
   /// есть или после правки — [folderWithMemberEdit]): сам на себя, петля внутри
   /// папки, главное Направление без серверов. `null` — сохранять можно.
+  ///
+  /// [handshake] — та же проверка для помощника WARP: рёбра одни.
   Future<UiMsg?> memberDetourRefusal(
-      FolderServers folder, int memberIndex, NodeLink detour) async {
+      FolderServers folder, int memberIndex, NodeLink detour,
+      {bool handshake = false}) async {
     if (detour.isNotEmpty) {
       // Интра-цикл: ребро member→target замыкает петлю, если из target по
       // существующим интра-рёбрам достижим сам member.
@@ -1589,7 +1634,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
 
     final members = [...folder.members];
-    members[memberIndex] = members[memberIndex].copyWith(detour: detour);
+    members[memberIndex] = handshake
+        ? members[memberIndex].copyWith(handshakeDetour: detour)
+        : members[memberIndex].copyWith(detour: detour);
     return mainDirectionDetourCheck(
         folder.copyWith(members: members), [detour]);
   }

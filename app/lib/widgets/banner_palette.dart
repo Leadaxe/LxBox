@@ -98,6 +98,13 @@ Color bannerIconColor(BuildContext context, BannerSeverity severity) {
   };
 }
 
+/// Оранжевый текст подсказки на обычном `surface`-фоне: «работать не будет, вот
+/// что сделать». Темнее [bannerIconColor]: тот для значка, текст им не читается.
+Color hintTextColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+        ? Colors.orange.shade300
+        : const Color(0xFFB45F00);
+
 /// §471 — цвет и значок уровня предупреждения узла. Одно место на всё
 /// приложение: строка под узлом, шторка Warnings, шапка подписки. Раньше
 /// `switch` по [WarningSeverity] повторялся в каждом виджете и расходился:

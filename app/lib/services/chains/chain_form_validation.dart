@@ -537,6 +537,12 @@ String? chainOnePathMessage(ChainTakeoverFailure f,
     ChainTakeoverFault.localPort => getLocalText.s(
         "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a fixed local port (%s) — remove the port from the node, or use a copy of the node without the port in \"%s\".",
         f.tag, f.via, p, f.chain, f.fields.join(', '), f.via),
+    ChainTakeoverFault.handshakeDetour when f.via == f.tag => getLocalText.s(
+        "\"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — put it first, or use a copy of the node without the handshake detour.",
+        f.tag, p, f.chain),
+    ChainTakeoverFault.handshakeDetour => getLocalText.s(
+        "\"%s\" inside \"%s\" at position %d of chain \"%s\" has a handshake detour, so it would bypass the positions before it — use a copy of the node without the handshake detour in \"%s\".",
+        f.tag, f.via, p, f.chain, f.via),
     ChainTakeoverFault.hopTagTaken => getLocalText.s(
         "The tag \"%s\" is taken by a node or group; the chain needs it for its hop — rename that node.",
         f.tag),

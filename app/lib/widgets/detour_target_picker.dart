@@ -451,6 +451,8 @@ List<({FolderServers folder, String name, List<OtherFolderDetourRow> rows})>
 /// [selfBareTag] — исключить сам настраиваемый узел (по голому тегу для
 /// членов текущей папки и по display-form для свободных, см. вызовы).
 ///
+/// [title], [noneLabel] — тот же список для помощника WARP (Handshake detour).
+///
 /// Возвращает null при отмене, [DetourTarget.none] при «None».
 Future<DetourTarget?> showDetourTargetPicker(
   BuildContext context, {
@@ -463,7 +465,10 @@ Future<DetourTarget?> showDetourTargetPicker(
   List<LinkGroup> linkGroups = const [],
   List<SourceChain> chains = const [],
   List<NodeLink> holder = const [],
+  String? title,
+  String? noneLabel,
 }) {
+  final none = noneLabel ?? getLocalText.s("None (direct)");
   // Фича 033 — группы из ссылок: включённые; кольцо — приглушено.
   final loops = detourGroupLoopCheck(
     holder: holder,
@@ -544,10 +549,10 @@ Future<DetourTarget?> showDetourTargetPicker(
   TextStyle sub(BuildContext ctx) => TextStyle(
       fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant);
   final noneItem = PickerItem(
-    search: [getLocalText.s("None (direct)")],
+    search: [none],
     build: (ctx) => ListTile(
       leading: const Icon(Icons.block_flipped, size: 20),
-      title: Text(getLocalText.s("None (direct)")),
+      title: Text(none),
       onTap: () => Navigator.pop(ctx, DetourTarget.none),
     ),
   );
@@ -698,7 +703,7 @@ Future<DetourTarget?> showDetourTargetPicker(
     builder: (ctx) {
       final muted = Theme.of(ctx).colorScheme.onSurfaceVariant;
       return SearchablePickerSheet(
-        title: getLocalText.s("Detour server"),
+        title: title ?? getLocalText.s("Detour server"),
         sections: [
           PickerSection(items: [noneItem]),
           if (thisFolder != null)

@@ -15,7 +15,7 @@ Future<void> loadHandshakeRegistry() async {
   fields['handshake_detour'] = {
     'type': 'string',
     'managed': true,
-    'min_core': '1.15.0-lx.1-rc.11',
+    'min_core': '1.15.0-lx.1-rc.10',
     'on_core_unsupported': {
       'action': 'drop_node',
       'code': 'handshake_detour_unavailable',

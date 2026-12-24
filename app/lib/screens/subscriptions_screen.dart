@@ -506,14 +506,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// эмитится укороченной, 2-хоповая перестаёт эмититься вовсе.
   void _notifyLinksCleared(NodeLinkNotice notice) {
     if (!mounted) return;
-    String names(List<String> carriers) {
+    String list(List<String> carriers, String Function(String) quote) {
       final all = [
         for (final n in carriers)
           if (n.isNotEmpty) n,
       ];
-      if (all.isEmpty) return '';
-      final shown = all.take(3).map((n) => '"$n"').join(', ');
-      return ' ($shown${all.length > 3 ? ' +${all.length - 3}' : ''})';
+      final shown = all.take(3).map(quote).join(', ');
+      return '$shown${all.length > 3 ? ' +${all.length - 3}' : ''}';
+    }
+
+    String names(List<String> carriers) {
+      final shown = list(carriers, (n) => '"$n"');
+      return shown.isEmpty ? '' : ' ($shown)';
     }
 
     final subject = notice.subject;
@@ -528,6 +532,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         getLocalText.plural('%d servers deleted', subject.count),
     };
     final change = notice.change;
+    final leftOut = list(change.handshakeCarriers, (n) => n);
     final parts = [
       if (change.detourCarriers.isNotEmpty)
         getLocalText.s('detour removed from %s source(s)',
@@ -544,7 +549,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         linkGroupsTouchedPart(change.touchedLinkGroups),
     ];
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('$lead — ${parts.join(', ')}.'),
+      content: Text([
+        parts.isEmpty ? '$lead.' : '$lead — ${parts.join(', ')}.',
+        // Помощник WARP удалён: ссылка осталась, узел в VPN не идёт.
+        if (leftOut.isNotEmpty)
+          getLocalText.s('Left out of the VPN: %s', leftOut),
+      ].join(' ')),
     ));
   }
 

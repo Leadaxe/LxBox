@@ -1833,9 +1833,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           'detour(s), ${cleared.groupMembers} group member(s), '
           '${cleared.positions} chain position(s), '
           '${cleared.linkGroupMembers} auto group member(s)');
-      if (subject != null) {
-        _linkNotices.add(NodeLinkNotice(subject: subject, change: cleared));
-      }
+    }
+    // Помощник WARP не снят, но узел без него в VPN не идёт: назвать и его.
+    if (subject != null &&
+        (!cleared.isEmpty || cleared.handshakeCarriers.isNotEmpty)) {
+      _linkNotices.add(NodeLinkNotice(subject: subject, change: cleared));
     }
     if (!r.rewritten.isEmpty) {
       AppLog.I.info('Node links rewritten: '

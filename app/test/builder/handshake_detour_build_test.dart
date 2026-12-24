@@ -31,7 +31,7 @@ import '../support/handshake_registry.dart';
 // (24.12.2026): узел, у которого помощник задан, без ключа в конфиг не
 // попадает ни в одном случае — он вышел бы со своей страной.
 
-const _core = '1.15.0-lx.1-rc.11';
+const _core = '1.15.0-lx.1-rc.10';
 
 String _warpUri(String tag,
         {String host = '162.159.198.2',
@@ -476,7 +476,6 @@ void main() {
         '1.14.10-lx.59',
         '1.15.0-lx.1-rc.6',
         '1.15.0-lx.1-rc.9',
-        '1.15.0-lx.1-rc.10',
         '',
       ]) {
         final r = await _build([helperServer, warp], core: core);

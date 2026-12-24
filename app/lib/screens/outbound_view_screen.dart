@@ -558,6 +558,9 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       if (chain != null && position != null) {
         return getLocalText.s("Node — chain %s, position %d", chain, position + 1);
       }
+      if (d.handshake) {
+        return getLocalText.s("Node — opens through this server");
+      }
       final via = d.via;
       if (via == null) {
         return d.isDns

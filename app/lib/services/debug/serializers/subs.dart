@@ -123,6 +123,8 @@ Map<String, Object?> serializeSubEntry(
     // дополнительно группируем в nested object для полного view'а.
     // §439 (D-112) — ссылка на узел `{folder_id?, tag}`, нет — null.
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
+    if (e.list case final UserServer u)
+      'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
       'register_detour_in_auto': e.registerDetourInAuto,
@@ -363,6 +365,7 @@ Map<String, Object?> serializeFolderMember(
       'enabled': m.enabled,
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
+      'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,

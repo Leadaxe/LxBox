@@ -30,7 +30,7 @@ const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
 
 /// Первая версия ядра с ключом. Действует, пока реестр контракта о ключе не
 /// знает: дальше порог (`min_core`) судит он.
-const String kHandshakeDetourMinCore = '1.15.0-lx.1-rc.11';
+const String kHandshakeDetourMinCore = '1.15.0-lx.1-rc.10';
 
 const _oldType = 'masque';
 const _newType = 'masque-client';
@@ -67,6 +67,50 @@ String? sourceHandshakeDetourOf(NodeSpec node) {
 /// Отказ узлу с помощником: код и причина (EN).
 typedef HandshakeRefusal = ({String code, String reason});
 
+/// Несовместимое с помощником в самом узле. Одно правило на сборку, экран узла
+/// и Debug API; [reason] — причина для отчёта сборки (EN).
+enum HandshakeConflict {
+  detour('the server also has a detour'),
+  profile('it works only with Cloudflare WARP'),
+  http2('it works only over HTTP/3'),
+  ipv6('it needs an IPv4 server address');
+
+  const HandshakeConflict(this.reason);
+  final String reason;
+}
+
+/// Адреса WARP, на которых туннель с помощником не открывается никогда
+/// (замеры ядра 24.12.2026): временный туннель идёт к тому же серверу по
+/// HTTP/2, а они на HTTP/2 не отвечают. Сборка адрес не меняет, экран узла
+/// предлагает `recommended_host` из `warp_endpoints.json`.
+const Set<String> kHandshakeDetourDeadHosts = {'162.159.198.1'};
+
+HandshakeConflict? handshakeConflictOf(
+  Map<String, dynamic> body, {
+  required bool hasDetour,
+}) {
+  if (hasDetour) return HandshakeConflict.detour;
+  final old = body['type'] == _oldType;
+  final profile = body['profile'];
+  final cloudflare = profile == 'cloudflare' ||
+      (old && (profile == null || profile == ''));
+  if (!cloudflare) return HandshakeConflict.profile;
+  final version = body['version'];
+  if (old
+      ? body['vhttp'] == 'h2'
+      : (version is num && (version == 1 || version == 2))) {
+    return HandshakeConflict.http2;
+  }
+  final server = body['server'];
+  if (server is String) {
+    final host = server.replaceAll(RegExp(r'^\[|\]$'), '');
+    if (InternetAddress.tryParse(host)?.type == InternetAddressType.IPv6) {
+      return HandshakeConflict.ipv6;
+    }
+  }
+  return null;
+}
+
 /// Почему узел с телом [body] не примет ключ на ядре [coreVersion]; `null` —
 /// примет. Ядро на такой паре отвергло бы конфиг целиком. [hasDetour] — узел
 /// сам идёт через другой узел (личный detour, detour папки, родная цепочка).
@@ -75,27 +119,9 @@ HandshakeRefusal? handshakeRefusal(
   required bool hasDetour,
   required String coreVersion,
 }) {
-  HandshakeRefusal conflict(String reason) =>
-      (code: kHandshakeDetourConflictCode, reason: reason);
-
-  if (hasDetour) return conflict('the server also has a detour');
-  final old = body['type'] == _oldType;
-  final profile = body['profile'];
-  final cloudflare = profile == 'cloudflare' ||
-      (old && (profile == null || profile == ''));
-  if (!cloudflare) return conflict('it works only with Cloudflare WARP');
-  final version = body['version'];
-  if (old
-      ? body['vhttp'] == 'h2'
-      : (version is num && (version == 1 || version == 2))) {
-    return conflict('it works only over HTTP/3');
-  }
-  final server = body['server'];
-  if (server is String) {
-    final host = server.replaceAll(RegExp(r'^\[|\]$'), '');
-    if (InternetAddress.tryParse(host)?.type == InternetAddressType.IPv6) {
-      return conflict('it needs an IPv4 server address');
-    }
+  final conflict = handshakeConflictOf(body, hasDetour: hasDetour);
+  if (conflict != null) {
+    return (code: kHandshakeDetourConflictCode, reason: conflict.reason);
   }
   final registryJudges = ContractRegistry.I.isLoaded &&
       ContractRegistry.I

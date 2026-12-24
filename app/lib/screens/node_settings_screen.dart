@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../services/builder/handshake_detour.dart';
+import '../services/node_address_edit.dart';
 import '../services/node_link_address.dart';
 import '../models/source_chain.dart';
 import '../models/link_group.dart';
@@ -19,6 +21,7 @@ import '../services/parser/body_decoder.dart' show SourceKind, decode;
 import '../services/preset_nodes_view.dart';
 import '../services/settings_storage.dart';
 import '../services/template_loader.dart';
+import '../widgets/handshake_detour_section.dart';
 import '../widgets/ui_helpers.dart';
 import '../models/direction.dart';
 import '../models/node_link.dart';
@@ -130,6 +133,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   String _scheme = '';
   String _serverInfo = '';
   NodeLink _detour = NodeLink.none;
+
+  /// Помощник WARP MASQUE (`handshake_detour`) и доступен ли он сейчас.
+  NodeLink _handshake = NodeLink.none;
+  bool _handshakeMissing = false;
   // Узел = AmneziaWG (WireguardSpec с непустыми AWG-obfuscation полями). У WG и
   // AWG одинаковый protocol == 'wireguard'; различие — поле `awg`. Используется
   // только для подписи схемы «AmneziaWG (wireguard)».
@@ -436,12 +443,14 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // Раньше писали в JSON node.detour, но parseSingboxEntry это поле не
     // восстанавливает — терялось при save.
     _detour = member != null ? member.detour : widget.entry.overrideDetour;
+    _handshake = _storedHandshake();
 
     // §248 — Направления для подписи «⚙ <label>» сохранённого Направления detour
     // (_pickDetour перечитывает свежий список перед показом пикера).
     _directions = await SettingsStorage.getDirections();
     _linkGroups = await SettingsStorage.getLinkGroups();
     _chains = await SettingsStorage.getChains();
+    _handshakeMissing = _helperMissing();
 
     // §656 — блок входящих из туннеля: своя запись и тип endpoint'а.
     final nodeBody = node.emit(TemplateVars.empty).map;
@@ -472,7 +481,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
-    if (node is WireguardSpec && _picker == null) {
+    // У WARP MASQUE оттуда же адрес, с которым помощник работает.
+    if ((node is WireguardSpec || takesHandshakeDetour(node)) &&
+        _picker == null) {
       try {
         _picker = await WarpEndpointPicker.load();
       } catch (_) {
@@ -510,6 +521,117 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (target == null || !mounted) return;
     setState(() => _detour = target.link);
     await _persistDetour(target.link);
+  }
+
+  NodeLink _storedHandshake() {
+    final list = widget.entry.list;
+    return _member?.handshakeDetour ??
+        (list is UserServer ? list.handshakeDetour : NodeLink.none);
+  }
+
+  bool _helperMissing() => handshakeHelperMissing(
+        _handshake,
+        holder: _detourHolder(),
+        lists: [for (final e in widget.subController.entries) e.list],
+        directions: _directions,
+        linkGroups: _linkGroups,
+        chains: _chains,
+      );
+
+  /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
+  Future<void> _pickHandshake() async {
+    final list = widget.entry.list;
+    final member = _member;
+    _directions = await SettingsStorage.getDirections();
+    _linkGroups = await SettingsStorage.getLinkGroups();
+    _chains = await SettingsStorage.getChains();
+    if (!mounted) return;
+    final target = await showDetourTargetPicker(
+      context,
+      controller: widget.subController,
+      directions: _directions,
+      currentFolder: (member != null && list is FolderServers) ? list : null,
+      selfBareTag: member?.node?.tag ?? '',
+      selfDisplayTag: member == null
+          ? TagResolver.displayTag(list.tagPrefix, _originalTag)
+          : '',
+      selfSourceId: list.id,
+      linkGroups: _linkGroups,
+      chains: _chains,
+      holder: _detourHolder(),
+      title: getLocalText.s("Handshake detour"),
+      noneLabel: getLocalText.s("None"),
+    );
+    if (target == null || !mounted) return;
+    final mi = widget.memberIndex;
+    final err = mi != null
+        ? await widget.subController
+            .setMemberHandshakeDetour(widget.index, mi, target.link)
+        : await widget.subController
+            .setServerHandshakeDetour(widget.index, target.link);
+    if (!mounted) return;
+    if (err != null) _snack(err.render());
+    setState(() {
+      _handshake = _storedHandshake();
+      _handshakeMissing = _helperMissing();
+    });
+  }
+
+  /// Что в узле несовместимо с помощником (переведённая причина).
+  String? _handshakeConflict(NodeSpec node) {
+    final folderDetour = _detour.isEmpty && _underDetour;
+    final c = handshakeConflictOf(
+      node.emit(TemplateVars.empty).map,
+      hasDetour: _underDetour || node.chained != null,
+    );
+    return c == null ? null : handshakeConflictText(c, folder: folderDetour);
+  }
+
+  /// Замена адресу узла, с которым помощник не открывается; пусто — адрес
+  /// годится.
+  String _betterHost(NodeSpec node) =>
+      kHandshakeDetourDeadHosts.contains(node.server)
+          ? _picker?.recommendedMasqueHost ?? ''
+          : '';
+
+  /// «Fix» под подсказкой об адресе: меняется только адрес в записанном
+  /// исходнике, запись — сразу, как выбор помощника. Несохранённое на экране
+  /// (Tag, Source) остаётся; в правленом Source адрес меняется тоже, иначе
+  /// Save вернул бы старый.
+  Future<void> _fixAddress(NodeSpec node, String host) async {
+    final before = _containerRaw;
+    final text = withServerAddress(before, node.server, host);
+    if (text == null || _saving) return;
+    _saving = true;
+    try {
+      final mi = widget.memberIndex;
+      final err = mi != null
+          ? await widget.subController.updateMemberAt(widget.index, mi, text,
+              nameHint: _originalTag, dialect: _dialect)
+          : await widget.subController.updateConnectionAt(widget.index, [text],
+              nameHint: _originalTag, dialect: _dialect);
+      if (!mounted) return;
+      if (err != null) {
+        _snack(err.render());
+        return;
+      }
+      final tag = _tagCtrl.text;
+      final edited = _sourceCtrl.text == before ? null : _sourceCtrl.text;
+      final tags = [for (final c in _nodeTagCtrls) c.text];
+      // Поля экрана `_load` ставит до первого ожидания.
+      final reload = _load();
+      _tagCtrl.text = tag;
+      if (edited != null) {
+        _sourceCtrl.text =
+            withServerAddress(edited, node.server, host) ?? edited;
+      }
+      for (var i = 0; i < tags.length && i < _nodeTagCtrls.length; i++) {
+        _nodeTagCtrls[i].text = tags[i];
+      }
+      await reload;
+    } finally {
+      _saving = false;
+    }
   }
 
   /// §248 — подпись сохранённого detour: Направление → «⚙ <label>»; член
@@ -1215,12 +1337,15 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ListTile(
           leading: const Icon(Icons.alt_route, size: 20),
           title: Text(getLocalText.s("Detour server")),
+          enabled: !_detourBlocked,
           // §248 — Направление-цель рендерится как «⚙ <label>».
-          subtitle: Text(_detour.isEmpty
-              ? getLocalText.s("None (direct)")
-              : _detourDisplay(_detour)),
+          subtitle: Text(_detourBlocked
+              ? getLocalText.s("Not available with a handshake detour")
+              : _detour.isEmpty
+                  ? getLocalText.s("None (direct)")
+                  : _detourDisplay(_detour)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => unawaited(_pickDetour()),
+          onTap: _detourBlocked ? null : () => unawaited(_pickDetour()),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -1246,6 +1371,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   ),
                 ),
         ),
+        if (_node case final node? when takesHandshakeDetour(node))
+          _buildHandshake(node),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),
         ..._buildTlsSection(theme),
@@ -1254,6 +1381,29 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ..._buildSkipPresetsBlock(theme),
         ..._buildTunnelIngressBlock(theme),
       ],
+    );
+  }
+
+  /// Обычный detour с помощником WARP несовместим: пока помощник выбран, а
+  /// detour — нет, строка detour приглушена.
+  bool get _detourBlocked =>
+      _handshake.isNotEmpty &&
+      _detour.isEmpty &&
+      _node != null &&
+      takesHandshakeDetour(_node!);
+
+  Widget _buildHandshake(NodeSpec node) {
+    final host = _betterHost(node);
+    return HandshakeDetourSection(
+      helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
+      conflict: _handshakeConflict(node),
+      missing: _handshakeMissing,
+      betterHost: host,
+      onPick: () => unawaited(_pickHandshake()),
+      onFixAddress: host.isNotEmpty &&
+              withServerAddress(_containerRaw, node.server, host) != null
+          ? () => unawaited(_fixAddress(node, host))
+          : null,
     );
   }
 

@@ -104,6 +104,13 @@ class ChainHopCandidate {
   /// зависит от ПОЗИЦИИ (см. `chain_form_validation.dart`).
   final bool detour;
 
+  /// Узел WARP с помощником: позицией он бывает только первой — дальше ядро
+  /// повело бы его мимо позиций перед ним (`ChainTakeoverFault.handshakeDetour`).
+  bool get hasHandshakeDetour {
+    final h = body?['handshake_detour'];
+    return h is String && h.isNotEmpty;
+  }
+
   /// `type` outbound'а (`vless`, `wireguard`, …) — подсказка для таблицы
   /// `rewrite`, ключ которой это тип протокола, и опечатка в нём означает
   /// правило, которое молча не применяется.
