@@ -1,6 +1,7 @@
 // 802 — `wait` у загрузки подписок: ответ после разбора, а не до загрузки.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -10,6 +11,8 @@ import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/action.dart';
+import 'package:lxbox/services/debug/handlers/action_params.dart';
+import 'package:lxbox/services/debug/handlers/help.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/handlers/vpn_wait.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
@@ -174,6 +177,42 @@ void main() {
     final r = await call('/action/refresh-subs',
         query: {'wait': 'true'}, body: ['force']);
     expect(r['ignored'], ['the body: not a JSON object']);
+  });
+
+  test('параметры /action из тела: известные из справки, адрес главнее', () {
+    List<Object> of(String path, Object? body,
+        [Map<String, String> query = const {}]) {
+      final p = actionParams(request(path, query, body));
+      return [p.req.query, p.ignored];
+    }
+
+    expect(of('/action/reload-vpn', {'wait': 30, 'foo': 1, 'bar': null}),
+        [{'wait': '30'}, ['foo', 'bar']]);
+    expect(of('/action/reload-vpn', {'wait': 30}, {'wait': '5'}),
+        [{'wait': '5'}, isEmpty]);
+    expect(of('/action/switch-node', {'tag': '🇩🇪 A&B', 'group': ['x']}),
+        [{'tag': '🇩🇪 A&B'}, ['group']]);
+    // Тело — сам конфиг.
+    expect(of('/action/check-config', {'outbounds': []}), [isEmpty, isEmpty]);
+    expect(vpnWaitBudget(request('/action/reload-vpn', {}, {'wait': 30})),
+        const Duration(seconds: 30));
+  });
+
+  test('каждый параметр, который читает /action, назван в справке', () {
+    final source = File('lib/services/debug/handlers/action.dart')
+        .readAsStringSync();
+    final read = {
+      for (final m in RegExp(
+              r"(?:req\.q\w*|requiredQuery)\(\s*'(\w+)'|req\.query\['(\w+)'\]")
+          .allMatches(source))
+        m[1] ?? m[2]!,
+    };
+    final named = {
+      for (final m in RegExp(r"'(/action/[\w-]+)' =>").allMatches(source))
+        ...helpParamsOf('POST', m[1]!),
+    };
+    expect(read.length, greaterThan(8));
+    expect(read.difference(named), isEmpty);
   });
 
   test('предел запроса растёт на время ожидания', () {

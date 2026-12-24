@@ -208,7 +208,7 @@ POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose
                                                  loaded. wait=true (45 s, or 1..60) → after loading and parsing:
                                                  {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
                                                  changed,failed,skipped}; not in time → 504 still_loading.
-                                                 force and wait are read from the query or the JSON body
+
 POST /action/download-srs?ruleId=<id>          Download SRS for a rule
 POST /action/clear-srs?ruleId=<id>             Delete cached SRS
 POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]  §725: Path MTU past the tunnel (ICMP, DF; default target 8.8.8.8;
@@ -1071,6 +1071,13 @@ curl -H "Authorization: Bearer \$TOKEN" 'http://127.0.0.1:9269/logs?level=error,
 - Token stays stable until you Regenerate it in the UI — stable for curl sessions.
 ''';
 
+/// Параметры вызова, названные в справке.
+Set<String> helpParamsOf(String method, String path) => {
+      for (final Map<String, Object> e in _capabilityJson['endpoints'] as List)
+        if (e['path'] == path && '${e['method']}'.split('|').contains(method))
+          ...?(e['params'] as Map<String, String>?)?.keys,
+    };
+
 const Map<String, dynamic> _capabilityJson = {
   'server': 'lxbox-debug',
   'docs': {
@@ -1134,7 +1141,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/switch-node', 'params': {'tag': 'node tag', 'group': 'optional selector tag (e.g. a nested direction); default = home group'}, 'description': 'Selector switch via HomeController'},
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
-    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones, not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading. force and wait: the query or the JSON body'},
+    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones, not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
     {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},

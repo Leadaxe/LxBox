@@ -260,6 +260,10 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 
 Все POST'ы. Response `{ok,action,...}`.
 
+Параметры `/action/*` читаются из адреса и из JSON-тела (`{"wait": 30}`); есть и там, и
+там — главнее адрес. Незнакомое в теле вызову не мешает, оно названо в ответе: `ignored`.
+Исключение — `/action/check-config`: его тело и есть конфиг.
+
 | Endpoint | Query | Что делает |
 |---|---|---|
 | `POST /action/urltest` | `tag=<node>` \| `group=<tag>` \| `all=true` \| `cancel=1` | единый URLTest-диспатч (ровно один scope): `tag` — single-node; `group` — групповой URLTest ядра (force-тест ВСЕХ членов + переселект на живой узел; fire-and-forget — `ok` значит «команда принята», результат смотреть через `GET /state` → `active_in_group`; URL — из конфига группы, не из ping settings; 409 если tunnel down); `all` — mass-ping всех нод активной группы (параллельность `ping_options.concurrency`); `cancel=1` — отмена in-flight mass-ping (epoch-bump; уже запущенные групповые прогоны в ядре не отменяет). → `{ok,action,scope,...}` |
@@ -278,7 +282,7 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 | `POST /action/emulate-error` | `kind=<k>` | демо `humanizeError` в `/logs`. `kind`: `socket\|timeout\|http-401\|http-404\|http-410\|http-429\|http-503\|format\|fs\|plain\|all` |
 | `POST /action/reset-network` | — | light recovery: closeAllConnections + DNS cache flush + dialer rebind. БЕЗ recreate'а box/Service/TUN. Требует tunnel up (409 если down). → `{"ok":true,"action":"reset-network","native_ok":<bool>}` |
 | `POST /action/rebuild-config` | — | `SubscriptionController.generateConfig()` + save |
-| `POST /action/refresh-subs` | `force=true\|false`, `wait=true` или `1..60` | загрузить подписки, которым пора; `force=true` — все включённые. Без `wait` ответ приходит **до** загрузки. С `wait` — после загрузки и разбора: `{loaded: [{id, title, last_update_status, last_update_at, nodes_count, problem?}], changed, failed, skipped}`; не загрузилась ни одна — 502; не успели — 504 `still_loading`, загрузка идёт дальше; уже идёт другой проход — 409. `force` и `wait` читаются из адреса и из JSON-тела; незнакомое в теле не мешает, оно названо в `ignored` |
+| `POST /action/refresh-subs` | `force=true\|false`, `wait=true` или `1..60` | загрузить подписки, которым пора; `force=true` — все включённые. Без `wait` ответ приходит **до** загрузки. С `wait` — после загрузки и разбора: `{loaded: [{id, title, last_update_status, last_update_at, nodes_count, problem?}], changed, failed, skipped}`; не загрузилась ни одна — 502; не успели — 504 `still_loading`, загрузка идёт дальше; уже идёт другой проход — 409. параметры — см. ниже |
 | `POST /action/download-srs` | `ruleId=<id>` | скачать .srs для custom rule |
 | `POST /action/clear-srs` | `ruleId=<id>` | удалить cached .srs |
 | `POST /action/toast` | `msg=<str>&duration=short\|long` | Toast на устройстве (до 200 chars) |

@@ -25,7 +25,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
-import '_body.dart';
+import 'action_params.dart';
 import 'load_wait.dart';
 import '../serializers/subs.dart' show subProblem;
 import 'subs.dart' show subLoadResult;
@@ -49,6 +49,11 @@ Future<DebugResponse> actionHandler(
   if (req.method != 'POST') {
     throw const BadRequest('actions require POST');
   }
+  final p = actionParams(req);
+  return withIgnored(await _action(p.req, ctx), p.ignored);
+}
+
+Future<DebugResponse> _action(DebugRequest req, DebugContext ctx) async {
   return switch (req.path) {
     '/action/urltest' => _urltest(req, ctx),
     '/action/urltest-all' => _urltestAll(ctx),
@@ -667,13 +672,11 @@ Future<DebugResponse> _rebuildConfig(DebugContext ctx) async {
 }
 
 Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
-  final (:body, :ignored) = looseBody(req, const {'force', 'wait'});
-  final force = loadForceOf(req, body);
-  final wait = loadWaitOf(req, body);
+  final force = loadForceOf(req);
+  final wait = loadWaitOf(req.query['wait']);
   if (wait == null) {
     await automation.actionRefreshSubs(force, ctx);
-    return _ok('refresh-subs',
-        {'force': force, if (ignored.isNotEmpty) 'ignored': ignored});
+    return _ok('refresh-subs', {'force': force});
   }
   final updater = ctx.autoUpdater;
   if (updater == null) throw const Conflict('auto updater not ready');
@@ -710,7 +713,6 @@ Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
   }
   return _ok('refresh-subs', {
     'force': force,
-    if (ignored.isNotEmpty) 'ignored': ignored,
     'loaded': [for (final e in done) subLoadResult(e)],
     'changed': updater.lastPass.changed,
     'failed': updater.lastPass.failed,

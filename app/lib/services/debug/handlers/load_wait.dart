@@ -10,15 +10,9 @@ const int kMaxLoadWaitSeconds = 60;
 const String kRefreshSubsPath = '/action/refresh-subs';
 final RegExp _refreshOne = RegExp(r'^/subs/[^/]+/refresh$');
 
-/// Параметр [name] из адреса или из тела: где бы его ни написали, молча он не
-/// пропадает.
-Object? _param(DebugRequest req, Map<String, dynamic> body, String name) =>
-    req.query[name] ?? body[name];
-
-/// `true` — ждать [kLoadWaitSeconds], число — столько секунд; `null` —
-/// ответ сразу, как раньше.
-Duration? loadWaitOf(DebugRequest req, Map<String, dynamic> body) {
-  final v = _param(req, body, 'wait');
+/// Значение `wait`: `true` — ждать [kLoadWaitSeconds], число — столько секунд;
+/// `null` — ответ сразу, как раньше.
+Duration? loadWaitOf(Object? v) {
   switch ('${v ?? false}'.toLowerCase()) {
     case 'true':
       return const Duration(seconds: kLoadWaitSeconds);
@@ -34,9 +28,9 @@ Duration? loadWaitOf(DebugRequest req, Map<String, dynamic> body) {
   }
 }
 
-/// `force` прохода по всем подпискам, из адреса или из тела.
-bool loadForceOf(DebugRequest req, Map<String, dynamic> body) =>
-    switch ('${_param(req, body, 'force') ?? false}'.toLowerCase()) {
+/// `force` прохода по всем подпискам.
+bool loadForceOf(DebugRequest req) =>
+    switch ((req.query['force'] ?? 'false').toLowerCase()) {
       'true' || '1' || 'yes' => true,
       'false' || '0' || 'no' => false,
       final s => throw BadRequest('"force" must be true or false, got "$s"'),
@@ -49,7 +43,8 @@ Duration loadWaitBudget(DebugRequest req) {
     return Duration.zero;
   }
   try {
-    return loadWaitOf(req, looseBody(req, const {'wait'}).body) ??
+    return loadWaitOf(
+            req.query['wait'] ?? looseBody(req, const {'wait'}).body['wait']) ??
         Duration.zero;
   } on DebugError {
     return Duration.zero;

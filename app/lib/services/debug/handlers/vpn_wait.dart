@@ -6,6 +6,7 @@ import '../../../vpn/box_vpn_client.dart';
 import '../../core_reject/core_reject_guard.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
+import 'action_params.dart';
 import 'load_wait.dart';
 
 /// `wait=<секунды>` у вызовов, которые поднимают VPN: ответ приходит, когда
@@ -39,7 +40,8 @@ Duration? vpnWaitOf(DebugRequest req) {
 }
 
 /// Прибавка к пределу времени запроса. Неверное число ответит обработчик.
-Duration vpnWaitBudget(DebugRequest req) {
+Duration vpnWaitBudget(DebugRequest request) {
+  final req = actionParams(request).req;
   // Возврат снапшота ждёт перезапуска или подъёма VPN сам.
   if (req.path.startsWith('/snapshots/') && req.path.endsWith('/restore')) {
     return const Duration(seconds: kMaxVpnWaitSeconds);
