@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../contract/registry.dart';
 import '../parser/mappers/uri_pipeline.dart' show pipelineSchemes;
+import '../url_mask.dart' show publicLinkKeys;
 import 'link_secrets.dart';
 
 /// Откуда взят ключ — для строки «uses key: …» на карточке изменений.
@@ -395,12 +396,16 @@ class AiSecretLabels {
   final Set<String> _webSecrets = {};
 
   /// Ключи веб-ссылки [url]: пароль перед хостом и, у подписки, всё после
-  /// хоста.
+  /// хоста. Ссылка на открытый сайт видна целиком, кроме ключей в параметрах
+  /// ([publicLinkKeys]).
   List<_Span> _webKeys(String url, {required bool secret}) {
     final from = url.indexOf('://') + 3;
     final home = aiAddressesIn(url);
     final info = _userInfoRe.firstMatch(url);
-    var tail = secret ? url.indexOf(RegExp('[/?]'), from) : -1;
+    final public = publicLinkKeys(url);
+    var tail = secret && public == null
+        ? url.indexOf(RegExp('[/?]'), from)
+        : -1;
     if (tail >= 0) tail++;
     if (tail > 0 && tail < url.length) {
       _webSecrets.add(url);
@@ -411,6 +416,13 @@ class AiSecretLabels {
         (start: from, end: from + info[1]!.length, value: info[1]!, home: home),
       if (tail > 0 && tail < url.length)
         (start: tail, end: url.length, value: url.substring(tail), home: home),
+      for (final k in public ?? const <({int start, int end})>[])
+        (
+          start: k.start,
+          end: k.end,
+          value: url.substring(k.start, k.end),
+          home: home,
+        ),
     ];
   }
 

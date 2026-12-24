@@ -54,7 +54,7 @@ stays agreed until the end of the conversation.
 
 | Kind | What it contains |
 |---|---|
-| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent |
+| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent, unless it is on a public site |
 | `logs` | The error log, as it is. It may contain addresses of sites and servers |
 | `apps` | Installed apps: package name and title |
 | `device` | Device model, Android version, app and core version, battery optimisation state |
@@ -74,6 +74,7 @@ Links keep everything that is not a key:
 | A link with the host inside base64 too (`vmess`, `tt`, `vpn`, the fully encoded `ss`, base64 forms of the others), a link the app cannot read | one label for the whole link |
 | WireGuard and AmneziaWG INI | labels for `PrivateKey`, `PresharedKey`, `HeaderProtectionKey` |
 | Subscription link; in a message, any web link with a path or parameters | `https://host/<label>`: the path and the parameters are one label |
+| The same on a public site: GitHub, Gist, GitHub Pages, GitLab, Codeberg, Bitbucket, Wikipedia, `t.me`, 4PDA, YouTube, Google Play, F-Droid | visible whole; labels only for a password before the host and for a key in the parameters (`?token=`, `secret=`) |
 
 What counts as a key is set by the protocol registry; the public key of REALITY and WireGuard is not one. A link with
 labels can be changed — another host, port, SNI or name — and sent back in a call: the app puts the keys in, encoded for a

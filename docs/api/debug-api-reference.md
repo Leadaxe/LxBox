@@ -852,7 +852,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 
 **Quirks:**
 - `url`, `update_interval_hours`, `on_update_action`, `import_rules_enabled`, `identity` есть только у подписки: для сервера и папки → 400.
-- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет.
+- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет. Ссылка на открытый сайт (GitHub, Wikipedia, `t.me`…) видна целиком, скрыты только пароль и ключ в параметрах.
 - `replace_detour_chain` и `detour_only_missing` — bool, вместе один режим: как `override_detour` сочетается с detour, который у узла уже есть. `replace_detour_chain: true` — заменяет его; `detour_only_missing: true` — такой узел идёт своим путём, без `override_detour`; оба `false` (умолчание) — телефон → `override_detour` → имеющийся detour → узел. Включённый флаг снимает другой, оба `true` — 400. Личный detour члена папки уступает только замене. В ответах `/subs` и `/folders` оба лежат в `detour_policy`. Config-significant → `?rebuild=true`, чтобы применить.
 - `POST /subs/{id}/refresh` на UserServer → 409 `conflict` (нечего фетчить).
 - `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh?wait=true` → `POST /action/rebuild-config`.

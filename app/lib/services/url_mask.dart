@@ -18,6 +18,61 @@ String maskSubscriptionUrl(String raw) {
   return '${u.scheme}://${u.host}/***';
 }
 
+/// Сайты, где страница открыта всем: ссылку на них не прячут («ссылки с
+/// гитхаба, википедии и прочих публичных источников скрывать и кодировать не
+/// надо», решение владельца 24.12.2026). У поставщика подписок ключ стоит прямо
+/// в пути, поэтому остальные адреса сюда не относятся.
+const _publicHosts = {
+  'github.com',
+  'raw.githubusercontent.com',
+  'gist.github.com',
+  'gist.githubusercontent.com',
+  'gitlab.com',
+  'codeberg.org',
+  'bitbucket.org',
+  't.me',
+  '4pda.to',
+  'youtube.com',
+  'youtu.be',
+  'play.google.com',
+  'f-droid.org',
+};
+const _publicZones = ['.github.io', '.wikipedia.org'];
+
+/// Параметр, которым открывают закрытое: `?token=` у raw.githubusercontent.com,
+/// `secret`, `pass` в ссылке Telegram на прокси.
+final _linkKeyRe = RegExp(
+    r'[?&#;][^=&#;\s]*(?:token|key|secret|pass|pwd|sig|auth|session|code)'
+    r'[^=&#;\s]*=([^&#;\s]+)',
+    caseSensitive: false);
+
+/// Что скрыть в ссылке [url] на открытый сайт: места ключей в параметрах.
+/// `null` — сайт не из списка, ссылка прячется как у подписки.
+List<({int start, int end})>? publicLinkKeys(String url) {
+  final u = Uri.tryParse(url);
+  if (u == null || u.scheme != 'https' && u.scheme != 'http') return null;
+  final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(?:www|m)\.'), '');
+  if (!_publicHosts.contains(host) && !_publicZones.any(host.endsWith)) {
+    return null;
+  }
+  return [
+    for (final m in _linkKeyRe.allMatches(url))
+      (start: m.end - m[1]!.length, end: m.end),
+  ];
+}
+
+/// Адрес подписки для ответов API: ссылка на открытый сайт — целиком, кроме
+/// пароля и ключей в параметрах; остальные — [maskSubscriptionUrl].
+String shownSubscriptionUrl(String raw) {
+  final keys = publicLinkKeys(raw);
+  if (keys == null) return maskSubscriptionUrl(raw);
+  var out = raw;
+  for (final k in keys.reversed) {
+    out = out.replaceRange(k.start, k.end, '***');
+  }
+  return out.replaceFirst(RegExp(r'://[^/?#\s@]+@'), '://***@');
+}
+
 /// §638 — скрыть сетевые адреса в произвольном тексте ошибки (IPv4, IPv6,
 /// доменные имена) → `***`; порт и остальной текст остаются.
 ///

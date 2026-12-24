@@ -93,7 +93,9 @@ chat cannot work without them. The app sends no phone identifier, name or e-mail
 
 In settings and configs the app replaces keys, passwords and the secret part of
 subscription links with labels before sending; the addresses of servers and of
-subscription sites stay visible. Nothing is cut out of the logs. A password typed
+subscription sites stay visible. Links to public sites — GitHub, Wikipedia, Telegram
+and the like — are sent whole, only a password or a key in their parameters is cut
+out. Nothing is cut out of the logs. A password typed
 as plain text in a message may not be recognised — do not write passwords in the
 chat.
 

@@ -2,9 +2,24 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/debug/serializers/storage.dart';
+import 'package:lxbox/services/url_mask.dart' show shownSubscriptionUrl;
 import 'package:lxbox/services/debug/serializers/subs.dart';
 
 void main() {
+  test('адрес подписки в ответе: открытый сайт виден, остальное — нет', () {
+    const raw = 'https://raw.githubusercontent.com/who/repo/main/list.txt';
+    for (final (url, want) in [
+      (raw, raw),
+      ('$raw?token=GHS&x=1', '$raw?token=***&x=1'),
+      ('https://me:pw@github.com/a', 'https://***@github.com/a'),
+      ('https://p.example.com/s/abc?x=1', 'https://p.example.com/***'),
+      ('file:abc', 'file:<local>'),
+      ('', ''),
+    ]) {
+      expect(shownSubscriptionUrl(url), want);
+    }
+  });
+
   group('maskSubscriptionUrl', () {
     test('оставляет только scheme + host', () {
       expect(

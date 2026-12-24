@@ -383,6 +383,13 @@ and puts the secret back in the model's calls before running them.
    - of a subscription link the host is visible, the path and the parameters
      are one label. In a message any web link with a path or parameters is
      treated so;
+   - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
+     википедии и прочих публичных источников скрывать и кодировать не надо»):
+     GitHub with raw, Gist and `*.github.io`, GitLab, Codeberg, Bitbucket,
+     `*.wikipedia.org`, `t.me`, 4PDA, YouTube, Google Play, F-Droid. Only a password
+     before the host and a key in the parameters are labels. The same list is used
+     by `GET /subs` without `reveal`. The list is in the app (`publicLinkKeys`): what
+     is hidden does not change without a release;
    - in a WireGuard INI the keys get labels;
    - a label inside a server link gets its value back URL-encoded. The host
      on the card is the one the app's own parser reads. A key that goes to a

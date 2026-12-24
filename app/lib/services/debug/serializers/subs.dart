@@ -99,7 +99,7 @@ String? subProblem(SubscriptionEntry e) {
   };
   // В тексте ошибки сети бывает адрес подписки целиком.
   return '$status$why'.replaceAllMapped(
-      RegExp(r'https?://[^\s,]+'), (m) => maskSubscriptionUrl(m[0]!));
+      RegExp(r'https?://[^\s,]+'), (m) => shownSubscriptionUrl(m[0]!));
 }
 
 /// Одна запись подписки / пользовательского сервера для `/state/subs`.
@@ -116,7 +116,7 @@ Map<String, Object?> serializeSubEntry(
       UserServer() => 'UserServer',
       FolderServers() => 'FolderServers', // §234
     },
-    'url': reveal ? rawUrl : maskSubscriptionUrl(rawUrl),
+    'url': reveal ? rawUrl : shownSubscriptionUrl(rawUrl),
     'title': e.name,
     // Своего имени у подписки нет — под каким человек видит её в списке.
     if (list is SubscriptionServers && e.name.isEmpty)

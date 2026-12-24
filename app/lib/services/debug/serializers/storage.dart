@@ -72,7 +72,7 @@ Object? _scrubVars(dynamic vars) {
 Map<String, Object?> serializeStorageSource(ServerList list) => {
       for (final e in sourceToRecord(list).entries)
         ...switch ((list, e.key)) {
-          (SubscriptionServers s, 'url') => {'url': maskSubscriptionUrl(s.url)},
+          (SubscriptionServers s, 'url') => {'url': shownSubscriptionUrl(s.url)},
           (UserServer u, 'origin') => {
               'origin': {
                 'kind': (e.value as Map)['kind'],

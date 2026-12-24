@@ -10,6 +10,15 @@
 
 ### Changed
 
+- **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
+  YouTube and the like, also when the link is a subscription; it can look at the
+  file and tell why a subscription is empty. Passwords and keys in the parameters
+  are still cut out, other subscription links are hidden as before. (RU: AI-чат
+  видит ссылки на открытые сайты целиком: GitHub, Википедия, Telegram, YouTube и
+  другие, в том числе когда это адрес подписки. Он может посмотреть файл и
+  сказать, почему подписка пустая. Пароли и ключи в параметрах вырезаются
+  по-прежнему, ссылки остальных подписок скрыты, как раньше.)
+
 - **The app log tells what became of each request of the AI chat.** Received,
   waits for the card, interrupted and why, the results are delivered; without
   the contents. A file of the chat that could not be read is reported too: the

@@ -294,6 +294,52 @@ void main() {
         'https://q.io?${_d}KEY3$_d');
   });
 
+  test('ссылка на открытый сайт видна целиком, кроме ключа в параметрах', () {
+    const raw = 'https://raw.githubusercontent.com/who/repo/main/list.txt';
+    for (final url in [
+      raw,
+      'https://github.com/who/repo/blob/main/a.md?plain=1#L10',
+      'https://gist.githubusercontent.com/who/0a1b2c/raw/x.txt',
+      'https://who.github.io/subs/list.json',
+      'https://ru.wikipedia.org/wiki/VPN?action=raw',
+      'https://t.me/singbox_launcher/4317',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'http://m.youtube.com/watch?v=dQw4w9WgXcQ',
+    ]) {
+      expect(labels.maskText('смотри $url, вот', message: true),
+          'смотри $url, вот', reason: url);
+      // И когда это адрес подписки.
+      final m = labels.mask({'kind': 'subscription', 'name': 'P', 'url': url});
+      expect((m as Map)['url'], url);
+      expect(labels.maskText('GET $url 200'), 'GET $url 200');
+    }
+
+    // `?token=` открывает закрытый репозиторий, `secret` — прокси Telegram.
+    var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', message: true);
+    expect(sent, '$raw?token=${_d}KEY1$_d&x=1');
+    expect(labels.restoreBody(sent), '$raw?token=GHSAT0AAAA&x=1');
+    expect(labels.maskText('Fetch $raw?token=GHSAT0AAAA'),
+        'Fetch $raw?token=${_d}KEY1$_d');
+    sent = labels.maskText('https://t.me/proxy?server=a.io&port=1&secret=ee12',
+        message: true);
+    expect(sent, startsWith('https://t.me/proxy?server=a.io&port=1&secret='));
+    expect(sent, isNot(contains('ee12')));
+    sent = labels.maskText('https://me:pa55word@github.com/a/b', message: true);
+    expect(sent, allOf(endsWith('@github.com/a/b'), isNot(contains('pa55'))));
+
+    // Прочие и похожие на открытые — как раньше.
+    for (final url in [
+      'https://p.example.com/s/abc',
+      'https://github.com.evil.example/s/abc',
+      'https://github.com@evil.example/s/abc',
+      'https://notgithub.com/s/abc',
+      'https://github.io/s/abc',
+    ]) {
+      expect(labels.maskText(url, message: true), isNot(contains('s/abc')),
+          reason: url);
+    }
+  });
+
   test('прежний разговор: метка на всю ссылку работает', () {
     final (link, keys) = open['trojan']!;
     final old = AiSecretLabels.fromJson({
