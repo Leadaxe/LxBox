@@ -448,6 +448,7 @@ final class IniDialect {
     this.lineCommentPrefixes = const ['#', ';'],
     this.inlineComments = false,
     this.repeatedKey = 'last_wins',
+    this.appendKeys = const {},
     this.sections = const {},
   });
 
@@ -464,6 +465,10 @@ final class IniDialect {
             const ['#', ';'],
         inlineComments: j['inline_comments'] as bool? ?? false,
         repeatedKey: j['repeated_key'] as String? ?? 'last_wins',
+        appendKeys: {
+          for (final k in (j['append_keys'] as List?) ?? const [])
+            (k as String).toLowerCase(),
+        },
         sections: {
           for (final e
               in ((j['sections'] as Map?) ?? const {}).cast<String, dynamic>().entries)
@@ -487,6 +492,11 @@ final class IniDialect {
 
   /// `last_wins` | `first_wins` — судьба повторного ключа.
   final String repeatedKey;
+
+  /// Контракт 1.1.266 — ключи-списки (в нижнем регистре), чьи повторы внутри
+  /// секции складываются независимо от [repeatedKey]: wg-quick читает две
+  /// строки `Address` как один список.
+  final Set<String> appendKeys;
 
   /// Правила повторных секций, по имени в нижнем регистре.
   final Map<String, IniSectionRule> sections;

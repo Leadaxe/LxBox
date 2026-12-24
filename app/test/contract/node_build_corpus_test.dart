@@ -19,6 +19,13 @@ import '../parser/engine_test_setup.dart';
 /// Исходы, о которых сборка L×Box говорит строкой отчёта, а не кодом.
 const _linesOnly = {'source_detour_cycle', 'chain_detour_ring_detour'};
 
+/// Кейсы, к L×Box неприменимые: сервер типа `direct` / `block` он не заводит
+/// (разбор такого узла не даёт), а выход, приехавший иначе, граф узнаёт по типу.
+const _notApplicable = {
+  'handshake_target_direction_own_direct': 'своих узлов типа direct нет',
+  'handshake_target_direction_own_block': 'своих узлов типа block нет',
+};
+
 void main() {
   setUpAll(loadEngineSections);
 
@@ -35,7 +42,8 @@ void main() {
   test('корпус не пуст', () => expect(cases, isNotEmpty));
 
   for (final path in cases) {
-    test(path.split('/').last, () async {
+    final name = path.split('/').last;
+    test(name, skip: _notApplicable[name], () async {
       Map<String, dynamic> read(String suffix) =>
           jsonDecode(File('$path$suffix').readAsStringSync())
               as Map<String, dynamic>;

@@ -1301,6 +1301,10 @@ The INI config is converted to a `wireguard://` URI internally using `wireGuardC
 3. Construct: `wireguard://host:port?publickey=...&privatekey=...&address=...&...#WireGuard`
 4. The resulting URI is then parsed by the standard WireGuard parser (see section 8).
 
+Repeated `Address`, `AllowedIPs` and `DNS` lines inside one section add up into
+one list in file order, without repeating a value; for any other key the last
+line wins.
+
 ### Required Fields
 
 - `PrivateKey` (in `[Interface]`)
