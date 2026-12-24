@@ -142,6 +142,22 @@
   (RU: WARP MASQUE: mtu 1300 по умолчанию для новых узлов вместо 1280 — при 1280
   QUIC по IPv6 через WARP не поднимался. Уже добавленные узлы сохраняют свой mtu.)
 
+- **WARP MASQUE server: the Tunnel section shows the connection.** The server
+  screen says whether the tunnel is open, over HTTP/3 or HTTP/2, since when, and
+  the last error. The debug report carries the same. (RU: Узел WARP MASQUE:
+  секция «Туннель» показывает соединение. На экране узла видно, открыт ли
+  туннель, по HTTP/3 или HTTP/2, с какого времени и какой была последняя ошибка.
+  То же есть в отладочном отчёте.)
+
+- **Auto-ping after connect checks slow starters twice.** WARP MASQUE, OpenVPN,
+  OpenConnect, IKEv2 and SSTP servers that did not answer are checked once more
+  in 10 seconds: ERR stayed on a server that was already working. Auto-ping no
+  longer stops a ping you started yourself. (RU: Автопинг после подключения
+  проверяет не успевшие серверы второй раз. Серверы WARP MASQUE, OpenVPN,
+  OpenConnect, IKEv2 и SSTP, которые не ответили, проверяются ещё раз через 10
+  секунд: ERR оставался на сервере, который уже работал. Автопинг больше не
+  останавливает пинг, который вы запустили сами.)
+
 - **Core sing-box-lx `v1.15.0-lx.1-rc.9`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that

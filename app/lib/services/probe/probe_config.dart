@@ -528,8 +528,9 @@ ProbeConfig _assemble(
   healTlsFragmentPair(config, coreVersion: coreVersion);
   applyMixedCaseSni(config, vars, byTag: tlsByTag);
   // Контракт 1.1.254 — форма узла под ядро, как у туннеля. `on_demand` — только
-  // пробе: без него ядро отвечает «endpoint is not ready yet», пока туннель
-  // поднимается, и живой узел выглядел бы мёртвым.
+  // пробе: без него замер задержки отвечает «endpoint is not ready yet», пока
+  // туннель поднимается (запросы с rc.10 ждут, замер — нет), и живой узел
+  // выглядел бы мёртвым.
   final promoted = promoteNodes(config, coreVersion: coreVersion).moved.toSet();
   for (final e in config['endpoints'] as List<dynamic>? ?? const []) {
     if (e is Map && promoted.contains(e['tag'])) e['on_demand'] = true;
