@@ -1994,10 +1994,23 @@ class AiChatController extends ChangeNotifier {
                   ...e,
                   'text': _labels.maskText('${e['text']}', message: true),
                 }
-              : e,
+              : {
+                  ...e,
+                  // Причину называют ядро и система: в ней может быть адрес
+                  // подписки.
+                  for (final k in _reasonFields)
+                    if (e[k] case final String s)
+                      k: _labels.maskText(s, links: true),
+                },
       ],
     });
   }
+
+  static const _reasonFields = [
+    'error',
+    'rollback_error',
+    'connection_restore_error',
+  ];
 
   /// Очередь моделей ответа на последнее сообщение человека и её сила.
   var _queue = AiModelQueue();
