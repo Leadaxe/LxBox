@@ -71,6 +71,12 @@ the `replace` setting of the source record, the user's member selection.
 - The fold name is a root one: a rule target, `route.final`, Direction
   `include`, detour. The fold's selector gets into the main screen's
   Direction list.
+- Renaming the fold rewrites every reference to it: Direction `include` and a
+  default filter that is exactly this name, rules, `route.final`, DNS
+  servers, detours, `handshake_detour`, chain positions, root groups.
+  `<tag>-auto` follows only if the mode is `both` before and after. References
+  stay as they are when the old name still belongs to another root name or the
+  new one is taken. Turning the fold off or changing the mode rewrites nothing.
 - Zero nodes or all disabled — no groups, a `replace_group_empty` line; a
   rule pointing to the fold goes to `route.final` or is removed.
 - A name taken by a Direction, by a node of another source or by another
@@ -95,3 +101,4 @@ the `replace` setting of the source record, the user's member selection.
 | 3 | [565F](../../../tasks/565F-selector-group-genus/spec.md) | Phase A merged, B — task 568 | The `selector` genus is honoured: `default`, Manual UI |
 | 4 | [568](../../../tasks/568-source-replace-fold.md) | Implemented, awaiting merge | Source fold: `replace {mode, tag, auto}` |
 | 5 | [570](../../../tasks/570-close-open-tails.md) | — | A subscription group member selection is stored; selection from the node screen |
+| 6 | [820](../../../tasks/820-replace-group-rename-refs.md) | Implemented | References follow a renamed fold |

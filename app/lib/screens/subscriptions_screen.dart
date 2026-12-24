@@ -1486,6 +1486,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                           : SubscriptionDetailScreen(
                               entry: entry,
                               controller: widget.subController,
+                              homeController: widget.homeController,
                             ),
                     ),
                   ).then((_) {

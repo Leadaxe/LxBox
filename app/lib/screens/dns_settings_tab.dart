@@ -193,8 +193,27 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   String _cacheCapacityError = '';
   final TextEditingController _cacheCapacityCtl = TextEditingController();
 
+  /// Задача 820 — группу источника переименовали поверх открытой вкладки:
+  /// detour серверов переписан в хранении, буфер перечитывается.
+  int _replaceRenameMark = 0;
+
+  void _onSubControllerChanged() {
+    final mark = widget.subController.replaceRenameMark;
+    if (mark == _replaceRenameMark) return;
+    _replaceRenameMark = mark;
+    unawaited(_load());
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _replaceRenameMark = widget.subController.replaceRenameMark;
+    widget.subController.addListener(_onSubControllerChanged);
+  }
+
   @override
   void dispose() {
+    widget.subController.removeListener(_onSubControllerChanged);
     _cacheCapacityCtl.dispose();
     super.dispose();
   }

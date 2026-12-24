@@ -5868,8 +5868,8 @@
   "empty = all servers": {
     "value": "留空 = 全部服务器"
   },
-  "empty = core default": {
-    "value": "留空 = 内核默认值"
+  "empty = default": {
+    "value": "留空 = 默认"
   },
   "empty = no prefix": {
     "value": "留空 = 不加前缀"

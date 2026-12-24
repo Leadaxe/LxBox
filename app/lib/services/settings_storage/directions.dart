@@ -318,6 +318,25 @@ Future<({int rules, int dnsServers})> _retargetOutboundRefs(
   );
 }
 
+/// Задача 820 — см. [SettingsStorage.retargetReplaceRefs].
+Future<void> _retargetReplaceRefs(Map<String, String> retarget) async {
+  final directions = await _getDirections();
+  final next = [
+    for (final d in directions) retargetDirectionNames(d, retarget),
+  ];
+  if (Iterable<int>.generate(next.length)
+      .any((i) => !identical(next[i], directions[i]))) {
+    await _setDirections(next, flush: false);
+  }
+  await _setChains(retargetChainHopRefs(await _getChains(), retarget),
+      flush: false);
+  await _setLinkGroups([
+    for (final g in await _getLinkGroups())
+      retargetGroupRootNodeMembers(g, retarget),
+  ], flush: false);
+  await _retargetOutboundRefs(retarget);
+}
+
 /// §441 — ссылки DNS-серверов на Направление по [retarget]: корневой список
 /// ([retargetDnsServerDirectionRefs]: переменные типа `outbound` template,
 /// `body.detour` user). §575 — секций узлов больше нет, их DNS-серверы не

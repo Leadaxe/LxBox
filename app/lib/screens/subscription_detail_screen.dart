@@ -9,6 +9,7 @@ import '../models/source_chain.dart';
 import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import '../models/import_rule.dart'; // §388 — ImportRuleAction для варнинга
@@ -49,6 +50,7 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
+import 'home/home_menus.dart' show showPingSettings;
 import 'target_delete_confirm.dart';
 
 class SubscriptionDetailScreen extends StatefulWidget {
@@ -56,10 +58,15 @@ class SubscriptionDetailScreen extends StatefulWidget {
     super.key,
     required this.entry,
     required this.controller,
+    this.homeController,
   });
 
   final SubscriptionEntry entry;
   final SubscriptionController controller;
+
+  /// Главный экран держит общие ping-значения в памяти: после правки окном
+  /// спидометра перечитывает их.
+  final HomeController? homeController;
 
   @override
   State<SubscriptionDetailScreen> createState() =>
@@ -335,6 +342,14 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   bool get _hasEnabledNodes =>
       _togglableNodes.isNotEmpty &&
       _disabledNodes.length < _togglableNodes.length;
+
+  /// #257 — то же окно, что у спидометра главного экрана, с общими
+  /// значениями: своих у подписки нет.
+  Future<void> _showPingSettings() async {
+    final shared = await ProbeController.resolvePingOptions();
+    if (!mounted) return;
+    await showPingSettings(context, widget.homeController, shared: shared);
+  }
 
   Future<void> _runProbe({bool enabledOnly = false}) async {
     // §296 — top-level ноды как есть; выключенные (§283) тестируются тоже
@@ -701,6 +716,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             onTap: hasNodes && !_stopping
                 ? () => unawaited(_toggleProbeTest())
                 : null,
+            onLongPress: () => unawaited(_showPingSettings()),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(
@@ -1040,8 +1056,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       // §568 / задача 570 — занятые имена для редактора свёртки.
       otherSources: [for (final e in widget.controller.entries) e.list],
       onReplaceChanged: (r) async {
-        setState(() => widget.entry.replace = r);
-        await widget.controller.persistSources();
+        final done = widget.controller.setSourceReplace(widget.entry, r);
+        setState(() {}); // значение уже в записи, до первого await
+        await done;
       },
       // §393 A6 — каскад на regex-фильтры Направлений, написанные под
       // СТАРЫЙ префикс: считается на коммите поля, не на каждой клавише.

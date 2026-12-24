@@ -10,7 +10,8 @@ import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
 import '../models/import_rule.dart';
 import '../models/node_link.dart';
-import '../models/direction.dart' show deleteReplacementTags;
+import '../models/direction.dart'
+    show Direction, deleteReplacementTags, retargetDirectionNames;
 import '../models/link_group.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
@@ -3465,6 +3466,69 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     configDirty = true;
     await _persist();
   }
+
+  /// Задача 820 — единая точка правки свёртки папки или подписки. Новое имя
+  /// группы переписывает все ссылки на прежнее (NODE_LINK §6); снятие свёртки
+  /// и смена режима ссылок не трогают.
+  Future<void> setSourceReplace(
+      SubscriptionEntry entry, SourceReplace? next) async {
+    final before = entry.replace;
+    entry.replace = next;
+    final moves = await _replaceMoves(entry, before, next);
+    if (moves.isNotEmpty && !stale) {
+      for (final e in _entries) {
+        final healed = retargetDetourRefs(e.list, moves).healed;
+        if (healed != null) e._replaceList(healed);
+      }
+      await SettingsStorage.retargetReplaceRefs(moves);
+      _chainsRelinked = true;
+      _replaceRenames.add(moves);
+      AppLog.I.info('Source group renamed: ${moves.length} name(s), '
+          'references follow');
+    }
+    await persistSources();
+    notifyListeners();
+  }
+
+  /// Имена группы источника [entry], за которыми идут ссылки: старое → новое.
+  /// `<tag>-auto` — только если режим both и до, и после. Не переписываются:
+  /// прежнее имя, которое носит ещё кто-то (ссылки остаются ему), и новое,
+  /// занятое другим корневым именем (ссылка ушла бы на чужую цель,
+  /// NODE_LINK §6 п. 3). Сервер-тёзка имени не держит: сборка даёт ему
+  /// суффикс.
+  Future<Map<String, String>> _replaceMoves(SubscriptionEntry entry,
+      SourceReplace? before, SourceReplace? after) async {
+    if (before == null || after == null) return const {};
+    final from = before.tag.trim();
+    final to = after.tag.trim();
+    if (from.isEmpty || to.isEmpty || from == to) return const {};
+    final others = ServerNames.rootNamesOf(
+      directions: await SettingsStorage.getDirections(),
+      tags: await _groupAndChainTags(await SettingsStorage.getLinkGroups()),
+      lists: [
+        for (final e in _entries)
+          if (!identical(e, entry)) e.list,
+      ],
+    );
+    if (after.names.any(others.contains)) return const {};
+    return {
+      if (!others.contains(from)) from: to,
+      if (before.mode == ReplaceMode.both &&
+          after.mode == ReplaceMode.both &&
+          !others.contains(before.autoTag))
+        before.autoTag: after.autoTag,
+    };
+  }
+
+  /// Переименования групп источников за жизнь контроллера, по порядку: экран
+  /// с буфером, открытый до переименования, догоняет их от своей отметки
+  /// [replaceRenameMark], иначе его запись вернула бы прежнее имя.
+  final List<Map<String, String>> _replaceRenames = [];
+
+  int get replaceRenameMark => _replaceRenames.length;
+
+  Direction followReplaceRenames(Direction d, {required int since}) =>
+      _replaceRenames.skip(since).fold(d, retargetDirectionNames);
 
   /// §439 (D-113) — префикс одиночного сервера — часть его корневого адреса
   /// (`{tag: префикс + тег}`): смена [oldPrefix] на текущий переписывает

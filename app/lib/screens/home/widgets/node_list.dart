@@ -871,6 +871,7 @@ class HomeNodeList extends StatelessWidget {
     final seeded = choice == 'node'
         ? direction.copyWith(nodeFilter: pattern, nodeFilterInvert: invert)
         : direction.copyWith(defaultFilter: pattern);
+    final renameMark = subController.replaceRenameMark;
     final result = await openDirectionEditor(
       context,
       initial: seeded,
@@ -918,12 +919,14 @@ class HomeNodeList extends StatelessWidget {
     // §275 — DirectionMutations зеркалит detour-heal в _entries: generateConfig
     // ниже идёт от in-memory контроллера, без ресинка он воскресил бы
     // вылеченный storage.
-    final healed = await DirectionMutations.update(result.saved!, subController);
+    final saved = subController.followReplaceRenames(result.saved!,
+        since: renameMark);
+    final healed = await DirectionMutations.update(saved, subController);
     // Задача 811 — сервер по умолчанию сменился: ядро держит члена из
     // `cache.db`, новый `default` ждёт старта или перезагрузки ядра парой.
     // Без ожидания: пересчёт пар при записи конфига ниже ждёт очередь.
     unawaited(PendingGroupPicks.defaultFilterEdited(direction.tag,
-        direction.defaultFilter, result.saved!.defaultFilter));
+        direction.defaultFilter, saved.defaultFilter));
     await controller.refreshDirectionLabels();
     if (!context.mounted) return;
     final config = await subController.generateConfig();

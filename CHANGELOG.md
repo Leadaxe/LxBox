@@ -219,6 +219,27 @@
   выключают такой узел так же, как Start, пока VPN продолжает работать, и
   применяют новый конфиг; плашка называет выключенные узлы.)
 
+### Fixed
+
+- **A renamed subscription or folder group keeps its place in directions**
+  ([#264](https://github.com/Leadaxe/LxBox/issues/264),
+  [task 820](docs/spec/tasks/820-replace-group-rename-refs.md)). After a new
+  Group name in Replace with a group, directions, rules, the default route, DNS
+  servers, detours, chains and groups that used the group follow the new name.
+  Before, its box in the direction went off. (RU: Переименованная группа
+  подписки или папки остаётся в Направлениях. После смены Group name в Replace
+  with a group Направления, правила, маршрут по умолчанию, DNS-серверы, detour,
+  цепочки и группы идут за новым именем. Раньше галочка группы в Направлении
+  пропадала.)
+
+- **A long press on the speedometer works on the subscription screen**
+  ([#257](https://github.com/Leadaxe/LxBox/issues/257)). It opens Ping Settings
+  with the shared Test URL and timeout. This window and the one in a folder show
+  the values the test runs with and save only what you changed. (RU: Долгое
+  нажатие на спидометр работает на экране подписки. Открывается Ping Settings с
+  общими Test URL и таймаутом. Это окно и окно в папке показывают значения, с
+  которыми идёт проверка, и записывают только то, что вы изменили.)
+
 ### Added
 
 - **WARP over MASQUE: Handshake detour.** The tunnel opens through another
