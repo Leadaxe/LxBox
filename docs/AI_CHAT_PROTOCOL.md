@@ -213,7 +213,7 @@ never the key.
    The address is built into the app. A path with `..`, a scheme, a host or a query is not executed, a redirect is not
    followed.
 4. The answers go back with the same `seq` and `own_model`: `"events":[], "model_results":[{"id", "status", "body"}]`.
-   No answer is `status: 0`. The key is cut out of every body, and the body of a 401 or 403 is not sent at all.
+   No answer is `status: 0`. The key is cut out of every body, and the body of a 401 or 403 is not sent at all; the app shows the words of such a refusal to the person itself. If the model that is asked is not the first of the queue and its name does not start with `gemini-`, the app leaves out `reasoning_effort`.
 5. Steps 2–4 repeat until a usual answer; its `model` is the name shown under the message.
 
 | `code` | HTTP | Meaning |

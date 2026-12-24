@@ -93,7 +93,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               ? getLocalText.s("Connect your own model")
               : getLocalText.s("Own model")),
           subtitle: Text(own == null
-              ? getLocalText.s("Your API key, no promo code.")
+              ? getLocalText.s("Your key of Google or another service, no promo code.")
               : '${own.provider.title}, ${aiOwnLevelLabel(own)}'),
           secondary: own == null
               ? null

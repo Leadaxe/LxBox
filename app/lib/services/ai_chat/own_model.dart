@@ -407,6 +407,36 @@ class AiModelCaller {
   Duration? get lastTook => _lastTook;
   Duration? _lastTook;
 
+  /// Чем сервис объяснил последний отказ 401 или 403: тело такого ответа серверу
+  /// чата не уходит, слова видит только человек. Ключ в них скрыт.
+  String get lastWords => _lastWords;
+  String _lastWords = '';
+
+  static String _wordsOf(AiOwnModel own, http.Response r) {
+    final text = own
+        .hideKey(utf8.decode(r.bodyBytes, allowMalformed: true), parts: true);
+    Object? j;
+    try {
+      j = jsonDecode(text);
+    } on FormatException {
+      return ''; // страница прокси
+    }
+    if (j is List && j.isNotEmpty) j = j.first;
+    final e = j is Map ? j['error'] ?? j : null;
+    final m = e is Map ? e['message'] : e;
+    if (m is! String) return '';
+    final s = m.trim();
+    return s.length > 300 ? '${s.substring(0, 300)}…' : s;
+  }
+
+  /// Тело запроса для [model]. Глубину раздумий сервер ставит по первой модели
+  /// очереди: чужой сервис на этом поле может отказать.
+  static Map<Object?, Object?> _bodyFor(Object? body, String model) => {
+        if (body is Map) ...body,
+        'model': model,
+      }..removeWhere(
+          (k, _) => k == 'reasoning_effort' && !model.startsWith('gemini-'));
+
   /// Соединения не было вовсе. Поддельный клиент тестов о соединении не
   /// говорит — там хватает вида ошибки.
   static bool _notConnected(http.Client client, Object e) =>
@@ -450,7 +480,7 @@ class AiModelCaller {
           own,
           {
             ...request,
-            'body': {if (body is Map) ...body, 'model': models[i]},
+            'body': _bodyFor(body, models[i]),
           },
           models[i],
           retry,
@@ -523,6 +553,7 @@ class AiModelCaller {
     final clock = Stopwatch()..start();
     _lostPath = null;
     _lastTook = null;
+    _lastWords = '';
     for (var i = 0;; i++) {
       final client = _newClient();
       _open.add(client);
@@ -542,6 +573,9 @@ class AiModelCaller {
         AppLog.I.info('[ai-chat] model $model → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
         final answer = _body(own, r);
+        if (r.statusCode == 401 || r.statusCode == 403) {
+          _lastWords = _wordsOf(own, r);
+        }
         used(_tokensOf(answer));
         return (
           answer: <String, Object?>{
@@ -596,8 +630,11 @@ class AiModelCaller {
 }
 
 /// Модель из списка сервиса. [tools] — умеет ли вызывать функции; `null` —
-/// сервис об этом не говорит.
-typedef AiListedModel = ({String name, bool? tools});
+/// сервис об этом не говорит. [small] — окно меньше, чем нужно чату.
+typedef AiListedModel = ({String name, bool? tools, bool small});
+
+/// Столько токенов занимает длинный разговор с запасом.
+const kAiModelWindow = 128000;
 
 /// Ответ на запрос списка. [url] — адрес, по которому он нашёлся: бывает, что
 /// в адресе не хватает `/v1`. [refused] — ключ не принят.
@@ -659,7 +696,12 @@ List<AiListedModel> _listed(Object? j) {
     final name = id.replaceFirst(RegExp('^models/'), '');
     if (!aiModelNameOk(name)) continue;
     final can = m['supported_parameters'];
-    out[name] = (name: name, tools: can is List ? can.contains('tools') : null);
+    final window = m['context_length'];
+    out[name] = (
+      name: name,
+      tools: can is List ? can.contains('tools') : null,
+      small: window is num && window < kAiModelWindow,
+    );
   }
   return out.values.toList();
 }

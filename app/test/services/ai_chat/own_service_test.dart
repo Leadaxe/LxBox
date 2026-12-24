@@ -137,7 +137,11 @@ void main() {
       answer = (r) => reply(r, 200, {
             'data': [
               {'id': 'models/gemini-x'},
-              {'id': 'y', 'supported_parameters': ['tools', 'seed']},
+              {
+                'id': 'y',
+                'supported_parameters': ['tools', 'seed'],
+                'context_length': 32768,
+              },
               {'id': 'z', 'supported_parameters': ['seed']},
               {'id': 'bad name'},
               {'name': 'no id'},
@@ -145,9 +149,9 @@ void main() {
           });
       final r = await aiListModels(_own(at('/v1')));
       expect(r.models, [
-        (name: 'gemini-x', tools: null),
-        (name: 'y', tools: true),
-        (name: 'z', tools: false),
+        (name: 'gemini-x', tools: null, small: false),
+        (name: 'y', tools: true, small: true),
+        (name: 'z', tools: false, small: false),
       ]);
       expect([r.url, got],
           [at('/v1'), ['GET /v1/models Bearer service-key-1']]);
@@ -215,6 +219,28 @@ void main() {
         final r = await ask(_own(at('/v1')));
         expect([asked, r['status']], [['a', 'b'], 200], reason: '$status');
       }
+    });
+
+    test('слова отказа — человеку, без ключа; глубина раздумий — только Gemini',
+        () async {
+      final bodies = <Map>[];
+      answer = (r) async {
+        final j = jsonDecode(await utf8.decodeStream(r)) as Map;
+        bodies.add(j);
+        reply(r, 403, {
+          'error': {'message': 'Plan of service-key-1 has no ${j['model']}'},
+        });
+      };
+      final caller = AiModelCaller(retryDelays: const []);
+      final r = await caller.ask(
+          _own(at('/v1'), low: ['gemini-x', 'other']), {
+        'id': 'q',
+        'path': 'chat/completions',
+        'body': {'reasoning_effort': 'low'},
+      });
+      expect([r['status'], r['body']], [403, null]);
+      expect(caller.lastWords, 'Plan of *** has no other');
+      expect([for (final b in bodies) b['reasoning_effort']], ['low', null]);
     });
 
     test('ключ не принят — вторую не спрашивает', () async {

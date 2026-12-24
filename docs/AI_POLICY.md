@@ -12,7 +12,8 @@
 * There are two ways to connect it: a promo code or your own key, **BYOK**
   (Bring Your Own Key).
 * Either way the conversation goes through the L×Box chat server. Your own key
-  stays on the phone and is sent only to Google.
+  stays on the phone and is sent only to the service you chose: to Google or to
+  the address you entered yourself.
 * The assistant changes settings within what you allowed. The changes can be
   brought back with **Undo all**.
 * AI makes mistakes. Check what matters and report wrong answers with the flag
@@ -35,20 +36,28 @@ rest of this page is about the AI chat only.
 
 | | Promo code | Your own key, BYOK (Bring Your Own Key) |
 |---|---|---|
-| Who prepares the answer | An AI service on the developer's behalf | A Google model under your key |
-| Whose terms | L×Box | [Google's terms for the Gemini API](https://ai.google.dev/gemini-api/terms) and this policy |
-| Limits and payment | The limit of the promo code | Your limit or bill at Google |
+| Who prepares the answer | An AI service on the developer's behalf | A model of the service you chose, under your key |
+| Whose terms | L×Box | For Google — its [terms for the Gemini API](https://ai.google.dev/gemini-api/terms); for your own address — the rules of its owner; and this policy |
+| Limits and payment | The limit of the promo code | Your limit or bill at the service you chose |
 | Where the key is | There is no key | Only on the phone |
 | Through the L×Box chat server | Yes | Yes |
 
 ### Your own key (BYOK)
 
 The L×Box chat server prepares the request, and the app itself sends it to the
-Google model, from the phone and under your key. The key does not get to the
+service you chose, from the phone and under your key. The key does not get to the
 L×Box server, the log or the conversation file. Deleting the key, turning off
 the chat or uninstalling the app erases it.
 
-What to know about Google's terms:
+The key of one service is not sent to the address of another. To show the list of
+models, the app asks the service for it with your key as soon as the address and
+the key are entered.
+
+If you entered your own address, its owner receives your key, your messages and
+the data the assistant has read. How they are kept and used is up to that owner.
+Enter only an address you trust.
+
+If you chose Google, know its terms:
 
 * you must be 18 or older to use a Gemini API key;
 * on the free quota Google uses requests and answers to improve its products,
@@ -99,7 +108,7 @@ chat.
 * **The L×Box chat server** — always.
 * **An AI service** — with a promo code: it prepares the answer on the
   developer's behalf.
-* **Google** — with your own key: a request with your messages and the app data
+* **Google or the owner of the address you entered** — with your own key: a request with your messages and the app data
   the assistant took.
 * **A relay on Google** — when the chat server does not open directly or cannot
   take a request from this connection.
@@ -145,7 +154,7 @@ whom the code was given to.
 | L×Box chat server | Short notes about past conversations of this phone | 30 days, as the conversations themselves |
 | Phone | The current conversation | Until you start a new one, turn off the chat or uninstall the app, but no longer than 30 days |
 | AI service (promo code) | Requests and answers | Up to 30 days, longer if a request breaks its rules |
-| Google (your own key) | Requests and answers | Under Google's terms |
+| The service you chose (your own key) | Requests and answers | Google — under its terms; your own address — by the rules of its owner |
 
 After a reinstall, on a new phone or after the chat is turned off the assistant
 does not remember past conversations.

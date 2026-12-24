@@ -518,8 +518,8 @@ void main() {
       return own.provider.custom
           ? (
               models: [
-                (name: 'alpha', tools: true),
-                (name: 'beta', tools: false),
+                (name: 'alpha', tools: true, small: false),
+                (name: 'beta', tools: false, small: true),
               ],
               url: own.provider.baseUrl,
               refused: false,

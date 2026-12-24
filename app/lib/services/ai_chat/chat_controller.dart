@@ -1055,7 +1055,11 @@ class AiChatController extends ChangeNotifier {
 
   Future<AiModelProbe> probeOwn(AiOwnModel own, String model) async {
     final r = await checkOwn(own.withProvider(own.provider.only(model)));
-    return (reply: r, took: _checks.lastTook, lostPath: checkLostPath(r));
+    return (
+      reply: r.withDetail(_wordsOf(r, _checks)),
+      took: _checks.lastTook,
+      lostPath: checkLostPath(r),
+    );
   }
 
   /// Путь, которым «Проверить» не дошла до поставщика; `null` — дошла.
@@ -1064,6 +1068,14 @@ class AiChatController extends ChangeNotifier {
   /// Сервер чата знает только «ответа нет». Было ли соединение, знает телефон.
   static Future<AiModelPath>? lostPathOf(AiChatReply r, AiModelCaller models) =>
       r.error['model_status'] == 0 ? models.lostPath : null;
+
+  /// Слова сервиса об отказе: от сервера чата, а о ключе и доступе — свои.
+  static String _wordsOf(AiChatReply r, AiModelCaller models) {
+    final sent = '${r.error['detail'] ?? ''}'.trim();
+    return sent.isEmpty && const [401, 403].contains(r.error['model_status'])
+        ? models.lastWords
+        : sent;
+  }
 
   /// Чат включён: статистика, чистый разговор, приветствие.
   Future<void> _welcome() async {
@@ -2262,7 +2274,8 @@ class AiChatController extends ChangeNotifier {
             relay: _device.relay,
             level: _device.level,
             own: _device.own,
-            ownDraft: _device.ownDraft));
+            ownDraft: _device.ownDraft,
+            services: _device.services));
         _closed = true;
         entries.add(AiNoticeEntry(
             code == 'code_revoked'
@@ -2287,7 +2300,7 @@ class AiChatController extends ChangeNotifier {
         final path = lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
-            detail: '${reply.error['detail'] ?? ''}'.trim(),
+            detail: _wordsOf(reply, _models),
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
             retryAt:

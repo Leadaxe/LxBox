@@ -448,7 +448,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
             decoration: InputDecoration(
               labelText: getLocalText.s("API key"),
               border: const OutlineInputBorder(),
-              helperText: getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
+              // Свой адрес: «ключ остаётся на устройстве» было бы неправдой.
+              helperText: _service.custom
+                  ? getLocalText.s("The key does not go to our server. The conversation is kept there for 30 days.")
+                  : getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
               helperMaxLines: 3,
               suffixIcon: IconButton(
                 tooltip: _showKey
@@ -471,6 +474,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
           if (_modelsOpen) _listLine(cs),
           _modelsHeader(theme),
           if (_modelsOpen) ...[
+            Text(getLocalText.s("The model needs a context window of at least 128K tokens"),
+                style: small),
             for (final l in AiLevel.values) ..._levelModels(theme, l),
             if (!_service.custom && !_service.sameModels(_service.preset))
               Align(
@@ -721,9 +726,11 @@ class _ModelRow extends StatelessWidget {
             Text(name),
             if (r != null)
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Icon(fits ? Icons.check : Icons.close,
-                    size: 16, color: fits ? Colors.green : cs.error),
-                const SizedBox(width: 4),
+                // У отказа значка нет: рядом крестик «удалить».
+                if (fits) ...[
+                  const Icon(Icons.check, size: 16, color: Colors.green),
+                  const SizedBox(width: 4),
+                ],
                 Expanded(
                   child: Text(
                     fits
@@ -805,12 +812,16 @@ class _ModelFieldState extends State<_ModelField> {
     widget.onAdd(name);
   }
 
-  Iterable<AiListedModel> _matching(String typed) {
+  /// Подходящие из списка; первой — само набранное, если такого имени в нём нет.
+  List<AiListedModel> _matching(String typed) {
     final words = typed.toLowerCase().split(RegExp(r'\s+'));
-    return widget.options.where((o) {
-      final n = o.name.toLowerCase();
-      return words.every(n.contains);
-    });
+    final own = typed.trim();
+    return [
+      if (aiModelNameOk(own) && !widget.options.any((o) => o.name == own))
+        (name: own, tools: null, small: false),
+      for (final o in widget.options)
+        if (words.every(o.name.toLowerCase().contains)) o,
+    ];
   }
 
   @override
@@ -861,12 +872,20 @@ class _ModelFieldState extends State<_ModelField> {
                     itemCount: options.length,
                     itemBuilder: (context, i) {
                       final o = options.elementAt(i);
+                      final listed = widget.options.contains(o);
+                      final notes = [
+                        if (o.tools == false)
+                          getLocalText.s("Cannot call functions"),
+                        if (o.small) getLocalText.s("Small context window"),
+                      ];
                       return ListTile(
                         dense: true,
-                        title: Text(o.name),
-                        subtitle: o.tools == false
-                            ? Text(getLocalText.s("Cannot call functions"))
-                            : null,
+                        leading: listed ? null : const Icon(Icons.add, size: 20),
+                        title: Text(listed
+                            ? o.name
+                            : getLocalText.s("Add “%s”", o.name)),
+                        subtitle:
+                            notes.isEmpty ? null : Text(notes.join(' · ')),
                         onTap: () => onSelected(o),
                       );
                     },

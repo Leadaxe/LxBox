@@ -8962,6 +8962,18 @@
       "other": "服务已提供列表：%d 个模型"
     }
   },
+  "The key does not go to our server. The conversation is kept there for 30 days.": {
+    "value": "密钥不会发送到我们的服务器。对话会在服务器上保留 30 天。"
+  },
+  "The model needs a context window of at least 128K tokens": {
+    "value": "模型的上下文窗口至少需要 128K 个 token"
+  },
+  "Small context window": {
+    "value": "上下文窗口较小"
+  },
+  "Add “%s”": {
+    "value": "添加“%s”"
+  },
   "Fits": {
     "value": "适用"
   },
@@ -8986,8 +8998,8 @@
   "Only letters, digits and _ . : / @ ~ + -, up to 120 characters.": {
     "value": "仅限字母、数字和 _ . : / @ ~ + -，最多 120 个字符。"
   },
-  "Your API key, no promo code.": {
-    "value": "使用您的 API 密钥，无需促销码。"
+  "Your key of Google or another service, no promo code.": {
+    "value": "使用您的 Google 或其他服务的密钥，无需促销码。"
   },
   "open the settings of your model": {
     "value": "打开自己的模型设置"

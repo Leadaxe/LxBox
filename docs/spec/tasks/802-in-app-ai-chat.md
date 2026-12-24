@@ -778,6 +778,25 @@ api ключ и указать поставщика»; «пока работае
   models, page for the key, page of the limits, steps of the instruction). There is one, Google. The
   address never comes from the server; a path with `..`, a scheme or a host is
   not executed, redirects are not followed: the key goes to one place.
+- **Any service** (owner, 2026-12-24: «просто произвольный URL и ключ, и все»; mockup
+  approved: «мне все нравится… Давай, делай»). *Service* is Google, filled in, or *Custom
+  address*. The person edits the queue of models of every level; Low needs at least one,
+  an empty level is not offered. The level itself is chosen only in the chat, by the piece.
+  - The key belongs to a place: scheme, host and port. Another place → the field is empty;
+    back → the key is there. Up to 10 places are kept in `own_services` of the chat file,
+    erased with the chat. Redirects are not followed.
+  - `GET {address}/models` with the key, when the address and the key are entered (for
+    Google, when *Models* is opened). 404 → `/v1` and `/v1beta/openai` of the same host; the
+    one that answered is put into the field. `supported_parameters` without `tools` and
+    `context_length` under 128000 are marked in the list.
+  - *Check connection* asks every model, one by one, each in its own conversation of the
+    chat server; stops at 401, at no connection and at a refusal of the chat server.
+  - Not Google: 402 and 403 are a refusal of one model, the next one is asked. The words
+    of a 401 or 403 are shown by the app, the key hidden; the server does not get them.
+  - Models of Google that the person did not change are not written to the file: a new
+    version brings its own. Changed → *Restore defaults*.
+  - A return to an earlier version keeps Google; a custom address is not understood there,
+    the own model has to be connected again.
 - Models are a list of names tested by us, without limits («нет, пусть идут
   смотрят лимиты в своих кабинетах не надо писать ограничения»). Instead of the
   chess piece the header shows a letter G; a tap opens the list. *Intelligence* in

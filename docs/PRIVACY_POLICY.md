@@ -169,8 +169,8 @@ your own key, BYOK (Bring Your Own Key). Until then no message and none of your
 data is sent by the chat.
 
 While it is on, your messages, app settings and logs go to the L×Box chat server
-and to an AI service; with your own key — to Google, from the phone and under that
-key. Keys, passwords and the secret part of subscription links in the settings are
+and to an AI service; with your own key — to the service you chose, Google or the
+address you entered yourself, from the phone and under that key. Keys, passwords and the secret part of subscription links in the settings are
 replaced with labels before sending. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
 
@@ -262,7 +262,8 @@ children, unless usage statistics or the AI chat are turned on.
 Usage statistics, when turned on, stay with the developer and are not passed to
 anyone. What you send in the [AI chat](#ai-chat) is processed by an AI service on
 the developer's behalf and may pass through Google. With your own key it is
-processed by Google under that key. Requests you or the
+processed under that key by the service you chose: by Google or by the owner of
+the address you entered. Requests you or the
 app make reach the operators of those endpoints — GitHub, Cloudflare, and the
 subscription and rule-set providers you configured — each under its own terms.
 

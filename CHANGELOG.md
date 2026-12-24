@@ -8,6 +8,21 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The AI chat works with any service that has an OpenAI-compatible API.** Own
+  model → Service: Google, filled in as before, or Custom address, where you enter
+  the address, the key and the models. The app asks the service for its list of
+  models, or you type the names. Every level is a queue: a model that refuses
+  gives way to the next one. Check connection goes through all of them. The key
+  belongs to its address and is not sent to another. (RU: AI-чат работает с любым
+  сервисом, у которого API совместим с OpenAI. Own model → Service: Google,
+  заполненный как раньше, или Custom address, где вы вписываете адрес, ключ и
+  модели. Список моделей приложение запрашивает у сервиса, или имена вписываются
+  руками. Каждый уровень — очередь: отказала одна модель, пробуется следующая.
+  Check connection проверяет все. Ключ относится к своему адресу и на другой не
+  уходит.)
+
 ### Changed
 
 - **The hung-stop snapshot in the debug report is dated.** Its first line now

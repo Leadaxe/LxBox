@@ -9310,6 +9310,18 @@
       "other": "Сервис отдал список: %d модели"
     }
   },
+  "The key does not go to our server. The conversation is kept there for 30 days.": {
+    "value": "Ключ на наш сервер не уходит. Разговор хранится там 30 дней."
+  },
+  "The model needs a context window of at least 128K tokens": {
+    "value": "Нужна модель с окном от 128 тысяч токенов"
+  },
+  "Small context window": {
+    "value": "Маленькое окно контекста"
+  },
+  "Add “%s”": {
+    "value": "Добавить «%s»"
+  },
   "Fits": {
     "value": "Подходит"
   },
@@ -9334,8 +9346,8 @@
   "Only letters, digits and _ . : / @ ~ + -, up to 120 characters.": {
     "value": "Только латинские буквы, цифры и _ . : / @ ~ + -, не длиннее 120 знаков."
   },
-  "Your API key, no promo code.": {
-    "value": "Ваш API-ключ, промокод не нужен."
+  "Your key of Google or another service, no promo code.": {
+    "value": "Ваш ключ Google или другого сервиса, промокод не нужен."
   },
   "open the settings of your model": {
     "value": "открыть настройки своей модели"
