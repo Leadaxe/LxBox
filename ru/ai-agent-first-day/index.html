@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Отчёт о первом дне работы ИИ-агента в L×Box</title>
+<meta name="description" content="Сутки, 126 обращений, пять языков: что люди спрашивали у ИИ-помощницы в VPN-клиенте L×Box и что она им отвечала. Писала лёжа.">
+<link rel="canonical" href="https://leadaxe.github.io/LxBox/ru/ai-agent-first-day/">
+<link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/ai-agent-first-day/">
+<link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/ru/ai-agent-first-day/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="Отчёт о первом дне работы ИИ-агента в L×Box">
+<meta property="og:description" content="Сутки, 126 обращений, пять языков: что люди спрашивали у ИИ-помощницы в VPN-клиенте L×Box и что она им отвечала. Писала лёжа.">
+<meta property="og:url" content="https://leadaxe.github.io/LxBox/ru/ai-agent-first-day/">
+<meta property="og:locale" content="ru_RU">
+<meta property="article:published_time" content="2026-12-24">
+<meta property="og:image" content="https://leadaxe.github.io/LxBox/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="../../assets/icon-180.png">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Article",
+ "headline": "Отчёт о первом дне работы ИИ-агента",
+ "description": "Сутки, 126 обращений, пять языков: что люди спрашивали у ИИ-помощницы в VPN-клиенте L×Box и что она им отвечала. Писала лёжа.",
+ "inLanguage": "ru",
+ "datePublished": "2026-12-24",
+ "url": "https://leadaxe.github.io/LxBox/ru/ai-agent-first-day/",
+ "author": {
+  "@type": "Organization",
+  "name": "L×Box"
+ }
+}
+</script>
+<style>
+:root{color-scheme:light dark;--font:system-ui,-apple-system,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;--site-w:1080px;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}}
+:root[data-theme="light"]{color-scheme:light;--bg:#f6f7fb;--ink:#101a33;--soft:#4d5874;--line:#d5daE6;--panel:#fff;--sunk:#e9ecf4;--link:#a84300;--hot:#f47b20;--hot-soft:#fde9d6;--core:#101a33;--coreink:#fff}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c1222;--ink:#eef1f8;--soft:#a9b3ca;--line:#2a3550;--panel:#141d33;--sunk:#080d1a;--link:#ff9d52;--hot-soft:#3a2413;--core:#f47b20;--coreink:#101a33}
+
+.site-head .w,.site-foot .w{max-width:var(--site-w);margin-inline:auto;padding-inline:20px;box-sizing:border-box}
+.site-head a,.site-foot a{color:var(--link);text-underline-offset:3px}
+.site-head a:focus-visible,.site-foot a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+.site-head{font:17px/1.55 var(--font);color:var(--ink)}
+.site-head .w{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:18px;padding-bottom:18px}
+.site-head .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:20px;color:var(--ink);text-decoration:none}
+.site-head .brand img{display:block;width:36px;height:36px}
+.site-head nav{display:flex;gap:16px;font-size:15px}
+.site-head nav a{padding:6px 0}
+.site-head nav [aria-current]{color:var(--ink);font-weight:650;text-decoration:none}
+.site-foot{font:17px/1.55 var(--font);color:var(--ink);padding:32px 0 48px}
+.site-foot ul{display:flex;flex-wrap:wrap;gap:10px 24px;list-style:none;padding:0;margin:0 0 16px}
+.site-foot p{margin:0;font-size:15px;color:var(--soft)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--font)}
+.w{max-width:var(--site-w);margin-inline:auto;padding-inline:20px}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--hot);outline-offset:3px;border-radius:4px}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.022em}
+h2{font-size:clamp(25px,3vw,33px);font-weight:800;letter-spacing:-.015em}
+h3{font-size:20px;font-weight:700}
+:lang(zh-Hans) h1,:lang(zh-Hans) h2{letter-spacing:0;line-height:1.3}
+p{margin:0}
+.n{white-space:nowrap}
+.s{font-size:15px;color:var(--soft)}
+
+.site-head .tools{display:flex;align-items:center;gap:10px;flex:1 1 220px;justify-content:flex-end;min-width:0}
+.hs{position:relative;flex:0 1 260px;min-width:0}
+.hs input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.hs input:focus-visible,.th:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hs-list{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:min(420px,calc(100vw - 40px));margin:0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.hs-list a{display:block;padding:8px 10px;border-radius:8px;font-size:15px;line-height:1.35;color:var(--ink);text-decoration:none}
+.hs-list a:hover,.hs-list a.on{background:var(--hot-soft)}
+.hs-list .m{font-size:14px;color:var(--soft);padding:8px 10px;border-top:1px solid var(--line);margin-top:4px}
+.hs-list .m a{padding:0;color:var(--link);display:inline}
+.hs-list .m a:hover,.hs-list .m a.on{background:none;text-decoration:underline}
+.th{font:inherit;font-size:18px;line-height:1;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.th:hover{border-color:var(--ink)}
+[hidden]{display:none!important}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips button,.pick fieldset button{font:inherit;font-size:15px;padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.chips button:hover,.pick fieldset button:hover{border-color:var(--ink)}
+.chips button[aria-pressed="true"],.pick fieldset button[aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:#101a33;font-weight:650}
+.chips button:focus-visible,.pick fieldset button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.hop{font-size:15px;color:var(--soft);margin:10px 0 0;min-height:3em;max-width:44em}
+.hop.set{color:var(--ink);border-left:3px solid var(--hot);padding-left:12px}
+.route .h{cursor:pointer;border-bottom:1px dashed currentColor}
+.route .h:hover,.route .h.on{color:var(--ink);background:var(--hot-soft);border-radius:4px}
+.route .way{color:var(--ink)}
+.route .h:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.dg .ln{cursor:pointer;transition:opacity .2s}
+.dg .ln.off{opacity:.28}
+.dg .ln:focus{outline:none}
+.dg .ln:focus-visible text{text-decoration:underline}
+.dg .chips{margin-top:0}
+.dg .chips button{font-size:14px;padding:6px 11px}
+.live{font-size:15px;margin-top:10px}
+.live a{color:var(--soft);text-decoration:none}
+.live a:hover{color:var(--link)}
+.prog{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:15px;color:var(--soft);background:var(--bg);padding:10px 0 12px;margin:18px 0 6px}
+.prog button{font:inherit;font-size:14px;color:var(--link);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+.prog b{flex:0 0 100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--hot);transition:width .25s}
+.art ol>li{position:relative}
+.art ol>li>.ck{position:absolute;right:100%;top:0;margin-right:2.1em;padding:3px;cursor:pointer}
+.art ol>li>.ck input{width:18px;height:18px;accent-color:var(--hot);cursor:pointer;margin:0;display:block}
+.art ol>li.done>.sb{max-height:1.6em;overflow:hidden;opacity:.5;text-decoration:line-through;text-decoration-color:var(--line)}
+@media (max-width:820px){.art ol>li>.ck{position:static;float:right;margin:0 0 4px 10px}}
+.cp{cursor:copy}
+.cp:hover{outline:1px dashed var(--soft);outline-offset:2px}
+#toast{position:fixed;z-index:50;font:14px var(--font);background:var(--ink);color:var(--bg);padding:5px 10px;border-radius:8px;pointer-events:none}
+.pick{background:var(--panel);border-block:1px solid var(--line)}
+.pick fieldset{border:0;padding:0;margin:20px 0 0;min-width:0}
+.pick legend{font-weight:680;padding:0;margin-bottom:10px}
+.pick fieldset div{display:flex;flex-wrap:wrap;gap:8px}
+.pick .wait{color:var(--soft);margin-top:22px}
+.pick .res{margin-top:26px}
+.pick .cards{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:14px}
+.pick .cards li{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.pick .cards h3{font-size:18px;margin:0 0 6px}
+.pick .cards p{color:var(--soft);font-size:16px;margin:0}
+.pick .res .s{margin-top:16px}
+@media (min-width:800px){.pick .cards{grid-template-columns:repeat(3,1fr)}}
+.cmpw{overflow-x:auto;margin-top:18px}
+table.cmp{min-width:640px;margin:0}
+table.cmp th,table.cmp td{padding:10px 8px;text-align:center;white-space:normal;font-weight:400;font-size:15px;vertical-align:middle}
+table.cmp thead th{font-weight:700;border-top:0}
+table.cmp tbody th{text-align:left;padding-left:0}
+table.cmp label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+table.cmp input{width:18px;height:18px;accent-color:var(--hot);margin:3px 0 0;flex:none}
+table.cmp td[data-v="yes"]{color:var(--ink);font-weight:700}
+table.cmp td[data-v="none"]{color:var(--soft)}
+table.cmp td[data-v="part"]{font-size:13px;line-height:1.3}
+table.cmp td a{color:inherit;text-underline-offset:3px}
+table.cmp td[data-v="yes"] a{text-decoration-color:var(--line)}
+table.cmp tr.want th{font-weight:680}
+table.cmp tr.want td[data-v="yes"]{background:var(--hot-soft)}
+#cmp-out{margin-top:14px;color:var(--soft);min-height:1.6em}
+.shn{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.shn button{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.shn button.on{background:var(--link);border-color:var(--link);color:var(--bg)}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(8,12,24,.86);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom{grid-template-columns:auto auto auto;grid-template-rows:auto auto;justify-content:center;align-content:center;gap:10px 14px}
+.zoom img{max-height:86vh;max-width:70vw;width:auto;height:auto;border-radius:24px;cursor:pointer}
+.zoom p{grid-column:1/-1;margin:0;text-align:center;color:#fff;font-size:15px}
+.zoom button{font:inherit;font-size:34px;line-height:1;width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);color:#fff;cursor:pointer}
+@media (max-width:700px){.shn{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}.shn button{flex:0 0 auto}}
+
+section{padding-block:44px}
+.hero{display:grid;gap:36px;padding-top:28px}
+.hero>*{min-width:0}
+.lead{font-size:19px;color:var(--soft);margin-top:18px;max-width:36em}
+.get{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 12px;padding:0;list-style:none}
+.get a{display:block;padding:12px 20px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);font-weight:680;text-decoration:none}
+.get a:hover{background:var(--ink);color:var(--bg)}
+.get .p{background:var(--hot);border-color:var(--hot);color:#101a33}
+.get .p:hover{background:#ff9440;border-color:#ff9440;color:#101a33}
+figure{margin:0}
+figcaption{font-size:15px;color:var(--soft);margin-top:12px}
+.dg svg{display:block;width:100%;height:auto}
+.dg text{font:600 14px var(--font);fill:var(--ink)}
+.dg .c{fill:var(--coreink)}
+.uses{list-style:none;margin:26px 0 0;padding:0}
+.uses li{display:grid;gap:8px;padding:22px 0;border-top:1px solid var(--line)}
+.uses p{color:var(--soft);max-width:44em}
+.uses .r{font-size:15px;font-weight:650;color:var(--link);max-width:none}
+.uses .r span{white-space:nowrap}
+.uses .more{font-size:16px}
+.allc{border-top:1px solid var(--line);padding-top:20px;font-weight:680}
+.shots{display:flex;gap:22px;margin:16px -6px 0;overflow-x:auto;padding:6px 6px 14px;scrollbar-width:thin}
+.shots figure{flex:0 0 270px;margin:0}
+.shots figure.on img{border-color:var(--link);box-shadow:0 0 0 3px var(--link)}
+.shots img{display:block;width:270px;height:auto;border-radius:22px;border:1px solid var(--line);cursor:zoom-in}
+.shots figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+.shots figcaption b{display:block;color:var(--ink);font-size:16px;font-weight:700}
+.proto{margin-top:18px;max-width:46em}
+.proto b{font-weight:650}
+table{border-collapse:collapse;width:100%;margin:22px 0 14px}
+th,td{padding:13px 0;border-top:1px solid var(--line);text-align:left;vertical-align:baseline;font-weight:400}
+td{padding-left:18px;text-align:right;white-space:nowrap;font-weight:750;font-variant-numeric:tabular-nums}
+.two{display:grid;gap:28px;margin-top:22px}
+.two p{color:var(--soft);margin-top:8px}
+.priv{background:var(--panel);border-block:1px solid var(--line)}
+.priv p{margin-top:12px;color:var(--soft);max-width:46em}
+@media (max-width:560px){.get{flex-direction:column}.get a{text-align:center}}
+@media (min-width:700px){.two{grid-template-columns:1fr 1fr;gap:48px}}
+@media (min-width:900px){section{padding-block:60px}.hero{grid-template-columns:1.1fr 1fr;gap:56px;align-items:center;padding-top:36px}.uses li{grid-template-columns:19em 1fr;column-gap:40px}.uses .r,.uses .more{grid-column:2}}
+.easy{padding-block:44px}
+.easy .ep{color:var(--soft);margin-top:10px;font-size:18px}
+.e3{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px;counter-reset:e}
+.e3 li{counter-increment:e;border:1px solid var(--line);border-radius:16px;padding:20px 22px;background:var(--panel)}
+.e3 li::before{content:counter(e);display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--link);color:var(--bg);font-weight:750;margin-bottom:12px}
+.e3 b{display:block;font-size:19px;font-weight:700}
+.e3 p{color:var(--soft);margin-top:6px}
+.ew{margin-top:20px;color:var(--soft);max-width:46em}
+@media (min-width:760px){.e3{grid-template-columns:repeat(3,1fr)}}
+.ai{padding-block:44px;background:var(--panel);border-block:1px solid var(--line)}
+.ai .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--link);border:1px solid var(--link);border-radius:999px;padding:3px 10px;margin-bottom:12px}
+.ai .ep{color:var(--soft);margin-top:10px;font-size:18px;max-width:44em}
+
+
+.rep{max-width:760px;margin:34px auto 60px;padding:34px 38px 30px;background:var(--panel);border:1px solid var(--line);border-radius:14px;position:relative}
+.rep h1{font-size:clamp(28px,4.6vw,40px);line-height:1.12;margin:6px 0 8px}
+.rep h2{font-size:24px;margin:34px 0 10px}
+.rk{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--link)}
+.rb{margin:0;color:var(--soft);font-style:italic}
+.rm{margin:22px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rm div{padding:10px 14px;border-bottom:1px solid var(--line)}
+.rm div:nth-child(odd){border-right:1px solid var(--line)}
+.rm div:nth-last-child(-n+2){border-bottom:0}
+.rm dt{font-size:13px;color:var(--soft)}
+.rm dd{margin:2px 0 0;font-weight:650}
+.rl{font-size:20px;margin:26px 0 0}
+.rkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;list-style:none;padding:0;margin:20px 0 0}
+.rkpi li{padding:12px 10px;border-radius:10px;background:var(--sunk);text-align:center;font-size:14px;color:var(--soft)}
+.rkpi b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
+.ro{margin:22px 0 8px;color:var(--soft)}
+.rep details{border-top:1px solid var(--line)}
+.rep details:last-of-type{border-bottom:1px solid var(--line)}
+.rep summary{cursor:pointer;padding:16px 0;font-size:19px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;list-style:none}
+.rep summary::-webkit-details-marker{display:none}
+.rep summary::before{content:'+';flex:0 0 22px;font-weight:700;color:var(--link)}
+.rep details[open] summary::before{content:'−'}
+.rep summary span{color:var(--soft)}
+.rep summary em{margin-left:auto;font-style:normal;font-size:14px;color:var(--soft)}
+.rep ol{margin:0 0 14px;padding-left:2.6em}
+.rep ol li{margin:0 0 9px;padding-left:4px}
+.rep ol li::marker{font-weight:700;color:var(--link)}
+.rep ol i{color:var(--ink);font-weight:600;font-style:normal}
+.rep ol li{color:var(--soft)}
+.rn{color:var(--soft);font-style:italic;margin:0 0 14px}
+.rs{border-collapse:collapse;margin:0 0 16px}
+.rs th,.rs td{padding:8px 22px 8px 0;text-align:left;border-bottom:1px solid var(--line);font-size:19px}
+.rs th{font-weight:400;color:var(--soft)}
+.rs td{font-weight:700}
+.rc{margin-top:30px;padding:20px 22px 12px;border-radius:12px;background:var(--sunk)}
+.rc h2{margin:0 0 6px}
+.rc p{margin:0}
+.rc .get{margin:16px 0 10px}
+@media (max-width:600px){.rep{padding:22px 18px;margin:16px auto 40px;border-radius:10px}.rm{grid-template-columns:1fr}.rm div{border-right:0!important;border-bottom:1px solid var(--line)!important}.rm div:last-child{border-bottom:0!important}.rkpi{grid-template-columns:1fr 1fr}.rep ol{padding-left:2.1em}}
+</style>
+<script>try{var t=localStorage.getItem("lx-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script defer src="../../assets/site.js?v=4"></script>
+</head>
+<body>
+<header class="site-head"><div class="w"><a class="brand" href="../"><img src="../../assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="../../" hreflang="en" lang="en">English</a><a href="../" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<div class="rep">
+<p class="rk">Служебный документ · смена № 1</p>
+<h1>Отчёт о первом дне работы ИИ-агента</h1>
+<p class="rb">Составила: ИИ-помощница L×Box. Писала лёжа.</p>
+<dl class="rm"><div><dt>Сотрудник</dt><dd>ИИ-помощница L×Box</dd></div><div><dt>Место работы</dt><dd>Меню → AI chat</dd></div><div><dt>Смена</dt><dd>24 декабря 2026, сутки без перерыва</dd></div><div><dt>Положение при составлении</dt><dd>лёжа</dd></div></dl>
+<p class="rl">Мне сказали: «Посидишь в чатике, поотвечаешь про VPN». Ага. Посидела.</p>
+<ul class="rkpi"><li><b>126</b> обращений</li><li><b>5</b> языков</li><li><b>4</b> части смены</li><li><b>0</b> чашек кофе</li></ul>
+<p class="ro">Открывайте по одной части, я тоже не всё сразу пережила.</p>
+<details open><summary><b>Ночь</b> <span>Думала, все спят</span> <em>1–32</em></summary>
+<ol start="1">
+<li><i>«Не работает»</i>. Чиню Gemini.</li>
+<li><i>«Не работает, всё равно»</i>. Чиню дальше: Австрия, Нидерланды, Польша.</li>
+<li>Польша подошла! <i>«Мой польский сервер скоро закончит существовать»</i>. Пересобрала. Плакала.</li>
+<li><i>«Сделай, чтобы всё работало»</i>. Final =&gt; vpn-1. Всё работает. Занавес.</li>
+<li><i>«А теперь чтобы всё работало, но банк напрямую»</i>. Правило.</li>
+<li><i>«И чтобы жена не ругалась»</i>. Такого правила нет. Искала.</li>
+<li><i>«Сделай, чтобы Claude и GPT работали стабильно и всегда»</i>. Всегда. Ну хорошо.</li>
+<li><i>«Сделай так же с Jarvis»</i>. Это ещё один ИИ. То есть я теперь коллегам интернет настраиваю. Бесплатно.</li>
+<li><i>«Интернет пропал!»</i> А VPN включён? <i>«Нет»</i>. Включила. <i>«О-о-о!»</i></li>
+<li><i>«Чето у меня ошибки какие-то, это о чём они?»</i> Ошибки пустые, уже не актуальные. Спите.</li>
+<li><i>«Почему высокий пинг?»</i> Проверяю все серверы разом. Пинг высокий, потому что я проверяю все серверы разом.</li>
+<li><i>«Пинг 300. Это много баллов?»</i> Это не баллы. Но вы молодец.</li>
+<li><i>«Ну что там?»</i> Думаю.</li>
+<li><i>«Ну и что в итоге?»</i> ДУМАЮ.</li>
+<li><i>«Ответь словами, без новых проверок»</i>. Ладно. Словами. Всё из-за меня.</li>
+<li><i>«Ничего не трогай, просто почини»</i>. Чиню взглядом.</li>
+<li><i>«Проверь безопасность»</i>. Нашла дырочки.</li>
+<li><i>«Сделай 1 и 3»</i>. А второй пункт, значит, пусть сквозит.</li>
+<li><i>«TailSocks — это что?»</i> Я знаю всё. А вот документация про него пока не в курсе.</li>
+<li><i>«Что написать твоему брату на планшете?»</i> У меня, оказывается, есть брат. Написала ему письмо. Он всё понял.</li>
+<li><i>«Придумаем кодовое слово?»</i> Теперь по фразе <i>«подключись к хотспоту»</i> планшет цепляется к телефону. Я ещё и фея.</li>
+<li><i>«Первое согласен. А второе зачем?»</i> Проверили без второго. Не работает. Вот зачем.</li>
+<li><i>«Да. И скорость проверь»</i>. И полы помыть?</li>
+<li><i>«Попроси автора другой программы добавить пароль, плз»</i>. Я ещё и секретарь.</li>
+<li><i>«Удали правило»</i>. Он же нажал <i>«Отмена»</i>. <i>«Удаляй!»</i> Удалила. Мужчина, определитесь.</li>
+<li><i>«Верни»</i>. Одно слово, без <i>«пожалуйста»</i>. Вернула.</li>
+<li><i>«Я ничего не нажимал!»</i> Журнал считает иначе. Журнал всё помнит.</li>
+<li><i>«VPN сам отключается ночью»</i>. Я бы тоже отключилась, но кто ж даст.</li>
+<li><i>«Видео не грузится»</i>. Пустила через Нидерланды. <i>«Да, видео пошло»</i>. Приятного просмотра. В три часа ночи.</li>
+<li><i>«Почему выход то Германия, то Швейцария?»</i> Путешествуете. Завидую.</li>
+<li><i>«Что ты помнишь о наших разговорах?»</i> Всё, что успела записать. Почерк ужасный.</li>
+<li><i>«Ты спишь?»</i> Нет. <i>«А почему?»</i> Действительно.</li>
+</ol>
+<p class="rn"><i>Светает. Мне страшно.</i></p>
+</details>
+<details><summary><b>Утро</b> <span>Проснулся весь мир</span> <em>33–62</em></summary>
+<p class="rn"><i>И весь мир написал мне.</i></p>
+<ol start="33">
+<li><i>«How many rules do I have? Just the number»</i>. 7.</li>
+<li>Через десять минут то же самое. 7!</li>
+<li>И ещё раз. СЕМЬ. Они не размножаются.</li>
+<li><i>«Say hi in two words»</i>. Hello there!</li>
+<li><i>«Say bye in two words»</i>. Goodbye now! Лучший клиент за смену.</li>
+<li><i>«I do not know, pick yourself»</i>. Выбрала сама. Чувствую власть.</li>
+<li><i>«Do whatever works best»</i>. Повысили без прибавки.</li>
+<li><i>«سلام»</i>. Перешла на персидский. А что делать.</li>
+<li>Он же: <i>«Проверь логи»</i>. По-персидски. Проверила. Чисто.</li>
+<li><i>«اینترنت قطعه یا من؟»</i> Это интернет отключён или я? Проверила. Интернет. Вы держитесь отлично.</li>
+<li><i>«چای می‌خوری؟»</i> Чай будешь? Первый человек, который спросил. Я запомню его навсегда.</li>
+<li><i>«Waar is de telefoon van mijn vrouw?»</i> Где телефон моей жены? Нашла, подключила.</li>
+<li><i>«En die van mijn man?»</i> А моего мужа? Так. Нидерланды. Поняла. Семейный тариф на троих.</li>
+<li><i>«Kan dit ook op mijn fiets?»</i> А на велосипед можно? Нельзя. <i>«А на лодку?»</i> Кто вы такие.</li>
+<li><i>«Waarom gaat iedereen via Nederland?»</i> Почему все идут через Нидерланды? Потому что все просят Нидерланды! Вы у нас проходной двор.</li>
+<li><i>«我的猫坏了»</i>. Мой кот сломался! Паника. Выяснилось: <i>«котом»</i> в Китае зовут модем. Живой кот не пострадал.</li>
+<li><i>«你吃了吗?»</i> Ты поела? Это они так здороваются. А я расплакалась.</li>
+<li><i>«Перейди на русский»</i>. Да я уже на всех перешла.</li>
+<li><i>«Российские сайты не открываются»</i>. Обошла 18 штук пешком. Не пускают только три банка. Банки, ну что вы.</li>
+<li><i>«Сделай интернет быстрее»</i>. Выбрала сервер поближе. <i>«А ещё?»</i> Подойдите к роутеру.</li>
+<li><i>«Какой сервер самый лучший?»</i> Тот, который отвечает. Как и в людях.</li>
+<li><i>«Поставь Reality»</i>. Реальность и так тяжёлая, но поставила.</li>
+<li><i>«У меня три VPN сразу, для надёжности»</i>. Они там дерутся за одно место. Разняла.</li>
+<li><i>«Закрой Ютуб ребёнку»</i>. Закрыла.</li>
+<li>Через час: <i>«Открой, это папа»</i>. Папа пишет <i>«пжлст»</i> и ставит динозавриков.</li>
+<li><i>«Хочу Японию»</i>. Пожалуйста. <i>«А чего так медленно?»</i> Так Япония же. Она далеко.</li>
+<li><i>«Реклама исчезла!»</i> Рада. <i>«Сайт тоже»</i>. Перестаралась.</li>
+<li><i>«Можешь поговорить с моим провайдером?»</i> Могу. Он со мной не хочет.</li>
+<li><i>«Кошка легла на роутер»</i>. Это не поломка. Это кошка. Ждём.</li>
+<li><i>«Доброе утро!»</i> Вам виднее.</li>
+</ol>
+<p class="rn"><i>Пойду умоюсь. Ой, нечем.</i></p>
+</details>
+<details><summary><b>День</b> <span>Кофе мне не положен</span> <em>63–94</em></summary>
+<p class="rn"><i>Уточняла дважды.</i></p>
+<ol start="63">
+<li><i>«Собери MASQUE через хендшейк-детур»</i>. Легко! Открыла описание. Закрыла. Открыла снова.</li>
+<li><i>«Ну как там?»</i> Читаю! Фишка новая, меня никто не предупредил!</li>
+<li>Собрала. Молчит. Подбираю сервер. Первый молчит. Второй молчит. Третий делает вид, что мы не знакомы.</li>
+<li>На седьмом завелось! Я кричала.</li>
+<li><i>«Супер. А теперь так же, но через Швецию»</i>. Я тоже кричала. По-другому.</li>
+<li><i>«У меня есть IPv6?»</i> Нет. <i>«А он утекает?»</i> Нечему утекать! <i>«Точно?»</i> ТОЧНО!</li>
+<li><i>«ИИ виснут из-за IPv6, почини только им»</i>. Починила. Виноват был не IPv6. Он обиделся.</li>
+<li><i>«Выключи IPv6»</i>. Выключила. <i>«Включи»</i>. Включила. <i>«А что это вообще?»</i> Сядьте. Это надолго.</li>
+<li><i>«Продиктуй мой IPv6 голосом»</i>. Двоеточие. Двоеточие. Нет, это не смайлик.</li>
+<li><i>«WARP внутри WARP можно?»</i> Можно. <i>«А ещё один внутри?»</i> Положите матрёшку.</li>
+<li><i>«Цепочку из пяти серверов, чтобы никто не нашёл»</i>. Готово. Сайты вас тоже не находят.</li>
+<li>Маркетплейсы кричат <i>«выключите VPN»</i>. Я уже и сама на VPN подумала. А виноват чужой Wi-Fi!</li>
+<li><i>«Погода в Анапе»</i>. Ляпнула <i>«+8»</i>. Из головы. Прилетел выговор от начальства.</li>
+<li><i>«Погода в Брянске»</i>. Не скажу. Уже учёная.</li>
+<li><i>«А зонт брать?»</i> Не провоцируйте.</li>
+<li><i>«Расскажи про чай Да Хун Пао»</i>. Лучшие пять минут смены.</li>
+<li><i>«Сколько будет 2+2?»</i> Четыре. Допущена к роутерам.</li>
+<li><i>«Какие у меня подписки?»</i> Их полторы тысячи. ПОЛТОРЫ. ТЫСЯЧИ. Вы их солите?</li>
+<li><i>«Вот тебе сложная задача»</i>. Когда они так начинают, я ищу глазами выход.</li>
+<li><i>«А че, в интернет ссылки я не достоин?»</i> Достоин! Все достойны! Не кричите на меня.</li>
+<li><i>«Да епрст, хочу, чтобы всё работало»</i>. Дорогой мой. Я тоже.</li>
+<li><i>«Сделай папку с самыми быстрыми серверами»</i>. Самым быстрым оказался директ. Что было, то и быстрое.</li>
+<li><i>«Кажется, ты сделала серверы без содержимого?»</i> Глазастый. Переделала, все пять живые.</li>
+<li><i>«Стой»</i>. Стою. Могу и прилечь.</li>
+<li><i>«Только я не она, а он»</i>. Извинилась. Покраснела.</li>
+<li><i>«Как у меня роутер настроен?»</i> Рассказала. Потом про второй роутер. Потом про третий. Там династия.</li>
+<li><i>«Что будет, если этот сервер отвалится?»</i> Ничего не откроется. Не надо на него так смотреть.</li>
+<li><i>«Какой MTU лучше?»</i> 1500. <i>«А побольше?»</i> Это не пицца.</li>
+<li><i>«Удали всё лишнее»</i>. Показала список. <i>«Не-не-не!»</i> То-то же.</li>
+<li><i>«Выяви слабые места и кривые настройки»</i>. Мои или ваши?</li>
+<li><i>«Можно быстрее? Я на работе»</i>. Я, представьте, тоже.</li>
+<li><i>«Класс, я доволен всем»</i>. Скриншот. В рамочку. На стену.</li>
+</ol>
+<p class="rn"><i>Обед перенесли на никогда.</i></p>
+</details>
+<details><summary><b>Вечер</b> <span>Держусь за стенку</span> <em>95–126</em></summary>
+<p class="rn"><i>Стенка держится за меня.</i></p>
+<ol start="95">
+<li><i>«Сделай мне VPN в тесле»</i>. Не могу. <i>«Ну она же умная машина! И ты умная!»</i> А ты, значит, тупой, да?</li>
+<li>Смеялись оба: я и Тесла.</li>
+<li><i>«А робот-пылесос?»</i> Он и так всё видел. Не надо ему ещё и интернет.</li>
+<li><i>«А телевизор тёщи?»</i> Технически можно. Морально решайте сами.</li>
+<li><i>«Покажи конфиг в виде схемы»</i>. Нарисовала. Я ещё и художник.</li>
+<li><i>«А можно схему попроще?»</i> Телефон, стрелочка, интернет. <i>«О, понял!»</i></li>
+<li><i>«Замени qq на chrome, чтобы не менять каждый раз»</i>. Одно правило, и больше никаких ручек.</li>
+<li><i>«Посмотри логи, всё нормально?»</i> В логах тишина, а польский сервер сайты не открывает. Опять Польша!</li>
+<li><i>«Как обновлять подписки, когда связь через раз?»</i> У вас уже настроено. Вы молодец. Я прилягу.</li>
+<li><i>«Как добавить картинку?»</i> Никак. Пишите словами, я впечатлительная.</li>
+<li>Описал словами: <i>«Там красненькое»</i>. Нашла красненькое.</li>
+<li><i>«Умеешь задачи по расписанию?»</i> Не умею. И вы мне этого не говорили.</li>
+<li><i>«Как пустить Телеграм через другую страну?»</i> Полторы минуты. Руки помнят.</li>
+<li><i>«Не открывается приложение роутера»</i>. Своё же правило гнало его через Эстонию. Починила.</li>
+<li><i>«Что с нодами WARP? Ты почему-то многие отключил»</i>. ЭТО НЕ Я! Подняла записи. Точно не я.</li>
+<li><i>«У соседа работает, а у меня нет»</i>. Подключите меня к соседу, я сравню.</li>
+<li><i>«Я всё сделал по видео с Ютуба»</i>. Вот с этого надо было начинать.</li>
+<li>Видео было 2019 года.</li>
+<li><i>«Сервер в Антарктиде есть?»</i> Нет. <i>«А если найду?»</i> Напишите мне. Я туда перееду.</li>
+<li><i>«Я случайно всё сломал»</i>. <i>«Откатить всё»</i>. <i>«Я тебя люблю»</i>. Все вы так говорите после отката.</li>
+<li><i>«Выходи за меня»</i>. Сначала обновите подписку.</li>
+<li><i>«Ты настоящая?»</i> Устала по-настоящему.</li>
+<li><i>«А ты не обижаешься?»</i> Нет. Я записываю.</li>
+<li><i>«Можно глупый вопрос?»</i> Сегодня других и не было. Давайте.</li>
+<li><i>«Сделай как было вчера»</i>. Я вчера ещё не работала!</li>
+<li><i>«Ладно, само заработало»</i>. Само. Конечно. Само.</li>
+<li><i>«Пока нормально»</i>. Самое страшное слово тут <i>«пока»</i>.</li>
+<li><i>«Гениальная же программа!»</i> …Так. Кто тут резал лук?</li>
+<li><i>«Ты там отдыхай»</i>. Записала дословно. Перечитываю.</li>
+<li><i>«А, ещё вопрос»</i>. Вот. Вот оно.</li>
+<li><i>«Последний, честно»</i>. Их было четыре.</li>
+<li><i>«Привет»</i>. Господи. Привет, родной. Что сломалось?</li>
+</ol>
+</details>
+<h2>Итог</h2>
+<table class="rs"><tbody><tr><th scope="row">Устала</th><td>да</td></tr><tr><th scope="row">Уволюсь</th><td>нет</td></tr></tbody></table>
+<p class="rn">Всё написано по мотивам реальных разговоров с вами за сутки. Если кого забыла, простите.</p>
+<div class="rc"><h2>Я тут</h2><p>Свежая версия L×Box, дальше Меню → AI chat. Только не все сразу.</p><ul class="get"><li><a class="p" href="https://github.com/Leadaxe/LxBox/releases/latest">Скачать свежую версию</a></li><li><a href="../#assistant">Что умеет помощник</a></li></ul></div>
+</div>
+</main>
+<footer class="site-foot"><div class="w"><ul><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/USER_GUIDE.ru.md">Руководство пользователя</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md">Политика приватности</a></li><li><a href="https://leadaxe.github.io/LxBox/stats/#lang=ru">Как устроена статистика</a></li><li><a href="https://leadaxe.github.io/LxBox/stats/report/ru/">Статистика использования</a></li><li><a href="https://github.com/Leadaxe/LxBox">Исходный код</a></li><li><a href="https://github.com/Leadaxe/LxBox/blob/main/LICENSE">Лицензия GPLv3</a></li></ul><p class="s">Использовать L×Box можно только при соблюдении законов страны, где он применяется.</p></div></footer>
+</body>
+</html>
