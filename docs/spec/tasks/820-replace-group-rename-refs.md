@@ -2,9 +2,9 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Written and tested; not checked on the emulator yet |
+| Status | In 2.27.0. Written and tested; the emulator check goes with the 2.27.0 build |
 | Start date | 2026-12-24 |
-| End date | — |
+| End date | 2026-12-24 |
 | Related specs | [568](568-source-replace-fold.md) source fold; [selector genus and fold](../features/007-NODE_LIST/FUNCTIONS/selector-genus-and-fold.md); contract `NODE_LINK.md` §6 |
 | Issues | [#264](https://github.com/Leadaxe/LxBox/issues/264) |
 
