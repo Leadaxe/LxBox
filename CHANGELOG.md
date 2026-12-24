@@ -208,6 +208,14 @@
   цепочки и группы идут за новым именем. Раньше галочка группы в Направлении
   пропадала.)
 
+- **A long press on the speedometer works on the subscription screen**
+  ([#257](https://github.com/Leadaxe/LxBox/issues/257)). It opens Ping Settings
+  with the shared Test URL and timeout. This window and the one in a folder show
+  the values the test runs with and save only what you changed. (RU: Долгое
+  нажатие на спидометр работает на экране подписки. Открывается Ping Settings с
+  общими Test URL и таймаутом. Это окно и окно в папке показывают значения, с
+  которыми идёт проверка, и записывают только то, что вы изменили.)
+
 ### Added
 
 - **WARP over MASQUE: Handshake detour.** The tunnel opens through another

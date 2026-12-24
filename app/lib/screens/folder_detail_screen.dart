@@ -34,6 +34,7 @@ import 'subscription_detail_screen/tag_prefix_cascade.dart';
 import 'subscription_detail_screen/widgets/subscription_settings_tab.dart';
 import 'subscriptions_screen/folder_picker.dart';
 import 'target_delete_confirm.dart';
+import '../widgets/disposes_with.dart';
 import '../widgets/detour_path_line.dart';
 import '../widgets/new_entry_highlight.dart';
 import '../widgets/detour_target_picker.dart';
@@ -550,7 +551,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   }
 
   Future<void> _editPingTarget() async {
-    final target = await ProbeController.globalPingTarget();
+    final target = await ProbeController.resolvePingOptions();
     if (!mounted) return;
     final urlCtl = TextEditingController(text: target.url);
     final timeoutCtl = TextEditingController(text: '${target.timeoutMs}');
@@ -558,7 +559,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Ping target")),
-        content: Column(
+        content: DisposesWith(
+          controllers: [urlCtl, timeoutCtl],
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -583,6 +586,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               ),
             ),
           ],
+          ),
         ),
         actions: [
           TextButton(
@@ -596,10 +600,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     );
     final url = urlCtl.text.trim();
     final timeout = int.tryParse(timeoutCtl.text.trim());
-    urlCtl.dispose();
-    timeoutCtl.dispose();
     if (saved != true || !mounted) return;
-    await ProbeController.saveGlobalPing(url, timeoutMs: timeout);
+    await ProbeController.saveGlobalPingChanges(target,
+        url: url, timeoutMs: timeout);
+    await widget.homeController?.reloadPingOptions();
   }
 
   /// Число завершённых тестов (для строки-сводки).

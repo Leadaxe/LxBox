@@ -199,3 +199,22 @@ Existing users:
 4. **Debug API:** scoped CRUD `/settings/ping_options*` в `handlers/settings.dart` + регистрация в router. Помощь docs в `help.dart`.
 5. **Tests:** `settings_storage_test` (read-modify-write на ping_options), `home_controller_test` (resolve chain).
 6. `flutter analyze` + `flutter test` + APK + smoke на устройстве (override URL для VPN-1 и VPN-2 разные, ping'и с правильным URL'ом видны в `/logs/app`).
+
+## Обновление 24.12.2026 — экран подписки ([#257](https://github.com/Leadaxe/LxBox/issues/257))
+
+Долгое нажатие на спидометр подписки ничего не делало. Теперь открывается то же
+окно Ping Settings. Решение ведущего проекта 24.12.2026:
+
+- переключателя Направлений и Reset to global нет: проверка подписки берёт
+  только общие значения;
+- окно подписки и окно папки показывают то, с чем проверка пойдёт: пока общий
+  таймаут не задан — 3000 мс (у главного экрана 5000 мс из шаблона), адрес — из
+  шаблона. Умолчания не менялись;
+- пишется только изменённое поле: иначе Save без правки закрепил бы 3000 мс и
+  для главного экрана.
+
+После записи главный экран перечитывает значения. Поля окна освобождаются, когда
+оно ушло с экрана: раньше перерисовка во время закрытия давала ошибку «used after
+being disposed».
+
+Тест: `app/test/screens/subscription_ping_settings_test.dart`.

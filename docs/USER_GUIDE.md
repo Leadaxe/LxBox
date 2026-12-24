@@ -757,7 +757,10 @@ folder? dialog has the same **Clear folder** button.
 
 The test uses the Test URL and timeout of the home-screen ping (see
 [Ping](#ping-is-a-request-through-the-node-not-a-tcp-check)); a folder can set
-its own through a long press on its speedometer → Ping URL & timeout….
+its own. A long press on the speedometer of a subscription opens the same Ping
+Settings with the values shared by all tests, a long press in a folder — Ping
+URL & timeout…. Until a timeout is set, a subscription or folder test waits
+3000 ms.
 How many nodes are tested at once is set by **Parallel checks** in App
 Settings → General: 10 by default.
 

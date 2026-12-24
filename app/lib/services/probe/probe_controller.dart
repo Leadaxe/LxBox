@@ -162,19 +162,16 @@ class ProbeController {
     return (url: url, timeoutMs: timeoutMs);
   }
 
-  /// Текущий глобальный ping-target (для диалога редактирования).
-  static Future<({String url, int timeoutMs})> globalPingTarget() async {
-    final ping = await SettingsStorage.getPingOptions();
-    return (
-      url: (ping['url'] as String?) ?? '',
-      timeoutMs: (ping['timeout_ms'] as num?)?.toInt() ?? 3000,
-    );
-  }
-
-  /// Сохраняет глобальный ping URL (+ timeout, если задан положительный).
-  static Future<void> saveGlobalPing(String url, {int? timeoutMs}) async {
-    await SettingsStorage.setGlobalPingUrl(url);
-    if (timeoutMs != null && timeoutMs > 0) {
+  /// Сохраняет общие ping-значения, которые отличаются от показанных [shown]
+  /// ([resolvePingOptions]): нетронутое умолчание не записывается. Тайм-аут —
+  /// только положительный.
+  static Future<void> saveGlobalPingChanges(
+    ({String url, int timeoutMs}) shown, {
+    required String url,
+    required int? timeoutMs,
+  }) async {
+    if (url != shown.url) await SettingsStorage.setGlobalPingUrl(url);
+    if (timeoutMs != null && timeoutMs > 0 && timeoutMs != shown.timeoutMs) {
       await SettingsStorage.setGlobalPingTimeout(timeoutMs);
     }
   }

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../models/home_state.dart';
+import '../../services/probe/probe_controller.dart';
 import '../../services/settings_storage.dart';
 import '../../services/template_loader.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
+import '../../widgets/disposes_with.dart';
 import 'widgets/nodes_header.dart' show NodeSortModeIcon;
 
 /// §070 — modal bottom sheet опций сортировки нод (long-press по sort-кнопке
@@ -99,10 +101,17 @@ Future<void> showSortOptionsMenu(
 /// override — стартует в group-mode с его значениями). Пресеты URL из
 /// template, ручные URL/timeout. Save пишет в [SettingsStorage] (глобально
 /// или per-group) и дёргает `controller.reloadPingOptions()`.
+///
+/// [shared] (#257, экран подписки) — значения, с которыми пойдёт проверка:
+/// её per-group значения не касаются, поэтому переключателя и Reset нет.
+/// Общее значение пишется, только если его поле изменили: пока тайм-аут не
+/// задан, у проверки подписки и у главного экрана умолчания разные.
 Future<void> showPingSettings(
   BuildContext context,
-  HomeController controller,
-) async {
+  HomeController? controller, {
+  ({String url, int timeoutMs})? shared,
+}) async {
+  assert(controller != null || shared != null);
   // §279 — typed PingOptionsModel из локализованного шаблона (load() на
   // каждое открытие sheet'а → имена пресетов всегда на активной локали).
   final template = await TemplateLoader.load();
@@ -112,7 +121,8 @@ Future<void> showPingSettings(
   // §040: dialog scope — global / per-group. Если у текущего Направления есть
   // override → стартуем в group-mode с его значениями. Иначе global-mode
   // с глобальным URL/timeout (resolved через storage > template).
-  final currentGroup = controller.state.selectedGroup ?? '';
+  final currentGroup =
+      shared != null ? '' : controller?.state.selectedGroup ?? '';
   final allOpts = await SettingsStorage.getPingOptions();
   final groupsRaw = allOpts['groups'];
   final groupOverride =
@@ -123,12 +133,14 @@ Future<void> showPingSettings(
 
   if (!context.mounted) return;
   var applyToGroup = hasGroupOverride;
+  final globalUrl = shared?.url ?? controller?.pingUrl ?? '';
+  final globalTimeout = shared?.timeoutMs ?? controller?.pingTimeout ?? 0;
   final initialUrl = hasGroupOverride
-      ? (groupOverride['url'] as String?) ?? controller.pingUrl
-      : controller.pingUrl;
+      ? (groupOverride['url'] as String?) ?? globalUrl
+      : globalUrl;
   final initialTimeout = hasGroupOverride
-      ? ((groupOverride['timeout_ms'] as num?)?.toInt() ?? controller.pingTimeout)
-      : controller.pingTimeout;
+      ? ((groupOverride['timeout_ms'] as num?)?.toInt() ?? globalTimeout)
+      : globalTimeout;
 
   final urlCtrl = TextEditingController(text: initialUrl);
   final timeoutCtrl = TextEditingController(text: '$initialTimeout');
@@ -136,7 +148,9 @@ Future<void> showPingSettings(
   await showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => DisposesWith(
+      controllers: [urlCtrl, timeoutCtrl],
+      child: StatefulBuilder(
       builder: (ctx, setSheetState) {
         final canApplyToGroup = currentGroup.isNotEmpty;
         return Padding(
@@ -210,7 +224,7 @@ Future<void> showPingSettings(
                         label: Text(getLocalText.s("Reset to global")),
                         onPressed: () async {
                           await SettingsStorage.clearGroupPing(currentGroup);
-                          await controller.reloadPingOptions();
+                          await controller?.reloadPingOptions();
                           if (ctx.mounted) Navigator.pop(ctx);
                         },
                       ),
@@ -222,7 +236,13 @@ Future<void> showPingSettings(
                       onPressed: () async {
                         final url = urlCtrl.text.trim();
                         final timeout = int.tryParse(timeoutCtrl.text) ?? 5000;
-                        if (applyToGroup && currentGroup.isNotEmpty) {
+                        if (shared != null) {
+                          await ProbeController.saveGlobalPingChanges(
+                            shared,
+                            url: url,
+                            timeoutMs: int.tryParse(timeoutCtrl.text.trim()),
+                          );
+                        } else if (applyToGroup && currentGroup.isNotEmpty) {
                           await SettingsStorage.setGroupPing(
                             currentGroup,
                             url: url,
@@ -232,7 +252,7 @@ Future<void> showPingSettings(
                           await SettingsStorage.setGlobalPingUrl(url);
                           await SettingsStorage.setGlobalPingTimeout(timeout);
                         }
-                        await controller.reloadPingOptions();
+                        await controller?.reloadPingOptions();
                         if (ctx.mounted) Navigator.pop(ctx);
                       },
                       child: Text(getLocalText.s("Save")),
@@ -244,8 +264,7 @@ Future<void> showPingSettings(
           ),
         );
       },
+      ),
     ),
   );
-  urlCtrl.dispose();
-  timeoutCtrl.dispose();
 }
