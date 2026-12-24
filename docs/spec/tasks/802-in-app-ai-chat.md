@@ -385,9 +385,11 @@ and puts the secret back in the model's calls before running them.
      treated so;
    - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
      википедии и прочих публичных источников скрывать и кодировать не надо»):
-     GitHub with raw, Gist and `*.github.io`, GitLab, Codeberg, Bitbucket,
+     GitHub with raw and `*.github.io`, GitLab, Codeberg, Bitbucket,
      `*.wikipedia.org`, `t.me`, 4PDA, YouTube, Google Play, F-Droid. Only a password
-     before the host and a key in the parameters are labels. The same list is used
+     before the host and a key in the parameters are labels. Gist is hidden as before:
+     the address of a secret gist is the secret itself (a question to the owner). The
+     launcher has the same list, the names are in AI_CHAT_PROTOCOL.md. The same list is used
      by `GET /subs` without `reveal`. The list is in the app (`publicLinkKeys`): what
      is hidden does not change without a release;
    - in a WireGuard INI the keys get labels;

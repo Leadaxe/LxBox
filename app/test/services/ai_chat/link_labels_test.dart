@@ -299,7 +299,6 @@ void main() {
     for (final url in [
       raw,
       'https://github.com/who/repo/blob/main/a.md?plain=1#L10',
-      'https://gist.githubusercontent.com/who/0a1b2c/raw/x.txt',
       'https://who.github.io/subs/list.json',
       'https://ru.wikipedia.org/wiki/VPN?action=raw',
       'https://t.me/singbox_launcher/4317',
@@ -334,6 +333,8 @@ void main() {
       'https://github.com@evil.example/s/abc',
       'https://notgithub.com/s/abc',
       'https://github.io/s/abc',
+      'https://gist.github.com/s/abc',
+      'https://gist.githubusercontent.com/s/abc/raw/x.txt',
     ]) {
       expect(labels.maskText(url, message: true), isNot(contains('s/abc')),
           reason: url);
