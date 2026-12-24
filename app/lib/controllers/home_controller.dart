@@ -1871,6 +1871,11 @@ class HomeController extends ChangeNotifier
   /// §311 — guard от параллельных захватов снапшота.
   bool _fetchingRunningConfig = false;
 
+  /// Захват, попрошенный новой сессией ядра, пока шёл прежний: без него снимок
+  /// оставался пустым до перезапуска приложения (возврат снапшота сразу после
+  /// пересоздания главного экрана).
+  ({String? stale})? _captureNext;
+
   /// §311 — пауза перед первым запросом снапшота после `reloadVpn`.
   /// `reloadVPN` шлёт broadcast и сразу возвращает управление; ядро в этот
   /// момент ещё STARTED со старым box'ом, поэтому мгновенный RPC отдал бы
@@ -1914,7 +1919,11 @@ class HomeController extends ChangeNotifier
   /// Шаги те же, что у groups-pull (SPEC015). Исчерпали попытки — остаёмся без
   /// снапшота: `activeModel` деградирует к saved-файлу (поведение до §311).
   Future<void> _captureRunningConfig({String? staleRaw}) async {
-    if (_disposed || _fetchingRunningConfig) return;
+    if (_disposed) return;
+    if (_fetchingRunningConfig) {
+      _captureNext = (stale: staleRaw);
+      return;
+    }
     if (!_state.tunnelUp) return;
     _fetchingRunningConfig = true;
     final epoch = _runningConfigEpoch;
@@ -1937,8 +1946,8 @@ class HomeController extends ChangeNotifier
         // §219 — dispose/ушли из connected за await → не эмитим.
         if (_disposed || !_state.tunnelUp) return;
         // §311 — сессия ядра сменилась за время RPC (reload/реконнект): ответ
-        // от СТАРОГО box'а, коммитить нельзя. Свой захват уже запущен новой
-        // сессией — эта петля просто уходит.
+        // от СТАРОГО box'а, коммитить нельзя. Захват новой сессии ждёт конца
+        // этой петли ([_captureNext]).
         if (epoch != _runningConfigEpoch) {
           _addDebug(DebugSource.app,
               '[cc] running config dropped (epoch $epoch → $_runningConfigEpoch)');
@@ -1990,6 +1999,11 @@ class HomeController extends ChangeNotifier
       }
     } finally {
       _fetchingRunningConfig = false;
+      final next = _captureNext;
+      _captureNext = null;
+      if (next != null && epoch != _runningConfigEpoch) {
+        unawaited(_captureRunningConfig(staleRaw: next.stale));
+      }
     }
   }
 
