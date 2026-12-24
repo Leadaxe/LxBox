@@ -34,6 +34,10 @@ void main() {
 
   setUp(() async {
     aiProviders = kAiProviders;
+    // Соседний тест мог поднять привязку Flutter, а с ней поддельную сеть.
+    final was = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = was);
     got = [];
     answer = (r) => reply(r, 404);
     server = await listen((r) {
