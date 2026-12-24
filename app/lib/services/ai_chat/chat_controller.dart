@@ -671,6 +671,30 @@ class AiChatController extends ChangeNotifier {
     return 'c_${[for (var i = 0; i < 24; i++) abc[r.nextInt(abc.length)]].join()}';
   }
 
+  /// Что стало с пачкой — в журнал, без содержимого: по нему видно, почему
+  /// сервер не дождался результатов.
+  static void _log(String id, String text) => AppLog.I.info(
+      '[ai-chat] batch ${id.length > 40 ? id.substring(0, 40) : id}: $text');
+
+  static String _sizeOf(List<AiCall> calls) =>
+      '${calls.length} ${AiBatchRunner.needsCard(calls) ? 'calls with changes' : 'reads'}';
+
+  /// Разговор уходит с телефона: чего помощник уже не дождётся.
+  void _logLeft(String why) {
+    for (final e in entries.whereType<AiRunEntry>()) {
+      if (e.state == AiCardState.running) _log(e.id, 'interrupted: $why');
+      if (e.state == AiCardState.waiting) _log(e.id, 'dropped at the card: $why');
+    }
+    for (final id in _resultsIn([..._next, ...?_step?.events])) {
+      _log(id, 'the results were not delivered: $why');
+    }
+  }
+
+  static Iterable<String> _resultsIn(Iterable<_Event> events) => {
+        for (final e in events)
+          if (e['type'] == 'results') '${e['run']}',
+      };
+
   void _begin() {
     _later = null;
     _rateAt = null;
@@ -1121,6 +1145,7 @@ class AiChatController extends ChangeNotifier {
         server: _device.server,
         relay: _device.relay,
         level: _device.level));
+    _logLeft('the chat is turned off');
     entries.clear();
     _unlockNow();
     _unseen = false;
@@ -1146,6 +1171,7 @@ class AiChatController extends ChangeNotifier {
 
   void newConversation() {
     if (applying) return;
+    _logLeft('a new conversation');
     entries.clear();
     _begin();
     _forgetUndo(keepStep: true);
@@ -1560,6 +1586,8 @@ class AiChatController extends ChangeNotifier {
           }
         }
         if (state == AiCardState.running) {
+          _log(e.id, 'interrupted: the app was closed'
+              '${e.changes ? '' : ', waits for the card again'}');
           if (e.changes) {
             // Часть могла примениться: повторять нельзя, модель проверит.
             e.state = AiCardState.done;
@@ -1652,6 +1680,7 @@ class AiChatController extends ChangeNotifier {
       }
       if (e is AiRunEntry && e.state == AiCardState.waiting) {
         e.state = AiCardState.cancelled;
+        _log(e.id, 'the card is dropped: ${_halted ? 'Stop' : 'a new message'}');
         // Первая часть выполнена: её ответы помощник ещё не видел.
         if (e.offset > 0) _finishDeclined(e);
       }
@@ -1755,6 +1784,7 @@ class AiChatController extends ChangeNotifier {
   Future<void> cancelRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
     e.state = AiCardState.cancelled;
+    _log(e.id, 'cancelled at the card');
     if (e.offset > 0) {
       _finishDeclined(e);
     } else {
@@ -1876,6 +1906,9 @@ class AiChatController extends ChangeNotifier {
           await _save(_device.copyWith(usedPct: used));
         }
         if (reply == null) {
+          for (final id in _resultsIn(step.events)) {
+            _log(id, 'the results wait: no answer from the server');
+          }
           if (step.isStart) {
             _step = null; // приветствие не важно: человек просто пишет сам
             if (_typed) continue;
@@ -1917,6 +1950,9 @@ class AiChatController extends ChangeNotifier {
             return false;
           }
           return await _restart();
+        }
+        for (final id in _resultsIn(step.events)) {
+          _log(id, 'the results are delivered');
         }
         final seq = _seq++;
         _step = null;
@@ -2515,17 +2551,21 @@ class AiChatController extends ChangeNotifier {
           AiCall.fromJson(c) ?? AiCall(method: '?', api: '/'),
     ];
     if (calls.isEmpty) return;
+    _log(id, 'received, ${_sizeOf(calls)}');
     final refused = _runner.refuse(calls, _granted);
     if (refused != null) {
+      _log(id, 'refused by the app');
       _results(id, refused);
       return;
     }
     if (_outdated && AiBatchRunner.needsCard(calls)) {
+      _log(id, 'not started: the settings were undone');
       _results(id, _notStarted(calls, 409, _outdatedError));
       return;
     }
     // Прошлая пачка этого же ответа осталась без проверки связи.
     if (_unchecked && AiBatchRunner.needsCard(calls)) {
+      _log(id, 'not started: the connection is not checked');
       _results(id, _notStarted(calls, 503,
           'not started: the connection to the assistant is not checked after '
           'the previous changes'));
@@ -2546,7 +2586,11 @@ class AiChatController extends ChangeNotifier {
     if (entry.deletes) await _offerDisable(entry);
     final go = free ?? await _isFree(entry);
     // Пока сверяли ключи, человек мог написать: карточка уже снята.
-    if (go && entry.state == AiCardState.waiting) await _execute(entry);
+    if (go && entry.state == AiCardState.waiting) {
+      await _execute(entry);
+    } else if (entry.state == AiCardState.waiting) {
+      _log(entry.id, 'waits for the card, ${_sizeOf(entry.calls)}');
+    }
   }
 
   Future<bool> _isFree(AiRunEntry e) async {
@@ -2599,6 +2643,7 @@ class AiChatController extends ChangeNotifier {
     bool cut() => _typed || turn != _turn;
     final chained = e.chained;
     e.state = AiCardState.running;
+    _log(e.id, 'started, ${_sizeOf(e.calls)}');
     _midBatch = e.rest.isNotEmpty;
     _keep(); // приложение могут закрыть посреди изменений
     notifyListeners();
@@ -2725,6 +2770,8 @@ class AiChatController extends ChangeNotifier {
       }
     }
     e.state = AiCardState.done;
+    _log(e.id, 'finished, ${r.where((x) => x.ok).length} of ${r.length} ok'
+        '${epoch != _epoch ? ', the conversation is gone' : cut() ? ', then interrupted: ${turn != _turn && !_typed ? 'Stop' : 'a new message'}' : ''}');
     if (epoch != _epoch) {
       _midBatch = false;
       return notifyListeners();
@@ -2851,6 +2898,7 @@ class AiChatController extends ChangeNotifier {
       e.results[i] = x;
     }
     e.state = AiCardState.done;
+    _log(e.id, 'not started ($status)');
     _finish(e, r);
     notifyListeners();
   }

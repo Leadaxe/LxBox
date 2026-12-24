@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../app_log.dart';
 import 'ai_level.dart';
 import 'model_usage.dart';
 import 'own_model.dart';
@@ -276,7 +277,12 @@ class AiChatStore {
       if (!await file.exists()) return const AiChatDeviceState();
       final j = jsonDecode(await file.readAsString());
       if (j is Map<String, dynamic>) return AiChatDeviceState.fromJson(j);
-    } catch (_) {}
+      AppLog.I.error('[ai-chat] the file of the chat is not an object: '
+          'the chat is off, the code and the key are lost');
+    } catch (e) {
+      AppLog.I.error('[ai-chat] the file of the chat is not read '
+          '(${e.runtimeType}): the chat is off, the code and the key are lost');
+    }
     return const AiChatDeviceState();
   }
 

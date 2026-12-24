@@ -585,6 +585,9 @@ void main() {
     tester.view.viewInsets = FakeViewPadding.zero;
     await tester.pumpAndSettle();
     expect(find.text('beta'), findsNothing);
+    // Набранное для поиска не похоже на добавленную модель.
+    expect(text(model), isEmpty);
+    expect(chat.ownModel!.queue, ['alpha']);
     // Имя не из списка и негодное.
     await tester.enterText(model, 'my/own:1');
     await tester.testTextInput.receiveAction(TextInputAction.done);

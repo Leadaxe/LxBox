@@ -1050,6 +1050,16 @@ loaded, the VPN restarted with the previous servers, and the assistant said «ap
   outdated and is rebuilt on the way back to the home screen or at Start, without a banner.
   After `rebuild-config` with the VPN on the banner «Config changed» is shown.
 
+## The journal of a batch (AI PM, 2026-12-24)
+
+A person on rc.6 got five reads from the server, and no results came back; the app log could not
+tell why. Now every batch leaves lines `[ai-chat] batch <id>: …`: received (how many, reads or
+changes), refused or not started and why, waits for the card, started, finished (how many are ok),
+interrupted (Stop, a new message, a new conversation, the chat turned off, the app closed), the
+results are delivered or wait for the server. Never the calls, their bodies or the answers.
+A file of the chat that cannot be read leaves an error line: the chat is off then, the code and
+the key are lost.
+
 ## The Debug API follows the screens (owner, 2026-12-23)
 
 The assistant can do only what the Debug API can: «вкладку диагностика сделать в

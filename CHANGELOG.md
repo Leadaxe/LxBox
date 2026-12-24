@@ -8,6 +8,24 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The app log tells what became of each request of the AI chat.** Received,
+  waits for the card, interrupted and why, the results are delivered; without
+  the contents. A file of the chat that could not be read is reported too: the
+  chat used to turn off without a word. (RU: В журнале приложения видно, что
+  стало с каждым запросом AI-чата: принят, ждёт карточку, прерван и почему,
+  результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
+  раньше чат при нём выключался молча.)
+
+### Fixed
+
+- **Own model: the model field on a narrow screen.** The hint is not cut with
+  large text, and a search left in the field no longer looks like an added
+  model. (RU: Своя модель: поле модели на узком экране. Подсказка не обрезается
+  при крупном шрифте, а оставшийся в поле поиск больше не похож на добавленную
+  модель.)
+
 ## [2.27.0] — 2026-12-24
 
 ### Added

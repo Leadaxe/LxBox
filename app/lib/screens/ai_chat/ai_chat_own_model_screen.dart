@@ -840,8 +840,16 @@ class _ModelFieldState extends State<_ModelField> {
   void initState() {
     super.initState();
     _focus.addListener(() {
-      // Списка нет — набранное и есть имя; есть — это мог быть поиск.
-      if (!_focus.hasFocus && widget.options.isEmpty) _add(_text.text);
+      if (_focus.hasFocus) return;
+      // Списка нет или имя в нём есть — набрана модель. Иначе это был поиск:
+      // оставшись в поле, он выглядит добавленной моделью.
+      final typed = _text.text.trim();
+      if (widget.options.isEmpty ||
+          widget.options.any((o) => o.name == typed)) {
+        _add(typed);
+      } else if (!_bad) {
+        _text.clear();
+      }
     });
   }
 
@@ -901,7 +909,11 @@ class _ModelFieldState extends State<_ModelField> {
                 suffixIcon: widget.options.isEmpty
                     ? null
                     : const Icon(Icons.arrow_drop_down),
-                labelText: getLocalText.s("Choose or type"),
+                // Крупный шрифт на узком экране: уменьшить, а не обрезать.
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(getLocalText.s("Choose or type")),
+                ),
                 errorText: _bad
                     ? getLocalText.s("Only letters, digits and _ . : / @ ~ + -, up to 120 characters.")
                     : null,

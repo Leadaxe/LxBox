@@ -10,6 +10,8 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/tunnel_status.dart';
+import 'package:lxbox/models/debug_entry.dart' show DebugSource;
+import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/ai_chat/batch_parts.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
@@ -1161,6 +1163,67 @@ void main() {
       await chat.cancelRun(card);
       expect(event(4), {'type': 'run_cancelled', 'run': 'b1'});
       expect(calls, isEmpty);
+    });
+
+    group('журнал пачки: что с ней стало, без содержимого', () {
+      List<String> log() => [
+            for (final e
+                in AppLog.I.entriesForSource(DebugSource.app).reversed)
+              if (e.message.startsWith('[ai-chat] batch b1: '))
+                e.message.substring('[ai-chat] batch b1: '.length),
+          ];
+
+      test('принята, выполнена, доставлена', () async {
+        AppLog.I.clear();
+        await activated();
+        replies = [runs([c('GET /state'), c('GET /rules')]), says('ok')];
+        await chat.send('a');
+        expect(log(), [
+          'received, 2 reads',
+          'started, 2 reads',
+          'finished, 2 of 2 ok',
+          'the results are delivered',
+        ]);
+      });
+
+      test('ждала карточку, отменена; снята новым сообщением', () async {
+        AppLog.I.clear();
+        await activated();
+        await chat.setPermissions(
+            const AiPermissions(bypass: false, change: false, api: false));
+        replies = [runs([c('POST /rules', {'secret': 'S3CRET'})]), says('ok')];
+        await chat.send('a');
+        await chat.cancelRun(chat.entries.whereType<AiRunEntry>().single);
+        expect(log(), [
+          'received, 1 calls with changes',
+          'waits for the card, 1 calls with changes',
+          'cancelled at the card',
+        ]);
+        AppLog.I.clear();
+        replies = [runs([c('GET /state')]), says('ok')];
+        await chat.send('b');
+        await chat.send('c');
+        expect(log().last, 'the card is dropped: a new message');
+        expect([for (final e in AppLog.I.entries) e.message].join(),
+            isNot(contains('S3CRET')));
+      });
+
+      test('чат выключили посреди чтений', () async {
+        AppLog.I.clear();
+        await activated();
+        final hold = Completer<void>();
+        onApi = (_) => hold.future;
+        replies = [runs([c('GET /state')]), {'ok': true}];
+        unawaited(chat.send('a'));
+        await until(() => calls.isNotEmpty);
+        expect(await chat.turnOff(), isTrue);
+        hold.complete();
+        await until(() => log().length > 3);
+        expect(log().skip(2), [
+          'interrupted: the chat is turned off',
+          'finished, 1 of 1 ok, the conversation is gone',
+        ]);
+      });
     });
 
     test('чтение ждёт кнопки, отмена уходит серверу', () async {
@@ -3121,7 +3184,18 @@ void main() {
   });
 
   test('права по умолчанию и чтение прежнего файла', () async {
+    AppLog.I.clear();
     expect((await store.read()).permissions.bypass, isTrue);
+    expect(AppLog.I.entries, isEmpty, reason: 'файла ещё нет — не ошибка');
+    for (final broken in ['{"token":"SECRET', '[]']) {
+      await store.dir.create(recursive: true);
+      await store.file.writeAsString(broken);
+      AppLog.I.clear();
+      expect((await store.read()).active, isFalse);
+      expect(AppLog.I.entries.single.message,
+          allOf(contains('the file of the chat'), isNot(contains('SECRET'))));
+    }
+
     final p = AiPermissions.fromJson({'bypass': false, 'logs': false});
     expect([p.bypass, p.logs, p.config, p.change, p.api, p.keys],
         [false, false, true, true, true, false]);
