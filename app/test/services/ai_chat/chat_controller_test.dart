@@ -127,6 +127,7 @@ void main() {
   Map<String, Object?>? item; // ответ любого GET вместо обычного
 
   var stepLimit = const Duration(seconds: 150);
+  List<String>? relayed; // не null — ретранслятор отвечает
 
   AiChatController create() {
     final own = store;
@@ -151,6 +152,19 @@ void main() {
           }
           if (req.method == 'GET') return http.Response('no', 404);
           if (req.url.host == 'script.google.com') {
+            if (relayed != null && req.body.contains('/v1/chat')) {
+              relayed!.add('relay');
+              return http.Response.bytes(
+                  utf8.encode(jsonEncode({
+                    'status': 200,
+                    'body': {
+                      'v': 1,
+                      'items': [{'type': 'text', 'text': 'by relay'}],
+                      'done': true,
+                    },
+                  })),
+                  200);
+            }
             return http.Response('{"status":0,"error":"x"}', 200);
           }
           final body = jsonDecode(req.body) as Map<String, dynamic>;
@@ -448,6 +462,26 @@ void main() {
         expect([
           for (final e in chat.entries.whereType<AiAnswerEntry>()) e.text,
         ], ['Looking', 'Done']);
+      });
+
+      test('разговор на ретрансляторе остаётся на нём и после перезапуска; '
+          'новый — снова напрямую', () async {
+        await activated();
+        relayed = [];
+        addTearDown(() => relayed = null);
+        replies = [null];
+        await chat.send('x'); // прямой путь оборвался
+        expect([sent.length, relayed!.length], [1, 1]);
+        await chat.saved;
+        chat.dispose();
+        chat = create();
+        await chat.load();
+        await chat.send('y');
+        expect([sent.length, relayed!.length], [1, 2]);
+        replies = [says('hello'), says('direct')];
+        chat.newConversation();
+        await chat.send('z');
+        expect(relayed, hasLength(2));
       });
 
       test('сервер замолчал посреди шага: срок один на все повторы', () async {

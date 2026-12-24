@@ -1084,9 +1084,13 @@ break of the relay.
   first one is not dropped. The earlier answer wins, a refusal of the model included; the other
   request is closed. The server counts a repeat of a step once. The end of a step is at 150 s, whatever path is
   silent, the app's own retries in the middle of a batch included.
-- The direct path refuses by country, the relay has already answered in this conversation and broke:
-  it is asked again in 2 and in 5 s, then «no connection» with Retry. A relay that never answered —
-  the refusal at once.
+- One way (the owner, 2026-12-24: «переход на запасной путь — маркер на один разговор один раз и
+  больше обратно он не переводит. новая попытка только новый разговор»): once an answer came by the
+  relay, the conversation stays on it to its end, after a restart of the app too; the direct path is
+  not asked, not by the check before an undo either. A new conversation tries the direct path again.
+- The relay broke in such a conversation: it is asked again in 2 and in 5 s, then «no connection»
+  with Retry. It is silent for 60 s: the step goes by it once more.
+- The direct path refuses by country and the relay did not answer — the refusal at once.
 - The log has the path and the time of every answer.
 
 ## One call to test servers (owner, 2026-12-24)

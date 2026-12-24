@@ -608,7 +608,7 @@ class AiChatController extends ChangeNotifier {
     _asks.clear();
     _status = null;
     _models.cancel();
-    _client.preferDirect();
+    _client.onRelay = false; // новый разговор снова пробует прямой путь
   }
 
   void _useLabels(AiSecretLabels labels) {
@@ -1180,6 +1180,7 @@ class AiChatController extends ChangeNotifier {
         'saved': now().millisecondsSinceEpoch,
         'conversation': _conversation,
         'seq': _seq,
+        if (_client.onRelay) 'relay': true,
         'labels': _labels.toJson(ownKey: _ownKey),
         'consent': [for (final k in _consent) k.name],
         'entries': [for (final e in entries) ?_entryJson(e)],
@@ -1300,6 +1301,7 @@ class AiChatController extends ChangeNotifier {
     if (saved == null || now().difference(saved) > _keepFor) return;
     _conversation = j['conversation'] as String;
     _seq = j['seq'] as int;
+    _client.onRelay = j['relay'] == true;
     _useLabels(AiSecretLabels.fromJson(j['labels'] as Map<String, dynamic>,
         ownKey: _ownKey));
     _consent = {

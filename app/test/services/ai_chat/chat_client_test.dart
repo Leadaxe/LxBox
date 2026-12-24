@@ -88,30 +88,28 @@ void main() {
       await c.chat(at, token, '{}');
       expect(path, ['POST relay.example', 'GET content.example']);
       path.clear();
-      c.preferDirect();
+      c.onRelay = false;
       direct = ok;
       await c.chat(at, token, '{}');
       expect(path, ['POST chat.example']);
     });
   }
 
-  test('путь работал и оборвался раз — следующий шаг снова напрямую', () async {
+  test('раз перешёл на ретранслятор — до конца разговора им, хотя прямой путь '
+      'ожил', () async {
     final c = client();
     await c.chat(at, token, '{}');
     direct = null;
     await c.chat(at, token, '{}');
+    expect(c.onRelay, isTrue);
     path.clear();
     direct = ok;
     await c.chat(at, token, '{}');
-    expect(path, ['POST chat.example']);
-
-    // Два обрыва подряд — дальше сразу ретранслятором.
-    direct = null;
-    await c.chat(at, token, '{}');
-    await c.chat(at, token, '{}');
+    expect(path, ['POST relay.example', 'GET content.example']);
+    c.onRelay = false; // новый разговор
     path.clear();
     await c.chat(at, token, '{}');
-    expect(path, ['POST relay.example', 'GET content.example']);
+    expect(path, ['POST chat.example']);
   });
 
   test('код ответа сервера приходит внутри конверта', () async {
@@ -143,7 +141,7 @@ void main() {
         'region_unsupported');
   });
 
-  group('ретранслятор работал и оборвался, напрямую страна не обслуживается',
+  group('разговор на ретрансляторе: прямой путь не спрашивается',
       () {
     late List<Object?> answers; // ответы ретранслятора по очереди
     AiChatClient c() => AiChatClient(
@@ -167,7 +165,7 @@ void main() {
       await x.chat(at, token, '{}');
       path.clear();
       expect((await x.chat(at, token, '{}'))!.errorCode, isNull);
-      expect(path, ['relay', 'chat', 'relay']);
+      expect(path, ['relay', 'relay']);
       path.clear();
       await x.chat(at, token, '{}');
       expect(path, ['relay']);
@@ -179,7 +177,7 @@ void main() {
       await x.chat(at, token, '{}');
       path.clear();
       expect(await x.chat(at, token, '{}'), isNull);
-      expect(path, ['relay', 'chat', 'relay', 'relay']);
+      expect(path, ['relay', 'relay', 'relay']);
     });
 
     test('проверка перед откатом: живой /health закрытого прямого адреса не '
@@ -214,7 +212,23 @@ void main() {
       await x.chat(at, token, '{}');
       path.clear();
       expect((await x.chat(at, token, '{}'))!.errorCode, 'region_unsupported');
-      expect(path, ['relay', 'chat']);
+      expect(path, ['relay']);
+    });
+
+    test('запрос ретранслятору потерялся: через срок он спрошен ещё раз',
+        () async {
+      var n = 0;
+      final x = AiChatClient(
+          otherPathAfter: const Duration(milliseconds: 30),
+          client: () => MockClient((req) async {
+                path.add(req.url.host.split('.').first);
+                if (++n == 1) return Completer<http.Response>().future;
+                return http.Response(
+                    jsonEncode({'status': 200, 'body': ok}), 200);
+              }))
+        ..onRelay = true;
+      expect((await x.chat(at, token, '{}'))!.done, isTrue);
+      expect(path, ['relay', 'relay']);
     });
 
     test('ретранслятор молчит — конец тоже на 150 с', () {
@@ -315,7 +329,7 @@ void main() {
       expect(text(await c.chat(at, token, '{}')), 'relay');
       expect(path, ['relay']);
       // Новый разговор — снова напрямую.
-      c.preferDirect();
+      c.onRelay = false;
       path.clear();
       expect(text(await c.chat(at, token, '{}')), 'late');
       expect(path, ['chat']);
