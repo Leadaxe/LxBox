@@ -198,6 +198,30 @@ void main() {
         const Duration(seconds: 30));
   });
 
+  test('удаление: параметры из тела не теряются, непонятое — отказ', () {
+    DebugRequest del(String path, Object? body,
+            [Map<String, String> query = const {}]) =>
+        deleteParams(DebugRequest.forTest(
+            method: 'DELETE',
+            path: path,
+            query: query,
+            body: body == null ? const [] : utf8.encode(jsonEncode(body))));
+    // Без этого папка удалялась вместе с серверами.
+    expect(del('/folders/x', {'keep_servers': true}).qBool('keep_servers'), isTrue);
+    expect(del('/directions/vpn-2', {'target': 'vpn-3'}).q('target'), 'vpn-3');
+    expect(del('/subs/x', {'target': 'a'}, {'target': 'b'}).q('target'), 'b');
+    expect(del('/folders/x/members/0', {'rebuild': true}).qBool('rebuild'), isTrue);
+    for (final (path, body) in [
+      ('/folders/x', {'keep': true}),
+      ('/folders/x', {'keep_servers': [true]}),
+      ('/workspaces/x', {'force': true}),
+    ]) {
+      expect(() => del(path, body), throwsA(isA<BadRequest>()), reason: path);
+    }
+    // Своё тело читает сам вызов.
+    expect(del('/wifi_history', {'ssid': 'a'}).query, isEmpty);
+  });
+
   test('каждый параметр, который читает /action, назван в справке', () {
     final source = File('lib/services/debug/handlers/action.dart')
         .readAsStringSync();

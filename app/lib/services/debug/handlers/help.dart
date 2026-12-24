@@ -1071,11 +1071,26 @@ curl -H "Authorization: Bearer \$TOKEN" 'http://127.0.0.1:9269/logs?level=error,
 - Token stays stable until you Regenerate it in the UI — stable for curl sessions.
 ''';
 
+/// Запись справки о вызове; `null` — его там нет. `{…}` в пути записи — любое
+/// одно звено, точное совпадение важнее.
+Map<String, Object>? helpOf(String method, String path) {
+  final want = path.split('/');
+  Map<String, Object>? found;
+  for (final Map<String, Object> e in _capabilityJson['endpoints'] as List) {
+    if (!'${e['method']}'.split('|').contains(method)) continue;
+    if (e['path'] == path) return e;
+    final parts = '${e['path']}'.split('/');
+    if (parts.length == want.length &&
+        parts.indexed.every((p) => p.$2.startsWith('{') || p.$2 == want[p.$1])) {
+      found ??= e;
+    }
+  }
+  return found;
+}
+
 /// Параметры вызова, названные в справке.
 Set<String> helpParamsOf(String method, String path) => {
-      for (final Map<String, Object> e in _capabilityJson['endpoints'] as List)
-        if (e['path'] == path && '${e['method']}'.split('|').contains(method))
-          ...?(e['params'] as Map<String, String>?)?.keys,
+      ...?(helpOf(method, path)?['params'] as Map<String, String>?)?.keys,
     };
 
 const Map<String, dynamic> _capabilityJson = {

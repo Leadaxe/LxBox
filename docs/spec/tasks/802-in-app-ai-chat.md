@@ -1037,6 +1037,8 @@ loaded, the VPN restarted with the previous servers, and the assistant said «ap
   they used to be lost without a word, `force` here and `wait` at `reload-vpn`. Known are the
   ones named in the help; anything else in the body is named in `ignored` of the answer. At
   `/subs/{id}/refresh` an unknown field is 400, as at all `/subs` calls.
+- The same at every `DELETE`, but an unknown field is 400 and nothing is deleted:
+  `keep_servers` in the body used to be lost, and a folder went away with its servers.
 - `POST /subs/{id}/refresh` does not rebuild the config, also when the subscription is set to
   do it on update; `/action/refresh-subs` does, by that setting. The config is marked as
   outdated and is rebuilt on the way back to the home screen or at Start, without a banner.

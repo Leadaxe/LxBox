@@ -1,7 +1,8 @@
+import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
-import 'help.dart' show helpParamsOf;
+import 'help.dart' show helpOf, helpParamsOf;
 
 /// Тело у этого вызова — сам конфиг, а не параметры.
 const _kOwnBody = {'/action/check-config'};
@@ -31,6 +32,30 @@ const _kOwnBody = {'/action/check-config'};
     req: plain.isEmpty ? req : req.withQuery({...plain, ...req.query}),
     ignored: [...ignored, ...odd],
   );
+}
+
+/// То же у удаления, но непонятое — отказ: `keep_servers` из тела молча
+/// терялся, и папка удалялась вместе с серверами. У вызова со своим телом
+/// (`DELETE /wifi_history`) оно не трогается.
+DebugRequest deleteParams(DebugRequest req) {
+  if (req.method != 'DELETE' ||
+      req.body.isEmpty ||
+      helpOf(req.method, req.path)?['body'] != null) {
+    return req;
+  }
+  final body = strictBody(req, helpParamsOf(req.method, req.path));
+  for (final e in body.entries) {
+    if (e.value is Map || e.value is List) {
+      throw BadRequest('field "${e.key}" must be a string, a number or a bool');
+    }
+  }
+  return body.isEmpty
+      ? req
+      : req.withQuery({
+          for (final e in body.entries)
+            if (e.value != null) e.key: '${e.value}',
+          ...req.query,
+        });
 }
 
 /// Ответ, в котором названо непонятое.

@@ -7,6 +7,7 @@ import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../handlers/action.dart';
+import '../handlers/action_params.dart' show deleteParams;
 import '../handlers/assistant.dart';
 import '../handlers/backup.dart';
 import '../handlers/chains.dart';
@@ -341,7 +342,7 @@ class DebugServer {
 
 /// Таблица префиксов Debug API. `DebugServer` и `/help`-тест читают одну.
 Router buildDebugRouter() {
-  return Router()
+  return Router(prepare: deleteParams)
     ..mount('/ping', pingHandler)
     ..mount('/help', helpHandler)
     ..mount('/state', stateHandler)
