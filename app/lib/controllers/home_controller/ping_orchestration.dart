@@ -335,9 +335,6 @@ mixin _PingMixin on ChangeNotifier {
     if (_massPingEpoch != epoch) return;
     _addDebug(DebugSource.app, 'Mass ping started (${nodes.length} nodes, concurrency=$concurrency)');
 
-    // Parallel ping with limited concurrency
-    var index = 0;
-
     // §286 — батчинг: воркеры пишут результат НЕ через _emit-на-ноду (это давало
     // ~150 полных ребилдов HomeScreen пачкой при 148 нодах — главный источник
     // «подлагивает»), а в аккумуляторы; периодический flush (_massPingFlushMs)
@@ -364,33 +361,15 @@ mixin _PingMixin on ChangeNotifier {
       flush();
     });
 
-    Future<void> worker() async {
-      while (true) {
-        final i = index++;
-        if (i >= nodes.length) break;
-        if (!_massPingRunning || _massPingEpoch != epoch || !_state.tunnelUp) break;
-        final tag = nodes[i];
-        try {
-          final r = await _cc.urlTestOutbound(tag,
-              link: massPingUrl, timeoutMs: massPingTimeout);
-          if (_massPingEpoch != epoch) break;
-          // §4.6 — ok → delay (вкл. 0мс); fail (error непустой) → -1.
-          pendingDelay[tag] = r.lastDelayValue;
-          pendingBusy[tag] = '';
-        } catch (_) {
-          if (_massPingEpoch != epoch) break;
-          pendingDelay[tag] = -1;
-          pendingBusy[tag] = '';
-        }
-      }
-    }
-
-    final workers = List.generate(
-      concurrency.clamp(1, nodes.length),
-      (_) => worker(),
-    );
     try {
-      await Future.wait(workers);
+      await _testNodes(nodes,
+          epoch: epoch,
+          concurrency: concurrency,
+          url: massPingUrl,
+          timeoutMs: massPingTimeout, onResult: (tag, ms) {
+        pendingDelay[tag] = ms;
+        pendingBusy[tag] = '';
+      });
     } finally {
       flushTimer.cancel();
       flush(); // финальный слив накопленного (epoch-guarded внутри)
@@ -418,6 +397,93 @@ mixin _PingMixin on ChangeNotifier {
       // тестит членов заново и делает переселект. Дубль-пробы — цена
       // переселекта на текущем ядре. §677 — только Fastest (см. ниже).
       unawaited(_runAllUrltestGroups(epoch));
+    }
+  }
+
+  /// Замерить [nodes] в [concurrency] потоков: задержка в мс, −1 — не ответил.
+  /// Прерывается сменой эпохи, остановкой VPN и [cancelMassPing].
+  Future<void> _testNodes(
+    List<String> nodes, {
+    required int epoch,
+    required int concurrency,
+    required String url,
+    required int timeoutMs,
+    required void Function(String tag, int ms) onResult,
+  }) async {
+    var index = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = index++;
+        if (i >= nodes.length) break;
+        if (!_massPingRunning || _massPingEpoch != epoch || !_state.tunnelUp) break;
+        final tag = nodes[i];
+        try {
+          final r = await _cc.urlTestOutbound(tag, link: url, timeoutMs: timeoutMs);
+          if (_massPingEpoch != epoch) break;
+          // §4.6 — ok → delay (вкл. 0мс); fail (error непустой) → -1.
+          onResult(tag, r.lastDelayValue);
+        } catch (_) {
+          if (_massPingEpoch != epoch) break;
+          onResult(tag, -1);
+        }
+      }
+    }
+
+    await Future.wait(
+        [for (var i = 0; i < concurrency.clamp(1, nodes.length); i++) worker()]);
+  }
+
+  /// Замер для `POST /nodes/test`: любые узлы работающего ядра, не дольше
+  /// [limit]. Возвращает то, что успели; `null` — уже идёт другой замер.
+  ///
+  /// В отличие от [runMassUrltest] автовыбор групп после него не запускается:
+  /// вызов только читает и сервер под человеком не меняет. Узлы, что видны в
+  /// списке, получают свои числа, как от кнопки.
+  Future<Map<String, int>?> testNodes(List<String> nodes,
+      {required Duration limit}) async {
+    if (_massPingRunning) return null;
+    if (!_state.tunnelUp || nodes.isEmpty) return const {};
+    _massPingRunning = true;
+    final epoch = ++_massPingEpoch;
+    final direction = _state.delayDirectionKey;
+    final shown = _state.nodes.toSet();
+    final out = <String, int>{};
+    final clock = Stopwatch()..start();
+    _emit(_state.copyWith(pingBusy: {
+      for (final tag in nodes)
+        if (shown.contains(tag)) tag: '…',
+    }));
+    try {
+      final concurrency = await SettingsStorage.getPingConcurrency();
+      _addDebug(DebugSource.app,
+          'Node test started (${nodes.length} nodes, concurrency=$concurrency)');
+      final left = limit - clock.elapsed;
+      await _testNodes(nodes,
+              epoch: epoch,
+              concurrency: concurrency,
+              url: pingUrl,
+              timeoutMs: pingTimeout,
+              onResult: (tag, ms) => out[tag] = ms)
+          .timeout(left.isNegative ? Duration.zero : left, onTimeout: () {});
+      return {...out};
+    } finally {
+      // Эпоха другая — замер отменил человек или VPN остановлен: там уже убрано.
+      if (_massPingEpoch == epoch) {
+        _massPingRunning = false;
+        _massPingEpoch++; // опоздавшие ответы уже никому не нужны
+        if (out.length < nodes.length) unawaited(_cc.cancelPing());
+        _emit(_state.copyWith(
+          pingBusy: const {},
+          delayByDirection: _delaysWith({
+            for (final e in out.entries)
+              if (shown.contains(e.key)) e.key: e.value,
+          }, direction: direction),
+          pingBatchGen: _state.pingBatchGen + 1,
+        ));
+        _recomputeDependencyHealth();
+        _addDebug(DebugSource.app,
+            'Node test finished (${out.length} of ${nodes.length})');
+      }
     }
   }
 

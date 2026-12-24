@@ -12,6 +12,7 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'POST /action/check-config': AiCallClass.read,
   'POST /action/urltest': AiCallClass.read,
   'POST /action/urltest-all': AiCallClass.read,
+  'POST /nodes/test': AiCallClass.read,
   'POST /action/pathmtu': AiCallClass.read,
   'POST /diagnostics/url-check': AiCallClass.read,
   'POST /diagnostics/stun': AiCallClass.read,

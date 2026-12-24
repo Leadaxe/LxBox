@@ -858,6 +858,18 @@ POST /connections/close                        Body {"id": "..."} or {"all": tru
 GET  /nodes/status?tag=T                       WireGuard/AWG node in the core: state (never_built|building|up|asleep|torn_down|
                                                  down|disabled), idle_s, peers:[{endpoint, last_handshake_s_ago (null = none
                                                  this session: the server does not answer), rx, tx, session_rx, session_tx}]
+POST /nodes/test[?direction=D][&source=S][&protocol=vless,trojan][&name=*mask*][&fastest=N][&wait=25]
+                                                 Test servers, wait for the end and get a short table. No filters — every
+                                                 server of the running VPN. direction (tag or name), source (subscription or
+                                                 folder: id or name) and name (mask, * = anything, case does not matter) can be
+                                                 repeated; protocol takes a list. Any value of one filter, all filters together.
+                                                 fastest=N — show the N fastest (all matching ones are tested); 50 by default.
+                                                 → {complete, summary:{total,answered,no_answer,not_measured},
+                                                 delays_ms:{tag: ms, fastest first}, no_answer:[…], not_measured:[…]} (up to 20
+                                                 names in each list, summary counts all). Not done in wait seconds (1..60) —
+                                                 complete=false with what is measured. 409: the VPN is off, or a test is
+                                                 already running (it is not interrupted). Changes no setting and
+                                                 chooses no server; Auto may still switch by its own checks
 GET  /build                                    What the last config build left out and why: nodes (by config tag), sources
                                                  (by source id), chains, rules and DNS servers with a missing target,
                                                  directions without nodes, template. built=false — no build since start
@@ -1242,6 +1254,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},
     {'method': 'GET', 'path': '/nodes/status', 'params': {'tag': 'node tag as in the config'}, 'description': 'WireGuard/AWG node in the running core: {state, idle_s, peers:[{public_key,endpoint,last_handshake_s_ago,rx,tx,session_rx,session_tx}]}; last_handshake_s_ago null = no handshake this session. 409 VPN off or not a WireGuard node'},
+    {'method': 'POST', 'path': '/nodes/test', 'params': {'direction': 'tag or name, repeatable', 'source': 'subscription or folder: id or name, repeatable', 'protocol': 'comma-separated: vless,trojan,hysteria2', 'name': 'mask, * = anything, repeatable', 'fastest': 'show the N fastest; all matching are tested (default 50)', 'wait': '1..60 s (default 25)'}, 'description': 'Test servers and wait for the result; no filters = every server of the running VPN. → {complete,summary:{total,answered,no_answer,not_measured},delays_ms:{tag:ms, fastest first},no_answer,not_measured}. complete=false — out of time, the measured part is there. 409: VPN off or a test already running. Use it instead of many /action/urltest?tag='},
     {'method': 'GET', 'path': '/build', 'description': 'What the last config build left out and why: nodes, sources, chains, rules, route_final, dns_servers, directions_without_nodes, template'},
     {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
     {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled, locked, vars'},

@@ -583,7 +583,7 @@ closes it. One widget for both (`AiStepDetails`).
 
 First «разделить бы»: a red card «Changes that delete data» also held «Turn the VPN back on». Two
 cards were not clear either: «откат отменит удаление? не очевидно!», «я бы удаления рисовал бы
-внутри изменений вложенным бы блоком». The look is by the mockup, approved by AI PM.
+внутри изменений вложенным бы блоком». The look was shown to the owner on 2026-12-24: «принимаю».
 
 - A batch is one card *Changes*. Deletions stand in it as a red block *Deletion* in their place
   by order, other dangerous calls — as *Needs attention*; *Cancel*, *Disable* and *Delete* are in
@@ -1073,6 +1073,22 @@ nothing leaves before the person activates a code or writes in the chat.
 - The chat is activated with a code issued on the server, for one device only;
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
+
+## One call to test servers (owner, 2026-12-24)
+
+Asked to compare all servers, the assistant made 80 tests one by one and read the whole state.
+«сделать в приложении инструмент апи дать все или не все с фильтрами:
+направления/протоколы/маска имени»; «protocol может быть более 1го»; about `limit`: «думается померь 5
+первых»; «да, делай с fastest».
+
+- `POST /nodes/test` tests the servers of the running VPN, waits for the end and answers with a
+  table: tag and delay, the fastest first, the silent and the not measured by name, a summary.
+  Parameters and edge cases — `docs/api/debug-api-reference.md`.
+- The test is the one of the button (`_testNodes`), without the choice of a server by the groups
+  after it: the call only reads. One test at a time, a running one is never interrupted.
+- Measured on the emulator on 2026-12-24, 8 minutes each: Auto switched once with no calls at all,
+  not once in 16 calls and not once in 8 runs of the button's test.
+- 50 servers — about two thousand characters; 50 rows and 20 names at most, the summary counts all.
 
 ## Checks and automatic actions: whose decision (2026-12-23)
 

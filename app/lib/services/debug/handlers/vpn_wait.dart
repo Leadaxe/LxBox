@@ -18,6 +18,9 @@ const Set<String> _kVpnWaitPaths = {
 
 const int kMaxVpnWaitSeconds = 60;
 
+/// Замер серверов тоже ждёт сам, `wait` у него о другом: сколько мерить.
+const String kNodesTestPath = '/nodes/test';
+
 const String _kStopPath = '/action/stop-vpn';
 
 /// Сколько `stop-vpn` ждёт остановки, если `wait` не задан.
@@ -39,6 +42,10 @@ Duration vpnWaitBudget(DebugRequest req) {
   // Возврат снапшота ждёт перезапуска или подъёма VPN сам.
   if (req.path.startsWith('/snapshots/') && req.path.endsWith('/restore')) {
     return const Duration(seconds: kMaxVpnWaitSeconds);
+  }
+  if (req.path == kNodesTestPath) {
+    final s = int.tryParse(req.query['wait'] ?? '') ?? 0;
+    return s < 1 || s > kMaxVpnWaitSeconds ? Duration.zero : Duration(seconds: s);
   }
   final stop = req.path == _kStopPath;
   if (!stop && !_kVpnWaitPaths.contains(req.path)) return Duration.zero;

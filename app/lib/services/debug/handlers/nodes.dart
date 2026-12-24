@@ -17,6 +17,8 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
+import 'nodes_measure.dart';
+import 'vpn_wait.dart' show kNodesTestPath;
 
 /// `/nodes/*` — Фича 478. Узел глазами ЭМИТТЕРА, а не хранения.
 ///
@@ -30,6 +32,7 @@ import '_shared.dart';
 /// - `PATCH /nodes/{tag}[?rebuild=true]` → `{"detour": <tag | {folder_id?,
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
+/// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
   final s = req.uri.pathSegments;
   // Чтения узла по тегу нет: прочие методы на `/nodes/{tag}` — 404, как
@@ -42,6 +45,9 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
     return _setDetour(s[1], req, ctx);
   }
   if (req.path == '/nodes/status' && req.method == 'GET') return _status(req);
+  if (req.path == kNodesTestPath && req.method == 'POST') {
+    return nodesTest(req, ctx);
+  }
   if (req.path != '/nodes/link') throw NotFound('nodes path: ${req.path}');
   if (req.method != 'GET') {
     throw BadRequest('method ${req.method} not allowed on /nodes/link');

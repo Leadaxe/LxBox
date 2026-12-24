@@ -2023,9 +2023,21 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 | `POST /connections/close` | `{"id": "…"}` или `{"all": true}` |
 | `POST /action/clear-dns-cache` | сбросить DNS-кэш работающего ядра, соединения остаются |
 | `GET /nodes/status?tag=` | WG/AWG-узел в работающем ядре: `state`, `idle_s`, `peers[{endpoint, last_handshake_s_ago, rx, tx, …}]`; `last_handshake_s_ago: null` — рукопожатия в этом сеансе не было |
+| `POST /nodes/test[?direction=&source=&protocol=&name=&fastest=&wait=]` | замерить серверы работающего VPN, дождаться конца и получить таблицу: `{ok, complete, summary{total, answered, no_answer, not_measured}, delays_ms{тег: мс}, no_answer[], not_measured[]}`, быстрые сверху. Подробно — ниже |
 | `GET /build` | что последняя сборка не взяла в конфиг и почему: узлы, источники, цепочки, правила и DNS-серверы без цели, Направления без узлов, шаблон. `built: false` — сборки с запуска не было |
 | `GET /catalog/vars`, `/catalog/presets`, `/catalog/dns_servers` `[?q=]` | что бывает в настройках: имена, допустимые значения, умолчания. Значения секретов — с `reveal=true` |
 | `GET\|POST /subs/{id}/nodes` | узлы подписки `{node, protocol, enabled}`; `POST {"enabled", "nodes"?}` переключает названные или все. Незнакомое имя — 404, ничего не меняется |
+
+**`POST /nodes/test`.** Без отбора — все серверы работающего конфига, не только выбранного
+Направления. `direction` (тег или имя), `source` (подписка или папка, id или имя) и `name` (маска,
+`*` — что угодно, регистр не важен) можно повторять, `protocol` — список через запятую. Внутри
+одного отбора — «или», между разными — «и». `fastest=N` — сколько самых быстрых показать, меряются
+все подходящие; без него до 50. В `no_answer` и `not_measured` до 20 имён, `summary` считает всех.
+`wait` — срок, 1–60 с, без него 25: не успели все — `complete: false` и то, что измерено. VPN
+выключен или замер уже идёт (в том числе с экрана) — 409, идущий не прерывается. Ничего не подошло —
+`total: 0`; неизвестные Направление или источник — 404. Сервер вызов не
+выбирает и автовыбор групп не запускает; Auto при этом может сменить сервер по своим проверкам, как
+и без вызова.
 
 `GET /device` отдаёт и `permissions`: `notifications`, `location_precise`,
 `location_always`, `nearby_wifi`, `location_switch_on` — без геолокации не
