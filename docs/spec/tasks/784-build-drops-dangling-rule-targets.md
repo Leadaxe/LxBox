@@ -85,6 +85,9 @@ removes such a rule (or retargets it to a live `route.final`).
    `routeFinalMissing`; a third generic check after the sanitiser moves any
    `route.final` that is not a written tag to `vpn-1` (if `vpn-1` is written;
    otherwise the validator still catches it).
+   Contract 1.1.257: a stored `reject` or `drop` (a backup can bring them)
+   goes to `block`, `direct` goes to `direct-out`, with a line in the log and
+   no SnackBar; Default traffic shows that outbound. The stored value stays.
 5. **DNS.** `healLateDanglingDnsDetours`
    (`post_steps/heal_detour_dropped_dns.dart`) reruns the second fail-closed
    line over the final tags after the sanitiser: a DNS server whose `detour`

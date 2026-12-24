@@ -7,6 +7,8 @@
 > **Update §245 (05.07.2026):** toggle «Replace existing chain» в
 > Settings-табе заменён на radio «Replace all» / «Fill missing» (тексты
 > адаптируются под folderMode: member/members). Поведение без изменений.
+> С 23.12.2026 режимов три: «Replace existing» / «Add to all» / «Only where
+> missing» — [245](245-detour-mode-wording.md).
 
 ## Ключевое наблюдение (проверено)
 

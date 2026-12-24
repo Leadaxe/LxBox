@@ -9,10 +9,40 @@ L×Box parses proxy URIs from subscriptions and converts them into [sing-box](ht
 - [`app/lib/services/parser/ini_parser.dart`](../app/lib/services/parser/ini_parser.dart) — WireGuard INI
 - [`app/lib/services/parser/parse_all.dart`](../app/lib/services/parser/parse_all.dart) — orchestrator
 - [`app/lib/models/node_spec.dart`](../app/lib/models/node_spec.dart), [`node_spec_emit.dart`](../app/lib/models/node_spec_emit.dart) — sealed `NodeSpec` + `emit()` / `toUri()`. `toUri()` is **not** implemented per variant: every variant delegates to `uriViaEngineRequired`, which writes the link through the section engine (the emit rules live in the registry). Tailscale is the one exception — `toUriTailscale`, because the node has no link form of its own
-- `openvpn-client` (task 586, contract 1.1.99) and `openconnect` (task 654, contract 1.1.120/1.1.122): registry types without an app model. Pasted as sing-box JSON (OpenConnect also gets an Add server form, task 654 wave B); no links. Accepted from any source (own record, a document with other types, a subscription) as `UnknownTypeSpec` without the unknown-type warning, into `endpoints[]`. The body is the sanitised one: described fields follow their registry rules, every other key passes through the wildcard `*` (contract 1.1.122; `openvpn-client` is `order: ["*"]`, i.e. as written). The node address is not written into the body (`openconnect` has no `server_port`). On a core without `with_openvpn` / `with_openconnect` the build drops the node with `openvpn_core_unsupported` / `openconnect_core_unsupported`
+- `openvpn-client` (task 586, contract 1.1.99) and `openconnect` (task 654, contract 1.1.120/1.1.122): registry types without an app model. Pasted as sing-box JSON or entered in the Add server form; `openvpn-client` is also read from an `.ovpn` profile, see [OpenVPN profiles](#openvpn-profiles-ovpn); no links. Accepted from any source (own record, a document with other types, a subscription) as `UnknownTypeSpec` without the unknown-type warning, into `endpoints[]`. The body is the sanitised one: described fields follow their registry rules, every other key passes through the wildcard `*` (contract 1.1.122; since contract 1.1.251 `openvpn-client` also has its form fields and the fields the core checks described). The node address is not written into the body (`openconnect` has no `server_port`). On a core without `with_openvpn` / `with_openconnect` the build drops the node with `openvpn_core_unsupported` / `openconnect_core_unsupported`
 - Wildcard `*` (contract 1.1.122): a `fields["*"]` entry is not a field; keys of that object not described in `fields` are copied as is, without `unknown_key`; it is not inherited by nested described objects. Every field walk skips it (`ContractRegistry` drops it from the parsed field maps, `order` keeps it as the emission slot). Form model of a node — `registry_form.dart` (attribute `form`, corpus `corpus/form`); label of the `variant` role (`openconnect·fortinet`) — `variantLabelByRegistry`
 - Config section of every type — the `kind` of its registry record (`ContractRegistry.isEndpointType`); the app keeps no list of endpoint types (task 586)
 - Types outside the registry (e.g. `future-proto`): accepted only from an own source (own server, folder member, node editor) as `UnknownTypeSpec` with an info warning «Unknown node type»; the body goes to the core as written, into `outbounds[]`; in a subscription such an entry is still dropped (task 585)
+
+### OpenVPN profiles (`.ovpn`)
+
+A profile is accepted as a file, as pasted text and as the body of a
+subscription. It is recognised by its content, the file name only supplies the
+node name. One text is one `openvpn-client` node; the text itself is kept as the
+source (`origin.kind: ovpn`). The directive table is the registry section
+[`openvpn-client.json`](../app/contract/registry/protocols/openvpn-client.json) →
+`mappers.ovpn`, printed in
+[the generated page](contract/protocols/openvpn-client.md).
+
+| In the profile | Result |
+|---|---|
+| Node name | `setenv FRIENDLY_NAME`, then the file name without the extension, then the address of the first server |
+| Several `remote` lines or `<connection>` blocks | one node with several `servers[]` |
+| `auth-user-pass` without a login and password, or with a file name | the node is added with the warning `ovpn_credentials_missing`; the login and password go into the node settings |
+| No `remote-cert-tls` | `tls.remote_certificate_tls: "none"`: without the key the core checks for a server certificate, which the profile did not ask for |
+| Scripts (`up`, `down` and others) | never run, each is named by `ovpn_script_ignored` |
+| Proxy and DNS lines | not applied, named by `ovpn_proxy_ignored` / `ovpn_dns_ignored` |
+
+The profile is rejected, with the reason shown, when a certificate or key lies in
+a separate file (`ovpn_external_file`), the device is TAP
+(`ovpn_tap_unsupported`), the private key has a passphrase
+(`ovpn_key_encrypted`), the key is PKCS#12 (`ovpn_pkcs12_unsupported`), the
+server uses `scramble` (`ovpn_obfuscation_unsupported`) or asks for a one-time
+code (`ovpn_interactive_auth_unsupported`), the profile describes a server
+(`ovpn_mode_unsupported`), carries several of `tls-auth`, `tls-crypt` and
+`tls-crypt-v2` (`ovpn_control_wrap_conflict`), or has an unclosed block or quote
+(`ovpn_syntax_invalid`). All codes with their texts are in
+[the warnings page](contract/warnings.md).
 
 **Sanitisers and guards.** Every place where a value is dropped, normalised,
 defaulted or degraded so the core does not fail — the full registry with
@@ -1411,7 +1441,7 @@ raw `/` inside the base64 is escaped (§106). The default port is `443`.
 | `sni` | The TLS SNI; empty means the core's default (`www.cloudflare.com` since lx.25-rc.4) |
 | `disable_sni` | `1`/`true` produces a ClientHello with no SNI. NOT a synonym for an empty `sni` (which is replaced by the profile's default). §393 |
 | `mtu` | int, default `1280` |
-| `idle_timeout` | A Go duration for the tunnel's idle-suspend. Empty = the key is not written and the tunnel is never suspended: the core's default is off, and the global `lx.masque.idle_timeout` (fork SPEC 098) is not written by LxBox; an explicit `0` or a negative value keeps the tunnel up whatever the global default (§128) |
+| `idle_timeout` | A Go duration for the tunnel's idle-suspend. Empty = the key is not written and the tunnel is never suspended: the core's default is off, unless the setting **MASQUE idle timeout** (`lx.masque.idle_timeout`) is on; an explicit `0` or a negative value keeps the tunnel up whatever that setting says. On core 1.15 the timeout is one for all nodes, see “The form for core 1.15” |
 | `keep_alive` | A Go duration for the QUIC keepalive (empty means `30s`; `vhttp=h3` only) |
 
 **§393 — two generations of names.** The emitter writes only the new ones
@@ -1426,6 +1456,10 @@ The key is named `vhttp` and NOT `transport`: in every other protocol
 the value is the HTTP version (`h3`/`h2`) as a flat string.
 
 ### sing-box Outbound Mapping
+
+The stored node, the backup and the link always keep the form below. A core of
+the 1.14 line gets it as it is; a core of the 1.15 line gets another form, see
+“The form for core 1.15”.
 
 It is emitted as an **Outbound** (not an Endpoint, unlike WireGuard). `ip` and
 `ipv6` are split out of `address` by looking for a `:` (v6). `mtu`,
@@ -1475,6 +1509,59 @@ supported in the client: it never went out.
 when `vhttp: h2`: with h3 there is nothing to fragment (QUIC does not carry TLS
 over TCP), the core ignores such fields with a warning, and the builder skips h3
 nodes silently.
+
+### The form for core 1.15
+
+Since `v1.15.0-lx.1-rc.9` the core has no outbound type `masque`: one such node
+would make it refuse the whole config. When the core is `v1.15.0-lx.1-rc.6` or
+newer, the config build writes the node as an endpoint `masque-client`, as the
+last step over the nodes. An older core, or one whose version is unknown, gets
+the old form. The single-node test, the probes and the check on saving a node do
+the same. The table is `body.successor` of `masque` in the registry.
+
+```json
+{
+  "type": "masque-client",
+  "tag": "<tag>",
+  "server": "<host>",
+  "server_port": 443,
+  "profile": "cloudflare",
+  "version": 3,
+  "disable_version_fallback": true,
+  "private_key": "<privKeyDer>",
+  "public_key": "<serverPubDer>",
+  "address": ["172.16.0.2/32", "2606:4700:110:...::/128"],
+  "tls": { "server_name": "www.cloudflare.com" },
+  "mtu": 1280,
+  "keep_alive_period": "30s"
+}
+```
+
+| Stored node | For core 1.15 |
+|---|---|
+| `vhttp: h3` | `version: 3`, `disable_version_fallback: true` |
+| `vhttp: h2` | `version: 2` |
+| `vhttp: auto` or no key | neither key: HTTP/3 with a fallback to HTTP/2 |
+| `ip`, `ipv6` | `address`, always with a mask |
+| `profile: standard` | no `profile`, `tls.enabled: true` |
+| `uri` | `headers.Host` and `path` |
+| `idle_timeout` | `lx.masque.idle_timeout` of the config, one for all nodes |
+| `detour` and other dial fields | unchanged |
+
+The shared timeout is the setting **MASQUE idle timeout**. With Off it is the
+longest timeout of the nodes; if a node has none, or `0`, it is not written and
+the tunnels stay up.
+
+A node the new form cannot express (a single network in `network_list`, a
+negative `keep_alive_period`, no address, an unknown key) is left out of the
+config with the warning `masque_core_unsupported`; the rest of the config works.
+
+The core brings these tunnels up at its start; a connection made before that,
+in the first second or so, is refused. Probes do not wait for the start:
+the app gives their temporary nodes `on_demand: true`, and the core then holds
+the first request until the tunnel is up. The tunnel config has no `on_demand`:
+with it the core closes a node, and its open connections, when another node is
+picked or the device pauses.
 
 **Fragmentation yields** (§574, contract 1.1.84). A node flag `tls.fragment`
 is removed when the build gives the node a `detour` (code

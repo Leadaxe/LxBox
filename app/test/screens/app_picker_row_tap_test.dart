@@ -23,8 +23,10 @@ void main() {
       if (call.method == 'getAppIcon') return '';
       if (call.method == 'getInstalledApps') {
         return <dynamic>[
-          {'packageName': 'com.a', 'appName': 'Alpha', 'isSystem': false},
-          {'packageName': 'com.b', 'appName': 'Beta', 'isSystem': false},
+          {'packageName': 'com.a', 'appName': 'Alpha', 'isSystemApp': false},
+          {'packageName': 'com.b', 'appName': 'Beta', 'isSystemApp': false},
+          {'packageName': 'com.s', 'appName': 'SysOn', 'isSystemApp': true},
+          {'packageName': 'com.t', 'appName': 'SysOff', 'isSystemApp': true},
         ];
       }
       return null;
@@ -44,7 +46,7 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: LocaleController.supportedLocales,
-        home: const AppPickerScreen(selected: {'com.a'}),
+        home: const AppPickerScreen(selected: {'com.a', 'com.s'}),
       );
 
   /// Не pumpAndSettle: подгрузка иконок держит таймеры, settle не наступает.
@@ -96,5 +98,22 @@ void main() {
     ));
     await settle(tester);
     expect(checkboxOf(tester, 'Alpha').value, isFalse);
+  });
+
+  testWidgets('отмеченное системное приложение видно при скрытых системных',
+      (tester) async {
+    await tester.pumpWidget(host());
+    await settle(tester);
+    expect(checkboxOf(tester, 'SysOn').value, isTrue);
+    expect(find.text('SysOff'), findsNothing);
+
+    await tester.tap(find.descendant(
+      of: find.ancestor(
+          of: find.text('SysOn'), matching: find.byType(ListTile)),
+      matching: find.byType(Checkbox),
+    ));
+    await settle(tester);
+    expect(checkboxOf(tester, 'SysOn').value, isFalse,
+        reason: 'снятая строка остаётся, галочку можно вернуть');
   });
 }

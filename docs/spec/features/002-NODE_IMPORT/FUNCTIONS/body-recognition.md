@@ -14,8 +14,8 @@ and split into entries for the matching parser.
 ## What it does
 
 Looks at the text as a whole (a subscription body, a file, a paste) and decides what it is:
-a list of links, base64 of something, JSON of which dialect, `.conf` or an Amnezia
-profile. Then it slices it into entries and hands each one to its parser.
+a list of links, base64 of something, JSON of which dialect, `.conf`, an OpenVPN
+profile or an Amnezia one. Then it slices it into entries and hands each one to its parser.
 
 ## Parameters
 
@@ -33,6 +33,7 @@ Source kinds are a registry table; they are tried by priority, the lowest number
 | 35 | `xray_config` | object, `outbounds` contain `protocol` | `outbounds[]` |
 | 40 | `singbox_outbound` | object with `type` | the object itself |
 | 50 | `singbox_config` | object with `outbounds`/`endpoints` | `outbounds[]` + `endpoints[]` |
+| 55 | `openvpn_profile` | OpenVPN directives at line starts: `remote` with a companion line, or `dev` with a role | the text itself |
 | 60 | `wireguard_conf` | the first non-comment section is `[Interface]` | the text itself |
 | 100 | `uri_lines` | everything else | non-empty non-comment lines |
 
@@ -40,7 +41,8 @@ Base64 removal depth — 2 layers. List comments — `#`, `//`, `;`.
 
 ## Inputs / Outputs
 
-**Input:** text. **Output:** one of the forms — link lines, INI texts, JSON
+**Input:** text. **Output:** one of the forms — link lines, INI texts, an
+OpenVPN profile, JSON
 with a declared path to entries, or "not decoded" with a reason.
 
 ## Rules and invariants

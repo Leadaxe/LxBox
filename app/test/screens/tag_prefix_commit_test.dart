@@ -44,7 +44,7 @@ void main() {
             onRegisterDetourServersChanged: (_) {},
             onRegisterDetourInAutoChanged: (_) {},
             onShowOverrideDetourPicker: () {},
-            onReplaceDetourChainChanged: (_) {},
+            onDetourChainModeChanged: (_) {},
             onCopyUrl: () {},
             onShowIntervalPicker: () {},
             onShowOnUpdateActionPicker: () {},

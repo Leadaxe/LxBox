@@ -104,6 +104,25 @@ object VpnWatchdog {
     }
 }
 
+/// «Туннель желателен» после смены статуса; `null` — не менять. Любая явная
+/// остановка, в том числе старт, который ядро отвергло и после починки
+/// ([repairStartOnce]), желание снимает: сторож такой старт не повторяет.
+internal fun vpnDesiredAfter(status: VpnStatus): Boolean? = when (status) {
+    VpnStatus.Started -> true
+    VpnStatus.Stopped -> false
+    else -> null
+}
+
+internal enum class WatchdogStep { Rearm, GiveUp, Restart }
+
+/// Что делать по будильнику при желательном туннеле. [noteRestart] считает
+/// рестарт и зовётся, только если служба мертва.
+internal fun watchdogStep(status: VpnStatus, noteRestart: () -> Int): WatchdogStep = when {
+    status != VpnStatus.Stopped -> WatchdogStep.Rearm
+    noteRestart() >= BootReceiver.STICKY_RESTART_LIMIT -> WatchdogStep.GiveUp
+    else -> WatchdogStep.Restart
+}
+
 class VpnWatchdogReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "VpnWatchdog"
@@ -111,20 +130,21 @@ class VpnWatchdogReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         val ctx = context.applicationContext
+        var restart = 0
         if (!BootReceiver.isVpnDesired(ctx)) {
             Log.d(TAG, "[vpn §428] alarm fired, VPN not desired — ignore")
             return
         }
         val status = TunnelState.status
-        if (status != VpnStatus.Stopped) {
+        val step = watchdogStep(status) { BootReceiver.noteStickyRestart(ctx).also { restart = it } }
+        if (step == WatchdogStep.Rearm) {
             // Процесс жив (тикер не успел из-за Doze) — просто переставить.
             Log.d(TAG, "[vpn §428] alarm fired, service alive (status=${status.name}) — re-arm")
             VpnWatchdog.arm(ctx)
             return
         }
-        val n = BootReceiver.noteStickyRestart(ctx)
-        Log.w(TAG, "[vpn §428] alarm fired, VPN desired but service dead — restart #$n")
-        if (n >= BootReceiver.STICKY_RESTART_LIMIT) {
+        Log.w(TAG, "[vpn §428] alarm fired, VPN desired but service dead — restart #$restart")
+        if (step == WatchdogStep.GiveUp) {
             BootReceiver.setVpnDesired(ctx, false)
             ServiceNotification.showAlert(
                 ctx,

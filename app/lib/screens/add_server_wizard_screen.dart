@@ -7,15 +7,23 @@ import 'package:flutter/services.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/node_spec.dart';
 import '../models/server_list.dart';
+import '../models/node_warning.dart';
 import '../models/template_vars.dart';
 import '../models/tls_spec.dart';
 import '../services/contract/registry_form.dart' hide FormState;
+import '../services/contract/registry_warning.dart';
+import '../services/file_import.dart';
 import '../services/node_emoji.dart' show isLoopbackServer;
+import '../services/parser/body_decoder.dart' show decode;
+import '../services/parser/parse_all.dart' show parseAll;
 import '../services/parser/uri_utils.dart' show newUuidV4;
+import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
+import '../widgets/banner_palette.dart' show warningSeverityStyle;
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/openconnect_form.dart';
+import '../widgets/openvpn_form.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/subscription/subscription_identity.dart';
 import '../widgets/safe_bottom.dart';
@@ -27,9 +35,9 @@ import '../widgets/focus_safe_tab_bar_view.dart';
 // (no template processing).
 final TemplateVars _emptyVars = TemplateVars.empty;
 
-/// §074 — Add server wizard. Full-screen route с 6 tabs: SOCKS5 form,
+/// §074 — Add server wizard. Full-screen route с 7 tabs: SOCKS5 form,
 /// HTTP form (§222), Paste URI, Paste JSON, Tailscale form (§435),
-/// OpenConnect form (§654 B).
+/// OpenConnect form (§654 B), OpenVPN form.
 /// Открывается long-press'ом на «+» в Subscriptions screen.
 ///
 /// Submit поведение:
@@ -43,6 +51,7 @@ final TemplateVars _emptyVars = TemplateVars.empty;
 ///   - OpenConnect tab (§654 B) → тело endpoint'а из формы реестра
 ///     (`registry_form.dart`) уходит JSON-текстом в `addFromInput` — тот же
 ///     разбор и санитайзер, что у вставки такого узла на вкладке Paste JSON.
+///   - OpenVPN tab → так же; «Load .ovpn file…» заполняет поля из профиля.
 ///
 /// После successful add → callback [onAdded] (regenerate config + save +
 /// snackbar в parent screen).
@@ -138,12 +147,23 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   Map<String, dynamic> _ocBody = {'flavor': _kOcDefaultFlavor};
   bool _ocTried = false;
 
+  // OpenVPN tab — как OpenConnect. `_ovpnRowsError` — строка Backup servers
+  // не читается: сохранять нельзя, набранной строки в теле нет.
+  static const _kDefaultOvpnTag = '⚡ openvpn';
+  final _ovpnTag = TextEditingController();
+  Map<String, dynamic> _ovpnBody = {};
+  bool _ovpnTried = false;
+  String? _ovpnRowsError;
+  // Что разбор сказал о загруженном профиле: узел из формы хранится телом,
+  // предупреждения разбора к нему не перейдут.
+  List<String> _ovpnNotes = const [];
+
   bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _tab = TabController(length: 6, vsync: this);
+    _tab = TabController(length: 7, vsync: this);
     _tab.addListener(() => setState(() {})); // обновить Add button enabled
     // §449 — hostname узла Tailscale: дефолт видно до создания узла, юзер его
     // правит или стирает (пусто = имя выбирает tsnet, как было).
@@ -154,6 +174,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     _httpTag.text = _httpAutoTag;
     _tsTag.text = _kDefaultTailscaleTag;
     _ocTag.text = _kDefaultOcTag;
+    _ovpnTag.text = _kDefaultOvpnTag;
     _socksHost.addListener(() {
       final next = _proxyAutoTag(_kDefaultSocksTag, _socksHost.text);
       if (next == _socksAutoTag) return;
@@ -189,6 +210,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
     _tsHostname.dispose();
     _tsExitNode.dispose();
     _ocTag.dispose();
+    _ovpnTag.dispose();
     super.dispose();
   }
 
@@ -209,6 +231,8 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
           await _submitTailscale();
         case 5:
           await _submitOpenConnect();
+        case 6:
+          await _submitOpenVpn();
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -287,6 +311,132 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
       origin: UserSource.manual,
     );
     await _afterAdd(addedTag: tag);
+  }
+
+  /// Узел OpenVPN — тем же путём, что [_submitOpenConnect].
+  Future<void> _submitOpenVpn() async {
+    final layout = formLayoutFor(kOpenVpnScheme);
+    if (layout == null) return;
+    if (_ovpnRowsError case final error?) {
+      showSnack(error);
+      return;
+    }
+    final st = layout.stateOf(_ovpnBody);
+    if ([
+      ...st.missing,
+      for (final v in st.outOfRange) v.path,
+    ].any((p) => openVpnFieldShown(st, p))) {
+      setState(() => _ovpnTried = true);
+      showSnack(getLocalText.s("Fill in the required fields"));
+      return;
+    }
+    final tagInput = _ovpnTag.text.trim();
+    final tag = tagInput.isNotEmpty ? tagInput : _kDefaultOvpnTag;
+    await widget.subController.addFromInput(
+      jsonEncode(
+        formBodyForSave(kOpenVpnScheme, {
+          'type': kOpenVpnScheme,
+          'tag': tag,
+          ..._ovpnBody,
+        }),
+      ),
+      origin: UserSource.manual,
+    );
+    await _afterAdd(addedTag: tag);
+  }
+
+  /// «Load .ovpn file…»: профиль заполняет поля формы и Tag.
+  Future<void> _loadOvpnFile() async {
+    final outcome = await pickFileSafely();
+    if (!mounted) return;
+    if (pickProblemText(outcome) case final problem?) {
+      showSnack(problem);
+      return;
+    }
+    if (outcome is! PickedFiles) return;
+    final file = outcome.single;
+    final dropped = <NodeWarning>[];
+    final nodes = isOpenVpnProfile(file.text)
+        ? parseAll(
+            decode(file.text),
+            nameHint: SubscriptionController.fileBaseName(file.name),
+            dropped: dropped,
+          )
+        : const <NodeSpec>[];
+    if (nodes.isEmpty) {
+      setState(() => _ovpnNotes = const []);
+      await _showProfileError(dropped.firstOrNull);
+      return;
+    }
+    final node = nodes.first;
+    final body =
+        (jsonDecode(jsonEncode(node.emit(_emptyVars).map)) as Map)
+            .cast<String, dynamic>()
+          ..remove('type')
+          ..remove('tag');
+    setState(() {
+      _ovpnTag.text = node.tag;
+      _ovpnBody = body;
+      _ovpnTried = false;
+      _ovpnNotes = _profileNotes(node.warnings);
+    });
+  }
+
+  static RegistryLang get _registryLang =>
+      registryLangForTag(LocaleController.I.effectiveTag);
+
+  /// Строки под кнопкой загрузки: сначала — что нет логина, дальше
+  /// заголовки предупреждений разбора (сведения без последствий — нет).
+  List<String> _profileNotes(List<NodeWarning> warnings) {
+    final codes = warnings.whereType<RegistryWarning>();
+    return [
+      if (codes.any((w) => w.code == 'ovpn_credentials_missing'))
+        getLocalText.s(
+          "The profile asks for a username and password. Enter them below.",
+        ),
+      for (final w in codes)
+        if (w.code != 'ovpn_credentials_missing' &&
+            registrySeverity(w.code) != WarningSeverity.info)
+          registryTitle(
+            w.code,
+            _registryLang,
+            path: w.path,
+            value: w.value,
+            params: w.params,
+          ),
+    ];
+  }
+
+  /// Почему профиль не загружен: заголовок и текст кода отказа.
+  Future<void> _showProfileError(NodeWarning? reason) {
+    final String text;
+    if (reason is RegistryWarning) {
+      text = [
+        for (final render in [registryTitle, registryText])
+          render(
+            reason.code,
+            _registryLang,
+            path: reason.path,
+            value: reason.value,
+            params: reason.params,
+          ),
+      ].where((s) => s.isNotEmpty).join('\n\n');
+    } else {
+      text = getLocalText.s("This file is not an OpenVPN profile.");
+    }
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getLocalText.s("The profile was not loaded")),
+        content: SingleChildScrollView(child: Text(text)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(getLocalText.s("OK")),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _submitSocks() async {
@@ -458,6 +608,8 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             const Tab(text: 'Tailscale'),
             // l10n-exempt: protocol name
             const Tab(text: 'OpenConnect'),
+            // l10n-exempt: protocol name
+            const Tab(text: 'OpenVPN'),
           ],
         ),
       ),
@@ -470,6 +622,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
           _buildJsonPaste(context),
           _buildTailscaleForm(context),
           _buildOpenConnectForm(context),
+          _buildOpenVpnForm(context),
         ],
       ),
     );
@@ -664,6 +817,85 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
             body: _ocBody,
             showErrors: _ocTried,
             onChanged: (b) => setState(() => _ocBody = b),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _insertOvpnTagEmoji(String emoji) {
+    final text = _ovpnTag.text;
+    final sel = _ovpnTag.selection;
+    final start = (sel.start >= 0 && sel.start <= text.length)
+        ? sel.start
+        : text.length;
+    final end = (sel.end >= 0 && sel.end <= text.length) ? sel.end : start;
+    final insert = '$emoji ';
+    _ovpnTag.value = TextEditingValue(
+      text: text.replaceRange(start, end, insert),
+      selection: TextSelection.collapsed(offset: start + insert.length),
+    );
+    setState(() {});
+  }
+
+  /// Форма OpenVPN: загрузка профиля, Tag и общий виджет [OpenVpnForm] (он
+  /// же — на вкладке Source правки узла).
+  Widget _buildOpenVpnForm(BuildContext context) {
+    final theme = Theme.of(context);
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32).withSafeBottom(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _loadOvpnFile,
+              icon: const Icon(Icons.file_open_outlined, size: 18),
+              label: Text(getLocalText.s("Load .ovpn file…")),
+            ),
+          ),
+          Text(
+            getLocalText.s("Fills the fields below from a profile"),
+            style: hintStyle,
+          ),
+          for (final note in _ovpnNotes)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                note,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: warningSeverityStyle(
+                    context,
+                    WarningSeverity.warning,
+                  ).$1,
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
+          _label(getLocalText.s("Tag (optional)")),
+          TextFormField(
+            controller: _ovpnTag,
+            decoration: _input(_kDefaultOvpnTag).copyWith(
+              suffixIcon: EmojiPickerButton(onPick: _insertOvpnTagEmoji),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            getLocalText.s(
+              "Shown as the server title in the Servers list. If empty, \"%s\" is used.",
+              _kDefaultOvpnTag,
+            ),
+            style: hintStyle,
+          ),
+          OpenVpnForm(
+            body: _ovpnBody,
+            showErrors: _ovpnTried,
+            onRowsError: (e) => _ovpnRowsError = e,
+            onChanged: (b) => setState(() => _ovpnBody = b),
           ),
         ],
       ),

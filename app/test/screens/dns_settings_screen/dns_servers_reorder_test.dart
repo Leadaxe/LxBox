@@ -10,6 +10,9 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/source_replace.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/screens/dns_settings_screen/widgets/merged_server_tile.dart';
 import 'package:lxbox/screens/dns_settings_tab.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
@@ -155,6 +158,45 @@ void main() {
         if (expected.contains(s.tag)) s.tag,
     ];
     expect(savedTags, expected);
+    await close(tester);
+  });
+
+  testWidgets('820: группу источника переименовали при открытой вкладке — '
+      'запись вкладки не возвращает прежний detour', (tester) async {
+    final entry = SubscriptionEntry(
+      list: FolderServers(
+        id: 'F',
+        name: 'F',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        replace: const SourceReplace(mode: ReplaceMode.manual, tag: 'Old'),
+      ),
+    );
+    sub.debugSetEntries([entry]);
+    await tester.runAsync(() async => SettingsStorage.saveDnsServers([
+          const DnsServerInline(enabled: true, tag: 'mine', body: {
+            'type': 'https',
+            'server': '1.1.1.1',
+            'detour': 'Old',
+          }),
+          ...await SettingsStorage.getDnsServers(),
+        ]));
+    await openScreen(tester);
+    await tester.runAsync(() => sub.setSourceReplace(entry,
+        const SourceReplace(mode: ReplaceMode.manual, tag: 'New')));
+    for (var i = 0; i < 5; i++) {
+      await settle(tester);
+    }
+    // Любая правка вкладки пишет её буфер целиком.
+    SettingsStorage.configDirty = false;
+    await tester.tap(find.byKey(const ValueKey('dns_optimistic')));
+    await settle(tester);
+    expect(SettingsStorage.configDirty, isTrue);
+    final servers = await tester.runAsync(SettingsStorage.getDnsServers);
+    final mine = servers!.whereType<DnsServerInline>().firstWhere(
+        (s) => s.tag == 'mine');
+    expect(mine.body['detour'], 'New');
     await close(tester);
   });
 }

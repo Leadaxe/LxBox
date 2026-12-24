@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
@@ -164,6 +165,24 @@ class WorkspaceStore {
         AppLog.I.info('workspaces: saved scene as "$name"');
       });
 
+  /// Скопировать сцену в новый слот [rawName]; `current` остаётся прежним.
+  /// Существующий слот не перезаписывается.
+  Future<void> copyTo(String rawName) => _locked(() async {
+        final name = _requireValid(rawName);
+        final m = await readManifest();
+        // `current` без папки («Default» до первой загрузки) тоже занят.
+        if (m.names.contains(name) || await _slotExists(name)) {
+          throw WorkspaceError(WorkspaceErrorKind.exists, name);
+        }
+        await _copySceneToSlot(name);
+        final next = m.withSlotSaved(name, DateTime.now());
+        // §445 — как у [saveAs]: копия продолжает те же личности Tailscale.
+        await _tailscale('copy', (root) => TailscaleStateStore.I.forkSlot(
+            root: root, from: m.current, to: name, slotNames: next.names));
+        await _writeManifest(next);
+        AppLog.I.info('workspaces: copied scene to "$name"');
+      });
+
   /// Загрузить слот [rawName]. Сначала сцена уходит в слот `current`
   /// (папка создаётся, если её ещё нет — так появляется «Default»).
   ///
@@ -307,8 +326,11 @@ class WorkspaceStore {
 
   /// Сцена → слот. Слот после копии равен сцене: позиции, которых на сцене
   /// нет, из слота удаляются.
-  Future<void> _copySceneToSlot(String name) async {
-    final slot = await _slotDir(name);
+  Future<void> _copySceneToSlot(String name) async =>
+      copySceneTo(await _slotDir(name));
+
+  /// Сцена → папка [slot] (слот или снапшот). Звать под замком.
+  Future<void> copySceneTo(Directory slot) async {
     await slot.create(recursive: true);
     for (final e in kSlotEntries) {
       final src = await _scenePath(e);
@@ -324,8 +346,11 @@ class WorkspaceStore {
   /// Слот → сцена. Сцена после копии равна слоту. `.bak` настроек удаляется:
   /// это снимок ПРЕЖНЕГО слота, и восстановление из него при битом main
   /// молча подменило бы состояние.
-  Future<void> _copySlotToScene(String name) async {
-    final slot = await _slotDir(name);
+  Future<void> _copySlotToScene(String name) async =>
+      copyToScene(await _slotDir(name));
+
+  /// Папка [slot] (слот или снапшот) → сцена. Звать под замком.
+  Future<void> copyToScene(Directory slot) async {
     for (final e in kSlotEntries) {
       final src = '${slot.path}/${e.name}';
       final dst = await _scenePath(e);
@@ -386,24 +411,67 @@ class WorkspaceStore {
     await tmp.rename(dst.path);
   }
 
-  /// Папка: целевая сносится целиком и копируется заново — в источнике
-  /// может быть меньше файлов. `.tmp` атомарных писателей (`http_cache`,
-  /// `rule_set_downloader`) не копируются: это сироты, не состояние.
+  /// Папка: цель становится равна источнику. Одинаковые по содержимому файлы
+  /// не переписываются (снапшот снимается перед каждым шагом помощника),
+  /// остальные — через tmp + rename, лишние удаляются. `.tmp` атомарных
+  /// писателей (`http_cache`, `rule_set_downloader`) не копируются: это
+  /// сироты, не состояние.
   Future<void> _replaceDir(Directory src, Directory dst) async {
-    if (await dst.exists()) await dst.delete(recursive: true);
-    if (!await src.exists()) return;
+    if (!await src.exists()) {
+      if (await dst.exists()) await dst.delete(recursive: true);
+      return;
+    }
+    final keep = <String>{};
+    final entities =
+        await src.list(recursive: true, followLinks: false).toList();
+    final old = await dst.exists()
+        ? {
+            for (final e in await dst
+                .list(recursive: true, followLinks: false)
+                .toList())
+              e.path.substring(dst.path.length + 1): e,
+          }
+        : <String, FileSystemEntity>{};
     await dst.create(recursive: true);
-    await for (final e in src.list(recursive: true, followLinks: false)) {
+    for (final e in entities) {
       final rel = e.path.substring(src.path.length + 1);
       if (e is Directory) {
+        keep.add(rel);
+        if (old[rel] is File) await old[rel]!.delete();
         await Directory('${dst.path}/$rel').create(recursive: true);
       } else if (e is File) {
         if (rel.endsWith(_tmpSuffix)) continue;
+        keep.add(rel);
+        if (old[rel] is Directory) await old[rel]!.delete(recursive: true);
         final out = File('${dst.path}/$rel');
+        final Uint8List bytes;
+        try {
+          bytes = await e.readAsBytes();
+        } on PathNotFoundException {
+          keep.remove(rel); // файл сняли, пока шёл обход
+          continue;
+        }
+        if (old[rel] is File && await _sameBytes(out, bytes)) continue;
         await out.parent.create(recursive: true);
-        await out.writeAsBytes(await e.readAsBytes(), flush: true);
+        final tmp = File('${out.path}.${_tmpSeq++}$_tmpSuffix');
+        await tmp.writeAsBytes(bytes, flush: true);
+        await tmp.rename(out.path);
       }
     }
+    for (final e in old.entries) {
+      if (keep.contains(e.key)) continue;
+      if (await e.value.exists()) await e.value.delete(recursive: true);
+    }
+  }
+
+  static Future<bool> _sameBytes(File f, Uint8List bytes) async {
+    if (await f.length() != bytes.length) return false;
+    final other = await f.readAsBytes();
+    if (other.length != bytes.length) return false;
+    for (var i = 0; i < bytes.length; i++) {
+      if (other[i] != bytes[i]) return false;
+    }
+    return true;
   }
 
   Future<void> _writeStringAtomic(File f, String content) async {
@@ -439,6 +507,31 @@ class WorkspaceStore {
   /// Путь папки слота — для тестов и экрана управления.
   @visibleForTesting
   Future<Directory> slotDirForTesting(String name) => _slotDir(name);
+
+  /// Операция над сценой вне слотов (снапшоты) — в той же очереди.
+  Future<T> exclusive<T>(Future<T> Function() body) => _locked(body);
+
+  /// Сцену сейчас займёт снапшот, снятый в пространстве [name]. Если текущее
+  /// другое, его настройки есть только на сцене: сначала они уходят в свой
+  /// слот. Отметка меняется до копирования снапшота — сорвись оно, чужие файлы
+  /// не окажутся под прежним именем. Звать под замком.
+  Future<void> leaveFor(String name) async {
+    final m = await readManifest();
+    if (m.current == name) return;
+    await _copySceneToSlot(m.current);
+    await _writeManifest(
+        m.withSlotSaved(m.current, DateTime.now()).copyWith(current: name));
+  }
+
+  /// Снапшот не лёг: вернуть на сцену пространство [name], которое
+  /// [leaveFor] сохранило в слот. Звать под замком.
+  Future<void> backTo(String name) async {
+    final m = await readManifest();
+    if (m.current == name) return;
+    await _copySlotToScene(name);
+    await _touchSettings();
+    await _writeManifest(m.copyWith(current: name));
+  }
 
   Future<T> _locked<T>(Future<T> Function() body) {
     final prev = _lock;

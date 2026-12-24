@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart' show UrltestMode;
+import 'package:lxbox/models/protocol_names.dart';
 import 'package:lxbox/widgets/outbound_picker.dart';
-import 'package:lxbox/widgets/outbound_picker_servers.dart'
-    show ruleTargetProtocolName;
 
 // Задача 790 — раздел «Servers (N)» пикера цели.
 void main() {
@@ -230,12 +229,17 @@ void main() {
   });
 
   test('протоколы — привычным написанием, как у лаунчера', () {
-    expect(ruleTargetProtocolName('vless'), 'VLESS');
-    expect(ruleTargetProtocolName('hysteria2'), 'Hysteria2');
-    expect(ruleTargetProtocolName('openconnect'), 'OpenConnect');
-    expect(ruleTargetProtocolName('masque'), 'MASQUE');
-    expect(ruleTargetProtocolName('wireguard'), 'WireGuard');
-    expect(ruleTargetProtocolName('shadowsocks'), 'Shadowsocks');
-    expect(ruleTargetProtocolName('foo'), 'FOO');
+    expect(protocolName('vless'), 'VLESS');
+    expect(protocolName('hysteria2'), 'Hysteria2');
+    expect(protocolName('openconnect'), 'OpenConnect');
+    expect(protocolName('masque'), 'MASQUE');
+    expect(protocolName('wireguard'), 'WireGuard');
+    expect(protocolName('shadowsocks'), 'Shadowsocks');
+    expect(protocolName('foo'), 'FOO');
+    // Подписи списков: у прочих типов — как раньше, код типа заглавными.
+    expect(protocolCaps('openvpn-client'), 'OPENVPN');
+    for (final t in ['openconnect', 'wireguard', 'vless', 'urltest']) {
+      expect(protocolCaps(t), t.toUpperCase());
+    }
   });
 }

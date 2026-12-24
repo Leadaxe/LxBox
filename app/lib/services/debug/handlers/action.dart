@@ -4,7 +4,10 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../../models/server_list.dart';
+import '../../subscription/auto_updater.dart';
 import '../../../models/custom_rule.dart';
+import '../../../models/tunnel_status.dart';
 import '../../app_log.dart';
 import '../../automation/handlers.dart' as automation;
 import '../../core_reject/core_reject_runner.dart';
@@ -13,6 +16,7 @@ import '../../diagnostics/path_mtu.dart';
 import '../../error_humanize.dart';
 import '../../../vpn/platform_channels.dart';
 import '../../../vpn/box_vpn_client.dart';
+import '../../../vpn/cc_channel.dart';
 import '../../rule_set_downloader.dart';
 import '../../settings_storage.dart';
 import '../../update_checker.dart';
@@ -21,6 +25,11 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import 'action_params.dart';
+import 'load_wait.dart';
+import '../serializers/subs.dart' show subProblem;
+import 'subs.dart' show subLoadResult;
+import 'vpn_wait.dart';
 
 /// `/action/*` — side-effect triggers. Все endpoints требуют POST.
 ///
@@ -40,22 +49,28 @@ Future<DebugResponse> actionHandler(
   if (req.method != 'POST') {
     throw const BadRequest('actions require POST');
   }
+  final p = actionParams(req);
+  return withIgnored(await _action(p.req, ctx), p.ignored);
+}
+
+Future<DebugResponse> _action(DebugRequest req, DebugContext ctx) async {
   return switch (req.path) {
     '/action/urltest' => _urltest(req, ctx),
     '/action/urltest-all' => _urltestAll(ctx),
     '/action/switch-node' => _switchNode(req, ctx),
     '/action/set-group' => _setGroup(req, ctx),
-    '/action/start-vpn' => _startVpn(ctx),
+    '/action/start-vpn' => _startVpn(req, ctx),
     '/action/start-vpn-headless' => _startVpnHeadless(req, ctx),
     '/action/check-config' => _checkConfig(req, ctx),
-    '/action/stop-vpn' => _stopVpn(ctx),
-    '/action/reconnect' => _reconnect(ctx),
-    '/action/reload-vpn' => _reloadVpn(ctx),
+    '/action/stop-vpn' => _stopVpn(req, ctx),
+    '/action/reconnect' => _reconnect(req, ctx),
+    '/action/reload-vpn' => _reloadVpn(req, ctx),
     '/action/clear-error' => _clearError(ctx),
     '/action/force-stop-vpn' => _forceStopVpn(ctx),
     '/action/set-transient-timeout' => _setTransientTimeout(req, ctx),
     '/action/set-core-hang-limit' => _setCoreHangLimit(req),
     '/action/reset-network' => _resetNetwork(ctx),
+    '/action/clear-dns-cache' => _clearDnsCache(),
     '/action/quic-knobs' => _quicKnobs(req),
     '/action/rebuild-config' => _rebuildConfig(ctx),
     '/action/refresh-subs' => _refreshSubs(req, ctx),
@@ -307,14 +322,35 @@ Future<DebugResponse> _setGroup(DebugRequest req, DebugContext ctx) async {
   return _ok('set-group', {'group': group});
 }
 
-Future<DebugResponse> _startVpn(DebugContext ctx) async {
+Future<DebugResponse> _startVpn(DebugRequest req, DebugContext ctx) async {
+  final wait = vpnWaitOf(req);
+  final before = await _vpnBeforeStart();
+  if (wait != null) {
+    final home = ctx.requireHome();
+    final waited = await waitVpnStart(home, wait, () async {
+      await home.start();
+      return home.startProblem;
+    });
+    return _ok('start-vpn', {...before, ...waited});
+  }
   await automation.actionStartVpn(ctx);
-  return _ok('start-vpn');
+  return _ok('start-vpn', before);
 }
 
-Future<DebugResponse> _stopVpn(DebugContext ctx) async {
-  await automation.actionStopVpn(ctx);
-  return _ok('stop-vpn');
+/// Был ли VPN включён до команды старта: тогда она ничего не запускает и
+/// изменённый конфиг не применяет. Подключение, которое ещё идёт, — отдельный
+/// случай: команда присоединяется к нему. Спрашиваем службу: экран мог отстать.
+Future<Map<String, Object?>> _vpnBeforeStart() async {
+  final status = await BoxVpnClient().getVpnStatus();
+  return {
+    'already_running': status == TunnelStatus.connected,
+    if (status == TunnelStatus.connecting) 'already_connecting': true,
+  };
+}
+
+Future<DebugResponse> _stopVpn(DebugRequest req, DebugContext ctx) async {
+  final wait = vpnWaitOf(req) ?? const Duration(seconds: kVpnStopSeconds);
+  return _ok('stop-vpn', await waitVpnStop(ctx.requireHome(), wait));
 }
 
 /// `POST /action/start-vpn-headless` — §165. Поднять VPN БЕЗ Activity/consent —
@@ -335,17 +371,35 @@ Future<DebugResponse> _stopVpn(DebugContext ctx) async {
 /// (тот же, что `GET/POST /core_reject/prompt`); `answer=keep` можно поставить
 /// в очередь до старта прогона.
 ///
-/// Без флага — прежний путь, байт в байт.
+/// Без флага — как плитка в шторке: отказ ядра чинит сама служба VPN
+/// (`StartRepairClient.kt`).
 Future<DebugResponse> _startVpnHeadless(
   DebugRequest req,
   DebugContext ctx,
 ) async {
+  final wait = vpnWaitOf(req);
+  final before = await _vpnBeforeStart();
   if (!req.qBool('guard')) {
+    if (wait != null) {
+      final waited = await waitVpnStart(ctx.requireHome(), wait, () async {
+        final r = await BoxVpnClient().startVpnHeadless();
+        if (r.started) return null;
+        return r.needsConsent ? 'VPN permission is not granted' : '';
+      });
+      return _ok('start-vpn-headless', {
+        'started': true,
+        'needs_consent': false,
+        'guard': false,
+        ...before,
+        ...waited,
+      });
+    }
     final r = await BoxVpnClient().startVpnHeadless();
     return _ok('start-vpn-headless', {
       'started': r.started,
       'needs_consent': r.needsConsent,
       'guard': false,
+      ...before,
     });
   }
   if (CoreRejectState.I.guardActive) {
@@ -353,6 +407,12 @@ Future<DebugResponse> _startVpnHeadless(
   }
   final home = ctx.requireHome();
   final sub = ctx.requireSub();
+  if (wait != null) {
+    final waited = await waitVpnGuard(home, wait,
+        () => runCoreRejectGuard(home: home, sub: sub, headless: true));
+    return _ok('start-vpn-headless',
+        {'guard': true, 'started': true, 'async': true, ...before, ...waited});
+  }
   // Однопоточный HTTP-сервер не должен висеть на всём прогоне: стартуем
   // асинхронно, состояние читается через GET /core_reject. Ошибку ловим
   // здесь — иначе unawaited-future роняет зону.
@@ -367,6 +427,7 @@ Future<DebugResponse> _startVpnHeadless(
     'guard': true,
     'started': true,
     'async': true,
+    ...before,
   });
 }
 
@@ -443,8 +504,12 @@ Future<DebugResponse> _forceStopVpn(DebugContext ctx) async {
 /// busy-wrap). Если туннель не up — делегирует в start(). Базовый automation-
 /// глагол «починить соединение» — раньше требовал двух вызовов (stop-vpn +
 /// start-vpn) с гонкой transient-таймаута.
-Future<DebugResponse> _reconnect(DebugContext ctx) async {
+Future<DebugResponse> _reconnect(DebugRequest req, DebugContext ctx) async {
   final home = ctx.requireHome();
+  final wait = vpnWaitOf(req);
+  if (wait != null) {
+    return _ok('reconnect', await waitVpnReconnect(home, wait));
+  }
   await home.reconnect();
   return _ok('reconnect', {'error': ?home.reloadRefusal});
 }
@@ -453,8 +518,13 @@ Future<DebugResponse> _reconnect(DebugContext ctx) async {
 /// Android-сервиса (cooldown-gated через canReload). Чистый примитив «применить
 /// изменение конфига/настроек» — туннель дропается на ~3с, сервис жив. Если
 /// reload недоступен (не connected / в cooldown) — возвращает applied:false.
-Future<DebugResponse> _reloadVpn(DebugContext ctx) async {
+Future<DebugResponse> _reloadVpn(DebugRequest req, DebugContext ctx) async {
   final home = ctx.requireHome();
+  final wait = vpnWaitOf(req);
+  if (wait != null) {
+    return _ok(
+        'reload-vpn', {'applied': true, ...await waitVpnReload(home, wait)});
+  }
   final canReload = home.canReload;
   if (canReload) await home.reloadVpn();
   // Задача 818 — ядро не приняло конфиг: reload не выполнен, VPN на прежнем.
@@ -552,6 +622,19 @@ Future<DebugResponse> _resetNetwork(DebugContext ctx) async {
   return _ok('reset-network', {'native_ok': ok});
 }
 
+/// `POST /action/clear-dns-cache` — «Clear DNS cache» экрана DNS: соединения не
+/// рвутся.
+Future<DebugResponse> _clearDnsCache() async {
+  try {
+    await CcChannel.instance.clearDnsCache();
+  } on PlatformException catch (e) {
+    throw Conflict(e.code == 'not_running'
+        ? 'VPN is not running'
+        : (e.message ?? e.code));
+  }
+  return _ok('clear-dns-cache', const {});
+}
+
 /// `POST /action/quic-knobs?gso=on|off[&ecn=on|off]` — §341: диагностические
 /// env-ручки quic-go (`QUIC_GO_DISABLE_GSO` / `QUIC_GO_DISABLE_ECN`) через
 /// static Libbox-вызов. `off` = выключить offload/маркировку (env=true),
@@ -589,9 +672,53 @@ Future<DebugResponse> _rebuildConfig(DebugContext ctx) async {
 }
 
 Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
-  final force = req.qBool('force');
-  await automation.actionRefreshSubs(force, ctx);
-  return _ok('refresh-subs', {'force': force});
+  final force = loadForceOf(req);
+  final wait = loadWaitOf(req.query['wait']);
+  if (wait == null) {
+    await automation.actionRefreshSubs(force, ctx);
+    return _ok('refresh-subs', {'force': force});
+  }
+  final updater = ctx.autoUpdater;
+  if (updater == null) throw const Conflict('auto updater not ready');
+  final sub = ctx.requireSub();
+  // Попытка отмечается у каждой записи: по ней видно, до кого дошла очередь.
+  final tried = {
+    for (final e in sub.entries)
+      if (e.list case final SubscriptionServers l) e.id: l.lastUpdateAttempt,
+  };
+  final ran = await updater
+      .maybeUpdateAll(UpdateTrigger.manual, force: force)
+      .timeout(wait,
+          onTimeout: () => throw StillLoading(
+              'the subscriptions are still loading after ${wait.inSeconds} s, the '
+              'load goes on: do not rebuild the config yet, read GET /subs later'));
+  if (!ran) {
+    throw const Conflict(
+        'not started: another update of the subscriptions is running');
+  }
+  final done = [
+    for (final e in sub.entries)
+      if (e.list case final SubscriptionServers l
+          when l.lastUpdateAttempt != tried[e.id])
+        e,
+  ];
+  // Не загрузилась ни одна — ошибкой, как у одной подписки: применять нечего.
+  if (done.isNotEmpty &&
+      done.every((e) => e.lastUpdateStatus != UpdateStatus.ok)) {
+    throw UpstreamError('none of the subscriptions was loaded, the previous '
+        'servers stay: ${[
+      for (final e in done)
+        '${e.name}${switch (subProblem(e)) { final p? => ' ($p)', _ => '' }}',
+    ].join('; ')}');
+  }
+  return _ok('refresh-subs', {
+    'force': force,
+    'loaded': [for (final e in done) subLoadResult(e)],
+    'changed': updater.lastPass.changed,
+    'failed': updater.lastPass.failed,
+    // Не подошёл срок обновления, выключена; с force — только выключенные.
+    'skipped': tried.length - done.length,
+  });
 }
 
 Future<DebugResponse> _downloadSrs(DebugRequest req, DebugContext ctx) async {

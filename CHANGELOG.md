@@ -8,35 +8,119 @@
 
 ## [Unreleased]
 
-### Changed
-
-- **Core sing-box-lx `v1.15.0-lx.1-rc.8`
-  ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
-  its domain no longer opens on the browser's second try over QUIC. An app that
-  uses IPv6 through a server without IPv6 gets a refusal at once and goes to
-  IPv4 ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)); the switch
-  is in Traffic Processing. WARP no longer stays silent for 15–20 seconds after
-  a return to Wi-Fi. Hysteria 2, TUIC and Hysteria keep the order of incoming UDP
-  packets. A delay check trusts a root certificate set in the config. (RU: Ядро
-  sing-box-lx `v1.15.0-lx.1-rc.8`. Сайт, запрещённый по домену, больше не
-  открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
-  IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
-  выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
-  после возврата на Wi-Fi. Hysteria 2, TUIC и Hysteria не переставляют входящие
-  UDP-пакеты. Проверка задержки доверяет корневому сертификату из конфига.)
-
-- **A node the core refuses no longer blocks a restart of the VPN**
-  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
-  updated subscription or a changed setting brings a node the core does not
-  accept, Reload, the automatic restart and the button tap switch that node off
-  the same way Start does, while the VPN keeps working, and then apply the new
-  config; the banner names the nodes. (RU: Узел, который не принимает ядро,
-  больше не мешает перезапуску VPN: Reload, автоперезапуск и нажатие кнопки
-  выключают такой узел так же, как Start, пока VPN продолжает работать, и
-  применяют новый конфиг; плашка называет выключенные узлы.)
+## [2.27.0] — 2026-12-24
 
 ### Added
 
+- **The AI chat works with any service that has an OpenAI-compatible API.** Own
+  model → Service: Google, filled in as before, or Custom address, where you enter
+  the address, the key and the models. The app asks the service for its list of
+  models, or you type the names. Every level is a queue: a model that refuses
+  gives way to the next one. Check connection goes through all of them. The key
+  belongs to its address and is not sent to another. (RU: AI-чат работает с любым
+  сервисом, у которого API совместим с OpenAI. Own model → Service: Google,
+  заполненный как раньше, или Custom address, где вы вписываете адрес, ключ и
+  модели. Список моделей приложение запрашивает у сервиса, или имена вписываются
+  руками. Каждый уровень — очередь: отказала одна модель, пробуется следующая.
+  Check connection проверяет все. Ключ относится к своему адресу и на другой не
+  уходит.)
+
+- **WARP over MASQUE: Handshake detour.** The tunnel opens through another
+  server, then traffic goes directly; the exit country is that server's. If the
+  server is missing, off or leads back, the WARP server stays out of the VPN with
+  a reason. Needs core `v1.15.0-lx.1-rc.10`. (RU: WARP по MASQUE: Handshake
+  detour. Туннель открывается через другой сервер, потом трафик идёт напрямую;
+  страна выхода — того сервера. Если сервер пропал, выключен или ведёт обратно,
+  узел WARP не попадает в VPN, причина показана.)
+
+- **Usage statistics: Don't send while roaming**, on by default. (RU: Статистика
+  использования: не отправлять в роуминге, включено по умолчанию.)
+
+- **AI chat: an assistant that sets up the app with you.** Menu → AI chat.
+  Describe the problem in your own words: the assistant reads the settings and
+  logs, finds what is wrong and fixes it. Two ways to connect: a promo code or
+  your own key of Google or of any service with an OpenAI-compatible API —
+  BYOK, Bring Your Own Key. The requests are prepared by the L×Box chat server;
+  the key stays on the phone and is sent only to the service you chose. (RU: AI-чат: помощник, который настраивает
+  приложение вместе с вами. Меню → AI chat. Опишите проблему своими словами:
+  он прочитает настройки и журналы, найдёт причину и исправит. Подключить можно
+  промокодом или своим ключом Google или любого сервиса с API, совместимым с
+  OpenAI, — BYOK, Bring Your Own Key, «свой ключ». Запросы готовит сервер чата
+  L×Box; ключ остаётся на телефоне и уходит только в выбранный сервис.)
+
+- **The AI chat shows every action and lets you take it back.** Deletions are
+  asked about separately, with your own key every change is. Undo these takes
+  back the last card of changes, Undo all returns the settings to how they were
+  before the first change, and the assistant learns of it at once. Stop lets the action in
+  progress finish and starts no more, a flag under an answer reports a wrong one. What is sent and how long
+  it is kept is in the AI policy, linked from the chat settings. (RU: AI-чат
+  показывает каждое действие и даёт его отменить. Об удалении спрашивает
+  отдельно, а со своим ключом — о каждом изменении. Undo these отменяет последнюю
+  карточку изменений, Undo all возвращает настройки к состоянию до первого
+  изменения, и помощник сразу об этом узнаёт. Stop даёт закончиться
+  начатому действию, новые не начинаются, флажок
+  под ответом — жалоба на неверный. Что отправляется и сколько хранится — в
+  политике работы с ИИ, ссылка в настройках чата.)
+
+- **Debug API: test servers and copy them by one call.** `POST /nodes/test` tests
+  the chosen servers and answers with a table, the fastest first.
+  `POST /nodes/{tag}/copy` and `POST /folders/{id}/copy` do what Duplicate does.
+  (RU: Debug API: замер и копия серверов одним вызовом. `POST /nodes/test`
+  измеряет выбранные серверы и отвечает таблицей, быстрые сверху.
+  `POST /nodes/{tag}/copy` и `POST /folders/{id}/copy` — то же, что Duplicate.)
+
+- **Proxy mode: a subscription that cannot be downloaded directly is tried through
+  the app's own proxy.** One more attempt, only while the VPN is connected and only
+  when the server could not be reached; the subscription provider then sees the
+  address of the VPN server. It does not work when the local proxy is set to SOCKS
+  only. (RU: Режим Proxy: подписку, которую не удалось скачать напрямую, приложение
+  пробует скачать через собственный прокси. Одна дополнительная попытка, только при
+  включённом подключении и только если сервер недоступен; провайдер подписки при
+  этом видит адрес VPN-сервера. Не работает, если локальный прокси настроен только
+  на SOCKS.)
+
+- **Debug API: snapshots.** `/snapshots` remembers the whole state of the app under
+  a name — settings, sources, rules, the built config, the selected servers, VPN on
+  or off — and puts it back without restarting the app. (RU: Debug API: снапшоты.
+  `/snapshots` запоминает под именем всё состояние приложения — настройки,
+  источники, правила, собранный конфиг, выбранные серверы, включён ли VPN — и
+  возвращает его без перезапуска приложения.)
+
+- **Debug API: a start of the VPN can answer after the connection.** `wait=<1..60>`
+  seconds in `start-vpn`, `start-vpn-headless`, `reconnect` and `reload-vpn`: the
+  answer comes when the VPN has connected anew, or `504 not_connected` with the
+  reason. A failed start answers at once. (RU: Debug API: старт VPN может ответить
+  после подключения. `wait=<1..60>` секунд у `start-vpn`, `start-vpn-headless`,
+  `reconnect` и `reload-vpn`: ответ приходит, когда VPN подключился заново, или
+  `504 not_connected` с причиной. Ошибка старта — сразу.)
+
+- **OpenVPN servers can be added from an `.ovpn` profile.** Pick the file, paste
+  the text of the profile, or give a subscription that returns one. Add server
+  has an OpenVPN tab with a form; **Load .ovpn file…** fills it from a profile.
+  An added server has the same form on its OpenVPN tab. A profile without its
+  login and password is added with a warning, enter them on that tab. A profile
+  that cannot work is refused with the reason: TAP, certificates in separate
+  files, a key with a passphrase, a one-time code
+  ([OpenVPN profile import](docs/spec/tasks/584F-openvpn-import/spec.md)).
+  (RU: Сервер OpenVPN можно добавить из профиля `.ovpn`: выбрать файл, вставить
+  текст профиля или дать подписку, которая его отдаёт. В Add server есть вкладка
+  OpenVPN с формой, **Load .ovpn file…** заполняет её из профиля. Та же форма —
+  на вкладке OpenVPN у добавленного сервера. Профиль без логина и пароля
+  добавляется с предупреждением, впишите их на этой вкладке. Профиль, который
+  работать не может, отклоняется с причиной: TAP, сертификаты отдельными
+  файлами, ключ под паролем, одноразовый код.)
+
+- **Open direction on a nested Direction on Home
+  ([#263](https://github.com/Leadaxe/LxBox/issues/263)).** A long press on a row
+  that is itself a Direction offers Open direction: the list at the top switches
+  to it and shows its nodes. A double tap on the row does the same while the VPN
+  is on. A single tap still only highlights the row. Such a row no longer offers
+  Copy URI, which only said there was no link. (RU: Open direction у вложенного
+  Направления на главном. Долгое нажатие на строку, которая сама является
+  Направлением, предлагает Open direction: список сверху переключается на него и
+  показывает его узлы. Двойное нажатие на строку при включённом VPN делает то
+  же. Одиночное по-прежнему только подсвечивает строку. У такой строки больше нет Copy URI, который только
+  сообщал, что ссылки нет.)
 - **ip.wtf in the ready checks of a server and of URL check.** It shows the exit
   address with its country, city and provider, so the exit can be compared with
   IP info. (RU: ip.wtf среди готовых проверок сервера и URL check. Показывает
@@ -59,7 +143,308 @@
   трафика и перехвата DNS. Если настройку выключить, правило возвращается
   наверх.)
 
+- **Usage counters on the device and a “See what is sent” screen.** The app
+  keeps on the device counters for the last 2 days (up to 30 days while
+  sharing is on) — on which days the VPN or the local proxy ran, for how long and how many times it was started; older
+  days are erased, and the counters are not part of the backup, the transfer
+  to another device or the support dump. **See what is sent** shows the report
+  as it would leave: the features in use decoded by the dictionary of numbers
+  and the exact JSON. (RU: Счётчики использования на устройстве и экран «Посмотреть,
+  что отправляется». Приложение хранит на
+  устройстве счётчики за последние 2 дня (до 30 дней, пока статистика
+  включена) — в какие дни работал VPN или
+  локальный прокси, сколько времени и сколько раз его запускали; более старые
+  дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
+- **See what is sent also shows failures, server switches and how often
+  actions are used.** The counters on the device now count, per day: a VPN
+  start that failed (by cause), the tunnel stopping by itself, a subscription
+  that did not update, a config that did not build, an app crash — each also
+  split by Wi-Fi and mobile data; Auto server switches; background
+  subscription updates, automation commands, AI assistant calls, Debug API
+  requests, speed tests, backup exports, transfers and diagnostics runs. Also:
+  the share of VPN time on Wi-Fi and on mobile data, whether the server was
+  picked by Auto or by hand, how many servers did not answer the last check,
+  the subscription panel kind, and for a new install where the first server
+  came from and how many days passed before the first connection. Only
+  numbers: no error texts, addresses or network names. They leave the device
+  only in the summary, and only when sharing is on. (RU:
+  «Посмотреть, что отправляется» показывает и сбои, переключения серверов и
+  частоту действий — только числа, без текстов ошибок, адресов и названий
+  сетей; с устройства они уходят только в сводке и только при включённой
+  статистике.)
+
+- **Usage statistics can be shared.** App settings → General → Usage
+  statistics: **Share usage statistics** and **Send only through the VPN or
+  proxy** (on). The app asks once, after the update-check question, in a
+  short window «Help improve L×Box» with one box: the box is ticked in the
+  Google Play and GitHub versions and unticked in the F-Droid version. With
+  the box ticked the window has **OK**; while it is unticked a red note with
+  a link to the full list is shown and the buttons are **No, thanks** and
+  **OK, send**. Back leaves statistics off, and they can be turned off any
+  time in Settings. When
+  sharing is on, at most once a day — or less often if the statistics
+  server asks — the app sends one summary of the whole days since
+  the last send: the app version, the Android version, the app language,
+  the language and region set in the phone settings (not your location),
+  the install day during the first 30 days and only the month after that,
+  which features are on and what failed, with a random ID that is not linked to
+  you. By default it leaves only while the VPN or the local proxy runs, after
+  a random wait of 5–60 minutes. **See what is sent** shows the exact summary
+  with the ID; **Delete my data** asks the server to delete everything under
+  the ID and erases it on the device. Turning sharing off erases the ID. The
+  ID, both switches and the send times are kept outside the settings, so a
+  backup, a transfer, a support dump and a workspace switch do not carry
+  them. The privacy policy has a new section about it. (RU: Статистикой
+  использования можно поделиться. Настройки → General → Usage statistics:
+  «Отправлять статистику» и «Только через VPN или прокси» (вкл.); приложение
+  спрашивает один раз, после вопроса о проверке обновлений, в коротком окне
+  «Help improve L×Box» с одной галочкой: в версиях из Google Play и с GitHub
+  галочка поставлена, в версии из F-Droid снята. С галочкой в окне кнопка
+  OK; пока галочка снята, виден красный блок со ссылкой на полный список и
+  кнопки «No, thanks» и «OK, send». «Назад» оставляет статистику выключенной, выключить
+  её можно в любой момент в настройках. Не чаще раза в день уходит сводка
+  за полные дни: версия приложения и Android, язык приложения, язык и
+  регион из настроек телефона (это не местоположение), день установки в
+  первые 30 дней, дальше только месяц, какие функции включены и что сбоило, со
+  случайным ID, не связанным с вами. «Посмотреть, что отправляется»
+  показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
+  устройстве. В политике конфиденциальности — новый раздел.)
+
+- **A rule of several parts can take its Direction from the list.** In a
+  Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to
+  the Direction chosen for the rule. Such a rule gets the usual Direction
+  picker in its row and in the rule window, and the choice is kept in
+  backups. Renaming the Direction keeps the rule working. With no Direction
+  chosen the rule is left out of the config with the warning
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.»
+  Same as in the desktop launcher. (RU: Правило из нескольких частей может
+  брать Направление из списка. В правиле Raw JSON, записанном массивом,
+  часть с `"outbound": "@outbound"` ведёт в Направление, выбранное у правила. У
+  такого правила появляется обычный выбор Направления в строке списка и в
+  окне правила, выбор сохраняется в бэкапе. Переименование Направления
+  правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
+  «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
+
+- **The main Direction (vpn-1) can be used as detour.** Its editor now has
+  the **Use as detour** checkbox, like every other Direction. With it on,
+  the title gets the ⚙ mark and vpn-1 is offered in the detour picker of a
+  server, a folder, a subscription and a chain position. Its role as the
+  default target of rules, DNS and the default route does not change. A
+  save that would leave vpn-1 without servers — every server in it would go
+  through it — is refused, and the previous value stays: «This would leave
+  %s without servers: every server in it would go through it. Keep at least
+  one server in %s that does not use it as detour.», where %s is the title
+  of the main Direction, for example `VPN ①`. The Debug API refuses the same
+  save with 409. A backup with this checkbox on vpn-1, opened in an older
+  version of L×Box, loses the checkbox: servers that went through vpn-1 then
+  go direct, with a warning. Not yet in the desktop launcher. (RU: Главное
+  Направление (vpn-1) можно использовать как detour. В его редакторе
+  появилась галочка «Use as detour», как у остальных Направлений. С ней к
+  названию добавляется ⚙, и vpn-1 предлагается в выборе detour у сервера,
+  папки, подписки и позиции цепочки. Его роль цели по умолчанию для правил,
+  DNS и маршрута по умолчанию не меняется. Сохранение, после которого в
+  vpn-1 не осталось бы серверов (каждый шёл бы через него самого),
+  отклоняется, прежнее значение остаётся; текст отказа на английском, как
+  весь интерфейс, вместо %s — название главного Направления, например
+  `VPN ①`. Debug API отклоняет такое сохранение с кодом 409. Бэкап с этой
+  галочкой на vpn-1, открытый в старой версии L×Box, галочку теряет:
+  серверы, шедшие через vpn-1, идут напрямую, с предупреждением. В
+  десктопном лаунчере этого пока нет.)
+
 ### Changed
+
+- **Debug API: a subscription update can answer after the loading.**
+  `wait=true` at `POST /subs/{id}/refresh` and `POST /action/refresh-subs`;
+  `force` is now read from the JSON body too. (RU: Debug API: обновление
+  подписки может отвечать после загрузки. `wait=true` у `POST /subs/{id}/refresh` и `POST
+  /action/refresh-subs`; `force` теперь читается и из JSON-тела.)
+
+- **The hung-stop snapshot in the debug report is dated.** Its first line now
+  says when it was written and which app and core versions wrote it. The file
+  outlives app updates, so an old hang used to look like a fresh one. (RU:
+  Снимок зависшей остановки в отладочном отчёте получил дату. Первая строка
+  говорит, когда он записан и какими версиями приложения и ядра. Файл
+  переживает обновления, и старое зависание выглядело свежим.)
+
+- **A tap on a link adds a subscription or a server.** `lxbox://sub/…` and
+  `lxbox://node/…` open L×Box and show the full subscription address or the list
+  of servers; nothing is added or downloaded until you tap Add. The same links
+  work from the clipboard, the input field and a QR code, and in the launcher.
+  (RU: Нажатие на ссылку добавляет подписку или сервер. `lxbox://sub/…` и
+  `lxbox://node/…` открывают L×Box и показывают полный адрес подписки или список
+  серверов; до кнопки Add ничего не добавляется и не скачивается. Те же ссылки
+  работают из буфера, поля ввода и QR-кода, а также в лаунчере.)
+
+- **Rule links are written as `lxbox://rules/…`.** Chrome did not open the
+  previous form, `lxbox://rules:…`. Old links are still read. L×Box 2.26.6 and
+  launcher 2.4.12 do not read the new form: update them. (RU: Ссылка на правила
+  пишется как `lxbox://rules/…`. Прежнюю запись, `lxbox://rules:…`, Chrome не
+  открывал. Старые ссылки читаются. L×Box 2.26.6 и лаунчер 2.4.12 новую запись
+  не читают: обновите их.)
+
+- **Get WARP: the Auto tab has the same header as Manual.** The Cloudflare cloud,
+  the title and the description are shown until the check starts. On Manual the
+  line with the link to the Cloudflare terms moved from the bottom to the header.
+  (RU: Get WARP: на вкладке Auto такая же шапка, как на Manual. Облако Cloudflare,
+  заголовок и описание видны, пока проверка не запущена. На Manual строка со
+  ссылкой на условия Cloudflare переехала снизу в шапку.)
+
+- **Import rules: Create the field if the node has none.** The checkbox appears
+  with Set whole value and is on by default, as before. Turned off, the rule only
+  replaces the field where the node already has it. (RU: Правила импорта:
+  «Создавать поле, если его в узле нет». Галка видна при Set whole value и
+  включена по умолчанию, как и работало раньше. Если её снять, правило только
+  заменяет поле там, где оно уже есть.)
+
+- **Bypass the tunnel shows which entries are not applied.** An entry that
+  includes the tunnel's own address, or is not an address range, gets a warning
+  sign under the field with the reason, as soon as it is typed. Before, only the
+  build report said so. (RU: Bypass the tunnel показывает, какие строки не
+  применяются. Строка, в которую входит адрес самого туннеля, или не диапазон
+  адресов получает под полем знак предупреждения с причиной сразу при вводе.
+  Раньше об этом говорил только отчёт сборки.)
+
+- **Add detour has three modes instead of two.** In the settings of a subscription
+  or a folder whose servers already have detours: Replace existing (was Replace
+  all), Add to all (was Fill missing) and the new Only where missing, which sends
+  through the chosen outbound only the servers that have no detour. The line under
+  each mode shows the path of the traffic. Your saved choice stays and works as
+  before; an older version of the app reads the new mode as Add to all. The Debug
+  API has a new field for it, `detour_only_missing`, and `detour_policy` in the
+  answers now shows the mode. (RU: У Add detour три режима вместо двух. В
+  настройках подписки или папки, у серверов которой уже есть detour: Replace
+  existing (раньше Replace all), Add to all (раньше Fill missing) и новый Only
+  where missing — через выбранный исходящий идут только серверы без detour. Строка
+  под каждым режимом показывает путь трафика. Сохранённый выбор остаётся и
+  работает как прежде; старая версия приложения читает новый режим как Add to all.
+  В Debug API для него новое поле `detour_only_missing`, и `detour_policy` в
+  ответах теперь показывает режим.)
+
+- **WARP MASQUE servers work on the new 1.15 core.** That core no longer knows
+  the old record of such a server; the app now writes the new one when it builds
+  the config. Saved servers, links and backups stay as they were, and going back
+  to core 1.14 needs nothing. On core 1.15 the idle timeout is one for all MASQUE
+  servers: it is set in VPN Settings → Core → QUIC, and with Off the longest of
+  the servers' own timeouts is used. A server the new core cannot express is
+  left out of the config with a warning. (RU: Серверы WARP MASQUE работают на
+  новом ядре 1.15. Прежнюю запись такого сервера оно больше не знает, и
+  приложение пишет новую при сборке конфига. Сохранённые серверы, ссылки и
+  бэкапы не меняются, возврат на ядро 1.14 ничего не требует. На ядре 1.15 срок
+  простоя один на все серверы MASQUE: он задаётся в VPN Settings → Core → QUIC,
+  а при Off берётся наибольший из сроков самих серверов. Сервер, который новому
+  ядру не выразить, не попадает в конфиг, об этом есть предупреждение.)
+
+- **The list at the top of Home shows Directions first.** They go in the order of
+  the Directions tab, then come folders and subscriptions turned into a group and
+  other groups. Before, such groups stood above the Directions, and with nothing
+  picked yet Home opened on one of them. (RU: Список сверху на главном начинается
+  с Направлений. Они идут в порядке вкладки Directions, за ними — папки и
+  подписки, свёрнутые в группу, и остальные группы. Раньше такие группы стояли
+  выше Направлений, и пока ничего не выбрано, главный экран открывался на одной
+  из них.)
+
+- **One server the core refuses no longer stops VPN started from the Quick
+  Settings tile, at boot or from automation.** Until now only the Start button
+  in the app switched such servers off. Now every way to start VPN does: the
+  server is turned off with the core's reason, VPN starts on the rest, and on
+  opening the app the "N disabled" banner lists what was turned off. A start
+  with no such server takes as long as before. If the core refuses for another
+  reason, VPN stops with that reason, as before. A tap on the tile while VPN
+  is starting now cancels the start; before, it did nothing
+  ([task 478F](docs/spec/tasks/478F-core-rejected-node-auto-disable/spec.md)).
+  (RU: Один сервер, который ядро не принимает, больше не срывает запуск VPN с
+  плитки в шторке, при загрузке телефона и из автоматизации. Раньше такие
+  серверы выключала только кнопка Start в приложении, теперь — любой запуск:
+  сервер выключается с причиной ядра, VPN поднимается на остальных, при
+  открытии приложения плашка «N disabled» перечисляет выключенное. Обычный
+  запуск не стал дольше. Если ядро отказало по другой причине, VPN
+  останавливается с ней, как раньше. Нажатие плитки, пока VPN запускается,
+  теперь отменяет запуск, раньше оно ничего не делало.)
+
+- **A subscription update with the app closed no longer turns the VPN off
+  because of one server the core refuses.** Before restarting the VPN on the
+  updated subscription, the app asks the core first. Servers it refuses are
+  turned off with the core's reason and the VPN restarts without them; on
+  opening the app the "N disabled" banner lists them. If the core refuses the
+  config for another reason, the VPN stays on the previous config and the app
+  shows the reason when opened
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). (RU:
+  Обновление подписки при закрытом приложении больше не выключает VPN из-за
+  одного сервера, который ядро не принимает. Перед перезапуском VPN приложение
+  спрашивает ядро; отвергнутые серверы выключаются с причиной ядра, VPN
+  перезапускается без них, при открытии приложения плашка «N disabled»
+  перечисляет их. Если ядро отказало по другой причине, VPN остаётся на прежнем
+  конфиге, причину приложение покажет при открытии.)
+
+- **An XHTTP node whose session id settings the core rejects is dropped with a
+  warning.** A subscription node with, for example, `Base62` and length 4 used
+  to reach the core, which refused the whole config, so autostart stopped. Now
+  only that node is dropped; the other nodes work
+  ([task 726](docs/spec/tasks/726-xhttp-session-id-table-length.md), contract
+  1.1.248). (RU: XHTTP-узел с настройками идентификатора сессии, которые ядро
+  отвергает, отбрасывается с предупреждением. Узел подписки, например с
+  `Base62` и длиной 4, доходил до ядра, ядро отвергало весь конфиг, и
+  автозапуск вставал. Теперь уходит только этот узел, остальные работают.)
+
+- **WARP MASQUE: a new node gets MTU 1300 instead of 1280.** At 1280 QUIC over
+  IPv6 through WARP did not come up. Nodes you already have keep their MTU.
+  (RU: WARP MASQUE: mtu 1300 по умолчанию для новых узлов вместо 1280 — при 1280
+  QUIC по IPv6 через WARP не поднимался. Уже добавленные узлы сохраняют свой mtu.)
+
+- **WARP MASQUE server: the Tunnel section shows the connection.** The server
+  screen says whether the tunnel is open, over HTTP/3 or HTTP/2, since when, and
+  the last error. The debug report carries the same. (RU: Узел WARP MASQUE:
+  секция «Туннель» показывает соединение. На экране узла видно, открыт ли
+  туннель, по HTTP/3 или HTTP/2, с какого времени и какой была последняя ошибка.
+  То же есть в отладочном отчёте.)
+
+- **Auto-ping after connect checks slow starters twice.** WARP MASQUE, OpenVPN,
+  OpenConnect, IKEv2 and SSTP servers that did not answer are checked once more
+  in 10 seconds: ERR stayed on a server that was already working. Auto-ping no
+  longer stops a ping you started yourself. (RU: Автопинг после подключения
+  проверяет не успевшие серверы второй раз. Серверы WARP MASQUE, OpenVPN,
+  OpenConnect, IKEv2 и SSTP, которые не ответили, проверяются ещё раз через 10
+  секунд: ERR оставался на сервере, который уже работал. Автопинг больше не
+  останавливает пинг, который вы запустили сами.)
+
+- **Core sing-box-lx `v1.15.0-lx.1-rc.11`
+  ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
+  its domain no longer opens on the browser's second try over QUIC. An app that
+  uses IPv6 through a server without IPv6 gets a refusal at once and goes to
+  IPv4 ([task 814](docs/spec/tasks/814-fast-fail-ipv6-refusal.md)); the switch
+  is in Traffic Processing. WARP no longer stays silent for 15–20 seconds after
+  a return to Wi-Fi. Hysteria 2, TUIC and Hysteria keep the order of incoming UDP
+  packets. A delay check trusts a root certificate set in the config. A WARP
+  WireGuard server no longer hangs until the app is restarted after a network
+  change. A WireGuard or AmneziaWG server that does not answer goes silent when
+  there is no traffic and does not drain the battery. A site opened right after
+  the start of the VPN through WARP MASQUE, OpenVPN, OpenConnect, IKEv2 or SSTP
+  waits for the server to connect instead of showing an error. WARP MASQUE comes
+  up faster where QUIC is cut or loses packets. WARP with a Handshake detour also
+  opens through servers that follow the server name. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.11`. Сайт, запрещённый по домену, больше не
+  открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
+  IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
+  выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
+  после возврата на Wi-Fi. Hysteria 2, TUIC и Hysteria не переставляют входящие
+  UDP-пакеты. Проверка задержки доверяет корневому сертификату из конфига. Узел
+  WARP WireGuard больше не зависает до перезапуска приложения после смены сети.
+  Узел WireGuard или AmneziaWG, который не отвечает, замолкает, когда трафика
+  нет, и не расходует батарею. Сайт, открытый сразу после старта VPN через WARP
+  MASQUE, OpenVPN, OpenConnect, IKEv2 или SSTP, ждёт подключения сервера, а не
+  показывает ошибку. WARP MASQUE поднимается быстрее там, где QUIC режут или
+  теряются пакеты. WARP с Handshake detour открывается и через серверы, которые
+  ведут соединение по имени.)
+
+- **A node the core refuses no longer blocks a restart of the VPN**
+  ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
+  updated subscription or a changed setting brings a node the core does not
+  accept, Reload, the automatic restart and the button tap switch that node off
+  the same way Start does, while the VPN keeps working, and then apply the new
+  config; the banner names the nodes. (RU: Узел, который не принимает ядро,
+  больше не мешает перезапуску VPN: Reload, автоперезапуск и нажатие кнопки
+  выключают такой узел так же, как Start, пока VPN продолжает работать, и
+  применяют новый конфиг; плашка называет выключенные узлы.)
 
 - **The Routing list names the changed settings of a preset as its window does.**
   The line under the rule reads "Allow moving this rule: on" instead of
@@ -308,117 +693,113 @@
   поле Tag. Сохраняется то, что в поле; если стереть значок, имя останется
   без него. Уже добавленные серверы сохраняют свои имена.)
 
-### Added
-
-- **Usage counters on the device and a “See what is sent” screen.** The app
-  keeps on the device counters for the last 2 days (up to 30 days while
-  sharing is on) — on which days the VPN or the local proxy ran, for how long and how many times it was started; older
-  days are erased, and the counters are not part of the backup, the transfer
-  to another device or the support dump. **See what is sent** shows the report
-  as it would leave: the features in use decoded by the dictionary of numbers
-  and the exact JSON. (RU: Счётчики использования на устройстве и экран «Посмотреть,
-  что отправляется». Приложение хранит на
-  устройстве счётчики за последние 2 дня (до 30 дней, пока статистика
-  включена) — в какие дни работал VPN или
-  локальный прокси, сколько времени и сколько раз его запускали; более старые
-  дни стираются, в резервную копию, перенос и дамп счётчики не входят.)
-- **See what is sent also shows failures, server switches and how often
-  actions are used.** The counters on the device now count, per day: a VPN
-  start that failed (by cause), the tunnel stopping by itself, a subscription
-  that did not update, a config that did not build, an app crash — each also
-  split by Wi-Fi and mobile data; Auto server switches; background
-  subscription updates, automation commands, AI assistant calls, Debug API
-  requests, speed tests, backup exports, transfers and diagnostics runs. Also:
-  the share of VPN time on Wi-Fi and on mobile data, whether the server was
-  picked by Auto or by hand, how many servers did not answer the last check,
-  the subscription panel kind, and for a new install where the first server
-  came from and how many days passed before the first connection. Only
-  numbers: no error texts, addresses or network names. They leave the device
-  only in the summary, and only when sharing is on. (RU:
-  «Посмотреть, что отправляется» показывает и сбои, переключения серверов и
-  частоту действий — только числа, без текстов ошибок, адресов и названий
-  сетей; с устройства они уходят только в сводке и только при включённой
-  статистике.)
-
-- **Usage statistics can be shared.** App settings → General → Usage
-  statistics: **Share usage statistics** and **Send only through the VPN or
-  proxy** (on). The app asks once, after the update-check question, in a
-  short window «Help improve L×Box» with one box: the box is ticked in the
-  Google Play and GitHub versions and unticked in the F-Droid version. With
-  the box ticked the window has **OK**; while it is unticked a red note with
-  a link to the full list is shown and the buttons are **No, thanks** and
-  **OK, send**. Back leaves statistics off, and they can be turned off any
-  time in Settings. When
-  sharing is on, at most once a day — or less often if the statistics
-  server asks — the app sends one summary of the whole days since
-  the last send: the app version, the Android version, the app language,
-  the language and region set in the phone settings (not your location),
-  the install day during the first 30 days and only the month after that,
-  which features are on and what failed, with a random ID that is not linked to
-  you. By default it leaves only while the VPN or the local proxy runs, after
-  a random wait of 5–60 minutes. **See what is sent** shows the exact summary
-  with the ID; **Delete my data** asks the server to delete everything under
-  the ID and erases it on the device. Turning sharing off erases the ID. The
-  ID, both switches and the send times are kept outside the settings, so a
-  backup, a transfer, a support dump and a workspace switch do not carry
-  them. The privacy policy has a new section about it. (RU: Статистикой
-  использования можно поделиться. Настройки → General → Usage statistics:
-  «Отправлять статистику» и «Только через VPN или прокси» (вкл.); приложение
-  спрашивает один раз, после вопроса о проверке обновлений, в коротком окне
-  «Help improve L×Box» с одной галочкой: в версиях из Google Play и с GitHub
-  галочка поставлена, в версии из F-Droid снята. С галочкой в окне кнопка
-  OK; пока галочка снята, виден красный блок со ссылкой на полный список и
-  кнопки «No, thanks» и «OK, send». «Назад» оставляет статистику выключенной, выключить
-  её можно в любой момент в настройках. Не чаще раза в день уходит сводка
-  за полные дни: версия приложения и Android, язык приложения, язык и
-  регион из настроек телефона (это не местоположение), день установки в
-  первые 30 дней, дальше только месяц, какие функции включены и что сбоило, со
-  случайным ID, не связанным с вами. «Посмотреть, что отправляется»
-  показывает сводку с ID, «Удалить мои данные» удаляет её на сервере и ID на
-  устройстве. В политике конфиденциальности — новый раздел.)
-
-- **A rule of several parts can take its Direction from the list.** In a
-  Raw JSON rule written as an array, a part with `"outbound": "@outbound"` goes to
-  the Direction chosen for the rule. Such a rule gets the usual Direction
-  picker in its row and in the rule window, and the choice is kept in
-  backups. Renaming the Direction keeps the rule working. With no Direction
-  chosen the rule is left out of the config with the warning
-  «Rule "Telegram" was left out: its target "@outbound" does not exist.»
-  Same as in the desktop launcher. (RU: Правило из нескольких частей может
-  брать Направление из списка. В правиле Raw JSON, записанном массивом,
-  часть с `"outbound": "@outbound"` ведёт в Направление, выбранное у правила. У
-  такого правила появляется обычный выбор Направления в строке списка и в
-  окне правила, выбор сохраняется в бэкапе. Переименование Направления
-  правило не ломает. Без выбора правило не попадает в конфиг, предупреждение
-  «Rule "Telegram" was left out: its target "@outbound" does not exist.». Так же, как в десктопном лаунчере.)
-
-- **The main Direction (vpn-1) can be used as detour.** Its editor now has
-  the **Use as detour** checkbox, like every other Direction. With it on,
-  the title gets the ⚙ mark and vpn-1 is offered in the detour picker of a
-  server, a folder, a subscription and a chain position. Its role as the
-  default target of rules, DNS and the default route does not change. A
-  save that would leave vpn-1 without servers — every server in it would go
-  through it — is refused, and the previous value stays: «This would leave
-  %s without servers: every server in it would go through it. Keep at least
-  one server in %s that does not use it as detour.», where %s is the title
-  of the main Direction, for example `VPN ①`. The Debug API refuses the same
-  save with 409. A backup with this checkbox on vpn-1, opened in an older
-  version of L×Box, loses the checkbox: servers that went through vpn-1 then
-  go direct, with a warning. Not yet in the desktop launcher. (RU: Главное
-  Направление (vpn-1) можно использовать как detour. В его редакторе
-  появилась галочка «Use as detour», как у остальных Направлений. С ней к
-  названию добавляется ⚙, и vpn-1 предлагается в выборе detour у сервера,
-  папки, подписки и позиции цепочки. Его роль цели по умолчанию для правил,
-  DNS и маршрута по умолчанию не меняется. Сохранение, после которого в
-  vpn-1 не осталось бы серверов (каждый шёл бы через него самого),
-  отклоняется, прежнее значение остаётся; текст отказа на английском, как
-  весь интерфейс, вместо %s — название главного Направления, например
-  `VPN ①`. Debug API отклоняет такое сохранение с кодом 409. Бэкап с этой
-  галочкой на vpn-1, открытый в старой версии L×Box, галочку теряет:
-  серверы, шедшие через vpn-1, идут напрямую, с предупреждением. В
-  десктопном лаунчере этого пока нет.)
-
 ### Fixed
+
+- **AI chat, own model: in the Proxy mode the requests go through the VPN.** The
+  list of models, Check connection and the conversation went to the service
+  directly, past the VPN, and it could refuse by region. Now they go through the
+  app's own local proxy, with its login and password. A SOCKS-only proxy is not
+  supported: the requests go directly, as before; so do those
+  to a model on the phone itself or in the home network. (RU: AI-чат, своя модель: в
+  режиме Proxy запросы идут через VPN. Список моделей, Check connection и
+  разговор уходили к сервису напрямую, мимо VPN, и он мог отказать по региону.
+  Теперь они идут через собственный локальный прокси приложения, с его логином и
+  паролем. Прокси только SOCKS не поддерживается: запросы идут напрямую, как
+  раньше; так же — к модели на самом телефоне или в домашней сети.)
+
+- **A renamed subscription or folder group keeps its place in directions**
+  ([#264](https://github.com/Leadaxe/LxBox/issues/264),
+  [task 820](docs/spec/tasks/820-replace-group-rename-refs.md)). After a new
+  Group name in Replace with a group, directions, rules, the default route, DNS
+  servers, detours, chains and groups that used the group follow the new name.
+  Before, its box in the direction went off. (RU: Переименованная группа
+  подписки или папки остаётся в Направлениях. После смены Group name в Replace
+  with a group Направления, правила, маршрут по умолчанию, DNS-серверы, detour,
+  цепочки и группы идут за новым именем. Раньше галочка группы в Направлении
+  пропадала.)
+
+- **A long press on the speedometer works on the subscription screen**
+  ([#257](https://github.com/Leadaxe/LxBox/issues/257)). It opens Ping Settings
+  with the shared Test URL and timeout. This window and the one in a folder show
+  the values the test runs with and save only what you changed. (RU: Долгое
+  нажатие на спидометр работает на экране подписки. Открывается Ping Settings с
+  общими Test URL и таймаутом. Это окно и окно в папке показывают значения, с
+  которыми идёт проверка, и записывают только то, что вы изменили.)
+
+- **Ping Settings shows the values of the side you pick.** After a switch to All
+  directions the window kept the URL and timeout of the current direction, and
+  Save wrote them for all. Now the fields follow the switch, what you typed
+  stays, and Save writes only what you changed. (RU: Ping Settings показывает
+  значения выбранной стороны. После переключения на All directions в окне
+  оставались адрес и таймаут текущего Направления, и Save записывал их для всех.
+  Теперь поля меняются вместе с переключателем, введённое остаётся, а Save
+  записывает только то, что вы изменили.)
+
+- **The Handshake detour hint names the right addresses and Directions.** The
+  hint with Fix now also covers the WARP addresses `162.159.199.1` and
+  `162.159.192.1`, where a handshake detour never opens. A server left out
+  because of its handshake detour is explained with the name of the Direction,
+  not with its internal tag. (RU: Подсказка про Handshake detour знает все
+  неподходящие адреса и называет Направление по имени. Подсказка с Fix есть и
+  для адресов WARP `162.159.199.1` и `162.159.192.1`, где он не открывается
+  никогда. В причине, почему сервер исключён, стоит имя Направления, а не
+  внутренний тег.)
+
+- **Deleting a folder through the AI chat or the Debug API keeps its servers when
+  asked to.** `keep_servers` written in the JSON body was lost, and the folder
+  went away with its servers. Parameters of every deletion are now read from the
+  body too; one the app does not know refuses the deletion, and nothing is
+  deleted. (RU: Удаление папки через AI-чат или Debug API сохраняет серверы,
+  если об этом просили. `keep_servers` в JSON-теле терялся, и папка удалялась
+  вместе с серверами. Теперь параметры всех удалений читаются и из тела;
+  незнакомый параметр — отказ, ничего не удаляется.)
+
+- **No needless «Config changed — restart VPN to apply».** After two restarts of
+  the VPN within a few seconds the app no longer knew which config the core was
+  running, and any saved change asked for a restart until the next one. (RU:
+  Лишней подсказки «Config changed — restart VPN to apply» больше нет. После двух
+  перезапусков VPN с разницей в несколько секунд приложение не знало, на каком
+  конфиге работает ядро, и любое сохранение просило перезапуск.)
+
+- **Replace existing no longer leaves the main direction without servers.** When
+  the chosen outbound is the main direction and this choice would send every
+  server in it through itself, the app refuses with the same message as when you
+  pick the outbound, and the previous choice stays. (RU: Replace existing больше не
+  оставляет главное Направление без серверов. Если выбранный исходящий — главное
+  Направление и все его серверы пошли бы через него самого, приложение отказывает
+  с тем же сообщением, что и при выборе исходящего, прежний вариант остаётся.)
+
+- **A folder member with its own Detour server no longer gets a false "leads back
+  here".** With Add detour → Add to all, the window that picks servers for an auto
+  group treated such a member as going through the folder's outbound. (RU: Член
+  папки со своим Detour server больше не получает ложное «leads back here». При
+  Add detour → Add to all окно выбора серверов авто-группы считало, что такой член
+  идёт через исходящий папки.)
+
+- **The app picker always shows the ticked apps.** A ticked system app stays in
+  the list while system apps are hidden; before, it was counted as selected but
+  not shown. (RU: Выбор приложений всегда показывает отмеченные. Отмеченное
+  системное приложение остаётся в списке и при скрытых системных; раньше оно
+  считалось выбранным, но не показывалось.)
+
+- **Small display fixes.** Server names with flags and Cyrillic no longer turn
+  into garbage when the subscription server does not name the encoding.
+  «Errors (N)» on the home screen no longer opens an empty log. Speed Test shows
+  Failed instead of 0.0 Mbps when nothing was downloaded, and goes on to the next
+  server when the chosen one refuses. The notification says Auto, as the home
+  screen does. (RU: Мелкие исправления показа. Имена серверов с флагами и
+  кириллицей больше не превращаются в кракозябры, если сервер подписки не
+  назвал кодировку. «Errors (N)» на главном больше не ведёт в пустой журнал.
+  Speed Test показывает Failed вместо 0.0 Mbps, если ничего не скачалось, и
+  переходит к следующему серверу, если выбранный отказал. Уведомление пишет
+  Auto, как главный экран.)
+
+- **"Block everything else" brought by a backup stays a block.** Default traffic
+  set to `reject` or `drop` in the launcher went through the VPN after the import;
+  now it is blocked, and `direct` goes directly. (RU: «Блокировать всё остальное»
+  из бэкапа остаётся блокировкой. Default traffic со значением `reject` или
+  `drop` из лаунчера после импорта уходил в VPN; теперь он блокируется, а
+  `direct` идёт напрямую.)
 
 - **Importing settings onto a new phone with Merge kept the factory VPN ① and
   VPN ②.** The filter of VPN ① from the file was lost, a VPN ② removed on the old

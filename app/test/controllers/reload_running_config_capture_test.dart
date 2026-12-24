@@ -1,5 +1,6 @@
 // ignore_for_file: depend_on_referenced_packages
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -118,5 +119,47 @@ void main() {
 
     expect(controller.state.runningConfigRaw, oldCfg);
     expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
+  }, timeout: const Timeout(Duration(seconds: 40)));
+
+  test('ядро перезапущено, пока снимок ещё читался (возврат снапшота) — '
+      'снимок нового ядра, а не пусто', () async {
+    coreSwapAfter = Duration.zero;
+    final first = Completer<void>();
+    var asked = 0;
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      if (call.method != 'ccGetRunningConfig') return null;
+      if (++asked == 1) {
+        await first.future;
+        return oldCfg;
+      }
+      return newCfg;
+    });
+    // Главный экран пересоздан: VPN включён, снимок ещё не пришёл.
+    controller
+      ..debugSetRunningConfigRaw('')
+      ..coreRestartedOutside();
+    await waitUntil(() => asked == 1, const Duration(seconds: 5));
+    controller.coreRestartedOutside();
+    first.complete();
+    await waitUntil(() => controller.state.runningConfigRaw != null,
+        const Duration(seconds: 10));
+    expect(controller.state.runningConfigRaw, newCfg);
+  }, timeout: const Timeout(Duration(seconds: 30)));
+
+  test('два Reload подряд: второй пришёлся на чтение снимка после первого',
+      () async {
+    await File('${tempDir.path}/singbox_config.json').writeAsString(oldCfg);
+    controller.debugSetConfigRaw(oldCfg);
+    coreSwapAfter = const Duration(days: 1); // конфиг тот же: чтение ~6 с
+    HomeController.recoveryCooldownForTesting = Duration.zero;
+    addTearDown(() => HomeController.recoveryCooldownForTesting = null);
+
+    expect(await controller.reloadVpn(), isTrue);
+    await Future<void>.delayed(const Duration(seconds: 3));
+    expect(controller.state.runningConfigRaw, isNull);
+    expect(await controller.reloadVpn(), isTrue);
+    await waitUntil(() => controller.state.runningConfigRaw != null,
+        const Duration(seconds: 15));
+    expect(controller.state.runningConfigRaw, oldCfg);
   }, timeout: const Timeout(Duration(seconds: 40)));
 }

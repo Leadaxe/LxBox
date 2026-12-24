@@ -41,6 +41,7 @@ class _Methods {
   static const isVpnHoldingNetwork = 'isVpnHoldingNetwork';
   // §187 — прошедшие мс с реального старта туннеля (переживает swipe).
   static const getTunnelUptimeMs = 'getTunnelUptimeMs';
+  static const getReloadsDone = 'getReloadsDone';
 
   // Notification + auto-start
   static const setNotificationTitle = 'setNotificationTitle';
@@ -92,6 +93,8 @@ class _Methods {
   // System settings
   static const isIgnoringBatteryOptimizations = 'isIgnoringBatteryOptimizations';
   static const getUsageDeviceFacts = 'getUsageDeviceFacts';
+  static const getNetworkFacts = 'getNetworkFacts';
+  static const getPermissionFacts = 'getPermissionFacts';
   static const openBatteryOptimizationSettings = 'openBatteryOptimizationSettings';
   static const openAppDetailsSettings = 'openAppDetailsSettings';
   static const areNotificationsEnabled = 'areNotificationsEnabled';

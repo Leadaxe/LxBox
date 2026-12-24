@@ -65,7 +65,7 @@ SubscriptionServers _richSubscription() => SubscriptionServers(
         registerDetourInAuto: true,
         useDetourServers: false,
         overrideDetour: NodeLink(tag: 'vpn-2'),
-        replaceDetourChain: true,
+        chainMode: DetourChainMode.replace,
       ),
       url: 'https://example.com/sub?token=test',
       meta: const SubscriptionMeta(

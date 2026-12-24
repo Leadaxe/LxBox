@@ -53,6 +53,12 @@ object TunnelState {
     @Volatile
     internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
 
+    /// Сколько перезапусков ядра на живом VPN удалось с запуска процесса:
+    /// статус при них не меняется, и конец перезапуска видно только здесь.
+    private val reloads = java.util.concurrent.atomic.AtomicInteger(0)
+    val reloadsDone: Int get() = reloads.get()
+    internal fun reloadDone() { reloads.incrementAndGet() }
+
     val snapshot: Snapshot get() = state
     val status: VpnStatus get() = state.status
     val revoked: Boolean get() = state.revoked

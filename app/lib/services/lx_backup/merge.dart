@@ -398,13 +398,10 @@ BackupServerMerge mergeBackupServers(
         .add((at: i, member: -1, link: sourceDetours[l.id], count: false));
   }
 
-  final singleBodies = <String, int>{};
-  for (var i = 0; i < merged.length; i++) {
-    final l = merged[i];
-    if (l is UserServer) {
-      singleBodies.putIfAbsent(canonicalNodeBody(l.rawBody), () => i);
-    }
-  }
+  // Помощники WARP новых узлов файла: ссылки ждут карты адресов, как detour.
+  final pendingHandshakes = <({int at, int member, NodeLink link})>[];
+
+  final matcher = _ServerMatcher(merged, incoming, linkIds);
 
   // Второй проход — ОДИН, в порядке файла: папка, её члены, корневые узлы.
   final folderPosition = {for (final f in folders) f.key: f.position};
@@ -525,9 +522,20 @@ BackupServerMerge mergeBackupServers(
       final count = (merged[at] as FolderServers).members.length;
       appliedServers += _mergeFolderMember(
           merged, at, srv, body, NodeLink.none, touched,
-          landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
+          landings: memberLandings,
+          stateDirs: stateDirs,
+          fresh: fresh,
+          matcher: matcher);
       landed.add((srv: srv, at: at, member: touched.last.member));
-      if ((merged[at] as FolderServers).members.length > count) {
+      if ((merged[at] as FolderServers).members.length == count) {
+        if (matcher.healed(touched.last, srv) case final link?) {
+          pendingHandshakes
+              .add((at: at, member: touched.last.member, link: link));
+        }
+      } else {
+        if (srv.handshakeDetour case final link?) {
+          pendingHandshakes.add((at: at, member: count, link: link));
+        }
         pendingLinks
             .add((at: at, member: count, link: srv.detour, count: false));
       }
@@ -535,9 +543,12 @@ BackupServerMerge mergeBackupServers(
     }
 
     if (srv.folder.isEmpty) {
-      final key = canonicalNodeBody(body);
-      final hit = singleBodies[key];
-      if (hit != null) {
+      final found = matcher.find(srv, -1);
+      if (found != null) {
+        final hit = found.list;
+        if (matcher.healed(found, srv) case final link?) {
+          pendingHandshakes.add((at: hit, member: -1, link: link));
+        }
         final local = merged[hit] as UserServer;
         // §439 Л2 — объявленные настройки LxBox узла: поле есть — замещает,
         // нет — своё остаётся. Ссылку detour совпавший узел держит.
@@ -602,7 +613,12 @@ BackupServerMerge mergeBackupServers(
         link: srv.detour,
         count: false,
       ));
-      singleBodies[key] = merged.length - 1;
+      if (srv.handshakeDetour case final link?) {
+        pendingHandshakes
+            .add((at: merged.length - 1, member: -1, link: link));
+      }
+      matcher.added[(list: merged.length - 1, member: -1)] =
+          srv.handshakeDetour ?? NodeLink.none;
       landRoot(srv, merged.length - 1);
       fresh.add((list: merged.length - 1, member: -1));
       touched.add((list: merged.length - 1, member: -1));
@@ -616,7 +632,10 @@ BackupServerMerge mergeBackupServers(
         _folder0xAt(merged, srv, folderByName, takenIds, added, position,
             onAdded: () => appliedFolders++);
     appliedServers += _mergeFolderMember(merged, at, srv, body, NodeLink.none, touched,
-        landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
+        landings: memberLandings,
+          stateDirs: stateDirs,
+          fresh: fresh,
+          matcher: matcher);
     landed.add((srv: srv, at: at, member: touched.last.member));
   }
 
@@ -678,6 +697,19 @@ BackupServerMerge mergeBackupServers(
           ..[p.member] = l.members[p.member].copyWith(detour: link),
       );
     }
+  }
+
+  for (final p in pendingHandshakes) {
+    final link = linkOf(p.link, at: p.at);
+    merged[p.at] = switch (merged[p.at]) {
+      final UserServer u => u.copyWith(handshakeDetour: link),
+      final FolderServers f => f.copyWith(
+          members: f.members.toList()
+            ..[p.member] =
+                f.members[p.member].copyWith(handshakeDetour: link),
+        ),
+      final SubscriptionServers s => s,
+    };
   }
 
   // Новые источники стоят в хвосте списка (подписки — первыми, их завело
@@ -938,6 +970,128 @@ List<NodeSpec> _namedNodes(String body, String name) {
   }
 }
 
+/// Узнаёт сервер файла среди стоящих здесь (BACKUP.md §9 п. 2): по телу, а
+/// сервер с помощником WARP (`handshake_detour`) — ещё и по цели. WARP одного
+/// аккаунта, открытый через Германию, через Италию и напрямую, — три сервера с
+/// одним телом: схлопнутые, они молча потеряли бы страну.
+class _ServerMatcher {
+  _ServerMatcher(this.merged, List<LxServer> incoming, this.ids) {
+    for (final s in incoming) {
+      if (s.name.isEmpty || _bodyOf(s).isEmpty) continue;
+      _file.putIfAbsent(
+          s.folderRef.isEmpty
+              ? NodeLink(tag: TagResolver.displayTag(s.tagPrefix ?? '', s.name))
+              : NodeLink(folderId: s.folderRef, tag: s.name),
+          () => s);
+    }
+  }
+
+  /// Источники результата: растут по ходу слияния, места не сдвигаются.
+  final List<ServerList> merged;
+
+  /// `id` контейнера в файле → здесь.
+  final Map<String, String> ids;
+
+  /// Серверы файла по адресу в файле.
+  final _file = <NodeLink, LxServer>{};
+
+  /// Серверы, добавленные этим импортом → их ссылка, ещё в адресах файла.
+  final added = <BackupNodeRef, NodeLink>{};
+
+  final _bodies = <BackupNodeRef, String>{};
+  final _incoming = Map<LxServer, String>.identity();
+
+  static String _bodyOf(LxServer s) => s.uri.isNotEmpty
+      ? s.uri
+      : (s.configJson == null ? '' : jsonEncode(s.configJson));
+
+  /// Тот же сервер в корне ([folderAt] < 0) или в пределах папки [folderAt].
+  BackupNodeRef? find(LxServer srv, int folderAt, [int depth = 0]) {
+    final text = _bodyOf(srv);
+    if (text.isEmpty || depth > 8) return null;
+    final body = _incoming[srv] ??= canonicalNodeBody(text);
+    final link = srv.handshakeDetour ?? NodeLink.none;
+    BackupNodeRef? best;
+    var rank = 0;
+    // `true` — сильнее совпадения не бывает, дальше искать незачем.
+    bool test(BackupNodeRef at, String raw, NodeLink own) {
+      final here = added[at] ?? own;
+      if ((_bodies[at] ??= canonicalNodeBody(raw)) != body ||
+          here.isEmpty != link.isEmpty) {
+        return false;
+      }
+      final r = link.isEmpty
+          ? 4
+          : _sameTarget(link, here, added.containsKey(at), depth);
+      if (r > rank) {
+        rank = r;
+        best = at;
+      }
+      return r == 4;
+    }
+
+    if (folderAt >= 0) {
+      final folder = merged[folderAt];
+      if (folder is! FolderServers) return null;
+      for (var i = 0; i < folder.members.length; i++) {
+        final m = folder.members[i];
+        if (test((list: folderAt, member: i), m.raw, m.handshakeDetour)) break;
+      }
+      return best;
+    }
+    for (var i = 0; i < merged.length; i++) {
+      final l = merged[i];
+      if (l is UserServer &&
+          test((list: i, member: -1), l.rawBody, l.handshakeDetour)) {
+        break;
+      }
+    }
+    return best;
+  }
+
+  /// Насколько ссылка файла и здешняя называют одного помощника; 0 — разных.
+  /// Сильнее всего — помощник файла узнан в сервере, на который ведёт здешняя
+  /// ссылка. Дальше то же имя в той же папке, даже если помощника нет здесь
+  /// или в файле либо он изменился: повторный импорт и восстановление из
+  /// своего бэкапа не плодят копий.
+  int _sameTarget(NodeLink file, NodeLink here, bool fresh, int depth) {
+    if (fresh) return file == here ? 4 : 0;
+    final id = file.isRoot ? '' : ids[file.folderId];
+    final helper = _file[file];
+    if (helper != null && id != null) {
+      final at = file.isRoot ? -1 : merged.indexWhere((l) => l.id == id);
+      final hit =
+          file.isRoot || at >= 0 ? find(helper, at, depth + 1) : null;
+      if (hit != null) {
+        final l = merged[hit.list];
+        final tag = l is FolderServers
+            ? l.members[hit.member].node?.tag
+            : lxImportRootNodeTags([l]).firstOrNull;
+        final landed = l is FolderServers
+            ? NodeLink(folderId: l.id, tag: tag ?? '')
+            : NodeLink(tag: tag ?? '');
+        if (landed == here) return 4;
+      }
+    }
+    if (id != null && NodeLink(folderId: id, tag: file.tag) == here) return 3;
+    return file == here ? 2 : 0;
+  }
+
+  /// Сервер файла [srv] узнан в [at]: ссылка файла для здешнего, если его
+  /// собственная ведёт в папку, которой больше нет; `null` — своя остаётся.
+  NodeLink? healed(BackupNodeRef at, LxServer srv) {
+    if (added.containsKey(at)) return null;
+    final here = switch (merged[at.list]) {
+      final UserServer u => u.handshakeDetour,
+      final FolderServers f => f.members[at.member].handshakeDetour,
+      SubscriptionServers() => NodeLink.none,
+    };
+    if (here.isEmpty || here.isRoot) return null;
+    if (merged.any((l) => l.id == here.folderId)) return null;
+    return srv.handshakeDetour;
+  }
+}
+
 /// Член папки [folderAt]: дедуп по канону тела в пределах этой папки, новые
 /// в конец. Возвращает, сколько применилось (0 — узнан, применять нечего).
 int _mergeFolderMember(
@@ -949,11 +1103,11 @@ int _mergeFolderMember(
   List<BackupNodeRef> touched, {
   required Map<(int, String), int> landings,
   required List<BackupNodeRef> fresh,
+  required _ServerMatcher matcher,
   StateDirNames? stateDirs,
 }) {
   final folder = merged[folderAt] as FolderServers;
-  final canon = canonicalNodeBody(body);
-  final hit = folder.members.indexWhere((m) => canonicalNodeBody(m.raw) == canon);
+  final hit = matcher.find(srv, folderAt)?.member ?? -1;
   if (hit >= 0) {
     if (srv.name.isNotEmpty) {
       landings.putIfAbsent((folderAt, srv.name), () => hit);
@@ -1008,6 +1162,8 @@ int _mergeFolderMember(
     landings.putIfAbsent((folderAt, srv.name), () => folder.members.length);
   }
   fresh.add((list: folderAt, member: folder.members.length));
+  matcher.added[(list: folderAt, member: folder.members.length)] =
+      srv.handshakeDetour ?? NodeLink.none;
   merged[folderAt] = folder.copyWith(members: [...folder.members, member]);
   touched.add((list: folderAt, member: folder.members.length));
   return 1;

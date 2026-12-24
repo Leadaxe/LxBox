@@ -35,14 +35,13 @@ void main() {
   Future<String?> stored(String key) async =>
       (await SettingsStorage.getAllVars())[key];
 
-  // Стабильная сборка на ядре 1.14: выбор хранится как есть, go — gvisor.
-  test('tun_stack: system, gvisor, mixed — как есть, go — gvisor', () async {
+  test('tun_stack: go и system — как есть, прежние имена — go', () async {
     for (final (sent, want) in [
       ('system', 'system'),
-      ('go', 'gvisor'),
-      ('gvisor', 'gvisor'),
+      ('go', 'go'),
+      ('gvisor', 'go'),
       ('system', 'system'),
-      ('mixed', 'mixed'),
+      ('mixed', 'go'),
     ]) {
       expect((await put('tun_stack', sent))['value'], want, reason: sent);
       expect(await stored('tun_stack'), want, reason: sent);

@@ -189,6 +189,7 @@ Formats are read from the saved subscription answers. Panel kinds (720–723) ar
 | 704 | Subscription format: Clash | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
 | 705 | Public test servers list | `flag` | `0` off · `1` on | `0` | saved settings (subscription address equals a list of the manifest) | first | 2.27.0 |
 | 706 | Subscription format: WireGuard file | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer or server file) | first | 2.27.0 |
+| 707 | Subscription format: OpenVPN profile | `flag` | `0` off · `1` on | `0` | saved settings (cached subscription answer) | first | 2.27.0 |
 | 710 | Background subscription updates | `rate` | ≥ 0, one decimal | `0` | new counter (passes with the window closed) | first | 2.27.0 |
 | 720 | Panel: 3x-ui | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
 | 721 | Panel: Remnawave | `flag` | `0` off · `1` on | `0` | new counter (mark taken at the subscription update) | first | 2.27.0 |
@@ -341,11 +342,11 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 
 ## Totals
 
-Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 is the share of changed settings of the Traffic Processing preset; the preset itself is locked on, so it has no flag.
+Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 is the share of changed settings of the Traffic Processing preset; the preset itself is locked on, so it has no flag. Added 2026-12-22 with OpenVPN profile import: 707.
 
-- Entries in total: **172** (none retired).
-- By type: `flag` — 81, `choice` — 9, `bucket` — 24, `rate` — 39, `share` — 2, `level` — 17.
-- By queue: first — 172, second — 0.
+- Entries in total: **173** (none retired).
+- By type: `flag` — 82, `choice` — 9, `bucket` — 24, `rate` — 39, `share` — 2, `level` — 17.
+- By queue: first — 173, second — 0.
 
 ## Revisions
 

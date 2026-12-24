@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../services/builder/handshake_detour.dart';
+import '../services/node_address_edit.dart';
 import '../services/node_link_address.dart';
 import '../models/source_chain.dart';
 import '../models/link_group.dart';
@@ -11,14 +13,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/tag_resolver.dart';
 import '../controllers/subscription_controller.dart';
+import '../models/body_address.dart';
 import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
-import '../vpn/box_vpn_client.dart';
 import '../services/error_format.dart';
-import '../services/parser/body_decoder.dart' show SourceKind;
+import '../services/parser/body_decoder.dart' show SourceKind, decode;
 import '../services/preset_nodes_view.dart';
 import '../services/settings_storage.dart';
 import '../services/template_loader.dart';
+import '../widgets/handshake_detour_section.dart';
 import '../widgets/ui_helpers.dart';
 import '../models/direction.dart';
 import '../models/node_link.dart';
@@ -34,6 +37,9 @@ import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
 import '../widgets/openconnect_form.dart';
+import '../widgets/openvpn_form.dart';
+import '../services/parser/parse_all.dart' show parseAll;
+import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
@@ -127,6 +133,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   String _scheme = '';
   String _serverInfo = '';
   NodeLink _detour = NodeLink.none;
+
+  /// Помощник WARP MASQUE (`handshake_detour`) и доступен ли он сейчас.
+  NodeLink _handshake = NodeLink.none;
+  bool _handshakeMissing = false;
   // Узел = AmneziaWG (WireguardSpec с непустыми AWG-obfuscation полями). У WG и
   // AWG одинаковый protocol == 'wireguard'; различие — поле `awg`. Используется
   // только для подписи схемы «AmneziaWG (wireguard)».
@@ -148,6 +158,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §654 B2 — последнее тело формы OpenConnect, разобранное из Source: пока
   /// текст не объект, форма показывает его неактивной.
   Map<String, dynamic>? _ocLastBody;
+
+  /// То же у формы OpenVPN.
+  Map<String, dynamic>? _ovpnLastBody;
+
+  /// Форма OpenVPN: строка Backup servers не читается — Save говорит этот
+  /// текст и не пишет (в тексте Source набранной строки нет).
+  String? _ovpnRowsError;
 
   /// Разбор + хранимый вердикт (`core_rejected` и др.) для секции
   /// Notifications во вкладке Diagnostics.
@@ -370,9 +387,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             ? getLocalText.s("No address")
             // Порт 0 — узел без отдельного порта (OpenConnect: адрес шлюза
             // целиком в `server`, с портом внутри URL) — «:0» не дописываем.
-            : node.port > 0
-                ? '${node.server}:${node.port}'
-                : node.server;
+            : addressText(node.server, node.port);
     // §455 — источник как есть; предпросмотр JSON — то, что уйдёт в ядро:
     // у записи вида `singbox` это объект узла (дословно), иначе emit()
     // модели. §722 — гейт тот же, что у сборки (`verbatimBodyOf`): вид
@@ -428,12 +443,14 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // Раньше писали в JSON node.detour, но parseSingboxEntry это поле не
     // восстанавливает — терялось при save.
     _detour = member != null ? member.detour : widget.entry.overrideDetour;
+    _handshake = _storedHandshake();
 
     // §248 — Направления для подписи «⚙ <label>» сохранённого Направления detour
     // (_pickDetour перечитывает свежий список перед показом пикера).
     _directions = await SettingsStorage.getDirections();
     _linkGroups = await SettingsStorage.getLinkGroups();
     _chains = await SettingsStorage.getChains();
+    _handshakeMissing = _helperMissing();
 
     // §656 — блок входящих из туннеля: своя запись и тип endpoint'а.
     final nodeBody = node.emit(TemplateVars.empty).map;
@@ -464,7 +481,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
-    if (node is WireguardSpec && _picker == null) {
+    // У WARP MASQUE оттуда же адрес, с которым помощник работает.
+    if ((node is WireguardSpec || takesHandshakeDetour(node)) &&
+        _picker == null) {
       try {
         _picker = await WarpEndpointPicker.load();
       } catch (_) {
@@ -502,6 +521,117 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (target == null || !mounted) return;
     setState(() => _detour = target.link);
     await _persistDetour(target.link);
+  }
+
+  NodeLink _storedHandshake() {
+    final list = widget.entry.list;
+    return _member?.handshakeDetour ??
+        (list is UserServer ? list.handshakeDetour : NodeLink.none);
+  }
+
+  bool _helperMissing() => handshakeHelperMissing(
+        _handshake,
+        holder: _detourHolder(),
+        lists: [for (final e in widget.subController.entries) e.list],
+        directions: _directions,
+        linkGroups: _linkGroups,
+        chains: _chains,
+      );
+
+  /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
+  Future<void> _pickHandshake() async {
+    final list = widget.entry.list;
+    final member = _member;
+    _directions = await SettingsStorage.getDirections();
+    _linkGroups = await SettingsStorage.getLinkGroups();
+    _chains = await SettingsStorage.getChains();
+    if (!mounted) return;
+    final target = await showDetourTargetPicker(
+      context,
+      controller: widget.subController,
+      directions: _directions,
+      currentFolder: (member != null && list is FolderServers) ? list : null,
+      selfBareTag: member?.node?.tag ?? '',
+      selfDisplayTag: member == null
+          ? TagResolver.displayTag(list.tagPrefix, _originalTag)
+          : '',
+      selfSourceId: list.id,
+      linkGroups: _linkGroups,
+      chains: _chains,
+      holder: _detourHolder(),
+      title: getLocalText.s("Handshake detour"),
+      noneLabel: getLocalText.s("None"),
+    );
+    if (target == null || !mounted) return;
+    final mi = widget.memberIndex;
+    final err = mi != null
+        ? await widget.subController
+            .setMemberHandshakeDetour(widget.index, mi, target.link)
+        : await widget.subController
+            .setServerHandshakeDetour(widget.index, target.link);
+    if (!mounted) return;
+    if (err != null) _snack(err.render());
+    setState(() {
+      _handshake = _storedHandshake();
+      _handshakeMissing = _helperMissing();
+    });
+  }
+
+  /// Что в узле несовместимо с помощником (переведённая причина).
+  String? _handshakeConflict(NodeSpec node) {
+    final folderDetour = _detour.isEmpty && _underDetour;
+    final c = handshakeConflictOf(
+      node.emit(TemplateVars.empty).map,
+      hasDetour: _underDetour || node.chained != null,
+    );
+    return c == null ? null : handshakeConflictText(c, folder: folderDetour);
+  }
+
+  /// Замена адресу узла, с которым помощник не открывается; пусто — адрес
+  /// годится.
+  String _betterHost(NodeSpec node) =>
+      kHandshakeDetourDeadHosts.contains(node.server)
+          ? _picker?.recommendedMasqueHost ?? ''
+          : '';
+
+  /// «Fix» под подсказкой об адресе: меняется только адрес в записанном
+  /// исходнике, запись — сразу, как выбор помощника. Несохранённое на экране
+  /// (Tag, Source) остаётся; в правленом Source адрес меняется тоже, иначе
+  /// Save вернул бы старый.
+  Future<void> _fixAddress(NodeSpec node, String host) async {
+    final before = _containerRaw;
+    final text = withServerAddress(before, node.server, host);
+    if (text == null || _saving) return;
+    _saving = true;
+    try {
+      final mi = widget.memberIndex;
+      final err = mi != null
+          ? await widget.subController.updateMemberAt(widget.index, mi, text,
+              nameHint: _originalTag, dialect: _dialect)
+          : await widget.subController.updateConnectionAt(widget.index, [text],
+              nameHint: _originalTag, dialect: _dialect);
+      if (!mounted) return;
+      if (err != null) {
+        _snack(err.render());
+        return;
+      }
+      final tag = _tagCtrl.text;
+      final edited = _sourceCtrl.text == before ? null : _sourceCtrl.text;
+      final tags = [for (final c in _nodeTagCtrls) c.text];
+      // Поля экрана `_load` ставит до первого ожидания.
+      final reload = _load();
+      _tagCtrl.text = tag;
+      if (edited != null) {
+        _sourceCtrl.text =
+            withServerAddress(edited, node.server, host) ?? edited;
+      }
+      for (var i = 0; i < tags.length && i < _nodeTagCtrls.length; i++) {
+        _nodeTagCtrls[i].text = tags[i];
+      }
+      await reload;
+    } finally {
+      _saving = false;
+    }
   }
 
   /// §248 — подпись сохранённого detour: Направление → «⚙ <label>»; член
@@ -635,6 +765,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// true — записано (§626: Save диалога Unsaved changes закрывает экран
   /// только при успехе).
   Future<bool> _saveSource() async {
+    if (_ovpnRowsError case final error?) {
+      _snack(error);
+      return false;
+    }
     final text = _sourceCtrl.text.trim();
     if (text.isEmpty) {
       _snack(getLocalText.s("Source is empty"));
@@ -664,18 +798,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
       ready = next as NodeDocumentReady;
     }
-    if (ready.dialect.isJson) {
-      final payload = checkPayloadFor(ready.text, ready.dialect);
-      if (payload != null) {
-        final check = await BoxVpnClient.I.checkConfig(payload);
-        if (!mounted) return false;
-        // null — мост недоступен (юнит-тест, старый native): проверять нечем,
-        // сохранение не блокируем.
-        if (check != null && !check.ok) {
-          _snack(getLocalText.s("The core rejected the node: %s", check.error));
-          return false;
-        }
-      }
+    final rejection = await coreRejectionOf(ready.text, ready.dialect);
+    if (!mounted) return false;
+    if (rejection != null) {
+      _snack(getLocalText.s("The core rejected the node: %s", rejection));
+      return false;
     }
     return _store(ready.text,
         // §456 — INI: имя — полем записи (`nameHint`).
@@ -954,6 +1081,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       _originalTag.isNotEmpty &&
       (_tagCtrl.text != _originalTag ||
           _sourceCtrl.text != _containerRaw ||
+          _ovpnRowsError != null ||
           _relayTagsEdited);
 
   /// §722 D — правлено поле Tag узла записи из аккордеона.
@@ -1209,12 +1337,15 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ListTile(
           leading: const Icon(Icons.alt_route, size: 20),
           title: Text(getLocalText.s("Detour server")),
+          enabled: !_detourBlocked,
           // §248 — Направление-цель рендерится как «⚙ <label>».
-          subtitle: Text(_detour.isEmpty
-              ? getLocalText.s("None (direct)")
-              : _detourDisplay(_detour)),
+          subtitle: Text(_detourBlocked
+              ? getLocalText.s("Not available with a handshake detour")
+              : _detour.isEmpty
+                  ? getLocalText.s("None (direct)")
+                  : _detourDisplay(_detour)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => unawaited(_pickDetour()),
+          onTap: _detourBlocked ? null : () => unawaited(_pickDetour()),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -1240,6 +1371,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   ),
                 ),
         ),
+        // У узла, который перестал быть WARP, строка остаётся, пока помощник
+        // выбран: иначе его не снять, а узел из-за него вне конфига.
+        if (_node case final node?
+            when takesHandshakeDetour(node) || _handshake.isNotEmpty)
+          _buildHandshake(node),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),
         ..._buildTlsSection(theme),
@@ -1248,6 +1384,26 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ..._buildSkipPresetsBlock(theme),
         ..._buildTunnelIngressBlock(theme),
       ],
+    );
+  }
+
+  /// Обычный detour с помощником WARP несовместим: пока помощник выбран, а
+  /// detour — нет, строка detour приглушена.
+  bool get _detourBlocked =>
+      _handshake.isNotEmpty && _detour.isEmpty;
+
+  Widget _buildHandshake(NodeSpec node) {
+    final host = _betterHost(node);
+    return HandshakeDetourSection(
+      helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
+      conflict: _handshakeConflict(node),
+      missing: _handshakeMissing,
+      betterHost: host,
+      onPick: () => unawaited(_pickHandshake()),
+      onFixAddress: host.isNotEmpty &&
+              withServerAddress(_containerRaw, node.server, host) != null
+          ? () => unawaited(_fixAddress(node, host))
+          : null,
     );
   }
 
@@ -1537,11 +1693,58 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         },
       );
 
+  /// Тело формы OpenVPN из текста Source: JSON-объект узла либо узел профиля
+  /// `.ovpn` (тело разбора с `type` и `tag`). `null` — ни то ни другое.
+  Map<String, dynamic>? _openVpnFormBody(String text) {
+    final body = formBodyFromSource(text);
+    if (body != null || !isOpenVpnProfile(text)) return body;
+    final nodes = parseAll(decode(text), nameHint: _originalTag);
+    if (nodes.isEmpty) return null;
+    return {...nodes.first.emit(TemplateVars.empty).map, 'tag': _originalTag};
+  }
+
+  /// Форма OpenVPN над редактором Source — как форма OpenConnect выше. У
+  /// узла из профиля `.ovpn` форма показывает разобранное тело, а правка
+  /// поля заменяет профиль этим телом: правка узла заменяет источник целиком.
+  Widget _buildOpenVpnSourceForm(ThemeData theme) => ListenableBuilder(
+        listenable: _sourceCtrl,
+        builder: (context, _) {
+          final body = _openVpnFormBody(_sourceCtrl.text);
+          if (body != null) _ovpnLastBody = body;
+          final shown = body ?? _ovpnLastBody;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (body == null)
+                Text(
+                  getLocalText.s(
+                      "The form is off: Source is not a valid JSON object or OpenVPN profile."),
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                ),
+              if (shown != null)
+                OpenVpnForm(
+                  key: const ValueKey('node-openvpn-form'),
+                  body: shown,
+                  enabled: body != null,
+                  showErrors: true,
+                  onRowsError: (e) => _ovpnRowsError = e,
+                  onChanged: (b) {
+                    final next = sourceWithFormBody(_sourceCtrl.text, b);
+                    if (next != _sourceCtrl.text) _sourceCtrl.text = next;
+                  },
+                ),
+            ],
+          );
+        },
+      );
+
   /// §455 — вкладка Source: `origin.raw` как есть, единственное место правки.
   Widget _buildSourceTab(ThemeData theme) {
     // §686 — у auto-узла источник — запись группы, подписи вида нет.
     final isAuto = _autoGroup != null;
     final isOpenConnect = _node?.protocol == kOpenConnectScheme;
+    final isOpenVpn = _node?.protocol == kOpenVpnScheme;
     final kindNote = switch (_dialect) {
       SourceDialect.singbox => getLocalText.s(
           "sing-box JSON: sent to the core as is. The core checks it on save."),
@@ -1549,6 +1752,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           "Xray JSON: kept as written; the app translates it for the core."),
       SourceDialect.wgIni => getLocalText.s(
           "WireGuard config: saved as is. The tag is stored separately."),
+      SourceDialect.ovpn => getLocalText.s(
+          "OpenVPN profile: saved as is. The tag is stored separately."),
       SourceDialect.uri =>
         getLocalText.s("Link: saved as is. The tag is stored separately."),
     };
@@ -1564,16 +1769,25 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
               getLocalText.s(
                   "SSL VPN client: Cisco AnyConnect (ocserv), Fortinet, Palo Alto GlobalProtect, Juniper / Pulse Secure."),
               theme)
+        else if (isOpenVpn)
+          _sectionHeader(
+              'OpenVPN', // l10n-exempt: protocol name
+              getLocalText.s("OpenVPN client. TUN profiles only."),
+              theme)
         else
           _sectionHeader(getLocalText.s("Source"),
               getLocalText.s("The node's original text. Save writes it as is."), theme),
-        if (isOpenConnect) ...[
+        if (isOpenConnect || isOpenVpn) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: _buildOpenConnectSourceForm(theme),
+            child: isOpenVpn
+                ? _buildOpenVpnSourceForm(theme)
+                : _buildOpenConnectSourceForm(theme),
           ),
           Padding(
-            key: const ValueKey('openconnect-source-note'),
+            key: isOpenVpn
+                ? const ValueKey('openvpn-source-note')
+                : const ValueKey('openconnect-source-note'),
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
               getLocalText.s(

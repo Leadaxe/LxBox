@@ -34,6 +34,7 @@ hand”. Both describe the same operations from opposite sides.
 | [../SECURITY.md](../SECURITY.md) | Security policy — how to report a vulnerability privately, scope, supported versions |
 | [SECURITY.md](SECURITY.md) · [RU](SECURITY.ru.md) | Threat model — protection against traffic leaks, the local attack surface, on-device secrets |
 | [PRIVACY_POLICY.md](PRIVACY_POLICY.md) · [RU](PRIVACY_POLICY.ru.md) | What the app stores, which requests it makes on its own, and which permissions it needs |
+| [AI_POLICY.md](AI_POLICY.md) · [RU](AI_POLICY.ru.md) | AI policy — the AI chat, your own key (BYOK), what is sent, how long it is kept |
 
 ## Development and operations
 
@@ -53,12 +54,13 @@ hand”. Both describe the same operations from opposite sides.
 | [MIGRATION.md](MIGRATION.md) · [RU](MIGRATION.ru.md) | Moving to L×Box from WireGuard and AmneziaVPN — exporting tunnels, extracting `.conf` files, adding them and `vpn://` keys, with screenshots |
 | [ADVANCED_USER_GUIDE.md](ADVANCED_USER_GUIDE.md) · [RU](ADVANCED_USER_GUIDE.ru.md) | Advanced user guide — mixins (the Mixins tab and the form, step by step), manual config edits and Lock config, Raw JSON rules, import rules, Debug API, Automation API |
 | [AI_ASSISTANT.md](AI_ASSISTANT.md) · [RU](AI_ASSISTANT.ru.md) | AI assistants and your network — what an assistant can do through L×Box (why an address does not open, routing an app through an exit, work connections), the two switches, what the assistant receives, the same functions through the Debug API |
+| [AI_CHAT_PROTOCOL.md](AI_CHAT_PROTOCOL.md) | AI chat — what leaves the phone, when and where to, what the assistant may do without asking, the exchange with the chat server, error codes, what the server keeps |
 | [MIXINS.md](MIXINS.md) · [RU](MIXINS.ru.md) | Mixins reference — the record format, the path language, the seven actions, examples, error texts, limits and the `/mixins` Debug API routes |
 | [PUBLIC_SOURCES.md](PUBLIC_SOURCES.md) · [RU](PUBLIC_SOURCES.ru.md) | Public servers registry for testing the client: third-party subscriptions that parsed on the check date, with node counts and update frequency |
 | [DONATE.md](DONATE.md) · [RU](DONATE.ru.md) | Supporting the project (§362): crypto, and how to help without money. The in-app popup is sourced from `app/assets/donate.json` |
 
 > **RU/EN pairing (§360).** Ten documents are kept as pairs: README, USER_GUIDE,
-> ADVANCED_USER_GUIDE, AI_ASSISTANT, MIGRATION, MIXINS, DONATE, PRIVACY_POLICY, SECURITY and AUTOMATION. The translation is named
+> ADVANCED_USER_GUIDE, AI_ASSISTANT, MIGRATION, MIXINS, DONATE, PRIVACY_POLICY, AI_POLICY, SECURITY and AUTOMATION. The translation is named
 > `X.ru.md`. On every push and PR, CI compares the pair's skeleton — the number
 > and levels of sections, and the code blocks: a section added in one language
 > only fails the “Docs parity” step. Locally: `dart run
@@ -68,6 +70,14 @@ hand”. Both describe the same operations from opposite sides.
 > Everything else is English-only. Development documentation changes together
 > with the code in almost every task, and a second language there would mean
 > doing the work twice — with the lagging side failing silently.
+
+## Articles
+
+| Article | About |
+|---|---|
+| [Why Android can't run three VPN apps at once](posts/android-one-vpn-three-networks.md) · [RU](posts/android-one-vpn-three-networks.ru.md) | Where the one-VPN limit comes from, and a step-by-step setup where VLESS, Cloudflare WARP and Tailscale work together |
+| [What a subscription with 6,000 servers costs](posts/flutter-6000-servers.md) · [RU](posts/flutter-6000-servers.ru.md) | Measurements before and after the rework for large subscriptions, with the conditions and what is still slow |
+| [How FakeIP works](posts/fakeip-explained.md) (in Russian) | Step by step: instant DNS answers, no DNS leak before the tunnel, address translation |
 
 ## API references
 

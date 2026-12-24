@@ -192,6 +192,18 @@ DnsServerRef? _dnsServerOf(Map<String, dynamic> j) =>
 
 DnsRuleRef? _dnsRuleOf(Map<String, dynamic> j) => dnsRuleFromRecord(j).value;
 
+Future<List<Object?>> _dnsRecords(String key) async =>
+    jsonDecode(jsonEncode(_dnsList(await _load(), key))) as List<Object?>;
+
+Future<void> _saveDnsRecords(
+    {List<Object?>? servers, List<Object?>? rules}) async {
+  if (servers != null) {
+    await _putDnsList(kDnsServersKey, servers, flush: false);
+  }
+  if (rules != null) await _putDnsList(kDnsRulesKey, rules, flush: false);
+  await _save();
+}
+
 Future<List<DnsServerRef>> _getDnsServers() async =>
     _parseDnsEntries(_dnsList(await _load(), kDnsServersKey), _dnsServerOf);
 

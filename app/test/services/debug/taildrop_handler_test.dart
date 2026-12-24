@@ -94,6 +94,28 @@ void main() {
     expect(fake.statusCalls, 0);
   });
 
+  test('/tailscale: devices with addresses and path; ping by name', () async {
+    Future<Map> ts(String method, String path) async =>
+        (await tailscaleHandler(req(method, path), ctx()) as JsonResponse).body
+            as Map;
+    final b = await ts('GET', '/tailscale?tag=ts-b');
+    expect([b['backend_state'], (b['self'] as Map)['name']], ['Running', 'me']);
+    final d = (b['devices'] as List).single as Map;
+    expect([d['name'], d['ips'], d['path']], ['laptop', ['100.64.0.7'], 'DIRECT']);
+    final p =
+        await ts('POST', '/tailscale/ping?tag=ts-b&peer=laptop&seconds=2');
+    expect(fake.pinged, [('ts-b', '100.64.0.7', 2)]);
+    expect(p['answers'], [
+      {'latency_ms': 12.5, 'direct': false, 'relay': 'fra'},
+      {'error': 'timeout'},
+    ]);
+    await expectLater(ts('POST', '/tailscale/ping?tag=ts-b&peer=nobody'),
+        throwsA(isA<NotFound>()));
+    fake.up = false;
+    await expectLater(
+        ts('GET', '/tailscale?tag=ts-b'), throwsA(isA<Conflict>()));
+  });
+
   test('GET /taildrop/peers hides names unless reveal; no permissions',
       () async {
     final b = await call('GET', '/taildrop/peers?tag=ts-b');
@@ -331,7 +353,21 @@ class _FakeActions extends TaildropDebugActions {
       hostName: 'laptop',
       os: 'linux',
       online: true,
+      ips: ['100.64.0.7'],
+      path: 'DIRECT',
       canReceiveFiles: true);
+
+  final pinged = <(String, String, int)>[];
+
+  @override
+  Future<List<CcTailscalePingResult>> ping(
+      String tag, String ip, Duration time) async {
+    pinged.add((tag, ip, time.inSeconds));
+    return const [
+      CcTailscalePingResult(latencyMs: 12.5, derpRegionCode: 'fra'),
+      CcTailscalePingResult(error: 'timeout'),
+    ];
+  }
 
   @override
   bool tunnelUp(DebugContext ctx) => up;

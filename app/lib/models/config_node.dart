@@ -83,6 +83,10 @@ class ConfigNode {
       final net = raw['vhttp'];
       return (net is String && net.isNotEmpty) ? net : 'h3';
     }
+    // Тот же узел в форме ядра 1.15: версия HTTP — числом, без неё — `auto`.
+    if (type == 'masque-client') {
+      return switch (raw['version']) { 2 => 'h2', 3 => 'h3', _ => 'auto' };
+    }
     final tr = raw['transport'];
     if (tr is Map) {
       final t = tr['type'];

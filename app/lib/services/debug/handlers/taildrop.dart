@@ -133,6 +133,22 @@ class TaildropDebugActions {
         sub, target, {'disable_taildrop': allow ? false : null});
   }
 
+  /// Ответы проверки устройства [ip] за [time].
+  Future<List<CcTailscalePingResult>> ping(
+      String tag, String ip, Duration time) async {
+    final cc = CcChannel.instance;
+    final out = <CcTailscalePingResult>[];
+    final sub = cc.tailscalePing.listen(out.add, onError: (Object _) {});
+    try {
+      await cc.startTailscalePing(tag, ip);
+      await Future<void>.delayed(time);
+    } finally {
+      await cc.stopTailscalePing();
+      await sub.cancel();
+    }
+    return out;
+  }
+
   Future<CcTailscaleStatus?> status(String tag) async =>
       (await CcChannel.instance.getTailscaleStatus(tag)).status;
 
@@ -363,6 +379,77 @@ Future<DebugResponse> _peers(
     'peers': out,
   });
 }
+
+// ───────────────────────────── сеть узла ─────────────────────────────
+
+/// `/tailscale` — то, что вкладка Network узла: состояние, устройства с
+/// адресами и путём до них; `/tailscale/ping` — проверка устройства.
+Future<DebugResponse> tailscaleHandler(
+    DebugRequest req, DebugContext ctx) async {
+  final a = TaildropDebugActions.instance;
+  switch ((req.method, req.path)) {
+    case ('GET', '/tailscale'):
+      final tag = _requireNode(ctx, a, req.q('tag'));
+      _requireTunnel(ctx, a);
+      final st = await _requireStatus(a, tag);
+      final self = st.self;
+      return JsonResponse({
+        'tag': tag,
+        'backend_state': st.backendState,
+        'network': st.networkName,
+        'magic_dns_suffix': st.magicDnsSuffix,
+        'health': st.health,
+        'self': self == null ? null : _device(self),
+        'exit_node': st.exitNode?.hostName,
+        'devices': [for (final p in st.peers) _device(p)],
+      });
+    case ('POST', '/tailscale/ping'):
+      final tag = _requireNode(ctx, a, req.q('tag'));
+      _requireTunnel(ctx, a);
+      final peer =
+          _findPeer(await _requireStatus(a, tag), req.requiredQuery('peer'));
+      if (peer.firstIp.isEmpty) throw const Conflict('device has no address');
+      final seconds = (req.qInt('seconds') ?? 5).clamp(1, 20);
+      final got = await a.ping(tag, peer.firstIp, Duration(seconds: seconds));
+      return JsonResponse({
+        'tag': tag,
+        'device': peer.hostName,
+        'ip': peer.firstIp,
+        'seconds': seconds,
+        // Пусто — ни одного ответа за это время.
+        'answers': [
+          for (final x in got)
+            {
+              if (x.error.isNotEmpty) 'error': x.error else ...{
+                'latency_ms': x.latencyMs,
+                'direct': x.isDirect,
+                if (x.endpoint.isNotEmpty) 'endpoint': x.endpoint,
+                if (x.derpRegionCode.isNotEmpty) 'relay': x.derpRegionCode,
+              },
+            },
+        ],
+      });
+  }
+  throw NotFound('tailscale: ${req.method} ${req.path}');
+}
+
+Map<String, Object?> _device(CcTailscalePeer p) => {
+      'id': p.stableId,
+      'name': p.hostName,
+      'dns_name': p.dnsNameClean,
+      'ips': p.ips,
+      'os': p.os,
+      'online': p.online,
+      'exit_node_option': p.exitNodeOption,
+      'expired': p.expired,
+      // Путь: прямой, через устройство или через ретранслятор DERP.
+      'path': p.path,
+      if (p.endpoint.isNotEmpty) 'endpoint': p.endpoint,
+      if (p.peerRelay.isNotEmpty) 'peer_relay': p.peerRelay,
+      if (p.derpRegionCode.isNotEmpty) 'derp_region': p.derpRegionCode,
+      'last_handshake': p.lastHandshake,
+      'last_seen': p.lastSeen,
+    };
 
 // ───────────────────────────── входящие ─────────────────────────────
 

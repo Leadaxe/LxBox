@@ -9,7 +9,8 @@
 /// - **переименование** (правка тела) и **перенос** между контейнерами —
 ///   [rewriteNodeLinks]: ссылки на прежний адрес указывают на новый;
 /// - **удаление** узла или источника целиком — [clearNodeLinks]: detour
-///   снимается, позиция уходит из цепочки, задетые называются;
+///   снимается, позиция уходит из цепочки, задетые называются. Помощник WARP
+///   (`handshakeDetour`) не снимается: без него узел вышел бы со своей страной;
 /// - смена `tag_policy` и имени контейнера адрес не меняет — сюда не
 ///   приходит.
 ///
@@ -40,6 +41,7 @@ final class NodeLinkChange {
     this.groupMembers = 0,
     this.touchedChains = const [],
     this.positions = 0,
+    this.handshakeCarriers = const [],
   });
 
   /// Источники после операции (те же объекты, где ничего не менялось).
@@ -76,6 +78,11 @@ final class NodeLinkChange {
 
   /// Сколько позиций цепочек переписано или снято.
   final int positions;
+
+  /// Серверы WARP, чей помощник (`handshakeDetour`) переписан или — при
+  /// удалении — пропал: ссылка на него ОСТАЁТСЯ висячей, сборка такой узел в
+  /// конфиг не берёт. В [isEmpty] не входят: ссылки не сняты.
+  final List<String> handshakeCarriers;
 
   bool get isEmpty =>
       detourCarriers.isEmpty &&
@@ -254,12 +261,22 @@ NodeLinkChange _mapLinks(
   Set<String> goneContainers = const {},
 }) {
   final carriers = <String>[];
+  final handshakes = <String>[];
   final groups = <String>[];
   var groupMembers = 0;
   NodeLink? swap(NodeLink l) {
     if (l.isEmpty) return null;
     final next = replace(l);
     return next == null || next == l ? null : next;
+  }
+
+  // Помощник WARP: перепись — как у detour; погашенный адрес только
+  // называется, ссылка остаётся (`null` — не менять).
+  NodeLink? swapHandshake(NodeLink l, String Function() owner) {
+    final next = swap(l);
+    if (next == null) return null;
+    handshakes.add(owner());
+    return next.isEmpty ? null : next;
   }
 
   final outLists = <ServerList>[];
@@ -275,6 +292,11 @@ NodeLinkChange _mapLinks(
       };
       carriers.add(nodeLinkSourceName(l));
     }
+    if (next is UserServer) {
+      final h =
+          swapHandshake(next.handshakeDetour, () => nodeLinkSourceName(l));
+      if (h != null) next = next.copyWith(handshakeDetour: h);
+    }
     if (next is FolderServers) {
       final folderId = next.id;
       var changed = false;
@@ -286,6 +308,8 @@ NodeLinkChange _mapLinks(
           member = member.copyWith(detour: d);
           carriers.add(m.node?.tag ?? '');
         }
+        final h = swapHandshake(m.handshakeDetour, () => m.node?.tag ?? '');
+        if (h != null) member = member.copyWith(handshakeDetour: h);
         final group = _mapGroupMembers(member, folderId, swap, dropHop);
         if (group != null) {
           member = group.member;
@@ -375,6 +399,7 @@ NodeLinkChange _mapLinks(
     groupMembers: groupMembers,
     touchedChains: touched,
     positions: positions,
+    handshakeCarriers: handshakes,
   );
 }
 

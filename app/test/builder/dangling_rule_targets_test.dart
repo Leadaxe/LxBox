@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/dns_ref.dart';
@@ -10,6 +11,8 @@ import 'package:lxbox/models/mixin.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/validation.dart';
+import 'package:lxbox/screens/routing_screen/routing_screen_helpers.dart';
+import 'package:lxbox/screens/routing_screen/widgets/route_final_tile.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
 import 'package:lxbox/services/builder/rule_set_registry.dart';
@@ -252,6 +255,43 @@ void main() {
     expect((r.config['route'] as Map)['final'], 'vpn-1');
     expect(r.routeFinalMissing, 'Gone');
     expect(r.droppedRuleTargets, isEmpty);
+  });
+
+  for (final e in const {
+    'reject': 'block',
+    'drop': 'block',
+    'direct': 'direct-out',
+    'block': 'block',
+    'direct-out': 'direct-out',
+    'dns-out': 'vpn-1',
+  }.entries) {
+    test('route_final ${e.key} → ${e.value}', () async {
+      final r = await build(routeFinal: e.key);
+      expect((r.config['route'] as Map)['final'], e.value);
+      expect(r.routeFinalMissing, e.value == 'vpn-1' ? e.key : isNull);
+    });
+  }
+
+  testWidgets('плитка Default traffic показывает литерал его целью',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: RouteFinalTile(
+          options: const [
+            RoutingOutboundOption(label: 'Main', tag: 'vpn-1'),
+            RoutingOutboundOption(label: 'Block', tag: 'block'),
+          ],
+          routeFinal: 'reject',
+          onChanged: (_) {},
+        ),
+      ),
+    ));
+    expect(
+        tester
+            .widget<DropdownButton<String>>(
+                find.byType(DropdownButton<String>))
+            .value,
+        'block');
   });
 
   test('цель, которую допишет миксин, — живая: правило не снято', () async {

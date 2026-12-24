@@ -9,6 +9,9 @@ import '../../models/tls_policy.dart';
 import '../app_log.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
 import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
+import '../builder/handshake_detour.dart';
+import '../builder/node_successor.dart' show promoteNodes;
+import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
 import '../builder/registry_gate.dart';
 import '../builder/sniff_guard.dart' show probeSniffGuard;
 import '../settings_storage.dart' show SettingsStorage;
@@ -65,6 +68,10 @@ Future<Map<String, String>> loadProbeVars() async {
     return const {};
   }
 }
+
+/// Вердикт узла WARP с помощником, которого в пробе не воспроизвести: напрямую
+/// его не проверяем — ответ был бы о другой стране.
+const kProbeNeedsVpn = 'needs-vpn';
 
 /// Тег локального DNS-резолвера в probe-конфиге.
 const kProbeDnsTag = 'local-dns';
@@ -276,7 +283,11 @@ class _Built {
     this.wireguardCount, {
     this.targetCount = 0,
     this.targetTls = const TlsLayers(),
+    this.handshake = false,
   });
+
+  /// Цель — помощник WARP (`handshake_detour`), а не detour.
+  final bool handshake;
 
   /// `[target…, detours…, main]`: §730 — первыми [targetCount] записей цели
   /// detour источника (её родная цепочка, затем её main), без плана их нет.
@@ -315,6 +326,7 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
   // пинга (вход в tailnet по auth_key, каталог состояния). Не тестируем;
   // на Home у узла «—» вместо задержки.
   if (node is TailscaleSpec) return 'no-address';
+  if (route?.kind == ProbeDetourKind.needsVpn) return kProbeNeedsVpn;
   try {
     final target =
         route?.kind == ProbeDetourKind.applied ? route!.target : null;
@@ -346,7 +358,22 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
     //
     // Реестр не загружен — гард снимает только запись без `type`, остальное
     // идёт как есть (деградированный путь, спека 546 → «Риски»).
+    final helper = targetRaw != null && route!.handshake;
+    if (helper) {
+      // Старой форме узла и ядру без версии ключ неизвестен: конфиг пробы
+      // ядро отвергло бы целиком.
+      if (handshakeRefusal(raw.main.map,
+                  hasDetour: false, coreVersion: coreVersion) !=
+              null ||
+          !coreKnownAtLeast(coreVersion, kHandshakeDetourMinCore)) {
+        return kProbeNeedsVpn;
+      }
+      raw.main.map[kHandshakeDetourKey] = targetRaw.main.tag;
+    }
     final gate = applyRegistryGate(entries, coreVersion: coreVersion);
+    if (helper && handshakeDetourOf(raw.main.map) == null) {
+      return kProbeNeedsVpn; // реестр ключа не знает и снял его
+    }
     if (gate.dropped.isNotEmpty) return 'invalid: ${_dropReason(gate)}';
     var naive = 0;
     var wireguard = 0;
@@ -374,6 +401,7 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
       wireguard,
       targetCount: targetEntries.length,
       targetTls: route?.targetTls ?? const TlsLayers(),
+      handshake: helper,
     );
   } catch (e) {
     return 'invalid: $e';
@@ -456,7 +484,9 @@ ProbeConfig _assemble(
       // вопросом к реестру. Кода нет — у probe-сессии нет уведомлений узла.
       yieldToBuildDetour(main.map);
     }
-    if (t > 0) {
+    if (t > 0 && b.handshake) {
+      main.map[kHandshakeDetourKey] = b.entries[t - 1].tag;
+    } else if (t > 0) {
       // §730 / §073 — APPEND: цель хвостом родной цепочки; REPLACE (или
       // цепочки нет): узел сразу на цель. Уступки — как у родной цепочки.
       final tail = b.detourCount > 0
@@ -526,6 +556,14 @@ ProbeConfig _assemble(
   applyTlsFragment(config, vars, byTag: tlsByTag);
   healTlsFragmentPair(config, coreVersion: coreVersion);
   applyMixedCaseSni(config, vars, byTag: tlsByTag);
+  // Контракт 1.1.254 — форма узла под ядро, как у туннеля. `on_demand` — только
+  // пробе: без него замер задержки отвечает «endpoint is not ready yet», пока
+  // туннель поднимается (запросы с rc.10 ждут, замер — нет), и живой узел
+  // выглядел бы мёртвым.
+  final promoted = promoteNodes(config, coreVersion: coreVersion).moved.toSet();
+  for (final e in config['endpoints'] as List<dynamic>? ?? const []) {
+    if (e is Map && promoted.contains(e['tag'])) e['on_demand'] = true;
+  }
   return ProbeConfig(
     configJson: jsonEncode(config),
     tagByIndex: tagByIndex,

@@ -1,7 +1,56 @@
-# §245 — «Add detour»: toggle «Replace existing chain» → два явных режима
+# §245 — «Add detour»: toggle «Replace existing chain» → явные режимы
 
-> СТАТУС: реализовано (05.07.2026). Только формулировки UI — поведение,
-> storage и Debug API НЕ меняются.
+> СТАТУС: реализовано (05.07.2026) — два режима, только формулировки.
+> Доработка 23.12.2026: три режима, см. раздел ниже. Он действующий; остальной
+> текст — история первой версии.
+
+## Доработка 23.12.2026: третий режим
+
+Слова владельца: 22.12.2026 «а ну нужно больше пунктов: заменить, добавить,
+добавить остуствующие, ничего»; 23.12.2026 на макет: «да но на англ же».
+
+| Режим | У сервера есть промежуточный | Промежуточного нет |
+|---|---|---|
+| Use subscription detour servers | телефон → промежуточный → сервер | телефон → сервер |
+| Add detour · Replace existing (бывший Replace all) | телефон → выбранный → сервер | телефон → выбранный → сервер |
+| Add detour · Add to all (бывший Fill missing, умолчание) | телефон → выбранный → промежуточный → сервер | телефон → выбранный → сервер |
+| Add detour · **Only where missing** (новый) | телефон → промежуточный → сервер | телефон → выбранный → сервер |
+
+- **Папка:** член с личным Detour server при Add to all и Only where missing
+  сохраняет его, при Replace existing — нет.
+- **Остальное как в Add to all:** группа провайдера detour не получает;
+  выбранный член своей папки не идёт сам через себя (§239); кольцо роняет его
+  участников; выбранный сервер выключен или удалён — detour снимается (§739).
+- **Галки Register detour …** видны и в новом режиме: промежуточные в пути.
+- **Упрощённый вид** (§111, своих цепочек нет) не меняется.
+
+**Модель:** `DetourPolicy.chainMode` (`DetourChainMode` replace / append /
+onlyMissing) вместо bool. Решение по узлу одно на всех —
+`DetourPolicy.forNode(node)`: его зовут сборка, проверка колец в окне выбора,
+граф связей групп и тест серверов. У папки — после
+`FolderDetourPlan.policyFor`; личная ссылка члена всегда append.
+
+**Хранение:** в `detour_policy` новый bool `detour_only_missing`, пишется только
+`true` и только при `replace_detour_chain: false`. Прежние режимы пишутся
+прежней записью; версия без этого поля читает новый режим как Add to all.
+
+**Debug API:** `detour_only_missing` в `PATCH /subs/{id}`; включённый флаг
+снимает другой, оба `true` — 400. `detour_policy` ответов несёт оба флага
+(раньше режима в ответах не было).
+
+**Подписи:** путь трафика одной короткой строкой, своя для подписки и папки.
+
+**Граф связей групп:** член папки со своим detour через папочный не идёт, и
+ребра у него нет в любом режиме; настоящее кольцо через его detour ловится.
+
+**Главное Направление:** переход на Replace existing проходит ту же проверку, что
+выбор цели (`mainDirectionDetourCheck`), отказ и текст те же, прежний режим
+остаётся. Add to all и Only where missing серверов со своей цепочкой через
+Направление не переводят, проверка им не нужна.
+
+**Проверка:** `app/test/subscription/detour_chain_modes_test.dart` (таблица,
+хранение, бэкап, читатели), `app/test/screens/detour_chain_modes_screen_test.dart`,
+`app/test/services/debug/subs_raw_handler_test.dart`.
 
 ## Триггер
 
@@ -18,10 +67,16 @@ Toggle «Replace existing chain» (§073) под «Add detour» был невн�
 | Режим (title) | `replaceDetourChain` | Subtitle (подписка) |
 |---|---|---|
 | **Replace all** | `true` | Drop existing detours — every node connects through this outbound |
-| **Fill missing** | `false` (default) | Nodes with their own detour keep it; this outbound is set only where none is defined |
+| **Fill missing** | `false` (default) | Every node connects through this outbound first; existing detours are kept after it |
 
 Для папки (§239-конвенция `folderMode`) «node/nodes» → «member/members»:
-«…every **member** connects…» / «**Members** with their own detour…».
+«…every **member** connects…». У Fill missing текст папки свой, потому что поведение другое:
+«Members with their own Detour server keep it; the others connect through this outbound first».
+
+**Поправка 22.12.2026.** Прежняя подпись Fill missing («Nodes with their own detour keep it; this outbound is set only where none is defined») была неверна для подписки:
+исходящий получают все узлы, у узла с родной цепочкой он дописывается ей в хвост
+(телефон → исходящий → цепочка → узел). В папке член с личным Detour server
+сохраняет его и исходящий папки не получает. Поведение не менялось.
 
 ### Было → стало
 

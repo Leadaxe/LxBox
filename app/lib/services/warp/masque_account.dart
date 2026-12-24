@@ -1,5 +1,9 @@
 import '../parser/uri_utils.dart' show ensureCidr;
 
+/// MTU нового узла WARP MASQUE (контракт 1.1.247). У WireGuard-узла WARP
+/// своё 1280 — см. `WarpAccount`.
+const int kWarpMasqueMtu = 1300;
+
 /// §130 — закешированный Cloudflare WARP-аккаунт для MASQUE-транспорта.
 ///
 /// Отдельная модель от [WarpAccount] (X25519/WireGuard): у MASQUE другая крипта
@@ -106,7 +110,11 @@ class MasqueAccount {
       'address': addrs,
       'profile': 'cloudflare',
       'vhttp': vhttp,
-      'mtu': '1280',
+      // Контракт 1.1.247 (решение владельца 22.12.2026): при 1280 QUIC по
+      // IPv6 через WARP не поднимается — первый пакет Chrome 1298 байт, а
+      // фрагменты WARP теряет. Ядро 1.15 с profile cloudflare берёт то же
+      // 1300. Пишется только в новый узел: сохранённый хранит свою ссылку.
+      'mtu': '$kWarpMasqueMtu',
       if (sni.isNotEmpty) 'sni': sni,
       if (idleTimeout.isNotEmpty) 'idle_timeout': idleTimeout,
       if (keepAlive.isNotEmpty) 'keep_alive': keepAlive,

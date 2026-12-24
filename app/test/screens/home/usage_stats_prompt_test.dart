@@ -23,6 +23,7 @@ class _MemStore extends UsageStatsStore {
 }
 
 final _checkbox = find.byKey(const ValueKey('usage-prompt-share'));
+final _roaming = find.byKey(const ValueKey('usage-prompt-roaming'));
 final _warning = find.byKey(const ValueKey('usage-prompt-warning'));
 final _ok = find.widgetWithText(FilledButton, 'OK');
 final _no = find.widgetWithText(TextButton, 'No, thanks');
@@ -104,6 +105,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.s.share, isTrue);
     expect(store.s.asked, isTrue);
+  });
+
+  testWidgets("Don't send while roaming: ticked by default, greyed out while "
+      'the main box is unticked; its choice is saved with OK', (tester) async {
+    await open(tester, InstallSource.github);
+    CheckboxListTile roaming() => tester.widget<CheckboxListTile>(_roaming);
+    expect(find.text("Don't send while roaming"), findsOneWidget);
+    expect(roaming().value, isTrue);
+    expect(roaming().onChanged, isNotNull);
+    await tester.tap(_checkbox);
+    await tester.pump();
+    expect(roaming().onChanged, isNull);
+    await tester.tap(_checkbox);
+    await tester.pump();
+    await tester.tap(_roaming);
+    await tester.pump();
+    expect(roaming().value, isFalse);
+    await tester.tap(_ok);
+    await tester.pumpAndSettle();
+    expect(store.s.share, isTrue);
+    expect(store.s.noRoaming, isFalse);
+  });
+
+  testWidgets('OK with the roaming box left ticked keeps it on',
+      (tester) async {
+    await open(tester, InstallSource.play);
+    await tester.tap(_ok);
+    await tester.pumpAndSettle();
+    expect(store.s.noRoaming, isTrue);
   });
 
   testWidgets('back closes without turning statistics on', (tester) async {

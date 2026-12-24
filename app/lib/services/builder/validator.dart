@@ -1,5 +1,6 @@
 import '../../models/validation.dart';
 import 'domain_resolver_ref.dart';
+import 'handshake_detour.dart' show handshakeDetourOf;
 
 /// §254 — сколько detour-виновников показывать максимум. Юзер чинит первые,
 /// пересобирает, видит следующие. Кап рубит квадратичную окраску на
@@ -15,7 +16,8 @@ const kMaxDetourCulprits = 3;
 ///   vpn-1 (`dropDanglingRuleTargets`), сюда доезжают только ссылки
 ///   миксинов и путей мимо `buildConfig`.
 /// - `outbounds[]/endpoints[].detour` ссылается на существующий tag → иначе
-///   `DanglingDetourRef` (fatal). §084 H1.
+///   `DanglingDetourRef` (fatal). §084 H1. `handshake_detour` (помощник WARP)
+///   судится теми же проверками: ссылка и кольцо.
 /// - `outbounds[type=urltest]` не пуст → иначе `EmptyUrltestGroup` (fatal).
 /// - `outbounds[type=selector].default` в options → иначе `InvalidDefault`
 ///   (fatal).
@@ -67,9 +69,16 @@ ValidationResult validateConfig(Map<String, dynamic> config) {
   // живых узлов.
   final detourEdge = <String, String>{};
   for (final o in [...outbounds, ...endpoints]) {
-    final detour = o['detour'];
-    if (detour is! String || detour.isEmpty) continue;
+    final own = o['detour'];
     final owner = o['tag'] as String? ?? '';
+    final helper = handshakeDetourOf(o);
+    if (helper != null && !allTags.contains(helper)) {
+      issues.add(DanglingDetourRef(owner, helper));
+    }
+    final detour = own is String && own.isNotEmpty
+        ? own
+        : (helper != null && allTags.contains(helper) ? helper : null);
+    if (detour == null) continue;
     if (!allTags.contains(detour)) {
       issues.add(DanglingDetourRef(owner, detour));
     } else if (owner.isNotEmpty) {

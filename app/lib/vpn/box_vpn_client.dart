@@ -144,10 +144,12 @@ class BoxVpnClient {
   // VPN lifecycle
   // ---------------------------------------------------------------------------
 
-  /// Request VPN start (may trigger system permission dialog).
-  Future<bool> startVPN() async {
+  /// Request VPN start (may trigger system permission dialog). [guarded] —
+  /// отказ ядра разберёт страховка окна (фича 478), службе чинить не нужно.
+  Future<bool> startVPN({bool guarded = false}) async {
     final ok = await _invoke<bool>(
       _Methods.startVPN,
+      args: {'guarded': guarded},
       timeout: _Timeouts.startVpn,
       onTimeoutValue: false,
     );
@@ -158,9 +160,11 @@ class BoxVpnClient {
   /// Работает ТОЛЬКО если VPN-разрешение уже выдано. Возвращает
   /// `(started, needsConsent)`: started=false+needsConsent=true → разрешения
   /// нет, нужен ручной старт из UI.
-  Future<({bool started, bool needsConsent})> startVpnHeadless() async {
+  Future<({bool started, bool needsConsent})> startVpnHeadless(
+      {bool guarded = false}) async {
     final r = await _invoke<Map<dynamic, dynamic>>(
       _Methods.startVpnHeadless,
+      args: {'guarded': guarded},
       timeout: _Timeouts.startVpn,
       onTimeoutValue: const {'started': false, 'needs_consent': false},
     );
@@ -276,6 +280,15 @@ class BoxVpnClient {
     );
     return ms ?? 0;
   }
+
+  /// Сколько перезапусков ядра на живом VPN удалось: статус при них не
+  /// меняется, конец перезапуска видно только по этому счёту. `null` — служба
+  /// не ответила.
+  Future<int?> getReloadsDone() => _invoke<int>(
+        _Methods.getReloadsDone,
+        timeout: _Timeouts.status,
+        onTimeoutValue: null,
+      );
 
   // ---------------------------------------------------------------------------
   // Notification + auto-start
@@ -685,6 +698,43 @@ class BoxVpnClient {
       onTimeoutValue: null,
     );
     return r?.map((k, v) => MapEntry('$k', v));
+  }
+
+  /// Сети телефона: адреса, маршруты по умолчанию, DNS. Пусто — канал не
+  /// ответил.
+  /// Разрешения Android, данные приложению (`PermissionFacts.kt`).
+  Future<Map<String, bool>> getPermissionFacts() async {
+    final r = await _invoke<Map<dynamic, dynamic>>(
+      _Methods.getPermissionFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return {
+      for (final e in (r ?? const {}).entries) '${e.key}': e.value == true,
+    };
+  }
+
+  /// Есть ли у телефона сеть под туннелем; `null` — не узнали.
+  Future<bool?> hasNetwork() async {
+    final r = await _invoke<List<dynamic>>(
+      _Methods.getNetworkFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return r?.any(
+        (n) => n is Map && n['type'] != 'vpn' && n['internet'] == true);
+  }
+
+  Future<List<Map<String, Object?>>> getNetworkFacts() async {
+    final r = await _invoke<List<dynamic>>(
+      _Methods.getNetworkFacts,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return [
+      for (final n in r ?? const [])
+        if (n is Map) n.map((k, v) => MapEntry('$k', v)),
+    ];
   }
 
   /// Open system dialog / settings page для whitelist'а от battery opt'а.

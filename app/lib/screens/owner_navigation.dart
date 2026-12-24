@@ -116,6 +116,7 @@ Future<void> openTagOwner(
         return SubscriptionDetailScreen(
           entry: entry,
           controller: subController,
+          homeController: homeController,
         );
       },
     ),

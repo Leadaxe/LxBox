@@ -37,7 +37,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/reorder_grab_strip.dart';
-import '../widgets/detour_target_picker.dart' show detourGroupLoopCheck;
+import '../services/detour_loops.dart' show detourGroupLoopCheck;
 import '../widgets/urltest_mode_picker.dart' show urltestModeLabel;
 import '../services/chains/chain_form_validation.dart';
 import '../services/chains/chain_takeover.dart' show ChainBodies;
@@ -331,7 +331,7 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
       context: context,
       // Кандидатов у живого профиля сотни (все узлы подписок) — директива
       // оператора 24.08: не выше 3/4 ([showPickerSheet]).
-      builder: (ctx) => _HopPickerSheet(options: options),
+      builder: (ctx) => _HopPickerSheet(first: _hops.isEmpty, options: options),
     );
     if (picked == null || !mounted) return;
     // §439 — кандидат знает свой адрес: в позицию уходит ссылка на узел.
@@ -595,7 +595,10 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
 /// ядро отвергает цепочку с дублем. 🔍 в шапке фильтрует по тегу, имени и
 /// подписи ([SearchablePickerSheet]).
 class _HopPickerSheet extends StatelessWidget {
-  const _HopPickerSheet({required this.options});
+  const _HopPickerSheet({required this.options, this.first = true});
+
+  /// Выбирается первая позиция цепочки.
+  final bool first;
 
   final List<ChainHopCandidate> options;
 
@@ -628,10 +631,16 @@ class _HopPickerSheet extends StatelessWidget {
 
   PickerItem _plain(ChainHopCandidate c) {
     final title = c.displayLabel.isNotEmpty ? c.displayLabel : c.tag;
-    final sub = c.subline.isEmpty ? '' : _subline(c);
+    final blocked = !first && c.hasHandshakeDetour;
+    final sub = blocked
+        ? getLocalText.s("Has a handshake detour")
+        : c.subline.isEmpty
+            ? ''
+            : _subline(c);
     return PickerItem(
       search: [title, c.tag, sub],
       build: (ctx) => ListTile(
+        enabled: !blocked,
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: sub.isEmpty
             ? null
@@ -640,8 +649,10 @@ class _HopPickerSheet extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
-        onTap: () => Navigator.pop(ctx, c.tag),
+                    color: blocked
+                        ? Theme.of(ctx).disabledColor
+                        : Theme.of(ctx).colorScheme.onSurfaceVariant)),
+        onTap: blocked ? null : () => Navigator.pop(ctx, c.tag),
       ),
     );
   }

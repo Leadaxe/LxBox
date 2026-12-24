@@ -491,6 +491,12 @@ final class UserServer extends ServerList {
   /// потерь. Пусто — поля нет.
   final String stateDirId;
 
+  /// Помощник WARP MASQUE (`handshake_detour` записи): узел, через который
+  /// открывается туннель; трафик потом идёт напрямую. [NodeLink.none] — нет.
+  /// Действует на узлы MASQUE сервера. Цель недоступна — узел в конфиг не
+  /// идёт: ссылку не гасят ни удаление цели, ни Направление.
+  final NodeLink handshakeDetour;
+
   UserServer({
     required super.id,
     required super.name,
@@ -509,6 +515,7 @@ final class UserServer extends ServerList {
     this.disableTaildropCommands = false,
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
+    this.handshakeDetour = NodeLink.none,
     SourceDialect? dialect,
     super.nodes,
   }) : dialect = dialect ?? sourceDialectOf(rawBody);
@@ -535,6 +542,7 @@ final class UserServer extends ServerList {
     bool? disableTaildropCommands,
     bool? disableTaildropAutosave,
     String? stateDirId,
+    NodeLink? handshakeDetour,
   }) =>
       UserServer(
         id: id,
@@ -557,6 +565,7 @@ final class UserServer extends ServerList {
         disableTaildropAutosave:
             disableTaildropAutosave ?? this.disableTaildropAutosave,
         stateDirId: stateDirId ?? this.stateDirId,
+        handshakeDetour: handshakeDetour ?? this.handshakeDetour,
         nodes: nodes ?? this.nodes,
       );
 
@@ -581,13 +590,14 @@ final class UserServer extends ServerList {
           ownRoutes == other.ownRoutes &&
           disableTaildropCommands == other.disableTaildropCommands &&
           disableTaildropAutosave == other.disableTaildropAutosave &&
-          stateDirId == other.stateDirId);
+          stateDirId == other.stateDirId &&
+          handshakeDetour == other.handshakeDetour);
 
   @override
   int get hashCode => Object.hash(id, enabled, tagPrefix, detourPolicy, tls,
       rawBody, dialect, _eq.hash(warnings), skipTailscalePresets, allowLocal,
       allowLan, allowGateway, ownRoutes, disableTaildropCommands,
-      disableTaildropAutosave, stateDirId);
+      disableTaildropAutosave, stateDirId, handshakeDetour);
 }
 
 /// §722 D — узел записи и его роль: `relay` — звено цепочки (на него
@@ -669,6 +679,9 @@ final class FolderMember {
   /// перенос, не применяется (§445).
   final String stateDirId;
 
+  /// Помощник WARP MASQUE, как у `UserServer.handshakeDetour`.
+  final NodeLink handshakeDetour;
+
   /// §636 — узловое переопределение TLS-ручек члена.
   final TlsPolicy tls;
 
@@ -690,6 +703,7 @@ final class FolderMember {
     this.disableTaildropCommands = false,
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
+    this.handshakeDetour = NodeLink.none,
     this.tls = TlsPolicy.none,
     SourceDialect? dialect,
     NodeSpec? node,
@@ -732,6 +746,7 @@ final class FolderMember {
     bool? disableTaildropCommands,
     bool? disableTaildropAutosave,
     String? stateDirId,
+    NodeLink? handshakeDetour,
     TlsPolicy? tls,
   }) =>
       FolderMember(
@@ -751,6 +766,7 @@ final class FolderMember {
         disableTaildropAutosave:
             disableTaildropAutosave ?? this.disableTaildropAutosave,
         stateDirId: stateDirId ?? this.stateDirId,
+        handshakeDetour: handshakeDetour ?? this.handshakeDetour,
         tls: tls ?? this.tls,
         // Смена raw или имени → re-parse в конструкторе; иначе нода та же.
         node: raw == null && nameHint == null ? node : null,
@@ -776,6 +792,7 @@ final class FolderMember {
           disableTaildropCommands == other.disableTaildropCommands &&
           disableTaildropAutosave == other.disableTaildropAutosave &&
           stateDirId == other.stateDirId &&
+          handshakeDetour == other.handshakeDetour &&
           tls == other.tls &&
           _sameGroup(node, other.node));
 
@@ -805,6 +822,7 @@ final class FolderMember {
       disableTaildropCommands,
       disableTaildropAutosave,
       stateDirId,
+      handshakeDetour,
       tls);
 }
 
@@ -875,6 +893,12 @@ final class FolderServers extends ServerList {
           if (m.enabled && m.node != null) m.tls,
       ];
 
+  /// Помощники WARP MASQUE членов, выровненные с [nodes].
+  List<NodeLink> get nodeHandshakeDetours => [
+        for (final m in members)
+          if (m.enabled && m.node != null) m.handshakeDetour,
+      ];
+
   List<NodeLink> get nodeDetours => [
         for (final m in members)
           if (m.enabled && m.node != null) m.detour,
@@ -935,6 +959,9 @@ final class FolderServers extends ServerList {
 /// пара адресует узел контейнера и Направлением не бывает, поэтому омонимов
 /// здесь нет. Возвращает копию с изменениями (null = нечего лечить) + счётчик.
 ///
+/// `handshakeDetour` не гасится: без ссылки узел WARP вышел бы со своей
+/// страной. Она остаётся висячей, и сборка узел в конфиг не берёт.
+///
 /// Общее ядро: storage-heal (`_healDetourDirectionRefs`) и in-memory ресинк
 /// `SubscriptionController.syncDetourDirectionRefsCleared` обязаны сбрасывать
 /// одинаково, иначе следующий `_persist()` воскресит вылеченную ссылку.
@@ -971,8 +998,8 @@ final class FolderServers extends ServerList {
 
 /// §609 — переписать корневые detour-ссылки списка [l] по [retarget]
 /// (старый тег → новый): `detourPolicy.overrideDetour` + личные
-/// `FolderMember.detour`. Пара (узел контейнера) не трогается. Общее ядро
-/// storage-переименования цепочки и in-memory ресинка контроллера.
+/// `FolderMember.detour` и `handshakeDetour` сервера и члена. Пара (узел
+/// контейнера) не трогается. Общее ядро storage-переименования цепочки и in-memory ресинка контроллера.
 ({ServerList? healed, int count}) retargetDetourRefs(
     ServerList l, Map<String, String> retarget) {
   NodeLink? to(NodeLink v) {
@@ -993,18 +1020,40 @@ final class FolderServers extends ServerList {
     };
     count++;
   }
+  if (next is UserServer) {
+    final h = to(next.handshakeDetour);
+    if (h != null) {
+      next = next.copyWith(handshakeDetour: h);
+      count++;
+    }
+  }
   if (next is FolderServers) {
     var membersChanged = false;
     final ms = next.members.map((m) {
       final d = to(m.detour);
-      if (d == null) return m;
+      final h = to(m.handshakeDetour);
+      if (d == null && h == null) return m;
       membersChanged = true;
-      count++;
-      return m.copyWith(detour: d);
+      if (d != null) count++;
+      if (h != null) count++;
+      return m.copyWith(detour: d, handshakeDetour: h);
     }).toList();
     if (membersChanged) next = next.copyWith(members: ms);
   }
   return (healed: count > 0 ? next : null, count: count);
+}
+
+/// Как [DetourPolicy.overrideDetour] источника сочетается с detour, который у
+/// узла уже есть (§073/§245). Порядок пути — от телефона.
+enum DetourChainMode {
+  /// Имеющаяся цепочка отброшена: телефон → override → узел.
+  replace,
+
+  /// Умолчание: телефон → override → имеющаяся цепочка → узел.
+  append,
+
+  /// Узел с родной цепочкой override не получает; без неё — как [append].
+  onlyMissing,
 }
 
 /// Политика применения detour-серверов (§1.3 спеки 026, перенесено из 018).
@@ -1016,28 +1065,53 @@ class DetourPolicy {
   /// Ссылка на узел, через который идёт источник (D-112); [NodeLink.none] —
   /// override не задан.
   final NodeLink overrideDetour;
-  // §073 — поведение overrideDetour: false (default) = APPEND (нативная
-  // цепочка из конфига сохраняется, overrideDetour подставляется как
-  // tail); true = REPLACE (старое поведение, цепочка отбрасывается).
-  final bool replaceDetourChain;
+  /// §073/§245 — поведение [overrideDetour] у узлов, у которых detour уже есть.
+  final DetourChainMode chainMode;
 
   const DetourPolicy({
     this.registerDetourServers = false,
     this.registerDetourInAuto = false,
     this.useDetourServers = true,
     this.overrideDetour = NodeLink.none,
-    this.replaceDetourChain = false,
+    this.chainMode = DetourChainMode.append,
   });
 
   static const defaults = DetourPolicy();
 
+  bool get replaceDetourChain => chainMode == DetourChainMode.replace;
+
+  bool get detourOnlyMissing => chainMode == DetourChainMode.onlyMissing;
+
+  /// Политика для узла [node]: в режиме [DetourChainMode.onlyMissing] узел с
+  /// родной цепочкой ссылку источника не получает. Все, кто решает «идёт ли
+  /// узел через override», спрашивают здесь; у папки — после
+  /// `FolderDetourPlan.policyFor`.
+  DetourPolicy forNode(NodeSpec node) =>
+      detourOnlyMissing && overrideDetour.isNotEmpty && node.chained != null
+          ? copyWith(overrideDetour: NodeLink.none)
+          : this;
+
+  /// Режим из пары флагов записи. Старые файлы второго флага не знают.
+  static DetourChainMode chainModeOf(
+          {required bool replace, required bool onlyMissing}) =>
+      replace
+          ? DetourChainMode.replace
+          : onlyMissing
+              ? DetourChainMode.onlyMissing
+              : DetourChainMode.append;
+
   /// Флаги политики именами записи. Ссылку [overrideDetour] кодек записи
   /// (`codec/source_record.dart`) переносит полем `detour`.
+  ///
+  /// `detour_only_missing` пишется, только когда включён: запись прочих
+  /// режимов прежняя, а версия без этого поля читает новый режим как append
+  /// (`replace_detour_chain: false`).
   Map<String, dynamic> toJson() => {
         'register_detour_servers': registerDetourServers,
         'register_detour_in_auto': registerDetourInAuto,
         'use_detour_servers': useDetourServers,
         'replace_detour_chain': replaceDetourChain,
+        if (detourOnlyMissing) 'detour_only_missing': true,
       };
 
   DetourPolicy copyWith({
@@ -1045,7 +1119,7 @@ class DetourPolicy {
     bool? registerDetourInAuto,
     bool? useDetourServers,
     NodeLink? overrideDetour,
-    bool? replaceDetourChain,
+    DetourChainMode? chainMode,
   }) =>
       DetourPolicy(
         registerDetourServers:
@@ -1054,8 +1128,7 @@ class DetourPolicy {
             registerDetourInAuto ?? this.registerDetourInAuto,
         useDetourServers: useDetourServers ?? this.useDetourServers,
         overrideDetour: overrideDetour ?? this.overrideDetour,
-        replaceDetourChain:
-            replaceDetourChain ?? this.replaceDetourChain,
+        chainMode: chainMode ?? this.chainMode,
       );
 
   @override
@@ -1066,11 +1139,11 @@ class DetourPolicy {
           registerDetourInAuto == other.registerDetourInAuto &&
           useDetourServers == other.useDetourServers &&
           overrideDetour == other.overrideDetour &&
-          replaceDetourChain == other.replaceDetourChain);
+          chainMode == other.chainMode);
 
   @override
   int get hashCode => Object.hash(registerDetourServers, registerDetourInAuto,
-      useDetourServers, overrideDetour, replaceDetourChain);
+      useDetourServers, overrideDetour, chainMode);
 }
 
 /// §578/§656 — поле записи узла (свой сервер и член папки, TEMPLATE_LANG

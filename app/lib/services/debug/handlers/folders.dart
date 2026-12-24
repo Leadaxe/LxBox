@@ -2,6 +2,7 @@ import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/ui_msg.dart' show MainDirectionWithoutServers, ServerNameTaken;
 import '../../../models/server_list.dart';
+import '../../copy_names.dart';
 import '../../node_link_address.dart';
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
@@ -28,6 +29,8 @@ import '_shared.dart';
 /// - `GET    /folders`                          → list (только folder-entries)
 /// - `POST   /folders`                          → create (body: `{"name":"..."}`)
 /// - `GET    /folders/{id}`                     → single + members
+/// - `POST   /folders/{id}/copy`                → копия папки, как Duplicate:
+///                                                `{"name"?, "tag_prefix"?}`
 /// - `DELETE /folders/{id}[?keep_servers=true]` → delete; keep_servers выносит
 ///                                                члены одиночными серверами
 /// - `POST   /folders/{id}/members`             → add: `{"input":"..."}` (paste,
@@ -84,6 +87,9 @@ Future<DebugResponse> foldersHandler(DebugRequest req, DebugContext ctx) async {
       case 'move-server':
         requirePost();
         return _moveServerIn(id, req, ctx);
+      case 'copy':
+        requirePost();
+        return _copyFolder(id, req, ctx);
       case 'probe':
         requirePost();
         return _probe(id, req, ctx);
@@ -170,6 +176,34 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     ...serializeFolderEntry(entry, reveal: req.qBool('reveal')),
+    ...extras,
+  }, status: 201);
+}
+
+/// Пункт Duplicate… папки с теми же умолчаниями: имя и префикс «X #2», копия
+/// под оригиналом, выключена; серверы сохраняют имена.
+Future<DebugResponse> _copyFolder(
+    String id, DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'name', 'tag_prefix'});
+  final name = fieldString(body, 'name')?.trim() ?? '';
+  final prefix = fieldString(body, 'tag_prefix');
+  final sub = ctx.requireSub();
+  final (idx, entry, folder) = _requireFolder(sub, id);
+  final at = await sub.duplicateFolderAt(
+      idx,
+      name.isNotEmpty
+          ? name
+          : nextCopyLabel(entry.name.trim(),
+              sub.entries.map((e) => e.name.trim()).toSet().contains),
+      tagPrefix: prefix ??
+          nextFolderCopyPrefix(
+              folder.tagPrefix, sub.entries.map((e) => e.list.tagPrefix)));
+  if (at == null) throw const InternalError('folder was not copied');
+  final copy = sub.entries[at];
+  final extras = await maybeRebuild(req, ctx);
+  return JsonResponse({
+    ...serializeFolderEntry(copy, reveal: req.qBool('reveal')),
+    'from': id,
     ...extras,
   }, status: 201);
 }
@@ -303,6 +337,9 @@ Future<DebugResponse> _updateMember(
       : liftSiblingLink(detourField, folder.id, containerRawTagSet(edited));
   if (detour != null) {
     // §239 — self и петля внутри папки — 400.
+    if (edited.members[i].node case final n?) {
+      await refuseDetourLoop(sub, edited, [n], detour);
+    }
     final err = await sub.memberDetourRefusal(edited, i, detour);
     // Главное Направление осталось бы без серверов — 409, как в UI отказ.
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
@@ -556,6 +593,7 @@ Map<String, Object?> _probeDetourWire(ProbeDetourRoute r) => switch (r.kind) {
           'detour_via': r.targetLabel,
         },
       ProbeDetourKind.unapplied => const {'detour': 'unapplied'},
+      ProbeDetourKind.needsVpn => const {},
     };
 
 String _probeStatusWire(ProbeStatus s) => switch (s) {
@@ -565,4 +603,5 @@ String _probeStatusWire(ProbeStatus s) => switch (s) {
       ProbeStatus.broken => 'broken',
       ProbeStatus.invalid => 'invalid',
       ProbeStatus.group => 'group', // §336
+      ProbeStatus.needsVpn => 'needs_vpn',
     };

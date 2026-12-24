@@ -14,6 +14,7 @@ library;
 import 'dart:convert';
 
 import '../../models/auto_select.dart';
+import '../../models/body_address.dart';
 import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -433,7 +434,8 @@ NodeSpec? _ownUnknownTypeNode(
 /// [label], пустой — имя типа, и метка тогда равна тегу. С названным [tag]
 /// метка остаётся как пришла: у ссылки без имени она пуста, а тег-фолбэк в
 /// имя не подставляется (иначе `toUri()` вернул бы выдуманное имя). Адрес —
-/// [server]/[port], если это строка и число.
+/// [server]/[port], если это строка и число; [server] не назван — первый из
+/// `servers[]` тела (OpenVPN с несколькими `remote`), тело при этом не меняется.
 UnknownTypeSpec unknownTypeNodeFromBody({
   required String type,
   required Map<String, dynamic> body,
@@ -445,14 +447,18 @@ UnknownTypeSpec unknownTypeNodeFromBody({
   List<NodeWarning>? warnings,
 }) {
   final own = label.isNotEmpty ? label : type;
+  final named = server is String && server.isNotEmpty;
+  final listed = bodyAddress(body);
   return UnknownTypeSpec(
     id: newUuidV4(),
     tag: tag ?? own,
     label: tag == null ? own : label,
     type: type,
     body: body,
-    server: server is String ? server : '',
-    port: port is num ? port.toInt() : 0,
+    server: named ? server : listed.server,
+    port: named || listed.server.isEmpty
+        ? (port is num ? port.toInt() : 0)
+        : listed.port ?? 0,
     rawSource: rawSource,
     warnings: warnings ?? [],
   );

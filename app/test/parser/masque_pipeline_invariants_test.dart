@@ -82,15 +82,48 @@ void main() {
   });
 
   group('§472 инвариант 4 — identity masque не меняется', () {
-    test('узел фабрики WARP не сдвинулся ни на одной версии HTTP', () {
-      // MASQUE-узлы WARP у пользователей самые массовые, и строит их ссылка
-      // `MasqueAccount.toMasqueUri` — тот же вход, что у ручной вставки.
+    test('сохранённый узел WARP (mtu 1280) не сдвинулся ни на одной версии HTTP',
+        () {
+      // MASQUE-узлы WARP у пользователей самые массовые. Узел хранит ссылку,
+      // которую фабрика построила при создании (`uri` снимка — ссылка с
+      // mtu=1280); тело при каждом запуске строится из неё заново.
       final before = _identityBefore();
       for (final vhttp in const ['h3', 'h2', 'auto']) {
-        final spec = parseLinkAs<MasqueSpec>(_warpAccount().toMasqueUri(vhttp: vhttp))!;
-        expect(legacyNodeIdentityHash(spec), before['warp:$vhttp']!['identity'],
+        final saved = before['warp:$vhttp']!;
+        final uri = saved['uri'] as String;
+        expect(uri, contains('mtu=1280'));
+        final a = parseLinkAs<MasqueSpec>(uri)!;
+        final b = parseLinkAs<MasqueSpec>(uri)!;
+        expect(legacyNodeIdentityHash(a), saved['identity'],
             reason: 'identity WARP-узла vhttp=$vhttp');
-        expect(spec.emit(TemplateVars.empty).map['vhttp'], vhttp);
+        expect(a.emit(TemplateVars.empty).map['mtu'], 1280);
+        expect(a.emit(TemplateVars.empty).map['vhttp'], vhttp);
+        // Повторный разбор той же ссылки — тот же узел, второго нет.
+        expect(nodeDedupKey(b), nodeDedupKey(a));
+        expect(a.tag, saved['tag']);
+        // Круг через ссылку узла (сохранение, бэкап) mtu не трогает.
+        final again = parseLinkAs<MasqueSpec>(a.toUri())!;
+        expect(again.emit(TemplateVars.empty).map['mtu'], 1280);
+        expect(legacyNodeIdentityHash(again), saved['identity']);
+      }
+    });
+
+    test('новый узел WARP получает mtu 1300, остальное тело как у прежнего',
+        () {
+      // Решение владельца 22.12.2026, контракт 1.1.247: при 1280 QUIC по IPv6
+      // через WARP не поднимается.
+      final before = _identityBefore();
+      for (final vhttp in const ['h3', 'h2', 'auto']) {
+        final uri = _warpAccount().toMasqueUri(vhttp: vhttp);
+        expect(uri, contains('mtu=1300'));
+        final body = parseLinkAs<MasqueSpec>(uri)!.emit(TemplateVars.empty).map;
+        expect(body['mtu'], 1300);
+        final old = Map<String, dynamic>.from(
+            before['warp:$vhttp']!['body'] as Map)
+          ..['mtu'] = 1300;
+        final now = Map<String, dynamic>.from(body)..remove('detour');
+        old.remove('detour');
+        expect(now, old, reason: 'vhttp=$vhttp: отличается только mtu');
       }
     });
   });

@@ -66,6 +66,9 @@ Future<DebugResponse> deviceHandler(
     'timezone': ctx.now().timeZoneName,
     'is_ignoring_battery_optimizations': batteryOk,
     'network_type': networkType,
+    'permissions': await vpn
+        .getPermissionFacts()
+        .catchError((_) => const <String, bool>{}),
     'uptime_seconds': uptime,
   });
 }

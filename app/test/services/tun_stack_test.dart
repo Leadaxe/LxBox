@@ -66,18 +66,16 @@ void main() {
     return tun['stack'];
   }
 
-  // Стабильная сборка на ядре 1.14: список и умолчание как в 2.26.5.
-  test('выбор: system, gvisor, mixed, умолчание system', () {
+  test('выбор: go и system, умолчание go', () {
     final v = template.vars.firstWhere((v) => v.name == kTunStackVar);
-    expect(v.optionValues, ['system', 'gvisor', 'mixed']);
-    expect(v.defaultValue, 'system');
+    expect(v.optionValues, ['go', 'system']);
+    expect(v.defaultValue, 'go');
   });
 
-  // Выбор из 2.26.5 остаётся как был; go (бэкап сборки на 1.15) — gvisor.
   for (final (old, want) in const [
-    ('gvisor', 'gvisor'),
-    ('mixed', 'mixed'),
-    ('go', 'gvisor'),
+    ('gvisor', 'go'),
+    ('mixed', 'go'),
+    ('go', 'go'),
     ('system', 'system'),
   ]) {
     test('сохранённое $old читается как $want', () async {
@@ -106,33 +104,59 @@ void main() {
       await service.apply(plan);
       expect(await stored(), want);
     });
-
-    test('в файлы обмена $want уходит как есть', () async {
-      await SettingsStorage.setVar(kTunStackVar, old);
-      final raw = await SettingsStorage.exportRaw();
-      expect((raw['vars'] as Map)[kTunStackVar], want);
-      final lx = await buildLxBackup(
-          lists: const [], rules: const [], vars: {kTunStackVar: want});
-      expect((jsonDecode(lx.json)['vars'] as Map)[kTunStackVar], want);
-    });
   }
 
-  test('запись mixed (Debug API) ложится как mixed, go — как gvisor', () async {
+  test('запись прежнего имени (Debug API) ложится как go', () async {
     await SettingsStorage.setVar(kTunStackVar, 'mixed');
-    expect(await stored(), 'mixed');
-    await SettingsStorage.setVar(kTunStackVar, 'go');
-    expect(await stored(), 'gvisor');
+    expect(await stored(), 'go');
   });
 
-  // Ядро 1.14 знает все три имени: выбор уходит в конфиг как есть.
-  for (final core in [pin(), '1.14.9-lx.56', '']) {
-    test('ядро «$core»: выбор уходит в конфиг как есть, умолчание system',
-        () async {
-      expect(await built(core), 'system');
-      for (final v in ['system', 'gvisor', 'mixed']) {
-        expect(await built(core, vars: {kTunStackVar: v}), v, reason: v);
-      }
-      expect(await built(core, vars: {kTunStackVar: 'go'}), 'gvisor');
-    });
-  }
+  test('в файлы обмена go уходит как gvisor и возвращается как go', () async {
+    await SettingsStorage.setVar(kTunStackVar, 'go');
+
+    final raw = await SettingsStorage.exportRaw();
+    expect((raw['vars'] as Map)[kTunStackVar], 'gvisor');
+    expect(await stored(), 'go', reason: 'экспорт хранение не меняет');
+    await SettingsStorage.replaceRaw(raw);
+    expect(await stored(), 'go');
+
+    final lx = await buildLxBackup(
+        lists: const [], rules: const [], vars: const {kTunStackVar: 'go'});
+    final text = lx.json;
+    expect((jsonDecode(text)['vars'] as Map)[kTunStackVar], 'gvisor');
+  });
+
+  test('system в файлах обмена остаётся system', () async {
+    await SettingsStorage.setVar(kTunStackVar, 'system');
+    final raw = await SettingsStorage.exportRaw();
+    expect((raw['vars'] as Map)[kTunStackVar], 'system');
+  });
+
+  test('закреплённое ядро получает go по умолчанию и по прежним именам',
+      () async {
+    expect(await built(pin()), 'go');
+    expect(await built(pin(), vars: {kTunStackVar: 'gvisor'}), 'go');
+    expect(await built(pin(), vars: {kTunStackVar: 'system'}), 'system');
+  });
+
+  test('порог: линия 1.15 с первого rc и с буквой v, линия 1.14 — нет', () {
+    String f(String core) =>
+        tunStackForCore('go', coreVersion: core, stored: true);
+    for (final core in ['1.15.0-lx.1-rc.2', 'v1.15.0-lx.1', '1.16.0-lx.1']) {
+      expect(f(core), 'go', reason: core);
+    }
+    expect(f('1.14.9-lx.56'), 'gvisor');
+  });
+
+  test('ядро 1.14: без выбора — system, выбранный go — gvisor', () async {
+    const core = '1.14.9-lx.56';
+    expect(await built(core), 'system');
+    expect(await built(core, vars: {kTunStackVar: 'go'}), 'gvisor');
+  });
+
+  test('ядро не назвало версию: пустое поле, выбранный system остаётся',
+      () async {
+    expect(await built(''), '');
+    expect(await built('', vars: {kTunStackVar: 'system'}), 'system');
+  });
 }

@@ -143,6 +143,7 @@ MasqueradeWritability masqueradeWritability(String raw,
           ? MasqueradeWritability.writable
           : MasqueradeWritability.unsupportedFormat;
     case SourceDialect.xray:
+    case SourceDialect.ovpn:
       return MasqueradeWritability.unsupportedFormat;
     case SourceDialect.uri:
       break;
@@ -218,6 +219,7 @@ String withMasquerade(String raw, Masquerade m, {SourceDialect? dialect}) {
       withBodyFields(t, {'ip': m.ip, 'id': m.id, 'ib': m.ib}),
     SourceDialect.wgIni => _withIni(raw, m),
     SourceDialect.uri => _withLink(t, m),
+    SourceDialect.ovpn => raw,
   };
 }
 

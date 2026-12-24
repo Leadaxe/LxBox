@@ -7,8 +7,10 @@ import '../../../models/custom_rule.dart';
 import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
 import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
+import '../../builder/post_steps.dart' show presetDnsEnableVar;
 import '../../builder/rule_order.dart';
 import '../../listed_values.dart';
+import '../../preset_on_change.dart';
 import '../../rule_set_files.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
@@ -123,6 +125,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       : nextUserRuleNum(rules);
   rules.add(rule);
   await SettingsStorage.saveCustomRules(sortRulesByNum(rules));
+  await _presetSwitched(rule);
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(rule);
   return JsonResponse({...serialized, ...extras}, status: 201);
@@ -159,12 +162,32 @@ Future<DebugResponse> _update(
           rules, (await TemplateLoader.load()).selectableRules);
   await SettingsStorage.saveCustomRules(
       repinned ? sortRulesByNum(rules) : rules);
+  await _presetSwitched(updated, was: current);
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(updated);
   return JsonResponse({...serialized, ...extras});
 }
 
-/// Переменные пресета с закрытым списком: чужое значение — 400 с перечнем.
+/// §266 — выключатель пресета или его DNS меняет и связанную настройку, как на
+/// экране: FakeIP включён — `resolve_enabled` выключен, и наоборот.
+Future<void> _presetSwitched(CustomRule rule, {CustomRule? was}) async {
+  if (rule is! CustomRulePreset) return;
+  final preset = (await TemplateLoader.load())
+      .selectableRules
+      .where((p) => p.presetId == rule.presetId)
+      .firstOrNull;
+  if (preset == null) return;
+  if (was is CustomRulePreset &&
+      was.presetId == rule.presetId &&
+      was.enabled == rule.enabled &&
+      presetDnsEnableVar(was, preset) == presetDnsEnableVar(rule, preset)) {
+    return;
+  }
+  await applyPresetOnChange(preset, rule);
+}
+
+/// Переменные пресета: имя, которого у пресета нет, и значение не из закрытого
+/// списка — 400 с перечнем. Молча принятое имя ничего бы не меняло.
 /// Значение, которое у правила [was] уже стоит, не сверяется: ответ `GET` можно
 /// отправить обратно, а правило — переименовать и выключить.
 Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
@@ -173,7 +196,12 @@ Future<void> _checkPresetVars(CustomRule rule, {CustomRule? was}) async {
   final had = was is CustomRulePreset && was.presetId == rule.presetId
       ? was.varsValues
       : const <String, String>{};
+  final names = presetVarNames(template, rule.presetId);
   for (final MapEntry(:key, :value) in rule.varsValues.entries) {
+    if (names != null && !names.contains(key) && !had.containsKey(key)) {
+      throw BadRequest('vars_values.$key: preset "${rule.presetId}" has no such '
+          'variable; allowed: ${names.join(', ')}');
+    }
     final decl = presetVarDecl(template, rule.presetId, key);
     if (recordValueFits(decl, value) || had[key] == value) continue;
     throw BadRequest('vars_values.$key must be one of: '

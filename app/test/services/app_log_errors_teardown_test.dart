@@ -36,4 +36,25 @@ void main() {
     AppLog.I.log(DebugLevel.error, 'dial failed', source: DebugSource.core);
     expect(AppLog.I.errorsSinceSeen, 1);
   });
+
+  test('посчитанная ошибка не вытесняется потоком info', () {
+    AppLog.I.log(DebugLevel.error, 'dial failed', source: DebugSource.core);
+    for (var i = 0; i < 700; i++) {
+      AppLog.I.log(DebugLevel.info, 'line $i', source: DebugSource.core);
+    }
+    expect(AppLog.I.errorsSinceSeen, 1);
+    final errors =
+        AppLog.I.entries.where((e) => e.level == DebugLevel.error).toList();
+    expect(errors.single.message, 'dial failed');
+    expect(AppLog.I.entries.last.message, 'dial failed', reason: 'старейшая');
+  });
+
+  test('после очистки журнала счётчика нет', () {
+    AppLog.I.log(DebugLevel.error, 'app failure');
+    AppLog.I.log(DebugLevel.error, 'dial failed', source: DebugSource.core);
+    AppLog.I.clearSource(DebugSource.core);
+    expect(AppLog.I.errorsSinceSeen, 1, reason: 'ошибка приложения осталась');
+    AppLog.I.clear();
+    expect(AppLog.I.errorsSinceSeen, 0);
+  });
 }

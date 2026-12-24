@@ -193,9 +193,15 @@ class CcChannel {
       _connectionTestChannel.receiveBroadcastStream().expand(
             (e) => [
               for (final m in e is List ? e : [e])
-                if (m is Map) ConnectionTestEvent.fromMap(_asMap(m)),
+                if (m is Map) _connTestEvent(_asMap(m)),
             ],
           );
+
+  ConnectionTestEvent _connTestEvent(Map<String, dynamic> m) {
+    final e = ConnectionTestEvent.fromMap(m);
+    if (e.stage == null) _connTestSince = null; // итог или ошибка
+    return e;
+  }
 
   /// §687 — поток событий [startConnectionTest]. Слушать до старта.
   Stream<ConnectionTestEvent> get connectionTest => _connectionTestStream;
@@ -736,12 +742,16 @@ class CcChannel {
     String userAgent = '',
     int maxBytes = 0,
     List<List<String>> headers = const [],
+    String network = '',
   }) async {
+    _connTestRun++;
+    _connTestSince = DateTime.now();
     try {
       final ok = await _methods.invokeMethod<bool>(_CcMethods.ccStartConnectionTest, {
         'headers': headers,
         'link': link,
         'package_name': packageName,
+        if (network.isNotEmpty) 'network': network,
         'depth': depth.wire,
         'fresh': fresh,
         // §769 — ответ теста показывается в блоке Response: тот же UA, что
@@ -757,7 +767,68 @@ class CcChannel {
     }
   }
 
-  Future<void> stopConnectionTest() => _invoke(_CcMethods.ccStopConnectionTest);
+  Future<void> stopConnectionTest() {
+    _connTestSince = null;
+    return _invoke(_CcMethods.ccStopConnectionTest);
+  }
+
+  /// Тест соединения у ядра один на всех: событиям номера не нужно, но второй
+  /// запуск обрывает первый. По номеру запуска [connectionTestByRules] узнаёт,
+  /// что тест уже не его.
+  int _connTestRun = 0;
+  DateTime? _connTestSince;
+
+  /// Идёт тест, запущенный [startConnectionTest] (вкладка URL Check).
+  bool get connectionTestBusy {
+    final since = _connTestSince;
+    return since != null &&
+        DateTime.now().difference(since) < const Duration(seconds: 30);
+  }
+
+  /// Тест соединения по правилам маршрутизации одним вызовом: стадии и итог
+  /// разом. Отказ старта, таймаут и чужой запуск — [ConnectionTestTrace.transportError].
+  Future<ConnectionTestTrace> connectionTestByRules({
+    required String link,
+    String packageName = '',
+    ConnectionTestDepth depth = ConnectionTestDepth.http,
+    bool fresh = false,
+    String userAgent = '',
+    int maxBytes = 0,
+    List<List<String>> headers = const [],
+    String network = '',
+    Duration timeout = const Duration(seconds: 25),
+  }) async {
+    final trace = ConnectionTestTrace();
+    final done = Completer<void>();
+    final run = _connTestRun + 1;
+    void end([String error = '']) {
+      if (error.isNotEmpty && !trace.finished) trace.transportError = error;
+      if (!done.isCompleted) done.complete();
+    }
+
+    final sub = connectionTest.listen((e) {
+      if (_connTestRun != run) return end('replaced by another connection test');
+      trace.apply(e);
+      if (trace.finished) end();
+    }, onError: (Object e) => end('$e'));
+    try {
+      final ok = await startConnectionTest(
+          link: link,
+          packageName: packageName,
+          depth: depth,
+          fresh: fresh,
+          userAgent: userAgent,
+          maxBytes: maxBytes,
+          headers: headers,
+          network: network);
+      if (!ok) end('VPN is not running');
+      await done.future.timeout(timeout, onTimeout: () => end('timeout'));
+    } finally {
+      await sub.cancel();
+      if (_connTestRun == run) await stopConnectionTest();
+    }
+    return trace;
+  }
 
   /// §779 — тест соединения одним вызовом через исходящий [tag] (глубина
   /// HTTP): стадии и итог разом, без потока вкладки URL Check. Отказ старта
@@ -1284,6 +1355,15 @@ class CcChannel {
     final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
         _CcMethods.ccGetWireGuardStatus, {'tag': tag});
     return CcWireGuardStatus.fromMap(_asMap(r));
+  }
+
+  /// Ядро SPEC 203 — состояние туннеля узла `masque-client` по тегу. Только
+  /// чтение: туннель не открывается и не будится. Отказ ядра —
+  /// [PlatformException] с кодом из [CcStatusError].
+  Future<CcMasqueStatus> getMasqueStatus(String tag) async {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccGetMasqueStatus, {'tag': tag});
+    return CcMasqueStatus.fromMap(_asMap(r));
   }
 
   Future<bool> closeConnection(String id) async =>

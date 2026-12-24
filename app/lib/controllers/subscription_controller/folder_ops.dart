@@ -242,7 +242,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   static FolderMember _followLinks(
       FolderMember m, NodeLink Function(NodeLink link) follow) {
     final g = m.node;
-    if (g is! AutoSelectSpec) return m.copyWith(detour: follow(m.detour));
+    if (g is! AutoSelectSpec) {
+      return m.copyWith(
+          detour: follow(m.detour),
+          handshakeDetour: follow(m.handshakeDetour));
+    }
     final membership = g.membership;
     if (membership is! ExplicitMembers) return m;
     return FolderMember.auto(
@@ -453,6 +457,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         disableTaildropCommands: m.disableTaildropCommands, // §707 итер. 9
         disableTaildropAutosave: m.disableTaildropAutosave,
         stateDirId: m.stateDirId, // §707 1.1.160 — тот же узел, имя то же
+        handshakeDetour: m.handshakeDetour,
         tls: m.tls, // §636 — узловая политика едет с узлом
         nodes: [if (m.node != null) m.node!],
       );
@@ -768,14 +773,29 @@ mixin _FolderOpsMixin on ChangeNotifier {
   // встала бы во все Направления и группы), с именем «X #2» ([copyNodeName]).
   // Каталог Tailscale не копируется. Ссылки на оригинал не меняются.
 
+  // Своё имя копии — только через API (`POST /nodes/{tag}/copy`); занятое —
+  // [CopyNameTaken].
+
+  static String _copyName(
+      ServerNames names, ServerList at, String raw, String? want) {
+    if (want == null) {
+      return copyNodeName(raw, (n) => names.holder(at, n) != null);
+    }
+    final holder = names.holder(at, want);
+    if (holder == null) return want;
+    throw CopyNameTaken(
+        ServerNameTaken(holder,
+            suggested: names.suggest(at, want),
+            holderOf: (raw) => names.holder(at, raw)));
+  }
+
   /// Копия одиночного сервера [index] сразу под ним. Возвращает имя копии.
-  Future<String?> duplicateServerAt(int index) async {
+  Future<String?> duplicateServerAt(int index, {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! UserServer || src.nodes.isEmpty) return null;
     final names = await _serverNames(subscriptions: true);
-    final name = copyNodeName(
-        src.nodes.first.tag, (n) => names.holder(src, n) != null);
+    name = _copyName(names, src, src.nodes.first.tag, name);
     // Через запись хранения: копия несёт все поля сервера, имя — полем `tag`.
     final rec = sourceToRecord(src)
       ..['id'] = newUuidV4()
@@ -798,7 +818,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
   /// Копия члена [memberIndex] папки [index] следующей строкой той же папки.
   /// Авто-узел и битый член не копируются. Возвращает имя копии.
-  Future<String?> duplicateMemberAt(int index, int memberIndex) async {
+  Future<String?> duplicateMemberAt(int index, int memberIndex,
+      {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final entry = _entries[index];
     final folder = entry.list;
@@ -809,8 +830,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (node == null || node.isGroup) return null;
     final names = await _serverNames(subscriptions: true);
     if (!identical(entry.list, folder) || !_entries.contains(entry)) return null;
-    final name =
-        copyNodeName(node.tag, (n) => names.holder(folder, n) != null);
+    name = _copyName(names, folder, node.tag, name);
     final copy = m.copyWith(enabled: false, nameHint: name, stateDirId: '');
     final before = _lists();
     final members = [...folder.members]..insert(memberIndex + 1, copy);
@@ -825,7 +845,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// Копия узла [node] подписки [index] — одиночным сервером сразу под
   /// подпиской (её состав принадлежит провайдеру). Это снимок источника
   /// узла: обновление подписки его не трогает. Возвращает имя копии.
-  Future<String?> duplicateSubscriptionNode(int index, NodeSpec node) async {
+  Future<String?> duplicateSubscriptionNode(int index, NodeSpec node,
+      {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! SubscriptionServers || node.rawSource.trim().isEmpty) {
@@ -846,8 +867,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       nodes: nodes,
     );
     final names = await _serverNames(subscriptions: true);
-    final name =
-        copyNodeName(node.tag, (n) => names.holder(server, n) != null);
+    name = _copyName(names, server, node.tag, name);
     nodes.first.applyRecordName(name);
     final at = _entries.indexWhere((e) => identical(e.list, src));
     if (at < 0) return null;
@@ -902,6 +922,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
               enabled: m.enabled,
               warnings: m.warnings,
               detour: remap(m.detour),
+              handshakeDetour: remap(m.handshakeDetour),
               nameHint: m.nameHint,
               skipTailscalePresets: m.skipTailscalePresets,
               allowLocal: m.allowLocal,
@@ -959,7 +980,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       // §243 — INI-ноды получают имя файла прямо во фрагмент синтетического
       // URI (rawSource) — фолбэк-цикл ниже до них не дойдёт (_rawHasOwnName).
       final decoded = decode(input.trim());
-      records = decoded is UriLines && decoded.records != null;
+      records = (decoded is UriLines && decoded.records != null) ||
+          decoded is ProfileConfig;
       nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
@@ -971,7 +993,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
-        // Контракт 1.1.214 — документ записей: фраза — текст кода отказа.
+        // Контракт 1.1.214 / 1.1.251 — документ записей и профиль: фраза —
+        // текст кода отказа.
         refusalText: records,
       );
     }
@@ -1300,7 +1323,12 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // Прежний тег носит ещё и тёзка — ссылки остаются за ним.
     if (containerRawTagSet(edited).contains(was.tag)) return edited;
     return edited.copyWith(members: [
-      for (final m in members) m.detour == was ? m.copyWith(detour: now) : m,
+      for (final m in members)
+        m.detour == was || m.handshakeDetour == was
+            ? m.copyWith(
+                detour: m.detour == was ? now : null,
+                handshakeDetour: m.handshakeDetour == was ? now : null)
+            : m,
     ]);
   }
 
@@ -1335,7 +1363,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
         continue;
       }
       final previous = m.node;
-      var next = m.copyWith(raw: item.newRaw, nameHint: item.newName);
+      var next = m.copyWith(
+        raw: item.newRaw,
+        // Правка полей профиля `.ovpn` заменяет его телом узла: вид — по
+        // новому тексту.
+        dialect: sourceDialectOf(item.newRaw!),
+        nameHint: item.newName,
+      );
       if (verdictDroppedByEdit(
           warnings: next.warnings, before: previous, after: next.node)) {
         next = next.copyWith(enabled: true, warnings: dropVerdict(next.warnings));
@@ -1529,11 +1563,56 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Помощник WARP (`handshake_detour`) члена папки; отказы — как у
+  /// [setMemberDetour]. Возвращает null при успехе.
+  Future<UiMsg?> setMemberHandshakeDetour(
+      int index, int memberIndex, NodeLink helper) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.folderNotFound);
+    }
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
+    if (memberIndex < 0 || memberIndex >= folder.members.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final refusal =
+        await memberDetourRefusal(folder, memberIndex, helper, handshake: true);
+    if (refusal != null) return refusal;
+    final members = [...folder.members];
+    members[memberIndex] =
+        members[memberIndex].copyWith(handshakeDetour: helper);
+    entry._replaceList(folder.copyWith(members: members));
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  /// Помощник WARP одиночного сервера [index]. Возвращает null при успехе.
+  Future<UiMsg?> setServerHandshakeDetour(int index, NodeLink helper) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final entry = _entries[index];
+    final server = entry.list;
+    if (server is! UserServer) return const ErrMsg(ErrKey.serverNotFound);
+    final next = server.copyWith(handshakeDetour: helper);
+    final refusal = await mainDirectionDetourCheck(next, [helper]);
+    if (refusal != null) return refusal;
+    entry._replaceList(next);
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
   /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она
   /// есть или после правки — [folderWithMemberEdit]): сам на себя, петля внутри
   /// папки, главное Направление без серверов. `null` — сохранять можно.
+  ///
+  /// [handshake] — та же проверка для помощника WARP: рёбра одни.
   Future<UiMsg?> memberDetourRefusal(
-      FolderServers folder, int memberIndex, NodeLink detour) async {
+      FolderServers folder, int memberIndex, NodeLink detour,
+      {bool handshake = false}) async {
     if (detour.isNotEmpty) {
       // Интра-цикл: ребро member→target замыкает петлю, если из target по
       // существующим интра-рёбрам достижим сам member.
@@ -1550,7 +1629,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (target != null) {
         int? edgeOf(int k) {
           if (k == memberIndex) return target; // новое ребро
-          final j = intra(folder.members[k].detour);
+          final m = folder.members[k];
+          final j = intra(m.detour) ??
+              (m.node != null && takesHandshakeDetour(m.node!)
+                  ? intra(m.handshakeDetour)
+                  : null);
           return (j != null && j != k) ? j : null;
         }
 
@@ -1566,7 +1649,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
 
     final members = [...folder.members];
-    members[memberIndex] = members[memberIndex].copyWith(detour: detour);
+    members[memberIndex] = handshake
+        ? members[memberIndex].copyWith(handshakeDetour: detour)
+        : members[memberIndex].copyWith(detour: detour);
     return mainDirectionDetourCheck(
         folder.copyWith(members: members), [detour]);
   }
@@ -1762,6 +1847,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                 dialect: server.dialect, // §722
                 enabled: server.enabled,
                 detour: personalDetour,
+                handshakeDetour: server.handshakeDetour,
                 // §578/§656 — поля записи едут с узлом.
                 skipTailscalePresets: server.skipTailscalePresets,
                 allowLocal: server.allowLocal,
@@ -1781,6 +1867,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                   nameHint: memberNameHintFor(n),
                   enabled: server.enabled,
                   detour: personalDetour,
+                  handshakeDetour: server.handshakeDetour,
                   // §578/§656 — поля записи едут с узлами.
                   skipTailscalePresets: server.skipTailscalePresets,
                   allowLocal: server.allowLocal,

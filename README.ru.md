@@ -1,6 +1,6 @@
 # L×Box
 
-[English](README.md) | **Русский**
+[English](README.md) | **Русский** | [简体中文](README.zh-CN.md)
 
 [![GitHub](https://img.shields.io/badge/GitHub-Leadaxe%2FLxBox-blue)](https://github.com/Leadaxe/LxBox)
 [![License](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -15,7 +15,7 @@ L×Box — бесплатный VPN- и прокси-клиент для Android
 
 Опытным пользователям L×Box даёт полный контроль над сетевым трафиком:
 
-- более 12 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
+- 17 протоколов, работающих одновременно в любых комбинациях, включая WireGuard · AmneziaWG · Tailscale · VLESS (Reality, XHTTP) · Shadowsocks · Trojan · VMess · Hysteria2 · TUIC · OpenVPN;
 - любые сочетания серверов, многоступенчатые цепочки туннелей, балансировка трафика и автовыбор соединения;
 - маршрутизация по приложениям, доменам, IP-адресам и другим признакам;
 - тонкая настройка DNS;
@@ -30,6 +30,8 @@ L×Box — бесплатный VPN- и прокси-клиент для Android
 </p>
 
 **[Скачать последний релиз](https://github.com/Leadaxe/LxBox/releases/latest)** | **[English README](README.md)** | **[Руководство пользователя](docs/USER_GUIDE.ru.md)** | **[Поддержать проект](docs/DONATE.ru.md)** | **[Реестр публичных серверов](docs/PUBLIC_SOURCES.ru.md)**
+
+Для компьютера (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox-launcher)
 
 ---
 
@@ -96,9 +98,9 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 <img src="docs/screenshots/home_dark.jpg" width="240" alt="Тёмная тема"/>
 </p>
 
-### Помощник — в следующей версии
+### Помощник
 
-Опишите задачу своими словами. Помощник смотрит настройки только после вашего разрешения, показывает каждое изменение до того, как его внести, и сохраняет копию перед удалением.
+Опишите задачу своими словами. Помощница прочитает настройки и журналы, найдёт причину и внесёт изменения; каждое видно карточкой, и его можно откатить. Со своей моделью она спрашивает перед каждым изменением, перед удалением данных — всегда. Что делать без вопроса, решаете вы в настройках чата.
 
 <p align="center">
 <img src="docs/screenshots/ai_checkup.jpg" width="240" alt="Помощник: проверка настроек и что стоит поправить в первую очередь"/>
@@ -123,7 +125,7 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 | Область | Спецификация |
 |---------|--------------|
 | Подписки, файловые и вставленные источники, автообновление, отключение узлов | [001-SUBSCRIPTIONS](docs/spec/features/001-SUBSCRIPTIONS/FEATURE.ru.md) |
-| Импорт ссылок и конфигов: VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, NaïveProxy, SSH, SOCKS, HTTP, WireGuard, AmneziaWG, MASQUE, Tailscale, Xray и sing-box JSON | [002-NODE_IMPORT](docs/spec/features/002-NODE_IMPORT/FEATURE.ru.md) |
+| Импорт ссылок и конфигов: VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC, AnyTLS, NaïveProxy, SSH, SOCKS, HTTP, WireGuard, AmneziaWG, MASQUE, Tailscale, профили OpenVPN `.ovpn`, Xray и sing-box JSON | [002-NODE_IMPORT](docs/spec/features/002-NODE_IMPORT/FEATURE.ru.md) |
 | Сборка конфига sing-box: шаблон, переменные, жизненный цикл настроек | [003-CONFIG_BUILD](docs/spec/features/003-CONFIG_BUILD/FEATURE.ru.md) |
 | Правила маршрутизации, пресеты, кэш rule-set, Направления | [004-ROUTING](docs/spec/features/004-ROUTING/FEATURE.ru.md) |
 | DNS: серверы, правила, группы, FakeIP, кэш | [005-DNS](docs/spec/features/005-DNS/FEATURE.ru.md) |
@@ -153,9 +155,9 @@ L×Box поставляет свой форк ядра — [sing-box-lx](https:/
 <details>
 <summary><strong>Серверы и подписки</strong> — все источники прокси в одном месте</summary>
 
-Добавляйте серверы по URL подписки, прямой ссылке, WireGuard URI/INI, Amnezia `vpn://`-ссылке, raw sing-box JSON — отдельным outbound'ом или **конфигом целиком**, из которого приезжают узлы, группы автовыбора и цепочки detour — или через **Import from file…** (локальный `.txt`/`.json`; файл более чем с одной нодой становится файловой подпиской). Умный диалог вставки определяет формат автоматически и показывает превью. Включение/отключение подписок без удаления. Офлайн-rehydrate — ноды восстанавливаются из кеша тела при старте приложения.
+Добавляйте серверы по URL подписки, прямой ссылке, WireGuard URI/INI, профилю OpenVPN `.ovpn`, Amnezia `vpn://`-ссылке, raw sing-box JSON — отдельным outbound'ом или **конфигом целиком**, из которого приезжают узлы, группы автовыбора и цепочки detour — или через **Import from file…** (локальный `.txt`/`.json`/`.conf`/`.ovpn`; файл более чем с одной нодой становится файловой подпиской). Умный диалог вставки определяет формат автоматически и показывает превью. Включение/отключение подписок без удаления. Офлайн-rehydrate — ноды восстанавливаются из кеша тела при старте приложения.
 
-- **13 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
+- **17 протоколов**: VLESS (вкл. постквантовое шифрование ML-KEM-768), VMess, Trojan, Shadowsocks, Hysteria2, **TUIC v5**, **NaïveProxy**, **AnyTLS**, SSH, SOCKS, HTTP, WireGuard (вкл. **AmneziaWG / AWG 2.0** — `awg://` URI, AmneziaWG `.conf`, **Amnezia `vpn://`-ссылки**, JSON), **MASQUE** (Cloudflare WARP — `masque://`, QUIC/HTTP-3), **TrustTunnel** (`tt://`), **OpenVPN** (профили `.ovpn`), **OpenConnect** (FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper), **Tailscale** (endpoint sing-box, который сам входит в ваш tailnet; пресет Tailscale даёт каждому узлу его MagicDNS-сервер и ведёт трафик tailnet к нему через `preferred_by`, без жёстких правил `.ts.net` и маршрутов `100.64.0.0/10`)
 - Форматы: Base64, Xray JSON Array (вкл. цепочки dialerProxy и все протоколы массива), plain text, sing-box JSON — outbound, массив, конфиг целиком или массив конфигов, с группами и цепочками `detour`
 - **Дедупликация узлов** — один сервер, перечисленный в подписке несколько раз, становится одним узлом
 - **Авто-узлы** — провайдерский пункт «Авто | Лучший сервер» приезжает одним узлом с пулом внутри: в строке виден режим и состав (`🔀 [15/7]` — балансировка, `🎯 [3]` — один быстрейший). Свой авто-узел можно собрать в папке: «Add auto node…» — членство по regex-правилу, списку галочками или «все серверы папки»
@@ -432,9 +434,12 @@ Auto-группа Направления умеет не только выбир
 | **AnyTLS**  | `anytls://`                 | TLS (вкл. REALITY, uTLS, ALPN), idle-сессии    |
 | SSH         | `ssh://`                           | TCP, host key / password / private key         |
 | SOCKS       | `socks://` / `socks5://`           | TCP, auth                                      |
+| HTTP        | `proxy-http://` / `proxy-https://`  | TCP (CONNECT), auth; TLS у `proxy-https://`     |
 | WireGuard / **AmneziaWG** | `wireguard://`, `awg://`, INI / `.conf`, **Amnezia `vpn://`** | UDP, multi-peer, **обфускация AWG 1.x/2.0** (jc/jmin/jmax, s1–s4, h1–h4 вкл. **диапазоны `N-M`**, i1–i5), авто-MTU 1280 |
 | **MASQUE** (Cloudflare WARP) | `masque://` | QUIC / HTTP-3 (RFC 9484 CONNECT-IP), fallback HTTP/2, pinning ECDSA P-256 |
 | **TrustTunnel** (AdGuard) | `tt://` | HTTP/2 или HTTP/3 (QUIC) поверх TLS, Basic auth; ссылка может нести самоподписанный сертификат |
+| **OpenVPN** | профиль `.ovpn`, форма, sing-box JSON | UDP или TCP, только TUN; tls-auth, tls-crypt, tls-crypt-v2 |
+| **OpenConnect** | форма, sing-box JSON | TLS, DTLS; шлюзы FortiGate, Cisco AnyConnect, GlobalProtect, F5, Pulse, Juniper |
 | **Tailscale** | sing-box JSON, визард | WireGuard mesh, MagicDNS, exit node, ретрансляторы DERP |
 
 **XHTTP** — нативный транспорт (Xray splithttp: `mode` auto/packet-up/stream-up/stream-one) с полным клиентским набором полей: placement'ы session/seq/uplink (path/query/header/cookie), ключи, метод upload, X-Padding obfs-режим (`repeat-x`/`tokenish`) и packet-up-tuning — читаются из плоских query-параметров и из `extra` (URL-encoded JSON). Работает с TLS и Reality, несовместим с XTLS-Vision (ограничение протокола).
@@ -466,7 +471,7 @@ sing-box JSON
 ```
 
 - **Bundled-ядро** — [sing-box-lx](https://github.com/Leadaxe/sing-box-lx), форк sing-box ветки 1.14 с собственными расширениями: AmneziaWG 2.0, нативный XHTTP, round-robin-балансировщик, idle-suspend простаивающих туннелей, MASQUE / CONNECT-IP outbound, DNS-группы, доступ к конфигу работающего ядра, краш- и OOM-репорты. Управляющий канал — libbox `CommandClient` (без Clash API, без открытого порта). Точная версия пинится в [`app/android/libbox.version`](app/android/libbox.version); AAR скачивается из GitHub Releases форка скриптом `scripts/fetch-libbox.sh` с проверкой SHA256
-- **Sealed `NodeSpec`** — 12 протоколов, полиморфный `emit(vars)` / `toUri()` (round-trip-инвариант)
+- **Sealed `NodeSpec`** — типизированные модели протоколов, полиморфный `emit(vars)` / `toUri()` (round-trip-инвариант)
 - **`EmitContext`** — пробрасывает шаблонные vars в per-node emit
 - **`ValidationResult`** — типизированные проблемы: dangling refs, пустой urltest, невалидный selector default
 

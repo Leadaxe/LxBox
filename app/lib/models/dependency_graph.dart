@@ -11,6 +11,7 @@ class DependentRef {
     this.via,
     this.chain,
     this.chainPosition,
+    this.handshake = false,
   });
 
   /// `'dns'` — DNS-сервер конфига; `'node'` — outbound/endpoint.
@@ -30,6 +31,10 @@ class DependentRef {
   final String? chain;
   final int? chainPosition;
 
+  /// Узел WARP только открывает туннель через корень (`handshake_detour`):
+  /// открытый туннель без корня работает, поэтому в пострадавших его нет.
+  final bool handshake;
+
   bool get isDns => kind == 'dns';
 
   @override
@@ -39,10 +44,12 @@ class DependentRef {
       other.tag == tag &&
       other.via == via &&
       other.chain == chain &&
-      other.chainPosition == chainPosition;
+      other.chainPosition == chainPosition &&
+      other.handshake == handshake;
 
   @override
-  int get hashCode => Object.hash(kind, tag, via, chain, chainPosition);
+  int get hashCode =>
+      Object.hash(kind, tag, via, chain, chainPosition, handshake);
 
   @override
   String toString() => 'DependentRef($kind $tag via=$via)';
@@ -134,6 +141,11 @@ class DependencyGraph {
             chain: byChain?.chain,
             chainPosition: byChain?.position,
           ));
+        }
+        final helper = o['handshake_detour'];
+        if (helper is String && helper.isNotEmpty) {
+          (dependents[helper] ??= [])
+              .add(DependentRef(kind: 'node', tag: tag, handshake: true));
         }
         if (type == 'selector' || type == 'urltest') {
           final members = (o['outbounds'] as List<dynamic>? ?? const [])
@@ -234,7 +246,7 @@ class DependencyGraph {
         // 1. Прямые зависимые (detour на cur). DNS — лист; нода заражается
         //    и распространяет дальше.
         for (final dep in _dependentsOf[cur] ?? const <DependentRef>[]) {
-          if (!visited.add(dep.tag)) continue;
+          if (dep.handshake || !visited.add(dep.tag)) continue;
           affected.add(DependentRef(
             kind: dep.kind,
             tag: dep.tag,

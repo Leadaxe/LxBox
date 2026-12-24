@@ -39,7 +39,7 @@ class SubscriptionSettingsTab extends StatelessWidget {
     required this.onRegisterDetourServersChanged,
     required this.onRegisterDetourInAutoChanged,
     required this.onShowOverrideDetourPicker,
-    required this.onReplaceDetourChainChanged,
+    required this.onDetourChainModeChanged,
     required this.onCopyUrl,
     required this.onShowIntervalPicker,
     required this.onShowOnUpdateActionPicker,
@@ -121,7 +121,7 @@ class SubscriptionSettingsTab extends StatelessWidget {
   final ValueChanged<bool> onRegisterDetourServersChanged;
   final ValueChanged<bool> onRegisterDetourInAutoChanged;
   final VoidCallback onShowOverrideDetourPicker;
-  final ValueChanged<bool> onReplaceDetourChainChanged;
+  final ValueChanged<DetourChainMode> onDetourChainModeChanged;
   final VoidCallback onCopyUrl;
   final VoidCallback onShowIntervalPicker;
 
@@ -293,15 +293,17 @@ class SubscriptionSettingsTab extends StatelessWidget {
                 title: Text(getLocalText.s("Add detour")),
                 subtitle: Text(entry.overrideDetour.isEmpty
                     ? getLocalText.s("Append an outbound to the end of the chain")
-                    : entry.replaceDetourChain
-                        ? getLocalText.s("Replace all → %s", _overrideDisplay())
-                        : getLocalText.s("Fill missing → %s", _overrideDisplay())),
+                    : switch (entry.detourChainMode) {
+                        DetourChainMode.replace => getLocalText.s(
+                            "Replace existing → %s", _overrideDisplay()),
+                        DetourChainMode.append => getLocalText.s(
+                            "Add to all → %s", _overrideDisplay()),
+                        DetourChainMode.onlyMissing => getLocalText.s(
+                            "Only where missing → %s", _overrideDisplay()),
+                      }),
               ),
               // Sub-tiles под «Add detour»: outbound picker + выбор режима.
-              // §073/§245: тот же bool replaceDetourChain, но вместо
-              // невнятного toggle — два явных radio-режима:
-              //   Replace all  → replaceDetourChain=true  (дропнуть цепочки)
-              //   Fill missing → replaceDetourChain=false (default, append)
+              // §073/§245 — [DetourChainMode], по умолчанию append.
               if (detourMode == DetourMode.override) ...[
                 Padding(
                   padding: const EdgeInsets.only(left: 24),
@@ -316,31 +318,38 @@ class SubscriptionSettingsTab extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.only(left: 24),
-                  child: DpadRadioGroup<bool>(
-                    groupValue: entry.replaceDetourChain,
-                    onChanged: (v) => onReplaceDetourChainChanged(v!),
+                  child: DpadRadioGroup<DetourChainMode>(
+                    groupValue: entry.detourChainMode,
+                    onChanged: (v) => onDetourChainModeChanged(v!),
                     child: Column(children: [
-                      RadioListTile<bool>(
-                        value: true,
-                        title: Text(getLocalText.s("Replace all")),
+                      RadioListTile<DetourChainMode>(
+                        value: DetourChainMode.replace,
+                        title: Text(getLocalText.s("Replace existing")),
                         subtitle: Text(folderMode
-                            ? getLocalText.s("Drop existing detours — every member connects through this outbound")
-                            : getLocalText.s("Drop existing detours — every node connects through this outbound")),
+                            ? getLocalText.s("Outbound → server, without existing detours")
+                            : getLocalText.s("Outbound → server, without the subscription detour")),
                       ),
-                      RadioListTile<bool>(
-                        value: false,
-                        title: Text(getLocalText.s("Fill missing")),
+                      RadioListTile<DetourChainMode>(
+                        value: DetourChainMode.append,
+                        title: Text(getLocalText.s("Add to all")),
                         subtitle: Text(folderMode
-                            ? getLocalText.s("Members with their own detour keep it; this outbound is set only where none is defined")
-                            : getLocalText.s("Nodes with their own detour keep it; this outbound is set only where none is defined")),
+                            ? getLocalText.s("Outbound → server, unless its own Detour server is set")
+                            : getLocalText.s("Outbound → subscription detour → server")),
+                      ),
+                      RadioListTile<DetourChainMode>(
+                        value: DetourChainMode.onlyMissing,
+                        title: Text(getLocalText.s("Only where missing")),
+                        subtitle: Text(folderMode
+                            ? getLocalText.s("Outbound → server, if it has no detour at all")
+                            : getLocalText.s("Outbound → server, if it has no detour")),
                       ),
                     ]),
                   ),
                 ),
-                // §096 — в режиме Fill missing (append) нативные детуры
-                // подписки сохраняются в цепочке → register-тоглы
-                // осмысленны и тут.
-                if (!entry.replaceDetourChain &&
+                // §096 — в режимах append и onlyMissing нативные детуры
+                // подписки остаются в цепочке → register-тоглы осмысленны
+                // и тут.
+                if (entry.detourChainMode != DetourChainMode.replace &&
                     (hasDetourLinks ?? hasDetour))
                   _registerToggles(context),
               ],
@@ -379,7 +388,8 @@ class SubscriptionSettingsTab extends StatelessWidget {
             // не должен рисовать путь через цель. Выбор в пикере ставит
             // use_detour_servers=true, и detour применяется сразу (и в тесте).
             subtitle: entry.overrideDetour.isEmpty ||
-                    !(entry.useDetourServers || entry.replaceDetourChain)
+                    !(entry.useDetourServers ||
+                        entry.detourChainMode == DetourChainMode.replace)
                 ? Text(getLocalText.s("None — nodes connect directly"))
                 // detour — ВХОДНОЙ (трафик идёт через него ПЕРВЫМ, потом в
                 // ноды подписки, потом наружу). §252 — полная цепочка «как
@@ -561,8 +571,8 @@ class SubscriptionSettingsTab extends StatelessWidget {
   }
 
   /// §096/§026 — register-тоглы detour-серверов. Показываются когда нативные
-  /// детуры в игре: режим **Use** ИЛИ **Add detour + Fill missing** (append).
-  /// Прячутся при Replace all / None (нативных детуров нет — регистрировать
+  /// детуры в игре: режим **Use** ИЛИ **Add detour** с Add to all / Only
+  /// where missing. Прячутся при Replace existing / None (нативных детуров нет — регистрировать
   /// нечего).
   /// Делают detour-сервера видимыми как ноды (selector) / в ✨auto. Флаги
   /// хранятся независимо от режима — переключение Use↔Add detour их не теряет.

@@ -11,7 +11,6 @@ import '../../models/template_vars.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/tag_resolver.dart';
 import '../../services/tailscale_network.dart';
-import '../../vpn/box_vpn_client.dart';
 import '../home/source_lookup.dart';
 import 'node_document.dart';
 
@@ -133,13 +132,9 @@ Future<String?> storeTailscaleFields(SubscriptionController sub,
   if (prep is NodeDocumentRejected) return prep.message;
   final ready = prep as NodeDocumentReady;
   final toStore = ready.text;
-  final payload = checkPayloadFor(toStore, ready.dialect);
-  if (payload != null) {
-    final check = await BoxVpnClient.I.checkConfig(payload);
-    // null — мост недоступен: проверять нечем, запись не блокируем.
-    if (check != null && !check.ok) {
-      return getLocalText.s("The core rejected the node: %s", check.error);
-    }
+  final rejection = await coreRejectionOf(toStore, ready.dialect);
+  if (rejection != null) {
+    return getLocalText.s("The core rejected the node: %s", rejection);
   }
   final mi = target.memberIndex;
   Future<UiMsg?> store(String? name) => mi != null

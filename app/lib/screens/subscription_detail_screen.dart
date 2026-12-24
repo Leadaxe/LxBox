@@ -9,6 +9,7 @@ import '../models/source_chain.dart';
 import '../models/link_group.dart';
 import 'package:flutter/services.dart';
 
+import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import '../models/import_rule.dart'; // §388 — ImportRuleAction для варнинга
@@ -49,6 +50,7 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
+import 'home/home_menus.dart' show showPingSettings;
 import 'target_delete_confirm.dart';
 
 class SubscriptionDetailScreen extends StatefulWidget {
@@ -56,10 +58,15 @@ class SubscriptionDetailScreen extends StatefulWidget {
     super.key,
     required this.entry,
     required this.controller,
+    this.homeController,
   });
 
   final SubscriptionEntry entry;
   final SubscriptionController controller;
+
+  /// Главный экран держит общие ping-значения в памяти: после правки окном
+  /// спидометра перечитывает их.
+  final HomeController? homeController;
 
   @override
   State<SubscriptionDetailScreen> createState() =>
@@ -336,6 +343,14 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       _togglableNodes.isNotEmpty &&
       _disabledNodes.length < _togglableNodes.length;
 
+  /// #257 — то же окно, что у спидометра главного экрана, с общими
+  /// значениями: своих у подписки нет.
+  Future<void> _showPingSettings() async {
+    final shared = await ProbeController.resolvePingOptions();
+    if (!mounted) return;
+    await showPingSettings(context, widget.homeController, shared: shared);
+  }
+
   Future<void> _runProbe({bool enabledOnly = false}) async {
     // §296 — top-level ноды как есть; выключенные (§283) тестируются тоже
     // (probe отвечает «жив ли сервер», не «в конфиге ли он»), группы §322
@@ -415,6 +430,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         case ProbeStatus.invalid:
           broken++;
         case ProbeStatus.pending:
+        case ProbeStatus.needsVpn:
         case ProbeStatus.group: // §336 — не тестируется, не считаем
           break;
       }
@@ -448,7 +464,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// первый ещё не тестировался, второй не тестируется вовсе, §336).
   bool get _hasProbeVerdict =>
       _probe.values.any((r) => r.status != ProbeStatus.pending &&
-          r.status != ProbeStatus.group);
+          r.status != ProbeStatus.group &&
+          r.status != ProbeStatus.needsVpn);
 
   /// §388 — у подписки есть usable ENABLE-правило фильтров: следующий refresh
   /// снимет ручные отметки §283 (§332 — правило источник истины), поэтому
@@ -699,6 +716,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             onTap: hasNodes && !_stopping
                 ? () => unawaited(_toggleProbeTest())
                 : null,
+            onLongPress: () => unawaited(_showPingSettings()),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(
@@ -1038,8 +1056,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       // §568 / задача 570 — занятые имена для редактора свёртки.
       otherSources: [for (final e in widget.controller.entries) e.list],
       onReplaceChanged: (r) async {
-        setState(() => widget.entry.replace = r);
-        await widget.controller.persistSources();
+        final done = widget.controller.setSourceReplace(widget.entry, r);
+        setState(() {}); // значение уже в записи, до первого await
+        await done;
       },
       // §393 A6 — каскад на regex-фильтры Направлений, написанные под
       // СТАРЫЙ префикс: считается на коммите поля, не на каждой клавише.
@@ -1059,10 +1078,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         setState(() => widget.entry.tls = v);
         unawaited(widget.controller.persistSources());
       },
-      onReplaceDetourChainChanged: (val) {
-        setState(() => widget.entry.replaceDetourChain = val);
-        unawaited(widget.controller.persistSources());
-      },
+      onDetourChainModeChanged: (val) => unawaited(_setDetourChainMode(val)),
       onCopyUrl: () async {
         final list = widget.entry.list as SubscriptionServers;
         await Clipboard.setData(ClipboardData(text: list.url));
@@ -1375,6 +1391,29 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     setState(() => _autoReloadOnChange = v);
   }
 
+  /// Replace existing ведёт через выбранный и те серверы, что шли своим
+  /// detour: главное Направление могло держаться только на них. Отказ — как
+  /// при выборе цели, прежний вариант остаётся. Прочие варианты новых серверов
+  /// через Направление не ведут.
+  Future<void> _setDetourChainMode(DetourChainMode mode) async {
+    final entry = widget.entry;
+    if (mode == DetourChainMode.replace) {
+      final before = entry.detourPolicy;
+      final err = await widget.controller.mainDirectionDetourCheck(
+          entry.withDetourPolicy(entry.detourPolicy.copyWith(chainMode: mode)),
+          [entry.overrideDetour]);
+      // За время проверки выбрали другое — действует последний выбор.
+      if (!mounted || entry.detourPolicy != before) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(err.render())));
+        return;
+      }
+    }
+    setState(() => entry.detourChainMode = mode);
+    await widget.controller.persistSources();
+  }
+
   Future<void> _showOverrideDetourPicker() async {
     // §239 — единый пикер; для подписки кандидаты — «свободные» одиночки и
     // члены включённых папок (ветка на папку, ссылка — пара «папка + тег»).
@@ -1424,7 +1463,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     final d = decode(_rawSource);
     return switch (d) {
       UriLines(lines: final l) => l.join('\n'),
-      IniConfig(text: final t) => t,
+      IniConfig(text: final t) || ProfileConfig(text: final t) => t,
       AmneziaConfig(iniTexts: final ts) => ts.join('\n\n'),
       JsonConfig() => _rawSource,
       DecodeFailure() => _rawSource,

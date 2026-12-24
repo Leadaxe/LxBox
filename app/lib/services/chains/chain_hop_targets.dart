@@ -13,9 +13,11 @@
 // Отсюда же берутся `reality` и `detour` кандидатов: и то, и другое — свойства
 // СОБРАННОГО outbound'а, а не строки подписки.
 
+import '../../models/body_address.dart';
 import '../../models/config_node.dart';
 import '../../models/direction.dart';
 import '../../models/link_group.dart';
+import '../../models/protocol_names.dart';
 import '../../models/source_chain.dart';
 import '../builder/node_link_resolve.dart';
 import 'chain_hop_candidate.dart';
@@ -142,7 +144,9 @@ List<ChainHopCandidate> collectChainHopTargets({
       outboundType: n.type,
       // transportLabel у masque — это и есть vhttp ('h3'/'h2'/'auto',
       // пусто → дефолт ядра h3), см. ConfigNode._deriveTransport.
-      masqueVhttp: n.type == 'masque' ? (n.transportLabel ?? 'h3') : '',
+      masqueVhttp: const {'masque', 'masque-client'}.contains(n.type)
+          ? (n.transportLabel ?? 'h3')
+          : '',
       subline: _nodeSubline(n, isGroup: isGroup),
       offered: !isGroup,
       link: pool?.linkOfFinal(n.tag),
@@ -172,10 +176,7 @@ String _nodeSubline(ConfigNode n, {required bool isGroup}) {
     final count = members is List ? members.length : 0;
     return '${n.type} · $count';
   }
-  final server = n.raw['server'];
-  final port = n.raw['server_port'];
-  final addr = (server is String && server.isNotEmpty)
-      ? (port == null ? server : '$server:$port')
-      : '';
-  return [n.type.toUpperCase(), if (addr.isNotEmpty) addr].join(' · ');
+  final (:server, :port) = bodyAddress(n.raw);
+  final addr = addressText(server, port);
+  return [protocolCaps(n.type), if (addr.isNotEmpty) addr].join(' · ');
 }

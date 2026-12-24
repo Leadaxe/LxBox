@@ -171,6 +171,117 @@ void main() {
         throwsA(isA<NotFound>()));
   });
 
+  test('detour по кругу: 400 с кругом по именам, ничего не записано', () async {
+    String vless(String n) =>
+        'vless://u-$n@$n.example:443?type=ws&security=tls#$n';
+    Future<String> add(String n) async =>
+        ((await create(vless(n)))['tags'] as List).single as String;
+    final a = await add('A'), b = await add('B'), c = await add('C');
+    Future<Object?> set(String tag, Object? to) async {
+      try {
+        await nodesHandler(
+            req('PATCH', '/nodes/${Uri.encodeComponent(tag)}',
+                body: {'detour': to}),
+            ctx());
+        return null;
+      } on BadRequest catch (e) {
+        return e.message;
+      }
+    }
+
+    expect(await set(a, a), 'Not saved: "$a" cannot go through itself. '
+        'Pick another detour, or null for none.');
+    expect(await set(b, a), isNull);
+    expect(await set(a, b), 'Not saved: this would make a loop. "$a" goes '
+        'through "$b", and "$b" already goes through "$a", so neither could '
+        'connect. Pick another detour for "$a", or remove the detour from '
+        '"$b" first.');
+    expect(controller.entries.first.overrideDetour.isEmpty, isTrue);
+    expect(await set(c, b), isNull);
+    expect(await set(a, c), contains('"$a" → "$c" → "$b" → "$a"'));
+    // И тем же полем у /subs.
+    await expectLater(
+        subsHandler(
+            req('PATCH', '/subs/${controller.entries.first.id}',
+                body: {'override_detour': {'tag': c}}),
+            ctx()),
+        throwsA(isA<BadRequest>()));
+    // Круг за пределы папки: член → A → … → член.
+    final fid = asMap(await foldersHandler(
+        req('POST', '/folders', body: {'name': 'F'}), ctx()))['id'] as String;
+    await foldersHandler(
+        req('POST', '/folders/$fid/members', body: {'input': vless('M')}),
+        ctx());
+    final m = (controller.entries
+            .firstWhere((e) => e.id == fid)
+            .list as FolderServers)
+        .members
+        .single
+        .node!
+        .tag;
+    expect(await set(a, {'folder_id': fid, 'tag': m}), isNull);
+    expect(await set(m, a), contains('this would make a loop'));
+  });
+
+  test('POST /nodes/{tag}/copy: одиночный и член папки, имя, занятое имя',
+      () async {
+    final made = await create(uriA);
+    final tag = (made['tags'] as List).single as String;
+    final path = '/nodes/${Uri.encodeComponent(tag)}/copy';
+    final r = await nodesHandler(req('POST', path), ctx());
+    expect((r as JsonResponse).status, 201);
+    final d = asMap(r);
+    expect([d['tag'], d['enabled'], d['kind']], ['$tag #2', false, 'UserServer']);
+    expect(jsonEncode(d), isNot(contains('u1')));
+    expect(controller.entries, hasLength(2));
+    final copy = controller.entries[1];
+    expect([copy.id, copy.list.enabled, copy.list.nodes.single.tag],
+        [d['entry_id'], false, '$tag #2']);
+    expect(d['entry_id'], isNot(made['id']));
+
+    final named = asMap(
+        await nodesHandler(req('POST', path, body: {'name': 'Exit'}), ctx()));
+    expect(named['tag'], 'Exit');
+    await expectLater(
+        nodesHandler(req('POST', path, body: {'name': 'Exit'}), ctx()),
+        throwsA(isA<Conflict>()));
+    await expectLater(nodesHandler(req('POST', path, body: {'name': ''}), ctx()),
+        throwsA(isA<BadRequest>()));
+    await expectLater(nodesHandler(req('POST', '/nodes/nope/copy'), ctx()),
+        throwsA(isA<NotFound>()));
+    expect(controller.entries, hasLength(3));
+
+    final fid = asMap(await foldersHandler(
+        req('POST', '/folders', body: {'name': 'F'}), ctx()))['id'] as String;
+    await foldersHandler(
+        req('POST', '/folders/$fid/members', body: {
+          'input': 'vless://u2@h2.example:443?type=ws&security=tls#Beta',
+        }),
+        ctx());
+    FolderServers folder() => controller.entries
+        .firstWhere((e) => e.list is FolderServers)
+        .list as FolderServers;
+    final beta = folder().members.single.node!.tag;
+    final m = asMap(await nodesHandler(
+        req('POST', '/nodes/${Uri.encodeComponent(beta)}/copy'), ctx()));
+    expect([m['kind'], m['entry_id'], m['member'], m['tag']],
+        ['FolderServers', fid, 1, '$beta #2']);
+    expect([for (final x in folder().members) x.enabled], [true, false]);
+
+    // Папка целиком.
+    final fr = await foldersHandler(req('POST', '/folders/$fid/copy'), ctx());
+    expect((fr as JsonResponse).status, 201);
+    final f = asMap(fr);
+    expect([f['from'], f['enabled'], (f['members'] as List).length],
+        [fid, false, 2]);
+    expect(jsonEncode(f), isNot(contains('u2')));
+    final copied = controller.entries.firstWhere((e) => e.id == f['id']);
+    expect([copied.name, copied.list.tagPrefix], ['F #2', '#2']);
+    final own = asMap(await foldersHandler(
+        req('POST', '/folders/$fid/copy', body: {'name': 'G'}), ctx()));
+    expect(controller.entries.firstWhere((e) => e.id == own['id']).name, 'G');
+  });
+
   Map<String, dynamic> outboundByTag(Map<String, dynamic> cfg, String tag) {
     for (final k in ['outbounds', 'endpoints']) {
       for (final o in (cfg[k] as List? ?? const [])) {

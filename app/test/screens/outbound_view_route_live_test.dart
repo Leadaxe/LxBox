@@ -104,6 +104,38 @@ void main() {
     expect(find.text('nl'), findsNothing);
   });
 
+  testWidgets('OpenVPN с несколькими серверами: Server — первый с портом',
+      (tester) async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final config = ParsedConfig.parse(jsonEncode({
+      'endpoints': [
+        {
+          'type': 'openvpn-client',
+          'tag': 'office',
+          'servers': [
+            {'server': 'de.example.com', 'server_port': 1194},
+            {'server': 'nl.example.com', 'server_port': 443},
+          ],
+        },
+      ],
+    }));
+    await tester.pumpWidget(MaterialApp(
+      home: OutboundViewScreen(
+        tag: 'office',
+        kind: 'openvpn-client',
+        json: '{}',
+        detourCount: 0,
+        onCopy: (_) {},
+        config: config,
+        subController: SubscriptionController(),
+        homeController: home,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('de.example.com:1194'), findsOneWidget);
+  });
+
   // §761 (доработка 29.11, LxBox#233) — узел C со своим detour A стоит
   // позицией 2 цепочки [B, C]. Ядро ставит C `detour = ch#0`: Route идёт по
   // конфигу ядра через B, хоп цепочки своей строкой не показан, строка B

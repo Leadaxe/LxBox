@@ -47,6 +47,10 @@ class WorkspaceController extends ChangeNotifier {
   bool _busy = false;
   bool get busy => _busy;
 
+  /// Возвращается снапшот: файлы уже на месте, но VPN ещё поднимается.
+  /// Другое пространство в это время не загрузить.
+  bool restoring = false;
+
   bool _switching = false;
 
   /// §515 — идёт смена сцены: от остановки VPN до [generation]++ (или до
@@ -67,6 +71,9 @@ class WorkspaceController extends ChangeNotifier {
   /// Ставит `main()`: навигатором владеет `LxBoxApp`.
   void Function()? onExternalRemount;
 
+  /// Закрыть экраны поверх AI-чата (без него — все) перед [runSceneRestore].
+  void Function()? onSceneRestored;
+
   /// Одноразовый флаг «VPN был поднят до загрузки — поднять снова». Читает
   /// новый `HomeScreen` после bootstrap-пересборки.
   /// Сброс к состоянию свежего процесса — между тест-файлами в общей сборке.
@@ -76,6 +83,7 @@ class WorkspaceController extends ChangeNotifier {
     _generation = 0;
     _busy = false;
     _switching = false;
+    restoring = false;
     _loadingName = null;
     _pendingAutoConnect = false;
     _pendingSubscriptionRefresh = false;
@@ -98,7 +106,7 @@ class WorkspaceController extends ChangeNotifier {
     String name, {
     required Future<bool> Function() stopVpn,
   }) async {
-    if (_busy) return WorkspaceLoadOutcome.busy;
+    if (_busy || restoring) return WorkspaceLoadOutcome.busy;
     final target = name.trim();
     _busy = true;
     _loadingName = target;
@@ -208,6 +216,39 @@ class WorkspaceController extends ChangeNotifier {
     }
   }
 
+  /// Сцена возвращается из снапшота: [copy] кладёт файлы и отвечает, отстал ли
+  /// конфиг от настроек (`true` — пересобрать). Тот же путь, что у загрузки
+  /// слота, — удержание записей, перечитывание, [generation]++, — но VPN не
+  /// останавливается, конфиг вернулся вместе с настройками, а чат на экране
+  /// остаётся. Перечитывание идёт, даже если [copy] бросил: часть могла лечь.
+  Future<void> runSceneRestore(Future<bool> Function() copy) async {
+    while (_busy || _switching) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    _busy = true;
+    _switching = true;
+    notifyListeners();
+    var dirty = true;
+    try {
+      await SettingsStorage.holdWritesForSceneSwap();
+      try {
+        dirty = await copy();
+      } finally {
+        SettingsStorage.releaseWritesAfterSceneSwap(dropCache: true);
+        SettingsStorage.configDirty = dirty;
+        await _reloadStateFromDisk();
+        SettingsStorage.configDirty = dirty;
+        _manifest = await _store.readManifest();
+        onSceneRestored?.call();
+        _generation++;
+      }
+    } finally {
+      _busy = false;
+      _switching = false;
+      notifyListeners();
+    }
+  }
+
   /// 781 — одноразовый запрос нового `HomeScreen`: после внешней записи
   /// принудительно скачать подписки. Бэкап несёт `lastUpdated`, но не узлы
   /// (они в HTTP-кэше устройства) — обычный проход `appStart` пропустил бы
@@ -222,6 +263,13 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> saveAs(String name) async {
     await SettingsStorage.flushToDisk();
     await _store.saveAs(name);
+    await refresh();
+  }
+
+  /// Скопировать сцену в новый слот [name], оставаясь в текущем.
+  Future<void> copyTo(String name) async {
+    await SettingsStorage.flushToDisk();
+    await _store.copyTo(name);
     await refresh();
   }
 

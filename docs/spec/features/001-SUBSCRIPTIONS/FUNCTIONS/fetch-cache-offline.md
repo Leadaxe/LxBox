@@ -22,7 +22,8 @@ source at start and as the contents of the Source tab.
 
 No settings of its own. Request constants: 3 attempts, pauses of 1 s and 3 s, attempt
 timeout 9 s (worst case ≈ 31 s). A 4xx response is not retried; 5xx, network
-errors and timeouts are retried.
+errors and timeouts are retried. In the Proxy mode one more attempt of up to 9 s may
+follow, through the app's own proxy (below).
 
 ## Inputs / Outputs
 
@@ -46,6 +47,16 @@ updated, "Last success · Last attempt · N nodes", "Refresh now" button.
 - **Attempt mark before the network:** the "updating" status and the attempt time
   are saved before the request, so restarts do not cause repeated requests
   sooner than 15 min.
+- **Fallback through the app's own proxy.** In the Proxy mode there is no tunnel, and
+  the app's own requests go past the VPN. When all three direct attempts failed on the
+  network (timeout, connection, DNS, TLS) and the VPN is connected, the same request is
+  sent once through the app's local proxy, with the same headers and the same certificate
+  check. The subscription server then sees the address of the VPN server. No fallback: an
+  HTTP answer with any code to any of the attempts, a mode with a tunnel, the VPN
+  not connected, a SOCKS-only local proxy (the app's HTTP client cannot use it).
+  If the fallback fails too, the direct error is shown; the log has both.
+- One path for all requests: adding, manual and automatic update (with the window closed
+  too), changing the source, a link into a folder and "Re-fetch live".
 - **A 200 response without nodes is a failure**, not a success: the cache and nodes are untouched,
   the log gets a hint of what came instead of a subscription (HTML, challenge…).
 - Reasons for rejecting entries of the last parse are shown in the subscription
@@ -88,3 +99,4 @@ updated, "Last success · Last attempt · N nodes", "Refresh now" button.
 | 7 | [561](../../../tasks/561-dropped-only-in-source-summary.md) | Done | Rejections live in the subscription summary, restored from cache |
 | 8 | [515](../../../tasks/515-workspace-switch-stale-controller-persist.md) | Released v2.25.2 | A response after a workspace switch is not written |
 | 9 | [603](../../../tasks/603-subscription-and-own-server-bugs.md) | Implemented | Cache key = SHA-256 of the URL, one-time move of old-key files |
+| 10 | [027F](../../../tasks/027F-subscription-auto-update/spec.md) | Implemented, checked on the emulator | Proxy mode: one fallback attempt through the app's own proxy |

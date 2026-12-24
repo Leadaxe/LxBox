@@ -89,7 +89,7 @@ class RoutingScreen extends StatefulWidget {
   /// DNS-health и nudge-ссылок `route:dns`, `route:routing/dns`.
   final RoutingTab initialTab;
 
-  /// Задача 819 — ссылка `lxbox://rules:…`, открытая снаружи: после загрузки
+  /// Задача 819 — ссылка `lxbox://rules/…`, открытая снаружи: после загрузки
   /// экрана сразу идёт её импорт (предпросмотр с подтверждением).
   final String? rulesLink;
 
@@ -214,6 +214,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     // §578 — правка узла при открытом Routing (редактор узла, Debug API,
     // toggle источника) меняет подпись пресета с `for_each_node`.
     widget.subController.addListener(_onSubControllerChanged);
+    _replaceRenameMark = widget.subController.replaceRenameMark;
     _refreshNodePool();
     // §601 — файл набора скачало автообновление при открытом экране: строка
     // «ждёт скачивания» становится рабочей без переоткрытия.
@@ -226,6 +227,24 @@ class _RoutingScreenState extends State<RoutingScreen>
   }
 
   StreamSubscription<String>? _ruleSetCacheSub;
+
+  /// Задача 820 — отметка переименований групп источников, до которой буферы
+  /// экрана догнаны.
+  int _replaceRenameMark = 0;
+
+  void _followReplaceRenames() {
+    final since = _replaceRenameMark;
+    _replaceRenameMark = widget.subController.replaceRenameMark;
+    if (since == _replaceRenameMark) return;
+    final next = [
+      for (final d in _directions)
+        widget.subController.followReplaceRenames(d, since: since),
+    ];
+    _directions
+      ..clear()
+      ..addAll(next);
+    _resyncSharedBuffers();
+  }
 
   @override
   void dispose() {
@@ -308,6 +327,7 @@ class _RoutingScreenState extends State<RoutingScreen>
   }
 
   void _onSubControllerChanged() {
+    _followReplaceRenames();
     unawaited(_refreshTargetServers());
     // §674 — источники поменялись: пул пересчитать (с отсрочкой — контроллер
     // уведомляет пачками).
@@ -729,6 +749,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     // списку. Порядок исключает циклы по построению, поэтому запрет живёт
     // прямо в наборе кандидатов, а не в проверке после выбора.
     final idx = _directions.indexWhere((c) => c.tag == direction.tag);
+    final renameMark = widget.subController.replaceRenameMark;
     final result = await openDirectionEditor(
       context,
       initial: direction,
@@ -772,7 +793,8 @@ class _RoutingScreenState extends State<RoutingScreen>
       _markDirty();
       _refreshNodePool(); // §674 — тег Направления больше не зарезервирован
     } else if (result.saved != null) {
-      final saved = result.saved!;
+      final saved = widget.subController
+          .followReplaceRenames(result.saved!, since: renameMark);
       // §202/§248/§274 — persist Направления: disable лечит оба рода ссылок,
       // flag-unset — detour-ссылки; счётчики — в SnackBar ниже.
       // §275 — DirectionMutations зеркалит detour-heal в _entries контроллера.

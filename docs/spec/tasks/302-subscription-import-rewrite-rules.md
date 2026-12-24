@@ -93,6 +93,15 @@ final nodes = parseAll(rewritten);
 5. **originLine**: только для UI (значок + diff/View JSON), на хеш не влияет.
 6. **Разделяемость правил**: per-subscription. Расширение («набор на несколько подписок» / шаблоны) — не в первой версии.
 
+## Доработка 23.12.2026: `create_missing`
+
+Решение владельца: «чтобы была возможность работать только как замену (если
+снять)». В режиме Set whole value под новым значением стоит галка «Create the
+field if the node has none», включена по умолчанию. Снята — узел без поля
+`target_path` правило не меняет. В записи правила `create_missing: false`,
+умолчание `true` не пишется (контракт 1.1.259). На Substitute part не влияет.
+В «Find & replace» папки галка та же: редактор общий.
+
 ## Docs to update
 
 - [`docs/STORAGE.md`](../../../docs/STORAGE.md) — поле `importRules` в схеме `SubscriptionServers` (часть подписки, не top-level; в backup/export вместе с подпиской).

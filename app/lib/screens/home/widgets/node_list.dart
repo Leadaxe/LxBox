@@ -768,8 +768,11 @@ class HomeNodeList extends StatelessWidget {
         onPing: () => unawaited(controller.runNodeUrltest(tag)),
         // §466 — copyNodeUri стал async (диалог подтверждения у узла с
         // приватным ключом в ссылке); пункт меню — VoidCallback.
-        onCopyUri: () =>
-            unawaited(copyNodeUri(context, tag, subController)),
+        // Обращение 263 — у строки-Направления ссылки нет (не узел
+        // подписки): пункт давал только «No source URI», буфер пуст.
+        onCopyUri: state.groups.contains(tag)
+            ? null
+            : () => unawaited(copyNodeUri(context, tag, subController)),
         onViewJson: () => viewOutboundJson(context, tag, state,
             subController: subController, homeController: controller),
         onRunUrltest: isUrltestGroup
@@ -783,6 +786,15 @@ class HomeNodeList extends StatelessWidget {
         // (у least_test пула нет). tag здесь = auto-тег группы.
         onViewPool: (isUrltestGroup && controller.isRoundRobinAuto(tag))
             ? () => onViewPool(tag)
+            : null,
+        // Обращение 263 — строка-Направление (вложенное, тег ∈ groups):
+        // «Open direction» = тот же путь, что выбор в списке сверху.
+        onOpenDirection: (state.groups.contains(tag) &&
+                tag != state.selectedGroup)
+            ? () {
+                controller.setSelectedGroup(tag);
+                unawaited(controller.applyGroup(tag));
+              }
             : null,
         // §355 — ⚠-тап: View details сразу на вкладке Dependents
         // («кто сломан этой мёртвой нодой»).
@@ -859,6 +871,7 @@ class HomeNodeList extends StatelessWidget {
     final seeded = choice == 'node'
         ? direction.copyWith(nodeFilter: pattern, nodeFilterInvert: invert)
         : direction.copyWith(defaultFilter: pattern);
+    final renameMark = subController.replaceRenameMark;
     final result = await openDirectionEditor(
       context,
       initial: seeded,
@@ -906,12 +919,14 @@ class HomeNodeList extends StatelessWidget {
     // §275 — DirectionMutations зеркалит detour-heal в _entries: generateConfig
     // ниже идёт от in-memory контроллера, без ресинка он воскресил бы
     // вылеченный storage.
-    final healed = await DirectionMutations.update(result.saved!, subController);
+    final saved = subController.followReplaceRenames(result.saved!,
+        since: renameMark);
+    final healed = await DirectionMutations.update(saved, subController);
     // Задача 811 — сервер по умолчанию сменился: ядро держит члена из
     // `cache.db`, новый `default` ждёт старта или перезагрузки ядра парой.
     // Без ожидания: пересчёт пар при записи конфига ниже ждёт очередь.
     unawaited(PendingGroupPicks.defaultFilterEdited(direction.tag,
-        direction.defaultFilter, result.saved!.defaultFilter));
+        direction.defaultFilter, saved.defaultFilter));
     await controller.refreshDirectionLabels();
     if (!context.mounted) return;
     final config = await subController.generateConfig();

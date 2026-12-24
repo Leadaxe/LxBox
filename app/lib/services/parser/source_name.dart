@@ -8,15 +8,22 @@ import 'dart:convert';
 import '../../models/source_dialect.dart';
 import 'body_decoder.dart';
 import 'json_comments.dart';
+import 'mappers/uri_pipeline.dart';
 import 'parse_all.dart';
 import 'source_classify.dart';
 
 /// В тексте источника есть своё имя: фрагмент одиночной ссылки, `tag` голого
-/// тела, `tag` хотя бы одного узла документа. У `wg_ini` — никогда.
+/// тела, `tag` хотя бы одного узла документа. У `wg_ini` — никогда. У `ovpn`
+/// — когда имя из текста сильнее предложенного: где оно пишется, знает
+/// `label` секции реестра.
 bool textHasOwnName(String text, SourceDialect dialect) {
   switch (dialect) {
     case SourceDialect.wgIni:
       return false;
+    case SourceDialect.ovpn:
+      const hint = '\u2063';
+      final node = parseProfileViaPipeline(text, nameHint: hint);
+      return node != null && node.tag != hint;
     case SourceDialect.uri:
       if (text.contains('\n') || !text.contains('://')) return true;
       final i = text.indexOf('#');

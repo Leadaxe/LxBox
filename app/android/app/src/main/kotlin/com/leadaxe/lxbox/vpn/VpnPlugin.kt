@@ -104,6 +104,9 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     private var activity: Activity? = null
     private var statusSink: EventChannel.EventSink? = null
     private var pendingVpnResult: MethodChannel.Result? = null
+
+    /// Метка старта, ждущего согласия ([BoxVpnService.start]).
+    private var pendingVpnGuarded = false
     private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /// Scope для suspend-обработчиков method channel — сейчас нужен только
@@ -488,7 +491,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             // тело — в `BgMethods` / `BgCcMethods`, здесь пересылка под тем же
             // именем. Форма ответа прежняя. Окно ядро не грузит вовсе.
             // Быстрые — синхронным вызовом на упорядоченной полосе.
-            "forceStopVPN", "getTunnelUptimeMs", "isForeignVpnActive", "isVpnHoldingNetwork", "reloadVPN", "resetNetwork",
+            "forceStopVPN", "getTunnelUptimeMs", "getReloadsDone", "isForeignVpnActive", "isVpnHoldingNetwork", "reloadVPN", "resetNetwork",
             "getLastCoreStop", "clearLastCoreStop", "setCoreHangLimit",
             "setQuicKnob", "setNotificationTitle", "setNotificationText",
             "setAutoStart", "getAutoStart", "setKeepOnExit", "getKeepOnExit",
@@ -519,7 +522,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccGetRules", "ccScheduleImpair", "ccSetImpair",
             "ccGetRunningConfig", "ccGetEffectiveConfig", "ccGetOutboundConfig",
             "ccGetTailscaleStatus", "ccGetUrlViaOutbound", "ccConnectionTestOnce", "ccNetworkQualityTest", "ccStunTest", "probeStunTest",
-            "ccGetWireGuardStatus", "ccSelectOutbound", "ccApplyPendingGroupPicks", "ccSetEndpointEnabled",
+            "ccGetWireGuardStatus", "ccGetMasqueStatus", "ccSelectOutbound", "ccApplyPendingGroupPicks", "ccSetEndpointEnabled",
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
             "ccTailscaleLogin", "ccTailscaleLogout", "ccUrlTestGroup", "ccUrlTestOutbound",
@@ -559,7 +562,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 val pending = ConfigFile.takeStartAfterRebuild(context)
                 BgClient.onMain { result.success(pending) }
             }
-            "startVPN" -> startVpn(result)
+            "startVPN" -> startVpn(result, call.argument<Boolean>("guarded") == true)
             "getVpnStatus" -> {
                 // Pull-метод для re-sync UI после reattach Flutter-процесса
                 // (broadcast'ятся только переходы — если service уже Started,
@@ -731,6 +734,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 // система отдаёт приложению; чего нет — ключа нет.
                 result.success(UsageDeviceFacts.read(context))
             }
+            "getNetworkFacts" -> result.success(NetworkFacts.read(context))
+            "getPermissionFacts" -> result.success(PermissionFacts.read(context))
             "openBatteryOptimizationSettings" -> {
                 // Primary — system one-tap prompt («Allow L×Box to ignore
                 // battery optimizations?»). It targets exactly our package via
@@ -1070,7 +1075,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         }
     }
 
-    private fun startVpn(result: MethodChannel.Result) {
+    private fun startVpn(result: MethodChannel.Result, guarded: Boolean) {
         if (activity == null) {
             result.error("NO_ACTIVITY", "No activity", null)
             return
@@ -1083,7 +1088,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         BgClient.onLane {
             val hasTun = BgClient.callOr(context, "getHasTun", null, true)
             if (!hasTun) {
-                val ok = startService()
+                val ok = startService(guarded)
                 BgClient.onMain { result.success(ok) }
                 return@onLane
             }
@@ -1096,10 +1101,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 val intent = VpnService.prepare(act)
                 if (intent != null) {
                     pendingVpnResult = result
+                    pendingVpnGuarded = guarded
                     act.startActivityForResult(intent, VPN_REQUEST_CODE)
                 } else {
                     BgClient.onLane {
-                        val ok = startService()
+                        val ok = startService(guarded)
                         BgClient.onMain { result.success(ok) }
                     }
                 }
@@ -1110,8 +1116,8 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
     /// Команда старта сервису — вызовом `:bg` на полосе: к этому моменту до
     /// него дошли все предыдущие записи настроек и «конфиг сохранён».
     /// Блокирует; звать с полосы.
-    private fun startService(): Boolean =
-        BgClient.callOr(context, "startVpnService", null, false)
+    private fun startService(guarded: Boolean): Boolean =
+        BgClient.callOr(context, "startVpnService", mapOf("guarded" to guarded), false)
 
     // -------------------------------------------------------------------------
     // ActivityAware
@@ -1194,10 +1200,11 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
         }
         if (requestCode != VPN_REQUEST_CODE) return false
         val r = pendingVpnResult
+        val guarded = pendingVpnGuarded
         pendingVpnResult = null
         if (resultCode == Activity.RESULT_OK) {
             BgClient.onLane {
-                val ok = startService()
+                val ok = startService(guarded)
                 BgClient.onMain { r?.success(ok) }
             }
         } else {

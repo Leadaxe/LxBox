@@ -309,6 +309,7 @@ LxServer? _server10(
   final root = folder == null;
   return LxServer(
     detour: _link10(j['detour']),
+    handshakeDetour: _link10(j['handshake_detour']),
     detourPolicy: root && _carries(BackupRecord.server, j, 'detour_policy')
         ? _flagsOf(node.detourPolicy)
         : null,
@@ -761,6 +762,7 @@ const Set<String> _node10Keys = {
   'origin',
   'body',
   'detour',
+  'handshake_detour',
   'hops',
   'group',
   'service',
@@ -906,6 +908,7 @@ List<LxBackupWarning> _scanUnknown10(Map<String, dynamic> root) {
   void sourceBody(String where, Map<String, dynamic> item) {
     sc.nestedAt(item, where, 'origin', _origin10Keys);
     sc.nestedAt(item, where, 'detour', _link10Keys);
+    sc.nestedAt(item, where, 'handshake_detour', _link10Keys);
     sc.nestedAt(item, where, 'tag_policy', _tagPolicy10Keys);
     sc.nestedAt(item, where, 'update', _update10Keys);
     sc.array(item, '$where.hops', 'hops', _link10Keys, 'tag', null);

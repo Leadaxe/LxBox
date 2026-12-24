@@ -136,13 +136,13 @@ void main() {
           registerDetourServers: true,
           registerDetourInAuto: true,
           useDetourServers: false,
-          replaceDetourChain: true,
+          chainMode: DetourChainMode.replace,
         ));
     // Контракт 1.0.1: `import_rules` — anyOf [форма LxBox {conditions,
     // action, …}, старая плоская форма {pattern, is_regex, action}]. Кейс
     // несёт по правилу каждой формы, и применяются оба: старое переносится в
     // условие по `tag` (миграция §302 v1).
-    expect(sub.importRules, hasLength(2));
+    expect(sub.importRules, hasLength(3));
     final byConditions = sub.importRules[0];
     expect(byConditions.conditions, hasLength(2));
     expect(byConditions.conditions[0].path, 'tag');
@@ -156,7 +156,10 @@ void main() {
     expect(byConditions.targetPath, 'tag');
     expect(byConditions.replaceMode, ImportRuleReplaceMode.substitute);
     expect(byConditions.substitutePattern, ' PROMO');
-    final legacy = sub.importRules[1];
+    // Контракт 1.1.259 — снятая галка «создавать поле».
+    expect(byConditions.createMissing, isTrue);
+    expect(sub.importRules[1].createMissing, isFalse);
+    final legacy = sub.importRules[2];
     expect(legacy.conditions, hasLength(1));
     expect(legacy.conditions.single.path, 'tag');
     expect(legacy.conditions.single.op, ImportRuleOperator.matches);
@@ -171,7 +174,7 @@ void main() {
     expect(server.tagPrefix, 'lx:');
 
     final work = _folder(got.lists, 'Work');
-    expect(work.detourPolicy, const DetourPolicy(replaceDetourChain: true));
+    expect(work.detourPolicy, const DetourPolicy(chainMode: DetourChainMode.replace));
     expect(work.pingUrl, 'https://example-2.com/generate_204');
     expect(work.pingTimeoutMs, 3000);
     final best = _group(work, 'Best');

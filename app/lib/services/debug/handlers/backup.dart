@@ -14,6 +14,7 @@ import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
+import '_shared.dart' show buildFailure;
 
 /// `/backup/*` — экспорт/импорт пользовательских данных. Wire-format
 /// симметричен `BackupService` (см. `lib/services/backup_service.dart`):
@@ -208,11 +209,13 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
         applied['rebuilt'] = true;
       } else {
         applied['rebuilt'] = false;
-        applied['rebuild_error'] = sub.lastError?.renderEn() ?? '';
+        applied['rebuild_error'] = buildFailure(sub);
       }
     } else if (wrote) {
       applied['rebuilt'] = false;
-      applied['rebuild_error'] = 'home screen not remounted yet';
+      applied['rebuild_error'] = 
+          'the main screen has not reopened with the new settings yet; bring '
+          'the app to the front and call POST /action/rebuild-config';
     }
   }
 

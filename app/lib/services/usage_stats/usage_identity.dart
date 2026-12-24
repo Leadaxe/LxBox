@@ -48,6 +48,7 @@ class UsageStatsState {
   const UsageStatsState({
     this.share = false,
     this.onlyTunnel = true,
+    this.noRoaming = true,
     this.id,
     this.idCreated,
     this.re = false,
@@ -68,6 +69,9 @@ class UsageStatsState {
 
   /// «Send only through the VPN or proxy».
   final bool onlyTunnel;
+
+  /// «Don't send while roaming»: нет ключа в файле — включено.
+  final bool noRoaming;
   final String? id;
   final DateTime? idCreated;
 
@@ -116,6 +120,7 @@ class UsageStatsState {
   UsageStatsState copyWith({
     bool? share,
     bool? onlyTunnel,
+    bool? noRoaming,
     Object? id = _unset,
     Object? idCreated = _unset,
     bool? re,
@@ -133,6 +138,7 @@ class UsageStatsState {
       UsageStatsState(
         share: share ?? this.share,
         onlyTunnel: onlyTunnel ?? this.onlyTunnel,
+        noRoaming: noRoaming ?? this.noRoaming,
         id: identical(id, _unset) ? this.id : id as String?,
         idCreated: identical(idCreated, _unset)
             ? this.idCreated
@@ -191,6 +197,7 @@ class UsageStatsState {
   Map<String, Object?> toJson() => {
         'share': share,
         'only_tunnel': onlyTunnel,
+        'no_roaming': noRoaming,
         if (id != null) 'id': id,
         if (idCreated != null) 'id_at': idCreated!.toIso8601String(),
         if (re) 're': true,
@@ -213,6 +220,7 @@ class UsageStatsState {
     return UsageStatsState(
       share: j['share'] == true,
       onlyTunnel: j['only_tunnel'] != false,
+      noRoaming: j['no_roaming'] != false,
       id: id is String && id.isNotEmpty ? id : null,
       idCreated: t('id_at'),
       re: j['re'] == true,

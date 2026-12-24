@@ -18,7 +18,7 @@ import '../../models/custom_rule.dart';
 import '../../models/dns_ref.dart';
 import '../../models/parser_config.dart' show SelectableRule;
 import '../builder/post_steps.dart' show resolveTemplateDnsServerBody;
-import '../builder/preset_expand.dart' show expandPreset;
+import '../builder/preset_expand.dart' show PresetNode, expandPreset;
 
 /// Вид удерживающей ссылки; порядок = словарь `used_by` (BACKUP.md §9 п. 5).
 enum DnsHoldKind {
@@ -119,11 +119,13 @@ Map<String, List<DnsServerHold>> dnsServerListHolds(
 }
 
 /// §681 — включённые пресеты [routingRules], раскрытые по шаблону
-/// [presets]: `preset_id` → серверы и DNS-правила пресета. Узлов обхода нет
-/// (`for_each_node` даёт `<узел>-dns`, тегов каталога у него не бывает).
+/// [presets]: `preset_id` → серверы и DNS-правила пресета. Без [nodes] пресет
+/// с `for_each_node` серверов (`<узел>-dns`) не даёт: тегов каталога у него не
+/// бывает.
 /// — pure.
 Map<String, ({List<Map<String, dynamic>> servers, List<Map<String, dynamic>> rules})>
-    activePresetDns(List<CustomRule> routingRules, List<SelectableRule> presets) {
+    activePresetDns(List<CustomRule> routingRules, List<SelectableRule> presets,
+        {List<PresetNode> nodes = const []}) {
   final byId = {for (final p in presets) p.presetId: p};
   final out = <String,
       ({List<Map<String, dynamic>> servers, List<Map<String, dynamic>> rules})>{};
@@ -131,7 +133,7 @@ Map<String, ({List<Map<String, dynamic>> servers, List<Map<String, dynamic>> rul
     if (cr is! CustomRulePreset || !cr.enabled || cr.presetId.isEmpty) continue;
     final match = byId[cr.presetId];
     if (match == null || out.containsKey(cr.presetId)) continue;
-    final fragments = expandPreset(cr, match);
+    final fragments = expandPreset(cr, match, nodes: nodes);
     out[cr.presetId] = (servers: fragments.dnsServers, rules: fragments.dnsRules);
   }
   return out;

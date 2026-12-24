@@ -584,6 +584,7 @@ Future<QuickRoundsResult> runQuickRounds({
         case ProbeStatus.broken:
         case ProbeStatus.invalid:
         case ProbeStatus.group:
+        case ProbeStatus.needsVpn:
           res = QuickCandidateResult(c.spec, QuickVerdict.error,
               message: r.message.isEmpty ? r.status.name : r.message);
       }

@@ -4,7 +4,7 @@
 |-------|-------|
 | Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-20 |
-| End date | 2026-12-20; nodes on restart 2026-12-21 |
+| End date | 2026-12-20; nodes on restart 2026-12-21; background update 2026-12-22 |
 | Related specs | [478F](478F-core-rejected-node-auto-disable/spec.md) protects Start; [817](817-strict-core-options.md) |
 
 ## Problem
@@ -40,9 +40,27 @@ Approved by the owner on 2026-12-20: ask the core before the reload.
   question or a cancel: no reload, the reason is shown as above. While the loop
   runs the Start/Stop button stays Stop and stops the VPN.
 
-Not covered: the background update with the window closed (the owner's decision
-of 2026-12-11: if it did not come up, stop), and a config the core accepts but
-fails to start, for example a port in use.
+- The background update with the window closed (the owner's decision of
+  2026-12-22; it replaces the decision of 2026-12-11 "if it did not come up,
+  stop"). When the update is about to restart a running VPN, the new config
+  goes through `checkConfig` before it is written. Nodes the core names are
+  switched off by the same loop and limit; there is no window to ask, so the
+  limit counts as Stop. A clean config is written and the VPN restarts on it;
+  on opening the window the same "N disabled" banner shows the nodes. A refusal
+  not about a node, the limit, or no answer from the core within 10 s: the new
+  config is not written and the VPN keeps running on the old one; the window
+  rebuilds the config on opening and shows the reason as "Reload failed: …"
+  (no reason when the core did not answer). An update that does not restart
+  the VPN writes the config as before, without a check.
+
+- Start past the Start button — the quick settings tile, boot, automation,
+  the assistant, the watchdog, Always-on (the owner's decision of 2026-12-22):
+  nothing is checked beforehand; a start the core refuses is repaired with the
+  same loop without a window and repeated once, see
+  [478F](478F-core-rejected-node-auto-disable/spec.md), section 3d.
+
+Not covered: a config the core accepts but fails to start, for example a port
+in use.
 
 ## Verification
 
@@ -65,3 +83,7 @@ fails to start, for example a port in use.
   - The banner of the nodes turned off on restart did not show: the tunnel
     dropped for a moment during that restart, and a dropped tunnel takes the
     banner away. Now the first drop within 60 s after such a restart keeps it.
+- Background update with the window closed:
+  `app/test/services/background_update/background_core_check_test.dart` (the
+  check and the loop without a window, the limit as Stop, no answer, the banner
+  and the reason carried to the window).

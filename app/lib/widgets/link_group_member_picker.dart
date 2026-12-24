@@ -23,6 +23,7 @@ import '../config/consts.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
+import '../models/protocol_names.dart';
 import '../models/node_link.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
@@ -139,7 +140,7 @@ LinkGroupPickTree buildLinkGroupPickTree({
         final tag = TagResolver.displayTag(l.tagPrefix, n.tag);
         final link = NodeLink(tag: tag);
         nodeRows.add(row(GroupMember.node(link), tag,
-            subtitle: n.protocol.toUpperCase(),
+            subtitle: protocolCaps(n.protocol),
             muted: !l.enabled || pool?.finalOf(link) == null));
       }
       continue;
@@ -161,7 +162,7 @@ LinkGroupPickTree buildLinkGroupPickTree({
       rows.add(row(GroupMember.node(link), pool?.finalOf(link) ?? n.tag,
           subtitle: n.isGroup
               ? getLocalText.s("Auto node")
-              : n.protocol.toUpperCase(),
+              : protocolCaps(n.protocol),
           muted: !l.enabled || pool?.finalOf(link) == null));
     }
     branches.add(LinkGroupPickBranch(

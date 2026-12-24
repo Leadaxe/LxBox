@@ -7,9 +7,12 @@ import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/node_hash.dart';
 import 'package:lxbox/services/probe/probe_config.dart';
+import 'package:lxbox/services/probe/probe_controller.dart';
 import 'package:lxbox/services/probe/probe_detour.dart';
+import 'package:lxbox/services/probe/probe_runner.dart';
 
 import '../../parser/engine_test_setup.dart';
+import '../../support/handshake_registry.dart';
 
 /// §730 — detour источника в «Тесте серверов»: классификация (нет / учтён /
 /// не учтён) по каждому роду ссылки и сборка probe-конфига по плану.
@@ -73,7 +76,7 @@ SubscriptionServers _sub(String id, List<NodeSpec> nodes,
 
 DetourPolicy _via(NodeLink link, {bool replace = false, bool use = true}) =>
     DetourPolicy(
-        overrideDetour: link, replaceDetourChain: replace, useDetourServers: use);
+        overrideDetour: link, chainMode: replace ? DetourChainMode.replace : DetourChainMode.append, useDetourServers: use);
 
 void main() {
   setUpAll(loadEngineSections);
@@ -414,6 +417,93 @@ void main() {
       expect(batches.length, 2);
       expect(batches[0].tagByIndex.keys, [0]);
       expect(batches[1].tagByIndex.keys, [1]);
+    });
+  });
+
+  group('помощник WARP', () {
+    const core = '1.15.0-lx.1-rc.10';
+    UserServer warp(NodeLink helper, {NodeLink detour = NodeLink.none}) {
+      const raw = 'masque://cHJpdmF0ZS1rZXk%3D@162.159.198.2:443'
+          '?publickey=cHVibGljLWtleQ%3D%3D&address=172.16.0.2%2F32'
+          '&profile=cloudflare&vhttp=h3#warp';
+      return UserServer(
+        id: 'w',
+        name: '',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy(overrideDetour: detour),
+        handshakeDetour: helper,
+        rawBody: raw,
+        nodes: [FolderMember(raw: raw).node!],
+      );
+    }
+
+    setUp(() async {
+      unloadEngineSections();
+      await loadEngineSections();
+      await loadHandshakeRegistry();
+    });
+
+    List<Map<String, dynamic>> entries(ProbeConfig c) {
+      final j = jsonDecode(c.configJson!) as Map<String, dynamic>;
+      return [
+        for (final k in ['outbounds', 'endpoints'])
+          ...(j[k] as List? ?? const []).cast<Map<String, dynamic>>(),
+      ];
+    }
+
+    test('сервер-помощник идёт в пробу, узел ссылается на него ключом', () {
+      final de = _server('d', _n('de'));
+      final w = warp(const NodeLink(tag: 'de'));
+      final plan = probeDetourPlanOf(w, [w, de]);
+      expect(plan.at(0).kind, ProbeDetourKind.applied);
+      final cfg =
+          buildProbeConfig(w.nodes, coreVersion: core, detourPlan: plan);
+      final node = entries(cfg).firstWhere((e) => e['tag'] == 'warp');
+      expect(node['type'], 'masque-client');
+      expect(node['handshake_detour'], 'de');
+      expect(node.containsKey('detour'), isFalse);
+      expect(entries(cfg).map((e) => e['tag']), contains('de'));
+    });
+
+    test('помощника в пробе нет — узел не проверяется, и не напрямую', () {
+      final de = _server('d', _n('de'));
+      final off = _server('d', _n('de'), enabled: false);
+      final far = _server('d', _n('de'),
+          policy: const DetourPolicy(overrideDetour: NodeLink(tag: 'us')));
+      const link = NodeLink(tag: 'de');
+      for (final (w, all) in [
+        (warp(const NodeLink(tag: 'vpn-1')), [de]),
+        (warp(link), <ServerList>[]),
+        (warp(link), [off]),
+        (warp(link), [far]),
+        (warp(link, detour: const NodeLink(tag: 'us')), [de]),
+      ]) {
+        final plan = probeDetourPlanOf(w, [w, ...all]);
+        expect(plan.at(0).kind, ProbeDetourKind.needsVpn);
+        expect(plan.isEmpty, isTrue, reason: 'пометки «напрямую» нет');
+        final cfg =
+            buildProbeConfig(w.nodes, coreVersion: core, detourPlan: plan);
+        expect(cfg.configJson, isNull);
+        expect(cfg.brokenByIndex, {0: kProbeNeedsVpn});
+      }
+    });
+
+    test('старое ядро: не проверяется', () {
+      final de = _server('d', _n('de'));
+      final w = warp(const NodeLink(tag: 'de'));
+      for (final v in ['', '1.15.0-lx.1-rc.9', '1.14.10-lx.59']) {
+        final cfg = buildProbeConfig(w.nodes,
+            coreVersion: v, detourPlan: probeDetourPlanOf(w, [w, de]));
+        expect(cfg.brokenByIndex, {0: kProbeNeedsVpn}, reason: v);
+      }
+    });
+
+    test('«Disable unreachable» такой узел не трогает', () {
+      expect(
+          ProbeController.unreachableIndexes(
+              const {0: ProbeResult(ProbeStatus.needsVpn)}),
+          isEmpty);
     });
   });
 }

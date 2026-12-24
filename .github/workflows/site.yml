@@ -1,0 +1,54 @@
+# Сайт L×Box: собирает страницы из папки site/ и кладёт их в ветку gh-pages.
+# Папку stats/ в ветке не трогает (её ведёт stats-report.yml и ручные правки).
+# Адрес: https://leadaxe.github.io/LxBox/
+name: site
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "site/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch main (the check compares user guide anchors with it)
+        run: git fetch --depth 1 origin main:refs/remotes/origin/main
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site/_out
+      - name: Build
+        run: python3 site/build.py
+      - name: Check
+        run: |
+          set -euo pipefail
+          python3 site/check.py --offline | tee "$RUNNER_TEMP/check.txt" | tail -5
+          test "$(tail -1 "$RUNNER_TEMP/check.txt")" = "ЗЕЛЁНАЯ"
+      - name: Commit everything but stats
+        working-directory: site/_out
+        run: |
+          set -euo pipefail
+          git add -A -- . ':!stats'
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "site: ${GITHUB_SHA::9}"
+          # ветку может успеть сдвинуть ночной отчёт статистики
+          for i in 1 2 3; do
+            if git push origin HEAD:gh-pages; then exit 0; fi
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              pull --rebase origin gh-pages
+          done
+          exit 1

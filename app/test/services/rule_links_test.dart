@@ -116,6 +116,13 @@ void main() {
       expect((c as RulesLinkAddress).uri.path, '/r.json');
     });
 
+    test('битые проценты в адресе — отказ, а не падение', () {
+      expect(
+          () => parseRulesLink('${kRulesLinkPrefix}https%3A%2F%2Fx.y%ZZ'),
+          throwsA(isA<RulesLinkException>()
+              .having((e) => e.message, 'message', kRulesLinkDamaged)));
+    });
+
     test('http отвергается', () {
       expect(
           () => parseRulesLink('${kRulesLinkPrefix}http://example.com/r.json'),

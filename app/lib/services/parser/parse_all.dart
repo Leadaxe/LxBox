@@ -8,6 +8,7 @@ import 'body_decoder.dart';
 import 'engine/document.dart';
 import 'ini_parser.dart';
 import 'json_parsers.dart';
+import 'mappers/uri_pipeline.dart' show parseProfileViaPipeline;
 import 'singbox_config.dart';
 import 'uri_lines_split.dart';
 import 'uri_parsers.dart';
@@ -336,6 +337,7 @@ List<NodeSpec> _parseAll(
     UriLines(records: final rs?) => _parseRecords(rs, dropped),
     UriLines(lines: final ls) => _parseUriLines(ls, dropped),
     IniConfig(text: final t) => _parseIniConfigs([t], nameHint: nameHint, dropped: dropped),
+    ProfileConfig(text: final t) => _parseProfile(t, nameHint, dropped),
     // §110 — Amnezia vpn://: каждый контейнер → INI → нода (null-skip).
     // §243 — hint с индексным суффиксом (`hint`, `hint 2`, …): фрагмент
     // теперь «собственное имя» raw, суффикс-логика addMembersToFolder до
@@ -486,6 +488,19 @@ List<NodeSpec> _parseIniConfigs(
     }
   }
   return nodes;
+}
+
+/// Профиль `.ovpn` — один узел либо отказ с причиной.
+List<NodeSpec> _parseProfile(
+    String text, String? nameHint, List<NodeWarning>? dropped) {
+  final verdict = XrayDropVerdict();
+  final n =
+      parseProfileViaPipeline(text, nameHint: nameHint, dropped: verdict);
+  if (n != null) return [n];
+  if (verdict.reason != null) {
+    dropped?.add(withDropOwner(verdict.reason!, nameHint ?? ''));
+  }
+  return const [];
 }
 
 // Суффикс — по индексу КОНТЕЙНЕРА, не произведённой ноды: при null-skip

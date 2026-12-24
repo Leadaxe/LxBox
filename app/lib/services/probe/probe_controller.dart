@@ -162,20 +162,29 @@ class ProbeController {
     return (url: url, timeoutMs: timeoutMs);
   }
 
-  /// Текущий глобальный ping-target (для диалога редактирования).
-  static Future<({String url, int timeoutMs})> globalPingTarget() async {
-    final ping = await SettingsStorage.getPingOptions();
-    return (
-      url: (ping['url'] as String?) ?? '',
-      timeoutMs: (ping['timeout_ms'] as num?)?.toInt() ?? 3000,
-    );
-  }
-
-  /// Сохраняет глобальный ping URL (+ timeout, если задан положительный).
-  static Future<void> saveGlobalPing(String url, {int? timeoutMs}) async {
-    await SettingsStorage.setGlobalPingUrl(url);
-    if (timeoutMs != null && timeoutMs > 0) {
-      await SettingsStorage.setGlobalPingTimeout(timeoutMs);
+  /// Сохраняет ping-значения, которые отличаются от показанных [shown]:
+  /// нетронутое не записывается. [group] — Направление со своими значениями,
+  /// `null` — общие. Тайм-аут — только положительный.
+  static Future<void> savePingChanges(
+    ({String url, int timeoutMs}) shown, {
+    required String url,
+    required int? timeoutMs,
+    String? group,
+  }) async {
+    final newUrl = url != shown.url ? url : null;
+    final newTimeout =
+        timeoutMs != null && timeoutMs > 0 && timeoutMs != shown.timeoutMs
+            ? timeoutMs
+            : null;
+    if (group != null) {
+      if (newUrl == null && newTimeout == null) return;
+      await SettingsStorage.setGroupPing(group,
+          url: newUrl, timeoutMs: newTimeout);
+      return;
+    }
+    if (newUrl != null) await SettingsStorage.setGlobalPingUrl(newUrl);
+    if (newTimeout != null) {
+      await SettingsStorage.setGlobalPingTimeout(newTimeout);
     }
   }
 
@@ -208,7 +217,10 @@ class ProbeController {
       return switch (r.status) {
         ProbeStatus.ok => r.delayMs,
         // §336 — группа = «не тестировалась», корзина pending, не err.
-        ProbeStatus.pending || ProbeStatus.group => 1 << 30,
+        ProbeStatus.pending ||
+        ProbeStatus.group ||
+        ProbeStatus.needsVpn =>
+          1 << 30,
         ProbeStatus.failed ||
         ProbeStatus.broken ||
         ProbeStatus.invalid =>

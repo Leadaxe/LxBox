@@ -38,11 +38,14 @@ import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
 import '../rule_target_servers.dart' show folderTargetTags;
+import 'handshake_detour.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
-import '../chains/chain_takeover.dart' show applyChainTakeover;
+import '../chains/chain_takeover.dart'
+    show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
+import 'node_successor.dart';
 import 'registry_gate.dart';
 import 'rule_origins.dart';
 import 'rule_set_registry.dart';
@@ -545,6 +548,18 @@ Future<BuildResult?> _buildConfig({
   ];
   linkTargets.addRootNames(enabledGroupTags);
   final detourReport = resolveDeferredDetours(ctx.deferredDetours, linkTargets);
+  // Помощники WARP: тег узла → помощник, `id` источника. По ним до конца
+  // сборки проверяется, что узел без `handshake_detour` в конфиг не ушёл.
+  final handshakeSource = {
+    for (final d in ctx.deferredDetours)
+      if (d.handshake) d.carrier.tag: d.sourceId,
+  };
+  final handshakeCarriers = {
+    for (final d in ctx.deferredDetours)
+      if (d.handshake && !detourReport.droppedEntries.contains(d.carrier))
+        d.carrier.tag: handshakeDetourOf(d.carrier.map) ?? d.link.tag,
+  };
+  final handshakeDrops = [...detourReport.handshakeDrops];
   ctx.dropEntries(detourReport);
 
   // §460 — гард реестра контракта: тела всех записей узлов чистятся по схеме
@@ -561,6 +576,25 @@ Future<BuildResult?> _buildConfig({
     cache: buildRegistryGateCache,
   );
   ctx.dropRegistryEntries(registryReport.dropped);
+  // Реестр, который ключа не знает, снимает его как чужой: узел без ключа
+  // дальше не идёт.
+  if (handshakeCarriers.isNotEmpty) {
+    final lost = [
+      for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
+        if (handshakeCarriers.containsKey(e.tag) &&
+            handshakeDetourOf(e.map) == null)
+          e,
+    ];
+    ctx.dropRegistryEntries(lost);
+    for (final e in lost) {
+      handshakeDrops.add((
+        node: e.tag,
+        target: handshakeCarriers[e.tag]!,
+        code: kHandshakeDetourUnavailableCode,
+        reason: 'this app version cannot pass it to the core',
+      ));
+    }
+  }
 
   // Фича 565 фаза B (§74 п.2–4) — свёртки источников в группы: члены — узлы,
   // пережившие отбраковки выше; группа без членов не пишется.
@@ -685,7 +719,10 @@ Future<BuildResult?> _buildConfig({
   final chainHops = chainHopsByTag(chainResolution.nodes);
   final detourEdges = <String, List<String>>{
     for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
-      if (e.map['detour'] case final String d when d.isNotEmpty) e.tag: [d],
+      if (e.map['detour'] case final String d when d.isNotEmpty)
+        e.tag: [d]
+      else if (handshakeDetourOf(e.map) case final d?)
+        e.tag: [d],
   };
   final templateTags = <String>{
     for (final raw in (config['outbounds'] as List<dynamic>? ?? const []))
@@ -1004,7 +1041,12 @@ Future<BuildResult?> _buildConfig({
       ...linkBuild.emitted, // фича 033 — группы из ссылок
     };
     var finalTag = settings.routeFinal;
-    if (!validFinals.contains(finalTag)) {
+    final literal = kRouteFinalLiterals[finalTag];
+    if (literal != null) {
+      emitWarnings.add('Route final "$finalTag" is not an outbound — '
+          'switched to $literal.');
+      finalTag = literal;
+    } else if (!validFinals.contains(finalTag)) {
       emitWarnings.add(
           'Route final "$finalTag" no longer exists — switched to vpn-1.');
       routeFinalMissing = finalTag; // §784 — снек на Home
@@ -1214,6 +1256,19 @@ Future<BuildResult?> _buildConfig({
             '"${h.original}" — node degraded to plain TLS.');
   }
 
+  // Контракт 1.1.254 — ядру 1.15 узел WARP MASQUE пишется новой формой, в
+  // `endpoints`. Здесь: тела больше никто не правит, а ссылки на снятый узел
+  // дочистят шаги ниже. Невыразимый узел обычно снят раньше, гардом реестра.
+  for (final d in promoteNodes(config, coreVersion: settings.coreVersion)
+      .dropped) {
+    emitWarnings.add('${d.tag}: ${reportLineOf(d.warning)}');
+    registryReport.warningsByEmittedTag
+        .putIfAbsent(d.tag, () => [])
+        .add(d.warning);
+  }
+
+  handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
+
   // §393 A4 — ФИНАЛЬНЫЙ граф-санитайзер. Последняя точка, где виден весь
   // outbound-граф целиком: все heal'ы выше уже отработали и могли сделать
   // висячими новые ссылки (снятый REALITY ноду не дропает, но §302-патч или
@@ -1228,8 +1283,19 @@ Future<BuildResult?> _buildConfig({
   // порт у такого узла — ошибка загрузки. Цепочка с кольцом, конфликтом или
   // портом выпадает (ссылки на неё дочищает санитайзер ниже), порт не
   // снимается — как у лаунчера.
-  emitWarnings.addAll(applyChainTakeover(config));
   final graphCodes = <RegistryWarning>[];
+  emitWarnings.addAll(applyChainTakeover(config, onFailure: (f) {
+    if (f.fault != ChainTakeoverFault.handshakeDetour) return;
+    buildCodes.add(RegistryWarning(
+      code: kChainHopHandshakeDetourCode,
+      params: {
+        'chain': f.chain,
+        'node': f.tag,
+        'position': '${f.position + 1}',
+      },
+      ownerTag: f.chain,
+    ));
+  }));
   final detourThroughGroup = <(String, String)>[];
   final detourUnavailable = <(String, String)>[...detourReport.unavailable];
   // Служебные строки санитайзера о Направлении в block: в журнал идут ниже,
@@ -1245,6 +1311,12 @@ Future<BuildResult?> _buildConfig({
         detourUnavailable.add((node, target)),
     onBlockedDirectionLine: (dir, line) =>
         blockedDirectionLines.add((dir, line)),
+    onHandshakeUnavailable: (node, target, reason) => handshakeDrops.add((
+      node: node,
+      target: target,
+      code: kHandshakeDetourUnavailableCode,
+      reason: reason,
+    )),
   ));
   // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
   // (её единственный член — двойник `-auto`, который не написан, и т. п.):
@@ -1371,6 +1443,7 @@ Future<BuildResult?> _buildConfig({
   final entriesByTag = configEntriesByTag(config);
   final detourRemovedNodes = {for (final (node, _) in detourUnavailable) node};
   final throughGroup = <(String, String)>[];
+  final membersDropped = <RegistryWarning>[];
   final throughEmptied = <String, List<(String, String)>>{};
   final merged = mergeDirectionTwinGroups(detourThroughGroup, directions);
   String? emptiedOf(String group) => emptiedDirections.containsKey(group)
@@ -1384,6 +1457,22 @@ Future<BuildResult?> _buildConfig({
       emptiedDirectionRiders(entriesByTag, emptiedDirections.keys.toSet());
   final riderSet = riders.toSet();
   for (final (node, group) in merged) {
+    // Узел WARP, выпавший из-за помощника, назван своим кодом.
+    if (handshakeCarriers.containsKey(node) &&
+        !entriesByTag.containsKey(node)) {
+      continue;
+    }
+    // Группа из явного состава: узел WARP вынут как её член — своим кодом
+    // группы (контракт 1.1.262), не кодом Направления.
+    if (handshakeCarriers.containsKey(node) &&
+        ctx.groupByEmittedTag.containsKey(group)) {
+      membersDropped.add(RegistryWarning(
+        code: kGroupMemberDroppedCode,
+        params: {'tag': group, 'member': node},
+        ownerTag: group,
+      ));
+      continue;
+    }
     final dir = emptiedOf(group);
     final code = dir == null ? null : emptiedDirections[dir];
     if (code != null && riderSet.contains((node, dir!))) {
@@ -1455,11 +1544,22 @@ Future<BuildResult?> _buildConfig({
     // `group_cycle_through_direction`: адресат — группа или Направление.
     for (final w in linkBuild.codes) (w, [w.ownerTag]),
     for (final w in graphCodes) (w, [w.ownerTag]),
+    for (final w in membersDropped) (w, [w.ownerTag]),
     ...detourCodes,
   ];
   for (final (w, _) in addressed) {
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
+  }
+  // Узлы WARP, оставленные вне конфига из-за помощника: запись на узел.
+  for (final d in handshakeDrops) {
+    final w = withDirectionGroupLabel(handshakeDropCode(d), directions);
+    buildCodes.add(w);
+    emitWarnings.add(handshakeDropLine(d, target: w.displayParams['target']));
+    registryReport.warningsByEmittedTag.putIfAbsent(d.node, () => []).add(w);
+    if (handshakeSource[d.node] case final id?) {
+      sourceBuildCodes.putIfAbsent(id, () => []).add(w);
+    }
   }
   // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
   // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и
@@ -1665,18 +1765,20 @@ List<(String, String)> mergeDirectionTwinGroups(
   ];
 }
 
-/// Подпись Направления для показа человеку поверх тега в `group`
+/// Подпись Направления для показа человеку поверх тега в `group` и `target`
 /// ([RegistryWarning.displayParams]): Направление — [Direction.displayLabel],
 /// двойник — она же с `(auto)`; прочие группы — без подписи (тег и есть имя).
 RegistryWarning withDirectionGroupLabel(
     RegistryWarning w, List<Direction> directions) {
-  final group = w.params['group'];
-  String? label;
-  for (final d in directions) {
-    if (group == d.tag) label = d.displayLabel;
-    if (group == d.autoTag) label = '${d.displayLabel} (auto)';
-  }
-  if (label == null) return w;
+  final shown = <String, String>{
+    for (final key in const ['group', 'target'])
+      for (final d in directions)
+        if (w.params[key] == d.tag)
+          key: d.displayLabel
+        else if (w.params[key] == d.autoTag)
+          key: '${d.displayLabel} (auto)',
+  };
+  if (shown.isEmpty) return w;
   return RegistryWarning(
     code: w.code,
     path: w.path,
@@ -1684,7 +1786,7 @@ RegistryWarning withDirectionGroupLabel(
     params: w.params,
     ownerTag: w.ownerTag,
     applied: w.applied,
-    displayParams: {'group': label},
+    displayParams: {...w.displayParams, ...shown},
   );
 }
 

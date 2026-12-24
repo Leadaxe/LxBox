@@ -7,7 +7,7 @@ import android.os.Build
 import android.os.LocaleList
 import android.util.Log
 import androidx.annotation.RequiresApi
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.setLocale
 import java.util.Locale
 
 /// §279 Phase 6 (спека §6.2) — резолвер локали нативных поверхностей.
@@ -127,13 +127,13 @@ object L10n {
                 // libbox 1.14 строг к
                 // комбинации язык+регион → fallback на голый язык.
                 runCatching {
-                    Libbox.setLocale(
+                    setLocale(
                         Locale.getDefault().toLanguageTag().replace("-", "_"))
                 }.recoverCatching {
-                    Libbox.setLocale(Locale.getDefault().language)
+                    setLocale(Locale.getDefault().language)
                 }.getOrThrow()
             } else {
-                Libbox.setLocale(s)
+                setLocale(s)
             }
         }.onFailure { Log.w(TAG, "Libbox.setLocale failed: ${it.message}") }
     }

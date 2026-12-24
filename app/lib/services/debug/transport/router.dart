@@ -19,6 +19,11 @@ typedef Handler = Future<DebugResponse> Function(
 /// При конфликте префиксов побеждает более длинный (longest-prefix-match):
 /// `/state/foo` и `/state` — запрос `/state/foo/bar` уйдёт в `/state/foo`.
 class Router {
+  Router({this.prepare});
+
+  /// Приведение запроса к виду, который ждут вызовы.
+  final DebugRequest Function(DebugRequest req)? prepare;
+
   final List<_Route> _routes = [];
 
   void mount(String prefix, Handler handler) {
@@ -48,7 +53,7 @@ class Router {
   Future<DebugResponse> handle(DebugRequest req, DebugContext ctx) async {
     final h = resolve(req.path);
     if (h == null) throw NotFound('route: ${req.path}');
-    return h(req, ctx);
+    return h(prepare?.call(req) ?? req, ctx);
   }
 }
 

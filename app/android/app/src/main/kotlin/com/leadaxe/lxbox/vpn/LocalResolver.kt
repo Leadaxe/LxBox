@@ -5,15 +5,17 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.system.ErrnoException
 import androidx.annotation.RequiresApi
-import io.nekohasekai.libbox.ExchangeContext
+import io.nekohasekai.libbox.LocalDNSExchangeResult
+import io.nekohasekai.libbox.LocalDNSLookupResult
 import io.nekohasekai.libbox.LocalDNSTransport
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.net.UnknownHostException
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
+import kotlin.coroutines.resumeWithException
 
 /// §049 F26 fix: полноценный LocalResolver, портированный 1:1 из reference
 /// (`bg/LocalResolver.kt` 1.13.11).
@@ -37,49 +39,109 @@ object LocalResolver : LocalDNSTransport {
 
     override fun raw(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
-    @RequiresApi(Build.VERSION_CODES.Q)
-    override fun exchange(ctx: ExchangeContext, message: ByteArray) {
-        // §151 F3 — `defaultNetwork` штатно null в окне смены/потери сети, а
-        // exchange() зовётся на каждый DNS-запрос. Раньше `error(...)` бросал
-        // IllegalStateException (ловится gomobile — Go-метод возвращает error —
-        // но даёт шумный Go-error на каждый резолв). Чище — вернуть ядру
-        // корректный SERVFAIL через ctx. Явный non-null тип нужен, чтобы
-        // вложенные замыкания callback'а захватили `defaultNetwork` как
-        // `Network`, а не nullable (иначе smart-cast не пробрасывается).
-        val dn = DefaultNetworkMonitor.defaultNetwork
-        if (dn == null) {
-            ctx.errorCode(RCODE_SERVFAIL)
-            return
-        }
-        val defaultNetwork: android.net.Network = dn
-        return runBlocking {
-            suspendCoroutine { continuation ->
-                val signal = CancellationSignal()
-                ctx.onCancel(signal::cancel)
-                val callback = object : DnsResolver.Callback<ByteArray> {
-                    override fun onAnswer(answer: ByteArray, rcode: Int) {
-                        if (rcode == 0) {
-                            ctx.rawSuccess(answer)
-                        } else {
-                            ctx.errorCode(rcode)
-                        }
-                        continuation.resume(Unit)
-                    }
+    // Ядро 1.15 (sing-ffi): запрос — suspend-функция, ответ и коды уходят
+    // результатом, а отмена контекста ядром отменяет корутину.
 
-                    override fun onError(error: DnsResolver.DnsException) {
-                        when (val cause = error.cause) {
-                            is ErrnoException -> {
-                                ctx.errnoCode(cause.errno)
-                                continuation.resume(Unit)
-                                return
-                            }
-                        }
-                        continuation.tryResumeWithException(error)
+    private fun exchangeCode(rcode: Int = 0, errno: Int = 0) =
+        LocalDNSExchangeResult(message = ByteArray(0), rcode = rcode, errno = errno)
+
+    private fun lookupCode(rcode: Int = 0, errno: Int = 0) =
+        LocalDNSLookupResult(addresses = emptyList(), rcode = rcode, errno = errno)
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    override suspend fun exchange(message: ByteArray): LocalDNSExchangeResult {
+        // §151 F3 — `defaultNetwork` штатно null в окне смены/потери сети, а
+        // exchange() зовётся на каждый DNS-запрос. Отдаём ядру корректный
+        // SERVFAIL, а не исключение: оно дало бы шумную ошибку на каждый резолв.
+        val defaultNetwork = DefaultNetworkMonitor.defaultNetwork
+            ?: return exchangeCode(rcode = RCODE_SERVFAIL)
+        return suspendCancellableCoroutine { continuation ->
+            val signal = CancellationSignal()
+            continuation.invokeOnCancellation { signal.cancel() }
+            val callback = object : DnsResolver.Callback<ByteArray> {
+                override fun onAnswer(answer: ByteArray, rcode: Int) {
+                    continuation.resume(
+                        if (rcode == 0) {
+                            LocalDNSExchangeResult(message = answer, rcode = 0, errno = 0)
+                        } else {
+                            exchangeCode(rcode = rcode)
+                        },
+                    )
+                }
+
+                override fun onError(error: DnsResolver.DnsException) {
+                    val cause = error.cause
+                    if (cause is ErrnoException) {
+                        continuation.resume(exchangeCode(errno = cause.errno))
+                    } else {
+                        continuation.resumeWithException(error)
                     }
                 }
-                DnsResolver.getInstance().rawQuery(
+            }
+            DnsResolver.getInstance().rawQuery(
+                defaultNetwork,
+                message,
+                DnsResolver.FLAG_NO_RETRY,
+                Dispatchers.IO.asExecutor(),
+                signal,
+                callback,
+            )
+        }
+    }
+
+    override suspend fun lookup(network: String, domain: String): LocalDNSLookupResult {
+        // §151 F3 — см. exchange(): null defaultNetwork → SERVFAIL ядру, не throw.
+        val defaultNetwork = DefaultNetworkMonitor.defaultNetwork
+            ?: return lookupCode(rcode = RCODE_SERVFAIL)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            // Pre-Q fallback: defaultNetwork.getAllByName() binds к underlying
+            // network тоже (Network class это умеет с API 21+).
+            return withContext(Dispatchers.IO) {
+                try {
+                    lookupAnswer(defaultNetwork.getAllByName(domain).asList())
+                } catch (_: UnknownHostException) {
+                    lookupCode(rcode = RCODE_NXDOMAIN)
+                }
+            }
+        }
+        return suspendCancellableCoroutine { continuation ->
+            val signal = CancellationSignal()
+            continuation.invokeOnCancellation { signal.cancel() }
+            val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
+                override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
+                    continuation.resume(
+                        if (rcode == 0) lookupAnswer(answer) else lookupCode(rcode = rcode),
+                    )
+                }
+
+                override fun onError(error: DnsResolver.DnsException) {
+                    val cause = error.cause
+                    if (cause is ErrnoException) {
+                        continuation.resume(lookupCode(errno = cause.errno))
+                    } else {
+                        continuation.resumeWithException(error)
+                    }
+                }
+            }
+            val type = when {
+                network.endsWith("4") -> DnsResolver.TYPE_A
+                network.endsWith("6") -> DnsResolver.TYPE_AAAA
+                else -> null
+            }
+            if (type != null) {
+                DnsResolver.getInstance().query(
                     defaultNetwork,
-                    message,
+                    domain,
+                    type,
+                    DnsResolver.FLAG_NO_RETRY,
+                    Dispatchers.IO.asExecutor(),
+                    signal,
+                    callback,
+                )
+            } else {
+                DnsResolver.getInstance().query(
+                    defaultNetwork,
+                    domain,
                     DnsResolver.FLAG_NO_RETRY,
                     Dispatchers.IO.asExecutor(),
                     signal,
@@ -89,84 +151,11 @@ object LocalResolver : LocalDNSTransport {
         }
     }
 
-    override fun lookup(ctx: ExchangeContext, network: String, domain: String) {
-        // §151 F3 — см. exchange(): null defaultNetwork → SERVFAIL ядру, не throw.
-        // Явный non-null тип, чтобы вложенные замыкания захватили корректно.
-        val dn = DefaultNetworkMonitor.defaultNetwork
-        if (dn == null) {
-            ctx.errorCode(RCODE_SERVFAIL)
-            return
-        }
-        val defaultNetwork: android.net.Network = dn
-        return runBlocking {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                suspendCoroutine { continuation ->
-                    val signal = CancellationSignal()
-                    ctx.onCancel(signal::cancel)
-                    val callback = object : DnsResolver.Callback<Collection<InetAddress>> {
-                        @Suppress("ThrowableNotThrown")
-                        override fun onAnswer(answer: Collection<InetAddress>, rcode: Int) {
-                            if (rcode == 0) {
-                                ctx.success(
-                                    @Suppress("UNCHECKED_CAST")
-                                    (answer as Collection<InetAddress?>)
-                                        .mapNotNull { it?.hostAddress }
-                                        .joinToString("\n"),
-                                )
-                            } else {
-                                ctx.errorCode(rcode)
-                            }
-                            continuation.resume(Unit)
-                        }
-
-                        override fun onError(error: DnsResolver.DnsException) {
-                            when (val cause = error.cause) {
-                                is ErrnoException -> {
-                                    ctx.errnoCode(cause.errno)
-                                    continuation.resume(Unit)
-                                    return
-                                }
-                            }
-                            continuation.tryResumeWithException(error)
-                        }
-                    }
-                    val type = when {
-                        network.endsWith("4") -> DnsResolver.TYPE_A
-                        network.endsWith("6") -> DnsResolver.TYPE_AAAA
-                        else -> null
-                    }
-                    if (type != null) {
-                        DnsResolver.getInstance().query(
-                            defaultNetwork,
-                            domain,
-                            type,
-                            DnsResolver.FLAG_NO_RETRY,
-                            Dispatchers.IO.asExecutor(),
-                            signal,
-                            callback,
-                        )
-                    } else {
-                        DnsResolver.getInstance().query(
-                            defaultNetwork,
-                            domain,
-                            DnsResolver.FLAG_NO_RETRY,
-                            Dispatchers.IO.asExecutor(),
-                            signal,
-                            callback,
-                        )
-                    }
-                }
-            } else {
-                // Pre-Q fallback: defaultNetwork.getAllByName() binds к underlying
-                // network тоже (Network class это умеет с API 21+).
-                val answer = try {
-                    defaultNetwork.getAllByName(domain)
-                } catch (_: UnknownHostException) {
-                    ctx.errorCode(RCODE_NXDOMAIN)
-                    return@runBlocking
-                }
-                ctx.success(answer.mapNotNull { it.hostAddress }.joinToString("\n"))
-            }
-        }
-    }
+    /// Платформа может прислать null внутри списка, хотя тип этого не говорит.
+    private fun lookupAnswer(answer: Collection<InetAddress?>) =
+        LocalDNSLookupResult(
+            addresses = answer.mapNotNull { it?.hostAddress },
+            rcode = 0,
+            errno = 0,
+        )
 }

@@ -187,7 +187,9 @@ DetourPolicy _readDetourPolicy(Map<String, dynamic> j) => DetourPolicy(
       registerDetourInAuto: (j['register_detour_in_auto'] as bool?) ?? false,
       useDetourServers: (j['use_detour_servers'] as bool?) ?? true,
       overrideDetour: NodeLink(tag: (j['override_detour'] as String?) ?? ''),
-      replaceDetourChain: (j['replace_detour_chain'] as bool?) ?? false,
+      chainMode: (j['replace_detour_chain'] as bool?) ?? false
+          ? DetourChainMode.replace
+          : DetourChainMode.append,
     );
 
 // ─── chains[] ───────────────────────────────────────────────────────────────

@@ -29,6 +29,7 @@ mixin _PingMixin on ChangeNotifier {
     if (_state.activeModel[nodeTag]?.type == 'block') return; // §311 — срез ядра
     // §718 — узел без маршрута в интернет: URL-тест всегда ERR, строка «no route».
     if (_state.activeModel.hasNoInternetRoute(nodeTag)) return;
+    _autoPingRetryTags.remove(nodeTag); // замер человека главнее повтора
     final pingBusy = Map<String, String>.from(_state.pingBusy)..[nodeTag] = '…';
     _emit(_state.copyWith(pingBusy: pingBusy));
     final group = _state.selectedGroup;
@@ -229,6 +230,7 @@ mixin _PingMixin on ChangeNotifier {
   static const _autoPingDelay = Duration(seconds: 5);
   Future<void> _scheduleAutoPing() async {
     _autoPingTimer?.cancel();
+    _cancelAutoPingRetry();
     final enabled =
         await SettingsStorage.getVar('auto_ping_on_start', 'true');
     if (enabled != 'true') return;
@@ -240,8 +242,103 @@ mixin _PingMixin on ChangeNotifier {
     if (!_state.tunnelUp) return;
     _autoPingTimer = Timer(_autoPingDelay, () {
       if (!_state.tunnelUp || _state.nodes.isEmpty) return;
-      unawaited(runMassUrltest());
+      // Человек уже запустил пинг сам: повторный вызов его бы остановил.
+      if (_massPingRunning) return;
+      unawaited(runMassUrltest(auto: true));
     });
+  }
+
+  /// Узлы, у которых ядро само поднимает туннель. Замер такого узла до
+  /// подъёма отказывает сразу, поэтому автопинг успевает раньше него.
+  static const _selfConnectingTypes = {
+    kMasqueClientType,
+    'openvpn-client',
+    'openconnect',
+    'ikev2-client',
+    'sstp-client',
+  };
+
+  /// Пауза между концом автопинга и повтором.
+  @visibleForTesting
+  Duration autoPingRetryDelay = const Duration(seconds: 10);
+
+  Timer? _autoPingRetryTimer;
+
+  /// Узлы, которым ещё положен повтор. Отмена подменяет множество: повтор,
+  /// который уже идёт, узнаёт об этом по [identical].
+  Set<String> _autoPingRetryTags = {};
+
+  @visibleForTesting
+  bool get autoPingRetryScheduledForTesting =>
+      _autoPingRetryTimer?.isActive ?? false;
+
+  void _cancelAutoPingRetry() {
+    _autoPingRetryTimer?.cancel();
+    _autoPingRetryTimer = null;
+    _autoPingRetryTags = {};
+  }
+
+  /// Один повтор замера после автопинга — узлам [_selfConnectingTypes], что не
+  /// ответили: туннель за паузу обычно поднимается, а `ERR` висел бы до
+  /// следующего пинга. Число меняется только удачным замером, индикатора нет.
+  /// Группы второй раз не проверяются. Сворачивание приложения повтор не
+  /// отменяет, как и сам начатый пинг (§307).
+  void _scheduleAutoPingRetry(
+    List<String> nodes, {
+    required String direction,
+    required String url,
+    required int timeoutMs,
+  }) {
+    _cancelAutoPingRetry();
+    final delays = _state.delayByDirection[direction] ?? const {};
+    final tags = {
+      for (final t in nodes)
+        if (delays[t] == -1 &&
+            _selfConnectingTypes.contains(_state.activeModel[t]?.type))
+          t,
+    };
+    if (tags.isEmpty || !_state.tunnelUp) return;
+    _autoPingRetryTags = tags;
+    _autoPingRetryTimer = Timer(
+      autoPingRetryDelay,
+      () => unawaited(_retryAutoPing(tags, direction, url, timeoutMs)),
+    );
+  }
+
+  Future<void> _retryAutoPing(
+      Set<String> tags, String direction, String url, int timeoutMs) async {
+    bool alive() => identical(tags, _autoPingRetryTags);
+    final concurrency = await SettingsStorage.getPingConcurrency();
+    if (!alive() || tags.isEmpty || !_state.tunnelUp) return;
+    _addDebug(DebugSource.app, 'Auto-ping retry (${tags.length} nodes)');
+    final ready = <String, int>{};
+    void flush() {
+      // Узел, который человек тем временем измерил сам, из [tags] выбыл.
+      ready.removeWhere((tag, _) => !tags.contains(tag));
+      if (!alive() || !_state.tunnelUp || ready.isEmpty) return;
+      _emit(_state.copyWith(
+        delayByDirection: _delaysWith(ready, direction: direction),
+        pingBatchGen: _state.pingBatchGen + 1,
+      ));
+      ready.clear();
+      _recomputeDependencyHealth();
+    }
+
+    final flushTimer = Timer.periodic(
+        Duration(milliseconds: _massPingFlushMsFor(tags.length)),
+        (_) => flush());
+    try {
+      await _testNodes(tags.toList(),
+          alive: alive,
+          concurrency: concurrency,
+          url: url,
+          timeoutMs: timeoutMs, onResult: (tag, ms) {
+        if (ms >= 0) ready[tag] = ms;
+      });
+    } finally {
+      flushTimer.cancel();
+      flush();
+    }
   }
 
   /// §367 — «автопинг запланирован»: замер отложен на 5с, ждать их в тестах
@@ -287,7 +384,9 @@ mixin _PingMixin on ChangeNotifier {
   /// UI обычно передаёт `displayList` из home_screen → ping идёт в порядке
   /// отображения (sort + manual + pinned + filter уже применены caller'ом),
   /// что юзер ожидает визуально.
-  Future<void> runMassUrltest({List<String>? order}) async {
+  /// [auto] — это автопинг: после него возможен один повтор
+  /// ([_scheduleAutoPingRetry]). Пинг человека повтор отменяет.
+  Future<void> runMassUrltest({List<String>? order, bool auto = false}) async {
     if (!_state.tunnelUp) return;
 
     if (_massPingRunning) {
@@ -303,6 +402,7 @@ mixin _PingMixin on ChangeNotifier {
         .toList();
     if (nodes.isEmpty) return;
 
+    _cancelAutoPingRetry();
     _massPingRunning = true;
     _massPingEpoch++;
     final epoch = _massPingEpoch;
@@ -335,9 +435,6 @@ mixin _PingMixin on ChangeNotifier {
     if (_massPingEpoch != epoch) return;
     _addDebug(DebugSource.app, 'Mass ping started (${nodes.length} nodes, concurrency=$concurrency)');
 
-    // Parallel ping with limited concurrency
-    var index = 0;
-
     // §286 — батчинг: воркеры пишут результат НЕ через _emit-на-ноду (это давало
     // ~150 полных ребилдов HomeScreen пачкой при 148 нодах — главный источник
     // «подлагивает»), а в аккумуляторы; периодический flush (_massPingFlushMs)
@@ -364,33 +461,15 @@ mixin _PingMixin on ChangeNotifier {
       flush();
     });
 
-    Future<void> worker() async {
-      while (true) {
-        final i = index++;
-        if (i >= nodes.length) break;
-        if (!_massPingRunning || _massPingEpoch != epoch || !_state.tunnelUp) break;
-        final tag = nodes[i];
-        try {
-          final r = await _cc.urlTestOutbound(tag,
-              link: massPingUrl, timeoutMs: massPingTimeout);
-          if (_massPingEpoch != epoch) break;
-          // §4.6 — ok → delay (вкл. 0мс); fail (error непустой) → -1.
-          pendingDelay[tag] = r.lastDelayValue;
-          pendingBusy[tag] = '';
-        } catch (_) {
-          if (_massPingEpoch != epoch) break;
-          pendingDelay[tag] = -1;
-          pendingBusy[tag] = '';
-        }
-      }
-    }
-
-    final workers = List.generate(
-      concurrency.clamp(1, nodes.length),
-      (_) => worker(),
-    );
     try {
-      await Future.wait(workers);
+      await _testNodes(nodes,
+          alive: () => _massPingEpoch == epoch,
+          concurrency: concurrency,
+          url: massPingUrl,
+          timeoutMs: massPingTimeout, onResult: (tag, ms) {
+        pendingDelay[tag] = ms;
+        pendingBusy[tag] = '';
+      });
     } finally {
       flushTimer.cancel();
       flush(); // финальный слив накопленного (epoch-guarded внутри)
@@ -418,6 +497,101 @@ mixin _PingMixin on ChangeNotifier {
       // тестит членов заново и делает переселект. Дубль-пробы — цена
       // переселекта на текущем ядре. §677 — только Fastest (см. ниже).
       unawaited(_runAllUrltestGroups(epoch));
+      if (auto) {
+        _scheduleAutoPingRetry(nodes,
+            direction: massPingDirection,
+            url: massPingUrl,
+            timeoutMs: massPingTimeout);
+      }
+    }
+  }
+
+  /// Замерить [nodes] в [concurrency] потоков: задержка в мс, −1 — не ответил.
+  /// Прерывается остановкой VPN и когда [alive] — `false` (сменилась эпоха
+  /// прогона, в том числе от [cancelMassPing]); поздний ответ отбрасывается.
+  Future<void> _testNodes(
+    List<String> nodes, {
+    required bool Function() alive,
+    required int concurrency,
+    required String url,
+    required int timeoutMs,
+    required void Function(String tag, int ms) onResult,
+  }) async {
+    var index = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = index++;
+        if (i >= nodes.length) break;
+        if (!alive() || !_state.tunnelUp) break;
+        final tag = nodes[i];
+        try {
+          final r = await _cc.urlTestOutbound(tag, link: url, timeoutMs: timeoutMs);
+          if (!alive()) break;
+          // §4.6 — ok → delay (вкл. 0мс); fail (error непустой) → -1.
+          onResult(tag, r.lastDelayValue);
+        } catch (_) {
+          if (!alive()) break;
+          onResult(tag, -1);
+        }
+      }
+    }
+
+    await Future.wait(
+        [for (var i = 0; i < concurrency.clamp(1, nodes.length); i++) worker()]);
+  }
+
+  /// Замер для `POST /nodes/test`: любые узлы работающего ядра, не дольше
+  /// [limit]. Возвращает то, что успели; `null` — уже идёт другой замер.
+  ///
+  /// В отличие от [runMassUrltest] автовыбор групп после него не запускается:
+  /// вызов только читает и сервер под человеком не меняет. Узлы, что видны в
+  /// списке, получают свои числа, как от кнопки.
+  Future<Map<String, int>?> testNodes(List<String> nodes,
+      {required Duration limit}) async {
+    if (_massPingRunning) return null;
+    if (!_state.tunnelUp || nodes.isEmpty) return const {};
+    _massPingRunning = true;
+    final epoch = ++_massPingEpoch;
+    final direction = _state.delayDirectionKey;
+    final shown = _state.nodes.toSet();
+    _autoPingRetryTags.removeAll(nodes); // их число сейчас обновится само
+    final out = <String, int>{};
+    final clock = Stopwatch()..start();
+    _emit(_state.copyWith(pingBusy: {
+      for (final tag in nodes)
+        if (shown.contains(tag)) tag: '…',
+    }));
+    try {
+      final concurrency = await SettingsStorage.getPingConcurrency();
+      _addDebug(DebugSource.app,
+          'Node test started (${nodes.length} nodes, concurrency=$concurrency)');
+      final left = limit - clock.elapsed;
+      await _testNodes(nodes,
+              alive: () => _massPingEpoch == epoch,
+              concurrency: concurrency,
+              url: pingUrl,
+              timeoutMs: pingTimeout,
+              onResult: (tag, ms) => out[tag] = ms)
+          .timeout(left.isNegative ? Duration.zero : left, onTimeout: () {});
+      return {...out};
+    } finally {
+      // Эпоха другая — замер отменил человек или VPN остановлен: там уже убрано.
+      if (_massPingEpoch == epoch) {
+        _massPingRunning = false;
+        _massPingEpoch++; // опоздавшие ответы уже никому не нужны
+        if (out.length < nodes.length) unawaited(_cc.cancelPing());
+        _emit(_state.copyWith(
+          pingBusy: const {},
+          delayByDirection: _delaysWith({
+            for (final e in out.entries)
+              if (shown.contains(e.key)) e.key: e.value,
+          }, direction: direction),
+          pingBatchGen: _state.pingBatchGen + 1,
+        ));
+        _recomputeDependencyHealth();
+        _addDebug(DebugSource.app,
+            'Node test finished (${out.length} of ${nodes.length})');
+      }
     }
   }
 
@@ -470,13 +644,15 @@ mixin _PingMixin on ChangeNotifier {
   /// «сессия мертва» переходов: disconnected/revoked (`_handleStatusEvent`),
   /// смерть туннеля (`_onTunnelDead`). Гасит три независимых источника:
   ///  1. mass-ping — epoch-bump + `_cc.cancelPing()` (внутри `cancelMassPing`);
-  ///  2. auto-ping-таймер (5с после connect) — чтобы не выстрелил в мёртвую сессию;
+  ///  2. auto-ping-таймер (5с после connect) — чтобы не выстрелил в мёртвую сессию,
+  ///     и повтор автопинга;
   ///  3. активные folder-probe sweep'ы (`ProbeRunner`) через `ProbeLifecycle`.
   /// Идемпотентно: каждый источник сам no-op, если неактивен.
   ///
   /// Сворачивание приложения сюда НЕ входит — см. [haltBackgroundProbing].
   void haltAllProbing() {
     cancelMassPing();
+    _cancelAutoPingRetry();
     _autoPingTimer?.cancel();
     _autoPingTimer = null;
     ProbeLifecycle.I.haltAll();

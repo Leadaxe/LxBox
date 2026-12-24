@@ -1,5 +1,7 @@
 import 'dart:math' show max;
 
+import '../../builder/handshake_detour.dart' show takesHandshakeDetour;
+import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/node_link.dart';
@@ -7,9 +9,11 @@ import '../../../models/node_spec.dart' show NodeSpec;
 import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
-import '../../../vpn/box_vpn_client.dart';
-import '../../builder/check_payload.dart' show checkPayloadFor;
+import '../../../models/server_list.dart';
+import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../core_duration.dart';
+import '../../detour_loops.dart';
+import '../../node_link_address.dart' show nodeAddressIn;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -18,6 +22,24 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart' show serializeParseDrop;
 import '../transport/request.dart';
+
+/// Имя из пути: пробел, кириллица, эмодзи и `:` приходят закодированными.
+String pathItem(String s) {
+  try {
+    return Uri.decodeComponent(s);
+  } on ArgumentError {
+    return s;
+  }
+}
+
+/// Почему `generateConfig` ничего не собрал. Пустой причины не бывает: без
+/// ошибки сборку пропускают закрытый конфиг и контроллер прежних настроек.
+String buildFailure(SubscriptionController sub) =>
+    sub.lastError?.renderEn() ??
+    (sub.stale
+        ? 'the settings were replaced and the main screen has not reopened '
+            'with them yet; bring the app to the front and repeat'
+        : 'skipped: the config is locked (GET /state/config_locked)');
 
 /// `?rebuild=true` на любом CRUD-хендлере: после успешного write'а
 /// триггерит `SubscriptionController.generateConfig()` +
@@ -37,7 +59,7 @@ Future<Map<String, Object?>> maybeRebuild(DebugRequest req, DebugContext ctx) as
     if (json == null) {
       return {
         'rebuilt': false,
-        'rebuild_error': 'generate failed: ${sub.lastError?.renderEn() ?? ''}',
+        'rebuild_error': 'generate failed: ${buildFailure(sub)}',
       };
     }
     final saved = await home.saveParsedConfig(json);
@@ -279,11 +301,43 @@ Future<SourceItem> checkNodeRaw(
 /// уходит в конфиг дословно. Отказ ядра — 400; ядро не ответило — сохранение
 /// не блокируется.
 Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
-  if (!dialect.isJson) return;
-  final payload = checkPayloadFor(raw, dialect);
-  if (payload == null) return;
-  final check = await BoxVpnClient.I.checkConfig(payload);
-  if (check != null && !check.ok) {
-    throw BadRequest('raw rejected by the core: ${check.error}');
+  final rejection = await coreRejectionOf(raw, dialect);
+  if (rejection != null) {
+    throw BadRequest('raw rejected by the core: $rejection');
   }
+}
+
+/// Узел WARP с помощником (`handshake_detour`) обычного detour не берёт: ядро
+/// пару отвергает, и узел выпал бы из конфига — 400 с причиной. Detour папки
+/// целиком сюда не относится: такой член сборка исключает и называет.
+void _refuseDetourBesideHelper(ServerList list, Iterable<NodeSpec> nodes) {
+  for (final n in nodes) {
+    if (!takesHandshakeDetour(n)) continue;
+    final helper = switch (list) {
+      final UserServer u => u.handshakeDetour,
+      final FolderServers f when nodes.length == 1 => f.members
+              .where((m) => identical(m.node, n))
+              .firstOrNull
+              ?.handshakeDetour ??
+          NodeLink.none,
+      _ => NodeLink.none,
+    };
+    if (helper.isEmpty) continue;
+    throw BadRequest('Not saved: "${n.tag}" opens through a handshake detour '
+        '("${helper.tag}"), and the core does not take a detour beside it. '
+        'Set Handshake detour to None in the server settings first.');
+  }
+}
+
+/// Detour [link] у узлов [nodes] источника [list] замкнул бы круг — 400 с кругом
+/// по именам. Проверка та же, что приглушает цель в пикере.
+Future<void> refuseDetourLoop(SubscriptionController sub, ServerList list,
+    Iterable<NodeSpec> nodes, NodeLink link) async {
+  if (link.isNotEmpty) _refuseDetourBesideHelper(list, nodes);
+  final why = await detourLoopRefusal(
+    holder: [for (final n in nodes) ?nodeAddressIn(list, n)],
+    link: link,
+    lists: [for (final e in sub.entries) e.list],
+  );
+  if (why != null) throw BadRequest(why);
 }

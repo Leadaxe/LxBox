@@ -91,6 +91,9 @@ class ChainTroubleState extends ChangeNotifier {
   String _stamp = '';
   String _dismissed = '';
 
+  /// Все отказы сборки, скрыта плашка или нет.
+  List<ChainTrouble> get all => _troubles;
+
   /// Что показать: пусто, если отказов нет или плашку скрыли при этом же
   /// состоянии конфига.
   List<ChainTrouble> get visible =>

@@ -29,6 +29,9 @@ Usage statistics
 [✓] Send only through the VPN or proxy
     Never send from your real address.
 
+[✓] Don't send while roaming
+    Wait for a network that is not roaming.
+
     See what is sent
     Last sent: 14 Dec, 09:12
     Delete my data
@@ -39,6 +42,11 @@ Usage statistics
 - **Send only through the VPN or proxy** — по умолчанию включён; серый, пока
   выключен первый. Действует одинаково во всех режимах, в том числе «только
   прокси», и есть только в настройках.
+- **Don't send while roaming** — по умолчанию включён, в том числе у тех, у
+  кого статистика была включена до его появления; серый, пока выключен
+  первый. Пока он включён, а сеть телефона в роуминге, ничего не уходит:
+  сводка ждёт сети не в роуминге, накопленные данные и расписание не
+  меняются. При включённом VPN смотрится сеть под VPN.
 - **Privacy policy** открывает раздел политики о статистике.
 - **See what is sent** открывает экран со сводкой, которая ушла бы сейчас:
   сверху — язык и регион телефона (**Phone language**, **Phone region**, каждая
@@ -72,6 +80,7 @@ L×Box sends anonymous usage data to help improve the app. You can turn
 it off any time in App Settings → General.
 
 [✓] Share anonymous usage statistics
+    [✓] Don't send while roaming
 
                                                               [OK]
 ```
@@ -96,6 +105,9 @@ grow.**: там блок виден сразу. **See the full list of what is s
   статистика остаётся выключенной, справа выделенная **OK, send** — включает.
 - **«Назад»** или касание мимо окна закрывают его и статистику не включают,
   что бы ни показывала галочка.
+- **Don't send while roaming** стоит под главной галочкой, по умолчанию
+  отмечена и серая, пока главная снята; **OK** / **OK, send** сохраняют её
+  такой, какой она видна.
 
 ## Правила и инварианты
 
@@ -136,3 +148,4 @@ grow.**: там блок виден сразу. **See the full list of what is s
 | # | Ревизия | Статус | Кратко |
 |---|---|---|---|
 | 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Готово | Блок в настройках, разовый вопрос, «See what is sent», «Delete my data» |
+| 2 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Готово | «Don't send while roaming», по умолчанию включён |

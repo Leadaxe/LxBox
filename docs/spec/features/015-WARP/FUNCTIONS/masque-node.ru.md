@@ -27,7 +27,12 @@ IP-пакеты внутри HTTP/3 (QUIC) или HTTP/2 (TCP) к Cloudflare —
 | SNI | `tls.server_name` | домен; SNI-пул MASQUE; 🎲 | случайный из пула |
 | Idle timeout (min) | `idle_timeout` | минуты → `Nm`; пусто/0 — не писать | пусто |
 | Keep-alive (sec) | `keep_alive_period` | секунды → `Ns`; недоступно при HTTP/2 | пусто |
-| Фиксировано | `profile: cloudflare`, `mtu: 1280`, `ip`/`ipv6` из регистрации | — | — |
+| Фиксировано | `profile: cloudflare`, `mtu: 1300`, `ip`/`ipv6` из регистрации | — | — |
+
+WARP MASQUE: mtu 1300 по умолчанию для новых узлов (решение владельца
+22.12.2026; при 1280 QUIC по IPv6 через WARP не поднимается — первый пакет
+браузера 1298 байт). Уже сохранённый узел сохраняет `mtu` своей ссылки (1280);
+ссылка без `mtu` по-прежнему разбирается в 1280.
 
 ## Входы / Выходы
 
@@ -35,7 +40,7 @@ IP-пакеты внутри HTTP/3 (QUIC) или HTTP/2 (TCP) к Cloudflare —
 пула.
 
 **Выходы:** одиночный сервер со ссылкой `masque://<ключ>@<server>:<port>?
-publickey=…&address=…&profile=cloudflare&vhttp=…&mtu=1280[&sni=…]
+publickey=…&address=…&profile=cloudflare&vhttp=…&mtu=1300[&sni=…]
 [&idle_timeout=…][&keep_alive=…]#…`; в конфиге — outbound `masque` новой
 схемы. Тег `🔥🎭 WARP (MASQUE)`, занятый — суффикс ` 2`…; снек «Added MASQUE
 node»; при сбое сборки — «Invalid MASQUE config».

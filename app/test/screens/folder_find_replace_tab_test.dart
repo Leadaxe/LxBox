@@ -16,6 +16,7 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import '../parser/engine_test_setup.dart';
 import '../services/folder_rule_helper.dart';
+import 'real_io_pump.dart';
 
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
@@ -47,6 +48,20 @@ void main() {
       // ignore
     }
   });
+
+  /// Применить и дождаться итога на экране: он появляется после записи папки
+  /// на диск, а та на загруженной машине длится сколько угодно. Предел — 20 с
+  /// живого времени.
+  Future<void> applyTwo(WidgetTester tester) async {
+    final done = find.text('Changed 2 servers.');
+    await tester.runAsync(() => tester.tap(find.text('Change 2 servers')));
+    final spent = Stopwatch()..start();
+    while (done.evaluate().isEmpty && spent.elapsed.inSeconds < 20) {
+      await realIoStep(tester);
+    }
+    await tester.pumpAndSettle();
+    expect(done, findsOneWidget);
+  }
 
   testWidgets('Disable with Not from the tab', (tester) async {
     final c = SubscriptionController();
@@ -88,12 +103,7 @@ void main() {
     expect(find.text('2 of 3 servers'), findsOneWidget);
     expect(find.text('Change 2 servers'), findsOneWidget);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Change 2 servers'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
-    expect(find.text('Changed 2 servers.'), findsOneWidget);
+    await applyTwo(tester);
     final f = c.entries.single.list as FolderServers;
     expect({for (final m in f.members) m.node!.tag: m.enabled},
         {'WARP-1': true, 'RU-1': false, 'RU-2': false});
@@ -118,9 +128,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Find & replace'));
     await tester.pumpAndSettle();
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pumpAndSettle();
     final tab = find.byType(FolderFindReplaceTab);
     expect(tab, findsOneWidget);
     await tester.tap(find.byTooltip('Add rule'));
@@ -135,11 +142,7 @@ void main() {
     expect(find.textContaining('→ NL'), findsNWidgets(2));
     expect(find.textContaining(RegExp(r'^tag: A.* → NL$')), findsOneWidget);
     expect(find.textContaining(RegExp(r'^tag: B.* → NL #2$')), findsOneWidget);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Change 2 servers'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-    });
-    await tester.pumpAndSettle();
+    await applyTwo(tester);
     final f = c.entries.single.list as FolderServers;
     expect([for (final m in f.members) m.node!.tag], ['NL', 'NL #2']);
   });

@@ -62,6 +62,13 @@ final class IniConfig extends DecodedBody {
   const IniConfig(this.text);
 }
 
+/// Профиль клиента текстом (`.ovpn`, контракт 1.1.251): текст целиком — один
+/// узел. Как и `.conf`, приходит телом, вставкой или файлом.
+final class ProfileConfig extends DecodedBody {
+  final String text;
+  const ProfileConfig(this.text);
+}
+
 /// §110 — Amnezia `vpn://`-ссылка: по одному WG/AWG INI-тексту на
 /// контейнер (см. `amnezia_link.dart`).
 final class AmneziaConfig extends DecodedBody {
@@ -246,6 +253,8 @@ DecodedBody _classifyByKind(DocumentMatch match) {
   switch (match.source.mapper) {
     case 'conf':
       return IniConfig(text);
+    case kProfileMapper:
+      return ProfileConfig(text);
     case 'xray':
     case 'singbox':
       final value = match.json ?? _tryJsonDecode(text);

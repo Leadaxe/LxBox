@@ -15,6 +15,7 @@ import '../node_identity.dart';
 import '../node_link_address.dart';
 import '../safe_regex.dart';
 import '../tag_resolver.dart';
+import 'handshake_detour.dart';
 import 'node_link_resolve.dart';
 import 'source_replace_build.dart';
 import 'verbatim_body.dart';
@@ -116,6 +117,12 @@ extension ServerListBuild on ServerList {
       _ => null,
     };
 
+    // Помощники WARP MASQUE: у сервера один на его узлы, у папки — у члена.
+    final memberHelpers = switch (this) {
+      final FolderServers f => f.nodeHandshakeDetours,
+      _ => null,
+    };
+
     for (var i = 0; i < nodes.length; i++) {
       final server = nodes[i];
       // Группа §322 — по сырому тегу (sourceDisableKeys): выключенная не
@@ -130,11 +137,13 @@ extension ServerListBuild on ServerList {
         continue;
       }
       final policy =
-          plan == null ? detourPolicy : plan.policyFor(i, detourPolicy);
+          (plan == null ? detourPolicy : plan.policyFor(i, detourPolicy))
+              .forNode(server);
 
-      // §073: replaceMode = override + replace toggle ON. Append mode
-      // (default false) keeps raw chain (skipDetour: false) и подставляет
-      // overrideDetour хвостом цепочки.
+      // §073: replaceMode = override + режим replace. Append keeps raw chain
+      // (skipDetour: false) и подставляет overrideDetour хвостом цепочки.
+      // onlyMissing: у узла с родной цепочкой ссылки здесь уже нет (forNode),
+      // у прочих — тот же append.
       final link = policy.overrideDetour;
       final replaceMode = link.isNotEmpty && policy.replaceDetourChain;
       final skipDetour = !policy.useDetourServers || replaceMode;
@@ -209,15 +218,42 @@ extension ServerListBuild on ServerList {
         }
       }
 
+      // Помощник WARP. Его тег, как и detour, пишет второй проход; узел, с
+      // которым он несовместим, там же и выпадает.
+      final helper = memberHelpers != null
+          ? (i < memberHelpers.length ? memberHelpers[i] : NodeLink.none)
+          : switch (this) {
+              final UserServer u => u.handshakeDetour,
+              _ => NodeLink.none,
+            };
+      final handshake = _handshakeOf(
+        server,
+        main,
+        helper,
+        entries: [...raw.all],
+        sourceId: id,
+        coreVersion: ctx.coreVersion,
+        shared: this is UserServer && nodes.any(takesHandshakeDetour),
+        hasDetour: (policy.useDetourServers &&
+                (link.isNotEmpty || detours.isNotEmpty)) ||
+            replaceMode,
+      );
+      if (handshake != null) ctx.deferDetour(handshake);
+
       // Применить detour policy. Ссылка разрешается вторым проходом сборки:
       // финальный тег цели известен только когда собраны все источники.
-      void defer(SingboxEntry holder) => ctx.deferDetour(DeferredDetour(
-            holder: holder,
-            link: link,
-            carrier: main,
-            entries: [...raw.all],
-            node: server,
-          ));
+      void defer(SingboxEntry holder) {
+        // Узел с помощником и detour выпадает: вторая ссылка ему не нужна.
+        if (handshake != null) return;
+        ctx.deferDetour(DeferredDetour(
+          holder: holder,
+          link: link,
+          carrier: main,
+          entries: [...raw.all],
+          node: server,
+        ));
+      }
+
       // Ключ `detour` держателя не снимается до второго прохода: разрешённая
       // ссылка пишется на то же место в map (порядок ключей конфига прежний),
       // а не разрешённая роняет узел целиком.
@@ -377,6 +413,51 @@ extension ServerListBuild on ServerList {
       ctx.addReplacePlan(plan);
     }
   }
+}
+
+/// Отложенная ссылка на помощника [helper] узла [server] с записью [main];
+/// `null` — помощника нет. Ключ в исходнике узла или звена его цепочки без
+/// ссылки в записи — чужой тег: узел выпадает, а не выходит со своей страной.
+DeferredDetour? _handshakeOf(
+  NodeSpec server,
+  SingboxEntry main,
+  NodeLink helper, {
+  required List<SingboxEntry> entries,
+  required String sourceId,
+  required String coreVersion,
+  required bool hasDetour,
+  required bool shared,
+}) {
+  // Помощник у узла другого протокола: ключ ему не вписать, а настройка есть —
+  // узел выпадает. Сервер из нескольких узлов судит по каждому WARP ([shared]).
+  final own =
+      helper.isNotEmpty && (takesHandshakeDetour(server) || !shared);
+  String? foreign = own ? null : sourceHandshakeDetourOf(server);
+  // Звенья родной цепочки, снятые политикой, в конфиг не идут.
+  var hop = entries.length > 1 ? server.chained : null;
+  while (foreign == null && hop != null) {
+    foreign = sourceHandshakeDetourOf(hop);
+    hop = hop.chained;
+  }
+  if (!own && foreign == null) return null;
+  main.map.remove(kHandshakeDetourKey);
+  return DeferredDetour(
+    holder: main,
+    link: foreign == null ? helper : NodeLink(tag: foreign),
+    carrier: main,
+    entries: entries,
+    node: server,
+    handshake: true,
+    sourceId: sourceId,
+    refusal: foreign != null
+        ? (
+            code: kHandshakeDetourUnavailableCode,
+            reason: 'the key in the server JSON is not used, the helper is '
+                'chosen in the server settings',
+          )
+        : handshakeRefusal(main.map,
+            hasDetour: hasDetour, coreVersion: coreVersion),
+  );
 }
 
 /// §670 — допуск узла источника в пулы по политике detour. Одна функция на
@@ -626,7 +707,8 @@ class FolderDetourPlan {
   bool get hasChainLinks => _chainLinks.isNotEmpty;
 
   /// Эффективная политика ноды [i] поверх папочной [base] (§237-семантика +
-  /// §239 exempt).
+  /// §239 exempt). Личная ссылка всегда идёт в режиме append: режим папки
+  /// относится только к папочной.
   DetourPolicy policyFor(int i, DetourPolicy base) {
     final personal = _personal[i];
 
@@ -634,14 +716,14 @@ class FolderDetourPlan {
       // Инфраструктура папочного override: как Use — личный сохраняется,
       // папочный не применяется (иначе цикл через цель).
       return base.copyWith(
-          overrideDetour: personal, replaceDetourChain: false);
+          overrideDetour: personal, chainMode: DetourChainMode.append);
     }
 
     final folderReplaces =
         base.overrideDetour.isNotEmpty && base.replaceDetourChain;
     if (personal.isNotEmpty && base.useDetourServers && !folderReplaces) {
       return base.copyWith(
-          overrideDetour: personal, replaceDetourChain: false);
+          overrideDetour: personal, chainMode: DetourChainMode.append);
     }
     return base;
   }

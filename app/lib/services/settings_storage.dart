@@ -139,6 +139,15 @@ class SettingsStorage {
   // §515 — окно смены слота Workspaces
   // ---------------------------------------------------------------------------
   static const _sceneOwnerZoneKey = #lxboxSceneOwner;
+
+  /// Видит каждую запись настроек в зоне того, кто пишет: AI-чат отличает
+  /// правки человека посреди пачки от своих.
+  static void Function(Map<String, dynamic> settings)? saveObserver;
+
+  /// Правка на экране с отложенной записью: в памяти она уже есть, а на диск
+  /// ляжет позже и, может быть, чужой записью.
+  static void Function()? editObserver;
+
   static bool _writesHeld = false;
 
   /// §515 — [body] пишет от имени владельца сцены (`HomeScreen` и его
@@ -765,6 +774,13 @@ class SettingsStorage {
     return r;
   }
 
+  /// Задача 820 — ссылки хранения на группу источника по [retarget] (старое
+  /// имя → новое): Направления, цепочки, группы из ссылок, правила,
+  /// `route_final`, DNS. Без сброса на диск: источники с их detour и новым
+  /// именем пишет следом контроллер, одной записью с этим.
+  static Future<void> retargetReplaceRefs(Map<String, String> retarget) =>
+      _retargetReplaceRefs(retarget);
+
   /// §393 D2 — вычистить позиции-корневые ссылки на [tag] из всех цепочек.
   /// Зовётся при удалении Направления; ссылки на узлы (сервер, член папки,
   /// узел подписки) гасит реестр ссылок (`node_link_registry.dart`).
@@ -1031,6 +1047,16 @@ class SettingsStorage {
   /// (в том числе пустым списком). [getDnsServers] отдаёт `[]` и для
   /// отсутствующего ключа, различать по нему нельзя.
   static Future<bool> hasDnsServersList() => _hasDnsServersList();
+
+  /// Записи `dns.<key>[]` (`servers` или `rules`) как лежат, копией: и те,
+  /// что кодек не читает, и с ключами, которых он не знает.
+  static Future<List<Object?>> dnsRecords(String key) => _dnsRecords(key);
+
+  /// Пишет записи [dnsRecords] без перекодирования, вместе со всем, что
+  /// отложено (`flush: false`).
+  static Future<void> saveDnsRecords(
+          {List<Object?>? servers, List<Object?>? rules}) =>
+      _saveDnsRecords(servers: servers, rules: rules);
 
   /// Сохраняет список серверов целиком. Orphan-cleanup и auto-discovery —
   /// забота вызывающего (`resolveDnsServersList`).

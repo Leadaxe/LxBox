@@ -6,6 +6,7 @@ import '../controllers/home_controller.dart';
 import '../controllers/subscription_controller.dart';
 import '../models/home_state.dart';
 import '../models/validation.dart';
+import '../services/ai_chat/chat_controller.dart';
 import '../services/background_update/background_update_bridge.dart';
 import '../services/source_update_notice.dart';
 import '../services/core_stop_notice.dart';
@@ -35,9 +36,11 @@ import 'home/widgets/errors_counter_row.dart';
 import 'home/widgets/traffic_bar.dart';
 import 'owner_navigation.dart';
 import 'subscriptions_screen.dart';
+import 'subscriptions_screen/clipboard_analysis.dart' show lxboxLinkErrorText;
 import 'home/widgets/progress_banner.dart';
 import 'home/widgets/nodes_header.dart';
 import 'home/widgets/home_drawer.dart';
+import 'home/widgets/home_menu_button.dart';
 import 'home/widgets/home_controls.dart';
 import 'home/widgets/node_list.dart';
 import 'home/widgets/status_chip.dart';
@@ -58,8 +61,8 @@ import '../services/debug/debug_registry.dart';
 import '../services/haptic_service.dart';
 import '../widgets/home_return_observer.dart';
 import '../services/settings_storage.dart';
+import '../services/lxbox_links.dart';
 import '../services/rule_links.dart';
-import 'routing_screen/rule_transfer_dialogs.dart' show rulesLinkErrorText;
 import '../services/rule_set_auto_updater.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/startup_timing.dart';
@@ -314,6 +317,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     ActiveTimeTracker.I.uptimeMsProvider = _vpn.getTunnelUptimeMs;
     // §031 Debug API: публикуем контроллеры в реестр и, если пользователь
     // включал Debug API раньше, поднимаем сервер на старте.
+    currentRouteScreen = _buildNudgeScreen;
     DebugRegistry.I.home = _controller;
     DebugRegistry.I.sub = _subController;
     DebugRegistry.I.autoUpdater = _autoUpdater;
@@ -374,11 +378,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // пришёл от native (connectedSince=null) → no-op; реальный показ
       // ловит _onControllerChange, когда придёт connected и сессия дорастёт.
       unawaited(_maybeShowNudge());
+      // 802 — разговор с прошлого запуска: вопросу чата могло прийти время.
+      unawaited(AiChatController.I.load());
       // §654 C — холодный старт тапом по «Sign-in required».
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
         if (mounted) unawaited(_openTaildropRequest()); // §707
-        if (mounted) unawaited(_openRulesLinkRequest()); // задача 819
+        if (mounted) unawaited(_openLxboxLinkRequest()); // задача 819
       }));
     });
     // Update check (§036 + §390): снек показываем ТОЛЬКО из кеша, на старте.
@@ -770,7 +776,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // 027F — итог обновления при закрытом окне — плашкой. После бутстрапа:
       // первое «подключено» при открытии окна на работающем VPN гасит
       // плашку, а обновление этим подключением не применено.
-      if (mounted) BackgroundUpdateBridge.applyPendingNotice();
+      if (mounted) {
+        BackgroundUpdateBridge.applyPendingNotice(
+            onRefusal: _controller.showReloadRefusal);
+      }
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');
     }
@@ -834,24 +843,50 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         openNetwork: true);
   }
 
-  /// Задача 819 — приложение открыли ссылкой `lxbox://rules:…`: Routing →
-  /// Rules и предпросмотр импорта. Другие действия снаружи не исполняются.
-  Future<void> _openRulesLinkRequest() async {
+  /// Задача 819 — приложение открыли ссылкой `lxbox://`: правила — Routing →
+  /// Rules и предпросмотр импорта, подписка и сервер — Servers и
+  /// подтверждение добавления. Другие действия снаружи не исполняются.
+  Future<void> _openLxboxLinkRequest() async {
+    // Список источников прочитан: добавлять в недочитанный нельзя.
+    await Future.wait([_controllerInit, _subController.rehydrationDone]);
     final link = await CcChannel.instance.takeRulesLinkRequest();
     if (link == null || link.isEmpty || !mounted) return;
     if (!isRulesLink(link)) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(rulesLinkErrorText(kRulesLinkNotSupported))));
+      try {
+        parseLxboxLink(link);
+      } on LxboxLinkException catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(lxboxLinkErrorText(e.message))));
+        return;
+      }
+      _showLinkScreen((_) => SubscriptionsScreen(
+            subController: _subController,
+            homeController: _controller,
+            autoUpdater: _autoUpdater,
+            link: link,
+          ));
       return;
     }
-    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => RoutingScreen(
-        subController: _subController,
-        homeController: _controller,
-        initialTab: RoutingTab.rules,
-        rulesLink: link,
-      ),
-    )));
+    _showLinkScreen((_) => RoutingScreen(
+          subController: _subController,
+          homeController: _controller,
+          initialTab: RoutingTab.rules,
+          rulesLink: link,
+        ));
+  }
+
+  /// Экран, открытый прошлой ссылкой. Пока он сверху, новая ссылка его
+  /// заменяет: иначе каждая добавляла бы ещё один шаг «назад».
+  Route<void>? _linkRoute;
+
+  void _showLinkScreen(WidgetBuilder builder) {
+    final route = MaterialPageRoute<void>(builder: builder);
+    final navigator = Navigator.of(context);
+    final replace = _linkRoute?.isCurrent ?? false;
+    _linkRoute = route;
+    unawaited(replace
+        ? navigator.pushReplacement<void, void>(route)
+        : navigator.push(route));
   }
 
   @override
@@ -859,10 +894,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _lifecycle = state;
     if (state == AppLifecycleState.resumed) {
       _controller.onAppResumed();
+      AiChatController.I.checkTimers(); // вопрос и оценка AI-чата
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
-      unawaited(_openRulesLinkRequest()); // задача 819
+      unawaited(_openLxboxLinkRequest()); // задача 819
       _openConnectAuth.onState(context, foreground: true);
       _ruleSetAutoUpdater.onAppResumed(); // §366
       // §291 — досмотреть подписки на возврате из фона: periodic-таймер спит
@@ -984,6 +1020,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (a.action != 'route') return null;
     final segs = routeSegments(a);
     final tab = segs.length > 1 ? segs[1] : null;
+    final at = nudgeRouteTabIndex(segs.first, tab);
     switch (segs.first) {
       case 'servers':
         return SubscriptionsScreen(
@@ -995,11 +1032,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         return RoutingScreen(
           subController: _subController,
           homeController: _controller,
-          initialTab: switch (tab) {
-            'presets' => RoutingTab.presets,
-            'dns' => RoutingTab.dns,
-            _ => RoutingTab.directions,
-          },
+          initialTab: RoutingTab.values[at],
         );
       case 'dns':
         // §655 — DNS стал вкладкой Routing; `route:dns` из уже
@@ -1013,24 +1046,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
         return SettingsScreen(
           subController: _subController,
           homeController: _controller,
+          initialTab: at,
         );
       case 'app-settings':
-        return AppSettingsScreen(
-          initialTab: switch (tab) {
-            'appearance' => 1,
-            'subscriptions' => 2,
-            'diagnostics' => 3,
-            'automation' => 4,
-            _ => 0,
-          },
-        );
+        return AppSettingsScreen(initialTab: at);
       case 'speedtest':
         return DiagnosticsScreen(
           homeController: _controller,
           initialTab: DiagnosticsTab.speedTest,
         );
       case 'diagnostics':
-        return DiagnosticsScreen(homeController: _controller);
+        return DiagnosticsScreen(
+          homeController: _controller,
+          initialTab: DiagnosticsTab.values[at],
+        );
       case 'stats':
         // Как пункт drawer: без поднятого туннеля данных нет — кнопку прячем.
         if (!_controller.state.tunnelUp) return null;
@@ -1038,11 +1067,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           configRaw: _controller.state.activeConfigRaw,
           subController: _subController,
           homeController: _controller,
-          initialTab: switch (tab) {
-            'connections' => StatsTab.connections,
-            'live' => StatsTab.live,
-            _ => StatsTab.overview,
-          },
+          initialTab: StatsTab.values[at],
         );
       case 'config':
         return ConfigScreen(
@@ -1050,14 +1075,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           subController: _subController,
         );
       case 'debug':
-        return DebugScreen(
-          initialTab: switch (tab) {
-            'crashes' => 1,
-            'oom' => 2,
-            'profiling' => 3,
-            _ => 0,
-          },
-        );
+        return DebugScreen(initialTab: at);
       case 'about':
         // `about/donate` — экран About с сразу открытым попапом способов
         // поддержки (донат — состояние экрана, а не отдельный экран).
@@ -1261,6 +1279,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
           // Задача 780 — в компактном режиме заголовок стоит в прокрутке под
           // полосой статус-бара (её даёт SafeArea тела).
           primary: !compact,
+          leading: const HomeMenuButton(),
           // l10n-exempt: brand name, идентичен во всех локалях
           title: const Text('L×Box'),
           // §417 — имя текущего workspace + попап Load / Save as.
@@ -1308,6 +1327,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               controller: _controller,
               subController: _subController,
               autoUpdater: _autoUpdater,
+              buildRouteScreen: _buildNudgeScreen,
             ),
             body: SafeArea(
               top: compact,

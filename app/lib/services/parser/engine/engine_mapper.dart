@@ -126,6 +126,31 @@ UriMapping? mapIniViaEngine(
   );
 }
 
+/// Разобрать профиль движком (контракт 1.1.251). Секцию выбирает её `detect`
+/// ([MapperSections.matchText]); [nameHint] и `null`-ответ — как у
+/// [mapIniViaEngine].
+UriMapping? mapProfileViaEngine(
+  String text, {
+  String? nameHint,
+  XrayDropVerdict? dropped,
+}) {
+  final section = MapperSections.I.matchText(kProfileMapper, text);
+  if (section == null) return null;
+  if (_rejectForeignExtension(section.singboxType, dropped)) return null;
+  final res = runSectionOnDirectives(section, text,
+      nameHint: nameHint, dropped: dropped);
+  if (res == null) return null;
+  return UriMapping(
+    body: res.body,
+    label: res.label,
+    warnings: res.warnings,
+    extensionFields: res.extensionFields,
+    tagAddress: res.tagAddress,
+    kinds: res.kinds,
+    bodySource: BodySource.byRegistryName(res.bodySource),
+  );
+}
+
 /// §480 W5 — результат перевода ОБЪЕКТНОГО элемента (Xray/sing-box-JSON).
 ///
 /// Отличается от [UriMapping] тем, что метку сюда движок не отдаёт: имя

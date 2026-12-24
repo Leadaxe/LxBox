@@ -11,6 +11,10 @@
 /// outbound шаблона, цепочка, узел-группа) не учитываем и явно пишем это на
 /// экране. Один уровень: цель, у которой свой override, — «не учтён».
 ///
+/// Помощник WARP (`handshake_detour`) — строже: узел без него вышел бы со
+/// своей страной, поэтому помощник, который в пробе не воспроизвести, —
+/// [ProbeDetourKind.needsVpn]: узел не проверяется вовсе, не напрямую.
+///
 /// Индекс плана = индекс [ProbeController.probeNodesOf]: у папки — члены
 /// (без фильтра enabled), у подписки и сервера — `nodes`.
 library;
@@ -19,6 +23,7 @@ import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
 import '../../models/tls_policy.dart';
+import '../builder/handshake_detour.dart';
 import '../builder/server_list_build.dart' show FolderDetourPlan;
 import '../node_hash.dart' show sourceDisableKeys;
 import '../node_link_address.dart' show containerRawTags;
@@ -34,6 +39,9 @@ enum ProbeDetourKind {
 
   /// detour задан, но в пробе не воспроизводится: узел проверяется напрямую.
   unapplied,
+
+  /// Узел WARP с помощником, которого в пробе нет: проверка только при VPN.
+  needsVpn,
 }
 
 /// Маршрут одного узла в пробе.
@@ -44,7 +52,8 @@ final class ProbeDetourRoute {
         replace = false,
         targetSkipChain = false,
         targetTls = const TlsLayers(),
-        targetLabel = '';
+        targetLabel = '',
+        handshake = false;
 
   const ProbeDetourRoute.unapplied()
       : kind = ProbeDetourKind.unapplied,
@@ -52,7 +61,17 @@ final class ProbeDetourRoute {
         replace = false,
         targetSkipChain = false,
         targetTls = const TlsLayers(),
-        targetLabel = '';
+        targetLabel = '',
+        handshake = false;
+
+  const ProbeDetourRoute.needsVpn()
+      : kind = ProbeDetourKind.needsVpn,
+        target = null,
+        replace = false,
+        targetSkipChain = false,
+        targetTls = const TlsLayers(),
+        targetLabel = '',
+        handshake = true;
 
   const ProbeDetourRoute.applied({
     required NodeSpec this.target,
@@ -60,9 +79,13 @@ final class ProbeDetourRoute {
     required this.targetLabel,
     this.targetSkipChain = false,
     this.targetTls = const TlsLayers(),
+    this.handshake = false,
   }) : kind = ProbeDetourKind.applied;
 
   final ProbeDetourKind kind;
+
+  /// Цель — помощник WARP: узел только открывает через неё туннель.
+  final bool handshake;
 
   /// Цель (только [ProbeDetourKind.applied]).
   final NodeSpec? target;
@@ -97,8 +120,10 @@ final class ProbeDetourPlan {
 
   ProbeDetourRoute at(int i) => byIndex[i] ?? const ProbeDetourRoute.none();
 
-  /// Ни у одного узла detour не задан — пометки нет, проба прежняя.
-  bool get isEmpty => byIndex.isEmpty;
+  /// Ни у одного узла detour не задан — пометки нет, проба прежняя. Узел,
+  /// который без VPN не проверяется, пометки не требует: у него свой вердикт.
+  bool get isEmpty =>
+      byIndex.values.every((r) => r.kind == ProbeDetourKind.needsVpn);
 
   int get appliedCount =>
       byIndex.values.where((r) => r.kind == ProbeDetourKind.applied).length;
@@ -116,7 +141,8 @@ final class ProbeDetourPlan {
 }
 
 /// Политика активна так же, как в боевой сборке (`server_list_build.dart`):
-/// REPLACE применяет ссылку и при `useDetourServers=false`, APPEND — нет.
+/// REPLACE применяет ссылку и при `useDetourServers=false`, прочие режимы — нет.
+/// Политика узла — уже после `DetourPolicy.forNode`.
 bool _linkActive(DetourPolicy p) =>
     p.overrideDetour.isNotEmpty &&
     (p.useDetourServers || p.replaceDetourChain);
@@ -128,7 +154,9 @@ ProbeDetourPlan probeDetourPlanOf(ServerList source, List<ServerList> all) {
   switch (source) {
     case FolderServers(:final members):
       if (source.detourPolicy.overrideDetour.isEmpty &&
-          members.every((m) => m.detour.isEmpty)) {
+          members.every((m) =>
+              m.detour.isEmpty &&
+              (m.node == null || !_hasHelper(m.node!, m.handshakeDetour)))) {
         break;
       }
       // Эффективная политика члена — та же, что у боевой сборки
@@ -145,14 +173,15 @@ ProbeDetourPlan probeDetourPlanOf(ServerList source, List<ServerList> all) {
         final node = members[i].node;
         if (node == null) continue;
         final policy = plan.policyFor(k++, source.detourPolicy);
-        final r = _routeFor(node, policy, all);
+        final r = _routeFor(node, policy, all, members[i].handshakeDetour);
         if (r.kind != ProbeDetourKind.none) out[i] = r;
       }
     default:
       final policy = source.detourPolicy;
-      if (!_linkActive(policy)) break;
+      final helper =
+          source is UserServer ? source.handshakeDetour : NodeLink.none;
       for (var i = 0; i < source.nodes.length; i++) {
-        final r = _routeFor(source.nodes[i], policy, all);
+        final r = _routeFor(source.nodes[i], policy, all, helper);
         if (r.kind != ProbeDetourKind.none) out[i] = r;
       }
   }
@@ -161,9 +190,12 @@ ProbeDetourPlan probeDetourPlanOf(ServerList source, List<ServerList> all) {
 
 ProbeDetourRoute _routeFor(
   NodeSpec node,
-  DetourPolicy policy,
+  DetourPolicy sourcePolicy,
   List<ServerList> all,
+  NodeLink helper,
 ) {
+  final policy = sourcePolicy.forNode(node);
+  if (_hasHelper(node, helper)) return _helperRouteFor(node, policy, all, helper);
   if (!_linkActive(policy)) return const ProbeDetourRoute.none();
   // Узел, который проба не тестирует (группа §336, Tailscale §435), пометки
   // не требует: вердикт у него свой.
@@ -182,8 +214,12 @@ ProbeDetourRoute _routeFor(
   if (!_targetEnabled(source, target, index)) {
     return const ProbeDetourRoute.unapplied();
   }
+  // Цель сама открывается через помощника — тот же второй уровень.
+  if (_hasHelper(target, _helperOf(source, index))) {
+    return const ProbeDetourRoute.unapplied();
+  }
   // Прокси за прокси — один уровень (решение владельца 15.11.2026).
-  final targetPolicy = _effectivePolicy(source, index);
+  final targetPolicy = _effectivePolicy(source, index).forNode(target);
   if (_linkActive(targetPolicy)) return const ProbeDetourRoute.unapplied();
   return ProbeDetourRoute.applied(
     target: target,
@@ -193,6 +229,59 @@ ProbeDetourRoute _routeFor(
     targetTls: _tlsOf(source, index),
   );
 }
+
+/// Узел или звено его цепочки открывается через помощника.
+bool _hasHelper(NodeSpec node, NodeLink helper) {
+  if (takesHandshakeDetour(node) && helper.isNotEmpty) return true;
+  for (NodeSpec? n = node; n != null; n = n.chained) {
+    if (sourceHandshakeDetourOf(n) != null) return true;
+  }
+  return false;
+}
+
+/// Маршрут узла WARP с помощником: та же цель и те же пределы, что у detour,
+/// но любой отказ — «не проверять», а не «напрямую».
+ProbeDetourRoute _helperRouteFor(
+  NodeSpec node,
+  DetourPolicy policy,
+  List<ServerList> all,
+  NodeLink helper,
+) {
+  const no = ProbeDetourRoute.needsVpn();
+  if (!takesHandshakeDetour(node) ||
+      helper.isEmpty ||
+      _linkActive(policy) ||
+      (node.chained != null && policy.useDetourServers)) {
+    return no;
+  }
+  final found = _findTarget(helper, all);
+  if (found == null) return no;
+  final (:target, :source, :index, :label) = found;
+  if (identical(target, node) ||
+      target.isGroup ||
+      target is TailscaleSpec ||
+      _hasHelper(target, _helperOf(source, index)) ||
+      !_targetEnabled(source, target, index)) {
+    return no;
+  }
+  final targetPolicy = _effectivePolicy(source, index).forNode(target);
+  if (_linkActive(targetPolicy)) return no;
+  return ProbeDetourRoute.applied(
+    target: target,
+    replace: !policy.useDetourServers,
+    targetLabel: label,
+    targetSkipChain: !targetPolicy.useDetourServers,
+    targetTls: _tlsOf(source, index),
+    handshake: true,
+  );
+}
+
+NodeLink _helperOf(ServerList source, int index) => switch (source) {
+      final UserServer u => u.handshakeDetour,
+      final FolderServers f =>
+        _memberAt(f, index)?.handshakeDetour ?? NodeLink.none,
+      _ => NodeLink.none,
+    };
 
 /// Цель ссылки [link]: узел, его источник, индекс в `containerNodes`
 /// источника (у папки — среди членов с узлом), тег для пометки. `null` —

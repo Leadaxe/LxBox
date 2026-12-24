@@ -17,6 +17,7 @@ library;
 
 import 'body_sanitizer.dart' show coreAtLeast;
 import 'registry.dart';
+import 'successor.dart';
 
 /// Ядро, под которое собирается конфиг.
 final class CoreInfo {
@@ -82,6 +83,9 @@ CoreRefusal? nodeCoreRefusal(
     final reason = core.unmet(schema.buildTag, schema.minCore, scheme);
     if (reason != null) return CoreRefusal(code: top.code, reason: reason);
   }
+  // Старую форму этому ядру не написать, а новой узел не выразить.
+  final form = successorRefusal(scheme, body, core.version);
+  if (form != null) return form;
   return _walk('', schema.order, schema.fields, body, scheme, core);
 }
 

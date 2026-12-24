@@ -32,13 +32,13 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ update                object        {interval_hours}
 │       ├─ disabled              map?          §283/§400 — {node identity: unix seconds}
 │       ├─ detour                NodeLink?     {folder_id?, tag} — the shared detour of the source
-│       ├─ detour_policy         object?       LxBox: the four flags, only when not default
+│       ├─ detour_policy         object?       LxBox: the flags, only when not default
 │       ├─ import_rules[], import_rules_enabled, on_update_action     LxBox (§302, §323)
 │       ├─ meta, last_updated, last_update_attempt, last_update_status,
 │       │  last_node_count, total_node_count, consecutive_fails       LxBox runtime
 │       │                        — server (UserServer) —
 │       ├─ id, tag, enabled
-│       ├─ origin                object        {kind: uri|wg_ini|json, raw} — the original text, re-parsed on load
+│       ├─ origin                object        {kind: uri|wg_ini|ovpn|json, raw} — the original text, re-parsed on load
 │       ├─ detour                NodeLink?     personal detour of the server
 │       ├─ detour_policy         object?       LxBox: flags, only when not default
 │       ├─ tag_policy            object?       LxBox: {prefix}, only when set
@@ -261,10 +261,10 @@ Downloads/ (MediaStore, Android 10+)        # a backup or rules export saved to 
 | `tailscale_state.json` | `TailscaleStateStore` (Dart) | The index of Tailscale state directories: `slots` (workspace name → node key → directory name; the key is the server `id`, or the folder/subscription `id` + the raw tag; an endpoint reached through a node's `detour` adds `>` + the link tags), `legacy` (directories found when the index was created, kept while a workspace has no records), `explicit` (directories under `tailscale/` ever set by a node's own `state_directory`; never deleted, also after the node is removed). Renaming or moving a node rewrites the key, the directory name never changes. Save as copies a workspace's records, Delete drops them. Not part of a workspace copy or a backup. | [§445] |
 | `tailscale/<name>/taildrop/` | the core (tsnet) · `Taildrop` (Kotlin, VPN process) | The incoming Taildrop files of one Tailscale node; the build sets the node's `taildrop_directory` to `<state_directory>/taildrop` unless the node sets its own (not written into the stored node). `*.partial` — a file still arriving, `<name>.deleted` — the core's deletion mark. A file leaves the inbox when it is saved (Downloads or a place the user picks) or deleted; with the node's autosave on, ready files go to Downloads before the core starts. Goes with the node's state directory. | — |
 | `Taildrop/` | the core (before per-node inboxes) | The old shared inbox of all nodes. Before the core starts, the service moves its files (not `*.partial` or deletion marks) once into the inbox of the first Tailscale node of the config and removes the folder; its absence means the move is done. | — |
-| `bg_update.properties` | `BackgroundUpdate` (Kotlin, window process) | Java properties of the windowless update pass, outside the settings (a write there would move the settings mtime and go into the backup): `next_due_at_ms` (when subscriptions are due; the "when" rule lives in Dart, which writes only this number), `notice_servers` / `notice_rule_sets` (what the pass updated, shown by the window and removed when taken), `rule_sets_attempt_ms` (the last rule-set update attempt), `usage_due_at_ms` / `usage_needs_tunnel` (when usage statistics are due and whether sending needs the tunnel up). The VPN process only reads it. Not part of a workspace or the app backup. | — |
+| `bg_update.properties` | `BackgroundUpdate` (Kotlin, window process) | Java properties of the windowless update pass, outside the settings (a write there would move the settings mtime and go into the backup): `next_due_at_ms` (when subscriptions are due; the "when" rule lives in Dart, which writes only this number), `notice_servers` / `notice_rule_sets` (what the pass updated, shown by the window and removed when taken), `rule_sets_attempt_ms` (the last rule-set update attempt), `usage_due_at_ms` / `usage_needs_tunnel` / `usage_not_roaming` (when usage statistics are due, whether sending needs the tunnel up, whether it waits for a network that is not roaming). The VPN process only reads it. Not part of a workspace or the app backup. | — |
 | `notification_trace.json` | `NotificationTrace` (Kotlin, VPN process) | Re-posts of the VPN notification: `last` and `last_missing` (time, reason, whether it was present before, channel state), `counters` per reason, `since_ms`. Read into the support dump; survives the death of the VPN process. Never deleted, removed only with the app data. Not part of a workspace or the app backup. | — |
 | `bg_exit_journal.json` | `ExitMarks` (Kotlin, VPN process, at its start) | A JSON array of the last 20 deaths of the VPN process that were not its own exit (the system keeps only 16 records per app, and closing the window pushes them out): time, pid, reason, status, description. New crashes found here are also counted by usage statistics. Read into the support dump. Not part of a workspace or the app backup. | — |
-| `stop_stuck_goroutines.txt` | `StopTrace` (Kotlin, VPN process) | The trace of the last VPN stop that hung on a step, plus the core's goroutine dump, cut at 1 MB. Overwritten by the next hang, never deleted. The support dump carries it as `stop_stuck_goroutines`. Not part of a workspace or the app backup. | — |
+| `stop_stuck_goroutines.txt` | `StopTrace` (Kotlin, VPN process) | A first line with the date it was written and the app and core versions, the trace of the last VPN stop that hung on a step, plus the core's goroutine dump, cut at 1 MB. Overwritten by the next hang, never deleted. The support dump carries it as `stop_stuck_goroutines`. Not part of a workspace or the app backup. | — |
 | `CrashReport-lxbox.log` | the core (`crashReportSource = "lxbox"`) | The stderr of the running core process. Empty after a clean run; non-empty means the previous run crashed: before the next core setup the VPN process deletes `cache.db` and clears `cache/core-tmp/`, then the core moves the report into `crash_reports/` and starts a new empty file. Not part of a workspace or the app backup. | — |
 | `crash_reports/<timestamp>/` | the core | One core crash: `go.log` (the trace), `metadata.json` (core and Go versions, crash time), `configuration.json` (the config at the moment of the crash). The window keeps the 10 newest at its start and deletes the rest; it shows them in Debug and in the "core crashed" banner. Not part of a workspace or the app backup. | — |
 | `oom_reports/<timestamp>/` | the core (oom-killer) | One memory snapshot taken when the core's oom-killer fired: `metadata.json` (memory stats), `go.log` and heap profiles (≈ 750 KB in all). The window keeps the 5 newest at its start and deletes the rest. Not part of a workspace or the app backup. | — |
@@ -371,7 +371,7 @@ cannot leave or get lost silently.
 | `dns_options{servers[], rules[], rules_json}` | `dns{servers[], rules[]}`; `rules_json` removed |
 | DNS `kind: inline` with `rule` / `varValues` / preset `tag` | `kind: user` with `body` / `vars` / preset `ref: "<preset_id>:<tag>"` |
 | `tag_prefix: "PR"` | `tag_policy: {prefix: "PR "}` — one trailing space added on write, exactly one removed on read |
-| `raw_body` string of a server, `raw` of a folder member | `origin{kind: uri\|wg_ini\|json, raw}` plus `tag` of the parsed node |
+| `raw_body` string of a server, `raw` of a folder member | `origin{kind: uri\|wg_ini\|ovpn\|json, raw}` plus `tag` of the parsed node |
 | `members[]` of a folder | `nodes[]` with `kind: server\|unsupported\|auto` |
 | folder member `raw: "autogroup://…"` | `kind: auto` record with `group{group_type: urltest, members[], strategy}` |
 | `disabled_hashes{identity: ISO-8601}` | `disabled{identity: unix seconds}` |
@@ -686,7 +686,7 @@ the whole array (`reorderSources`).
     "register_detour_servers": false,         // the default; see "detour_policy" below
     "register_detour_in_auto": false,
     "use_detour_servers":      true,
-    "replace_detour_chain":    false
+    "replace_detour_chain":    false          // "detour_only_missing" is written only when true
   },
   "import_rules": [                           // §302 — rules over a node's emit JSON (not the body!).
     {                                         // Applied to ALREADY PARSED nodes, in order
@@ -702,6 +702,7 @@ the whole array (`reorderSources`).
       "replacement": "$1"                     // replacement takes $1..$9 from the matches condition.
     },                                        // replace_mode ∈ {set|substitute} (only substitute
     {                                         // is written); substitute? is what to find in the value.
+                                              // create_missing: only false is written (set skips nodes without the field).
       "conditions": [
         {"path": "tag", "op": "contains", "pattern": "⚡"}
       ],
@@ -783,6 +784,10 @@ out of it. The name lives in the record's `tag` and is applied on read, as for
 every other kind (it also beats a `[Peer]` comment). Records made before
 §456 hold the synthetic `wg://…#name` link (kind `uri`) and keep reading as
 such; there is no migration, since the original file was never stored for them.
+
+**`origin.kind: ovpn`.** An OpenVPN profile is stored as its text byte for byte,
+like a `.conf`; the name lives in the record's `tag`. Saving the OpenVPN form
+replaces the source with the JSON body, and the kind becomes `json`.
 
 **`origin.kind: json` is a build mode (§455).** A server (or folder member)
 whose source is a bare sing-box body (source kind `singbox_outbound`, §576)
@@ -980,9 +985,20 @@ A folder member of `kind: chain` is not supported and is dropped with a note.
   "register_detour_servers":  false,
   "register_detour_in_auto":  false,
   "use_detour_servers":       true,
-  "replace_detour_chain":     false            // §178 — false appends the detour as a tail, true replaces the whole chain
+  "replace_detour_chain":     false,           // §178 — false appends the detour as a tail, true replaces the whole chain
+  "detour_only_missing":      true             // §245 — a node with its own detour skips the source's; written only when true
 }
 ```
+
+The last two flags are one setting, `DetourPolicy.chainMode`:
+
+| `replace_detour_chain` | `detour_only_missing` | Mode on screen |
+|---|---|---|
+| `true` | ignored | Replace existing |
+| `false` | absent or `false` | Add to all (default) |
+| `false` | `true` | Only where missing |
+
+A version that does not know `detour_only_missing` reads the third row as Add to all.
 
 Written only when a flag differs from the default. The detour target itself is the
 record's `detour` (a NodeLink), the model field `DetourPolicy.overrideDetour`.
@@ -1540,7 +1556,7 @@ The cached registered MASQUE-WARP account (Cloudflare's QUIC/CONNECT-IP transpor
 
 **§393 — the `network` key is gone from here.** The HTTP version (`h3`/`h2`) is a property of a node rather than of the registration, and it now lives in the node's `vhttp`.
 
-**Not config-significant** — a MASQUE node reaches the config through an ordinary `UserServer` (a `type:masque` outbound from `MasqueSpec`), so the account itself does not mark the config dirty.
+**Not config-significant** — a MASQUE node reaches the config through an ordinary `UserServer` (a `type:masque` outbound from `MasqueSpec`; the build writes it as `masque-client` for core 1.15), so the account itself does not mark the config dirty.
 
 CRUD: `getMasqueAccount()` / `setMasqueAccount(account?)` (null clears it, via `.remove('masque_account')`). It is part of the backup allowlist (`backup_service`).
 

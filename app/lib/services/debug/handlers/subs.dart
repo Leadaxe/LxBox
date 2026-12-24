@@ -2,11 +2,13 @@ import 'dart:async';
 
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/import_rule.dart';
+import '../../../models/node_spec.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_entry.dart';
+import '../../node_hash.dart' show sourceDisableKeys;
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
@@ -19,6 +21,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
+import 'load_wait.dart';
 
 /// `/subs/*` — CRUD для subscriptions / user servers.
 ///
@@ -35,7 +38,8 @@ import '_shared.dart';
 /// - `PATCH  /subs/{id}`          → update meta (enabled/name/url/identity/...);
 ///   у одиночного сервера ещё `raw` — текст самого узла (031F)
 /// - `DELETE /subs/{id}`          → remove
-/// - `POST   /subs/{id}/refresh`  → force refresh (HTTP fetch)
+/// - `POST   /subs/{id}/refresh`  → force refresh (HTTP fetch); `wait` — ответ
+///   после загрузки и разбора
 ///
 /// §346 — import-правила подписки (§302) под-ресурсом (список упорядоченный и
 /// потенциально длинный — целиком в PATCH его слать нельзя: гонка двух
@@ -91,6 +95,15 @@ Future<DebugResponse> subsHandler(DebugRequest req, DebugContext ctx) async {
     return _refresh(id, req, ctx);
   }
 
+  // /subs/{id}/nodes — узлы подписки и их переключатели.
+  if (segs.length == 2 && segs[1] == 'nodes') {
+    return switch (req.method) {
+      'GET' => _nodes(id, ctx),
+      'POST' => _setNodes(id, req, ctx),
+      _ => throw BadRequest('method ${req.method} not allowed on /subs/{id}/nodes'),
+    };
+  }
+
   // §346 — /subs/{id}/rules[...] — import-правила §302.
   if (segs[1] == 'rules') {
     // /subs/{id}/rules
@@ -141,6 +154,79 @@ Future<DebugResponse> _list(DebugContext ctx, DebugRequest req) async {
     out.add(serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry));
   }
   return JsonResponse(out);
+}
+
+/// Подписка [id] с прочитанными узлами: позиция, запись и имена узлов (§400 —
+/// тёзки нумеруются, имя совпадает с отметкой «выключен»).
+Future<(int, SubscriptionServers, Map<NodeSpec, String>)> _subscriptionNodes(
+    String id, SubscriptionController sub) async {
+  final at = sub.entries.indexWhere((e) => e.id == id);
+  if (at < 0) throw NotFound('sub: $id');
+  final entry = sub.entries[at];
+  if (entry.list is! SubscriptionServers) {
+    throw const Conflict('not a subscription: a single server is switched by '
+        'PATCH /subs/{id} {"enabled"}, a folder member by '
+        'PATCH /folders/{id}/members/{idx}');
+  }
+  await sub.ensureHydrated(entry);
+  final idx = sub.entries.indexOf(entry);
+  final list = entry.list;
+  if (idx < 0 || list is! SubscriptionServers) throw NotFound('sub: $id');
+  return (idx, list, sourceDisableKeys(list.nodes));
+}
+
+List<Map<String, Object?>> _nodeRows(
+        SubscriptionServers list, Map<NodeSpec, String> names) =>
+    [
+      for (final n in list.nodes)
+        if (names[n] case final name?)
+          {
+            'node': name,
+            'protocol': n.protocol,
+            'enabled': !list.disabledHashes.containsKey(name),
+          },
+    ];
+
+Future<DebugResponse> _nodes(String id, DebugContext ctx) async {
+  final (_, list, names) = await _subscriptionNodes(id, ctx.requireSub());
+  return JsonResponse({'nodes': _nodeRows(list, names)});
+}
+
+/// `POST /subs/{id}/nodes {"enabled": bool, "nodes"?: [name…]}` — без `nodes`
+/// переключаются все. Имена — как в `GET`; незнакомое имя — 404, ничего не
+/// меняется.
+Future<DebugResponse> _setNodes(
+    String id, DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'enabled', 'nodes'});
+  final enabled = fieldBool(body, 'enabled');
+  if (enabled == null) throw const BadRequest('field "enabled" required');
+  final sub = ctx.requireSub();
+  final (idx, list, names) = await _subscriptionNodes(id, sub);
+  if (!body.containsKey('nodes')) {
+    await sub.setAllSubscriptionNodes(idx, enabled: enabled);
+  } else {
+    final raw = body['nodes'];
+    if (raw is! List || raw.isEmpty || raw.any((n) => n is! String)) {
+      throw const BadRequest('nodes: a non-empty list of names');
+    }
+    final wanted = raw.cast<String>().toSet();
+    final unknown = wanted.difference(names.values.toSet());
+    if (unknown.isNotEmpty) throw NotFound('nodes: ${unknown.join(', ')}');
+    for (final n in list.nodes) {
+      final name = names[n];
+      if (!wanted.contains(name)) continue;
+      // Поштучно: включение снимает вердикт ядра, как переключатель на экране.
+      if (list.disabledHashes.containsKey(name) == enabled) {
+        await sub.toggleSubscriptionNode(idx, n);
+      }
+    }
+  }
+  final now = sub.entries[idx].list as SubscriptionServers;
+  return JsonResponse({
+    'ok': true,
+    'nodes': _nodeRows(now, names),
+    ...await maybeRebuild(req, ctx),
+  });
 }
 
 Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) async {
@@ -210,7 +296,9 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'action': 'subs-add',
         'id': pending.first.id,
         'kind': 'SubscriptionServers',
-        'pending': 'first update is still running; tags appear after it',
+        'pending': 'first update is still running; its result: '
+            'GET /subs/${pending.first.id} → nodes_count, '
+            'last_update_status, problem',
         'tags': const <String>[],
       }, status: 202);
     }
@@ -244,6 +332,11 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       // §762 — итоговые теги узлов в конфиге (с эмодзи и префиксом): на них
       // ссылаются следующие вызовы скрипта (`/impair/{tag}`, detour).
       'tags': _finalTags(added.first, sub),
+      'nodes_count': added.first.nodeCount,
+      if (added.first.list is SubscriptionServers) ...{
+        'last_update_status': added.first.lastUpdateStatus.name,
+        'problem': ?subProblem(added.first),
+      },
       ...extras,
     }, status: 201);
   }
@@ -283,6 +376,7 @@ const _entryFields = {
   'register_detour_in_auto',
   'use_detour_servers',
   'replace_detour_chain',
+  'detour_only_missing',
   'override_detour',
   'tls',
 };
@@ -300,6 +394,7 @@ const _subscriptionFields = {
 const _entryComputed = {
   'source_key',
   'nodes_count',
+  'problem',
   'last_update_at',
   'last_update_status',
   'consecutive_fails',
@@ -348,6 +443,25 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
   return body;
 }
 
+/// Режим цепочки из флагов тела `replace_detour_chain` /
+/// `detour_only_missing`; `null` — ни одного нет. Флаг, которого в теле нет,
+/// берётся из [current]; включённый флаг снимает другой, оба сразу — 400.
+DetourChainMode? _chainModeField(
+    Map<String, dynamic> body, DetourChainMode current) {
+  final replace = fieldBool(body, 'replace_detour_chain');
+  final onlyMissing = fieldBool(body, 'detour_only_missing');
+  if (replace == null && onlyMissing == null) return null;
+  if (replace == true && onlyMissing == true) {
+    throw const BadRequest('"replace_detour_chain" and "detour_only_missing" '
+        'cannot both be true');
+  }
+  return DetourPolicy.chainModeOf(
+    replace: replace ??
+        (onlyMissing != true && current == DetourChainMode.replace),
+    onlyMissing: onlyMissing ?? current == DetourChainMode.onlyMissing,
+  );
+}
+
 Future<DebugResponse> _update(
   String id,
   DebugRequest req,
@@ -379,10 +493,10 @@ Future<DebugResponse> _update(
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
   final patchedUse = fieldBool(body, 'use_detour_servers');
-  final patchedReplace = fieldBool(body, 'replace_detour_chain');
+  final patchedChain = _chainModeField(body, entry.detourChainMode);
   if (patchedOverride != null ||
       patchedUse != null ||
-      patchedReplace != null) {
+      patchedChain != null) {
     final list = entry.list;
     final policy = entry.detourPolicy.copyWith(
       overrideDetour: patchedOverride == null
@@ -392,10 +506,11 @@ Future<DebugResponse> _update(
                   patchedOverride, list.id, containerRawTagSet(list))
               : patchedOverride,
       useDetourServers: patchedUse,
-      replaceDetourChain: patchedReplace,
+      chainMode: patchedChain,
     );
     final active = policy.useDetourServers || policy.replaceDetourChain;
     if (active) {
+      await refuseDetourLoop(sub, list, list.nodes, policy.overrideDetour);
       final err = await sub.mainDirectionDetourCheck(
           entry.withDetourPolicy(policy), [policy.overrideDetour]);
       if (err != null) throw Conflict(err.renderEn());
@@ -436,8 +551,7 @@ Future<DebugResponse> _update(
   if (regDetourServers != null) entry.registerDetourServers = regDetourServers;
   if (regDetourInAuto != null) entry.registerDetourInAuto = regDetourInAuto;
   if (patchedUse != null) entry.useDetourServers = patchedUse;
-  // §073 — был пропущен (асимметрия: соседние detour-поля маппились, это нет).
-  if (patchedReplace != null) entry.replaceDetourChain = patchedReplace;
+  if (patchedChain != null) entry.detourChainMode = patchedChain;
   // §636 — TLS-политика: частичная правка, `null` поля — «наследовать».
   // Разобрана до первых записей (негодное тело — 400 без побочных правок).
   if (tls != null) entry.tls = tls;
@@ -619,14 +733,62 @@ Future<DebugResponse> _refresh(
   if (entry.list is! SubscriptionServers) {
     throw const Conflict('refresh requires SubscriptionServers (UserServer has no URL)');
   }
-  // Fire-and-forget: долгий HTTP fetch, не держим TCP-коннект открытым.
-  unawaited(sub.refreshEntry(entry));
+  final body = strictBody(req, const {'wait'});
+  final wait = loadWaitOf(req.query['wait'] ?? body['wait']);
+  if (wait == null) {
+    // Fire-and-forget: долгий HTTP fetch, не держим TCP-коннект открытым.
+    unawaited(sub.refreshEntry(entry));
+    return JsonResponse({
+      'ok': true,
+      'action': 'subs-refresh',
+      'id': id,
+    });
+  }
+  final changed = await _loaded(sub, entry).timeout(wait,
+      onTimeout: () => throw StillLoading(
+          'the subscription is still loading after ${wait.inSeconds} s, the load '
+          'goes on: its servers are the previous ones, do not rebuild the config '
+          'yet, read GET /subs/$id later'));
+  // Отказ — ошибкой: за вызовом обычно идут пересборка и перезапуск VPN, а
+  // применять нечего.
+  if (entry.lastUpdateStatus != UpdateStatus.ok) {
+    throw UpstreamError('the subscription was not loaded'
+        '${switch (subProblem(entry)) { final p? => ': $p', _ => '' }}; '
+        'the previous servers stay: ${entry.nodeCount}');
+  }
   return JsonResponse({
     'ok': true,
     'action': 'subs-refresh',
-    'id': id,
+    ...subLoadResult(entry),
+    'changed': changed,
   });
 }
+
+/// Загрузить и разобрать [entry]. Её уже загружает кто-то другой — дождаться
+/// его: второй запрос контроллер не начинает.
+Future<bool> _loaded(SubscriptionController sub, SubscriptionEntry entry) async {
+  if (entry.lastUpdateStatus != UpdateStatus.inProgress) {
+    final changed = await sub.refreshEntry(entry);
+    if (entry.lastUpdateStatus != UpdateStatus.inProgress) return changed;
+  }
+  final was = entry.nodeCount;
+  while (entry.lastUpdateStatus == UpdateStatus.inProgress &&
+      sub.entries.contains(entry)) {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  return entry.nodeCount != was;
+}
+
+/// Чем кончилась загрузка подписки.
+Map<String, Object?> subLoadResult(SubscriptionEntry e) => {
+      'id': e.id,
+      // Имя, под которым подписку видит человек: своё бывает пустым.
+      'title': e.displayName,
+      'last_update_status': e.lastUpdateStatus.name,
+      'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
+      'nodes_count': e.nodeCount,
+      'problem': ?subProblem(e),
+    };
 
 Future<DebugResponse> _reorder(DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'order'});
@@ -738,6 +900,7 @@ const _importRuleFields = {
   'replacement',
   'replace_mode',
   'substitute',
+  'create_missing',
   'enabled',
 };
 
@@ -787,6 +950,7 @@ ImportRule _parseRule(Map<String, dynamic> body, {ImportRule? base}) {
         ? enumField('replace_mode', ImportRuleReplaceMode.values)
         : null,
     substitutePattern: fieldString(body, 'substitute'),
+    createMissing: fieldBool(body, 'create_missing'),
     enabled: fieldBool(body, 'enabled'),
   );
 }

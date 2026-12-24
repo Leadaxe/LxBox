@@ -98,4 +98,12 @@ void main() {
     expect((c.entries.single.list as SubscriptionServers).url,
         'http://h.example/s1');
   });
+
+  test('ссылка lxbox://sub/ (задача 819): имя остаётся после скачивания',
+      () async {
+    final c = await boot();
+    await c.addFromInput('http://h.example/s1', subscriptionName: 'My VPN');
+    expect((c.entries.single.list as SubscriptionServers).name, 'My VPN');
+    expect(requested, ['http://h.example/s1']);
+  });
 }

@@ -6,6 +6,10 @@ part of '../home_controller.dart';
 /// §070 pingBatchGen bump) идентично. Общие с контроллером поля/хелперы
 /// объявлены абстрактно; реализацию даёт `HomeController`.
 mixin _ConfigIoMixin on ChangeNotifier {
+  final int _bornScene = WorkspaceController.I.generation;
+  bool get _sceneGone =>
+      WorkspaceController.I.generation != _bornScene ||
+      WorkspaceController.I.switching;
   // --- surface, предоставляемая HomeController / другими частями ---
   HomeState get _state;
   BoxVpnClient get _vpn;
@@ -50,6 +54,12 @@ mixin _ConfigIoMixin on ChangeNotifier {
   /// если и прежнее расхождение было тихим.
   Future<bool> saveParsedConfig(String canonicalJson,
       {String? displayRaw, bool quiet = false}) async {
+    // Сцена сменилась (слот, импорт, снапшот): конфиг, собранный до неё, лёг
+    // бы поверх нового.
+    if (_sceneGone) {
+      AppLog.I.warning('config not saved: the settings have been replaced');
+      return false;
+    }
     if (kDebugMode) {
       // StackTrace.current — аллокация + toString + split на каждый save,
       // на hot-path'е затратно (save дергается из routing apply, settings,
@@ -65,6 +75,7 @@ mixin _ConfigIoMixin on ChangeNotifier {
     // до его записи: служба, стартуя на новом конфиге, видит его отпечаток.
     await PendingGroupPicks.configSaving(canonicalJson,
         fromBuild: BuildRecordsStore.isStaged(canonicalJson));
+    if (_sceneGone) return false;
     final ok = await _vpn.saveConfig(canonicalJson);
     if (!ok) {
       _emit(_state.copyWith(lastError: const ErrMsg(ErrKey.failedToSaveConfig)));

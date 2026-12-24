@@ -89,4 +89,29 @@ void main() {
             'sing-box-lx cmd/internal/build_libbox/main.go и docs/KERNEL.md, '
             'затем обнови kCoreBuildTagsPin');
   });
+
+  test('узел без новой формы: ядру 1.15 не годится, 1.14 и неизвестному — да',
+      () {
+    CoreRefusal? gate(Map<String, dynamic> extra, String version) =>
+        nodeCoreRefusal(
+          'masque',
+          {
+            'type': 'masque',
+            'tag': 'w',
+            'server': '162.159.198.2',
+            'server_port': 443,
+            'private_key': 'cHJpdmF0ZS1rZXk=',
+            'public_key': 'cHVibGljLWtleQ==',
+            'ip': '172.16.0.2/32',
+            ...extra,
+          },
+          CoreInfo(version: version),
+        );
+    expect(gate({}, '1.15.0-lx.1-rc.9'), isNull);
+    final r = gate({'network_list': 'tcp'}, '1.15.0-lx.1-rc.9')!;
+    expect(r.code, 'masque_core_unsupported');
+    expect(r.reason, contains('network_list'));
+    expect(gate({'network_list': 'tcp'}, '1.14.10-lx.59'), isNull);
+    expect(gate({'network_list': 'tcp'}, ''), isNull);
+  });
 }

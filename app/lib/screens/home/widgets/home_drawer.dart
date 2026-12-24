@@ -4,6 +4,7 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../services/subscription/auto_updater.dart';
 import '../../about_screen.dart';
+import '../../ai_chat/ai_chat_screen.dart';
 import '../../app_settings_screen.dart';
 import '../../config_screen.dart';
 import '../../debug_screen.dart';
@@ -12,7 +13,9 @@ import '../../settings_screen.dart';
 import '../../diagnostics/diagnostics_screen.dart';
 import '../../stats_screen.dart';
 import '../../subscriptions_screen.dart';
+import '../../../services/ai_chat/chat_controller.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/nudges/nudge_nav.dart';
 
 /// Навигационное меню (Drawer) главного экрана: переход в разделы приложения.
 /// Каждый пункт закрывает drawer и push'ит экран. «Statistics» доступен только
@@ -23,16 +26,20 @@ class HomeDrawer extends StatelessWidget {
     required this.controller,
     required this.subController,
     required this.autoUpdater,
+    required this.buildRouteScreen,
   });
 
   final HomeController controller;
   final SubscriptionController subController;
   final AutoUpdater autoUpdater;
 
-  void _go(BuildContext context, Widget screen) {
+  /// Экран по внутренней ссылке — для кнопок в ответах AI-чата.
+  final Widget? Function(NudgeLinkAction action) buildRouteScreen;
+
+  void _go(BuildContext context, Widget screen, {String? name}) {
     Navigator.of(context).pop();
-    Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => screen));
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: RouteSettings(name: name), builder: (_) => screen));
   }
 
   @override
@@ -92,6 +99,25 @@ class HomeDrawer extends StatelessWidget {
               subtitle: Text(getLocalText.s("URL check and speed test")),
               onTap: () =>
                   _go(context, DiagnosticsScreen(homeController: controller)),
+            ),
+            ListenableBuilder(
+              listenable: AiChatController.I,
+              builder: (context, _) => ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(getLocalText.s("AI chat")),
+                subtitle: Text(getLocalText.s("Ask for help with the setup")),
+                // Бот ответил или ждёт решения, пока чат был закрыт.
+                trailing: AiChatController.I.unseen
+                    ? const Icon(Icons.circle, size: 10, color: Colors.orange)
+                    : null,
+                onTap: () =>
+                    _go(
+                        context,
+                        AiChatScreen(
+                            buildScreen: (a) => (currentRouteScreen ??
+                                buildRouteScreen)(a)),
+                        name: kAiChatRouteName),
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.bar_chart_outlined),

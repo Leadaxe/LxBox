@@ -46,6 +46,7 @@ class TemplateVarListView extends StatefulWidget {
     this.islands = false,
     this.sectionTrailing = const {},
     this.hints = const {},
+    this.footers = const {},
     this.outboundOptions = const [],
     this.outboundServers,
     this.dnsServerTags = const [],
@@ -82,6 +83,10 @@ class TemplateVarListView extends StatefulWidget {
   /// §709 — короткая подсказка (i) у заголовка переменной, по имени. Не поле
   /// языка шаблона — передаёт экран.
   final Map<String, String> hints;
+
+  /// §691 — виджет экрана под полем переменной, по имени (знак у строк
+  /// «Bypass the tunnel», которые не применяются).
+  final Map<String, Widget> footers;
 
   /// §117: Направления для `type: outbound` vars (Direct + активные Направления).
   /// Пусто → outbound-var рендерится текстовым полем (fallback).
@@ -221,6 +226,15 @@ class _TemplateVarListViewState extends State<TemplateVarListView> {
   /// только оно и только на изменение своего значения (юзером или программно
   /// через on_change).
   Widget _buildVarWidget(WizardVar v) {
+    final footer = widget.footers[v.name];
+    if (footer == null) return _buildVarField(v);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_buildVarField(v), footer],
+    );
+  }
+
+  Widget _buildVarField(WizardVar v) {
     Widget fieldFor({required bool inactive}) => ValueListenableBuilder<String>(
           valueListenable: widget.model.notifier(v.name),
           builder: (_, value, _) => _buildControl(v, value, inactive: inactive),

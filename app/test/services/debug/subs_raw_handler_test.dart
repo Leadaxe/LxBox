@@ -19,6 +19,7 @@ import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/settings.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
@@ -229,6 +230,70 @@ void main() {
     expect((await stored())[neighbour].detourPolicy.overrideDetour.tag, tag);
   }
 
+  group('/settings/mtu', () {
+    Future<Map<String, dynamic>> mtu([Map<String, dynamic>? body]) async {
+      final r = await settingsHandler(
+        DebugRequest.forTest(
+          method: body == null ? 'GET' : 'PUT',
+          path: '/settings/mtu',
+          body: body == null ? const [] : utf8.encode(jsonEncode(body)),
+        ),
+        DebugContext(
+            registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026, 12, 19)),
+      );
+      return jsonDecode(jsonEncode((r as JsonResponse).body))
+          as Map<String, dynamic>;
+    }
+
+    test('узел: меняется только mtu, остальное и имя на месте', () async {
+      final id = await create(jsonEncode(_wg()));
+      await create(_uriA); // без своего MTU в список не попадает
+      expect(await mtu(), {
+        'tun': 9000,
+        'nodes': [
+          {
+            'node': 'wg-home',
+            'type': 'wireguard',
+            'mtu': 1420,
+            'source_id': id,
+            'editable': true,
+          },
+        ],
+      });
+      final r = await mtu({'node': 'wg-home', 'mtu': 1280});
+      expect([r['before'], r['mtu']], [1420, 1280]);
+      final raw = ((await stored()).first as UserServer).rawBody;
+      final n = (await mtu())['nodes'] as List;
+      expect((n.single as Map)['mtu'], 1280);
+      for (final part in [_priv, _pub, '10.7.0.2/32', '192.0.2.10', '51820']) {
+        expect(raw, contains(part));
+      }
+    });
+
+    test('интерфейс VPN', () async {
+      expect((await mtu({'tun': 1400}))['tun'], 1400);
+      expect((await mtu())['tun'], 1400);
+    });
+
+    test('негодное: ничего не записано', () async {
+      await create(jsonEncode(_wg()));
+      final before = await storedJson();
+      for (final b in [
+        {'tun': 500},
+        {'node': 'wg-home', 'mtu': 100},
+        {'node': 'wg-home'},
+        {'tun': 1400, 'node': 'wg-home', 'mtu': 1280},
+        <String, dynamic>{},
+      ]) {
+        await expectLater(mtu(b), throwsA(isA<BadRequest>()), reason: '$b');
+      }
+      await expectLater(
+          mtu({'node': 'no such', 'mtu': 1280}), throwsA(isA<NotFound>()));
+      expect(await storedJson(), before);
+      expect((await mtu())['tun'], 9000);
+    });
+  });
+
   test('WireGuard: чтение → правка address, mtu, allowed_ips → отправка; '
       'id, место, выключенность, detour, tls и ссылки сохранены', () async {
     final first = await create(_uriA);
@@ -350,6 +415,8 @@ void main() {
       {'register_detour_in_auto': 1},
       {'use_detour_servers': 1},
       {'replace_detour_chain': 1},
+      {'detour_only_missing': 1},
+      {'replace_detour_chain': true, 'detour_only_missing': true},
       {'on_update_action': 'nope'},
       {'import_rules_enabled': 1},
       {'identity': 5},
@@ -366,6 +433,62 @@ void main() {
     ]) {
       await refused<BadRequest>(
           id, {'raw': raw, 'tag_prefix': 'P', 'enabled': false, ...bad});
+    }
+  });
+
+  test('режим detour: флаги тела, ответ GET /subs и /folders, запись на диск',
+      () async {
+    final now = DateTime.utc(2026, 12, 23);
+    sub.debugSetEntries([
+      SubscriptionEntry(
+          list: SubscriptionServers(
+        id: 'sub-1',
+        name: 'Sub',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        url: 'https://example.com/sub',
+        lastUpdated: now,
+      )),
+      SubscriptionEntry(
+          list: FolderServers(
+        id: 'fold-1',
+        name: 'Fold',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+      )),
+    ]);
+    // Тело → режим после него; каждый шаг начинается с итога прошлого.
+    const steps = <(Map<String, dynamic>, DetourChainMode)>[
+      ({'detour_only_missing': true}, DetourChainMode.onlyMissing),
+      ({'replace_detour_chain': false}, DetourChainMode.onlyMissing),
+      ({'replace_detour_chain': true}, DetourChainMode.replace),
+      ({'detour_only_missing': false}, DetourChainMode.replace),
+      ({'detour_only_missing': true}, DetourChainMode.onlyMissing),
+      (
+        {'replace_detour_chain': false, 'detour_only_missing': false},
+        DetourChainMode.append
+      ),
+      ({'name': 'N'}, DetourChainMode.append),
+    ];
+    for (final id in ['sub-1', 'fold-1']) {
+      for (final (body, mode) in steps) {
+        await patch(id, body);
+        final got = await call('GET', '/subs/$id');
+        final policy = got['detour_policy'] as Map;
+        expect(policy['replace_detour_chain'], mode == DetourChainMode.replace,
+            reason: '$id $body');
+        expect(
+            policy['detour_only_missing'], mode == DetourChainMode.onlyMissing,
+            reason: '$id $body');
+        final disk = (await stored()).singleWhere((l) => l.id == id);
+        expect(disk.detourPolicy.chainMode, mode, reason: '$id $body');
+        // Ответ, присланный обратно, режим не меняет.
+        await patch(id, got);
+        expect(
+            sub.entries.singleWhere((e) => e.id == id).detourChainMode, mode);
+      }
     }
   });
 
@@ -547,6 +670,19 @@ void main() {
     expect(jsonDecode(s.rawBody), {
       'endpoints': [_wg(mtu: 1280)]
     });
+  });
+
+  test('сборки не было: причина названа', () async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    DebugRegistry.I.home = home;
+    final id = await create(jsonEncode(_wg()));
+    await SettingsStorage.setConfigLockedForDebug(true);
+    addTearDown(() => SettingsStorage.setConfigLockedForDebug(false));
+    final res = await patch(id, {'raw': jsonEncode(_wg(mtu: 1280))},
+        query: {'rebuild': 'true'});
+    expect(res['rebuilt'], isFalse);
+    expect(res['rebuild_error'], contains('config is locked'));
   });
 
   test('rebuild=true собирает конфиг с новым телом узла', () async {

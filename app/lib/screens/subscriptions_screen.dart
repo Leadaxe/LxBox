@@ -9,6 +9,8 @@ import '../models/server_list.dart';
 import '../models/ui_msg.dart';
 import '../services/community_servers_loader.dart';
 import '../services/error_format.dart';
+import '../services/lxbox_links.dart';
+import '../services/rule_links.dart';
 import '../services/settings_storage.dart';
 import '../services/subscription/auto_updater.dart';
 import '../services/url_launcher.dart';
@@ -17,6 +19,7 @@ import 'app_settings_screen.dart';
 import 'folder_detail_screen.dart';
 import 'node_settings_screen.dart';
 import 'qr_scan_screen.dart';
+import 'routing_screen.dart';
 import 'subscription_detail_screen.dart';
 import 'subscription_detail_screen/widgets/node_warnings_sheet.dart';
 import 'warp_wizard_screen.dart';
@@ -35,6 +38,7 @@ import 'chain_edit/new_chain_dialog.dart';
 import 'link_group/link_group_edit_flow.dart';
 import 'link_group/new_link_group_dialog.dart';
 import 'subscriptions_screen/widgets/add_icon_button.dart';
+import '../widgets/new_entry_highlight.dart';
 import 'subscriptions_screen/widgets/parse_input_error_banner.dart';
 import 'subscriptions_screen/widgets/chains_section.dart';
 import 'subscriptions_screen/widgets/link_group_tile.dart';
@@ -52,6 +56,7 @@ class SubscriptionsScreen extends StatefulWidget {
     required this.autoUpdater,
     this.focusEntryId,
     this.initialInput,
+    this.link,
   });
 
   final SubscriptionController subController;
@@ -66,6 +71,10 @@ class SubscriptionsScreen extends StatefulWidget {
   /// `add:<uri>` nudges-ленты). Только prefill: добавление подтверждает сам
   /// юзер кнопкой «+». null = пустое поле.
   final String? initialInput;
+
+  /// Задача 819 — ссылка `lxbox://sub/…` или `lxbox://node/…`, открытая
+  /// снаружи: сразу показать подтверждение добавления.
+  final String? link;
 
   @override
   State<SubscriptionsScreen> createState() => _SubscriptionsScreenState();
@@ -143,6 +152,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
     _inputController.addListener(_onInputForHighlightDismiss);
     _scrollController.addListener(_onScrollForHighlightDismiss);
+    final link = widget.link;
+    if (link != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addFromLxboxLink(link));
+      });
+    }
     final focus = widget.focusEntryId;
     if (focus != null) {
       WidgetsBinding.instance
@@ -191,7 +206,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
     if (!mounted) return;
     setState(() => _highlightOpacity = 0);
-    _highlightFadeTimer = Timer(const Duration(milliseconds: 400), () {
+    _highlightFadeTimer = Timer(kNewEntryHighlightFade, () {
       if (!mounted) return;
       setState(() {
         _highlightedEntryId = null;
@@ -258,7 +273,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     if (!mounted) return;
     _highlightScrollBaseline =
         _scrollController.hasClients ? _scrollController.offset : 0;
-    _highlightTimer = Timer(const Duration(seconds: 7), () {
+    _highlightTimer = Timer(kNewEntryHighlightHold, () {
       _dismissHighlight(animated: true);
     });
   }
@@ -491,14 +506,18 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
   /// эмитится укороченной, 2-хоповая перестаёт эмититься вовсе.
   void _notifyLinksCleared(NodeLinkNotice notice) {
     if (!mounted) return;
-    String names(List<String> carriers) {
+    String list(List<String> carriers, String Function(String) quote) {
       final all = [
         for (final n in carriers)
           if (n.isNotEmpty) n,
       ];
-      if (all.isEmpty) return '';
-      final shown = all.take(3).map((n) => '"$n"').join(', ');
-      return ' ($shown${all.length > 3 ? ' +${all.length - 3}' : ''})';
+      final shown = all.take(3).map(quote).join(', ');
+      return '$shown${all.length > 3 ? ' +${all.length - 3}' : ''}';
+    }
+
+    String names(List<String> carriers) {
+      final shown = list(carriers, (n) => '"$n"');
+      return shown.isEmpty ? '' : ' ($shown)';
     }
 
     final subject = notice.subject;
@@ -513,6 +532,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         getLocalText.plural('%d servers deleted', subject.count),
     };
     final change = notice.change;
+    final leftOut = list(change.handshakeCarriers, (n) => n);
     final parts = [
       if (change.detourCarriers.isNotEmpty)
         getLocalText.s('detour removed from %s source(s)',
@@ -529,7 +549,12 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
         linkGroupsTouchedPart(change.touchedLinkGroups),
     ];
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('$lead — ${parts.join(', ')}.'),
+      content: Text([
+        parts.isEmpty ? '$lead.' : '$lead — ${parts.join(', ')}.',
+        // Помощник WARP удалён: ссылка осталась, узел в VPN не идёт.
+        if (leftOut.isNotEmpty)
+          getLocalText.s('Left out of the VPN: %s', leftOut),
+      ].join(' ')),
     ));
   }
 
@@ -705,6 +730,14 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       await _pasteFromClipboard();
       return;
     }
+    if (_isLxboxLink(text)) {
+      if (await _addFromLxboxLink(text) && mounted) {
+        _ignoreInputDismiss = true;
+        _inputController.clear();
+        _ignoreInputDismiss = false;
+      }
+      return;
+    }
     final baseline = _entryIds(widget.subController);
     await widget.subController.addFromInput(text);
     if (widget.subController.lastError == null) {
@@ -746,6 +779,66 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     );
   }
 
+  /// Ссылка L×Box, которую понимает вставка: подписка, сервер или правила.
+  bool _isLxboxLink(String text) =>
+      isLxboxServerLink(text) || isRulesLink(text);
+
+  /// Задача 819 — ссылка `lxbox://` снаружи, из буфера, поля ввода или
+  /// QR-кода. До «Add» ничего не добавляется и не скачивается. Правила уходят
+  /// в свой предпросмотр. `true` — добавлено.
+  Future<bool> _addFromLxboxLink(String text,
+      {UserSource origin = UserSource.paste}) async {
+    if (isRulesLink(text)) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => RoutingScreen(
+          subController: widget.subController,
+          homeController: widget.homeController,
+          initialTab: RoutingTab.rules,
+          rulesLink: text,
+        ),
+      ));
+      return false;
+    }
+    final LxboxLink link;
+    try {
+      link = parseLxboxLink(text);
+    } on LxboxLinkException catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(lxboxLinkErrorText(e.message))));
+      return false;
+    }
+    final title = getLocalText.s("Add servers");
+    final (input, name) = switch (link) {
+      LxboxSubLink(:final url, :final name) => (url, name),
+      LxboxNodeLink(:final text) => (text, ''),
+    };
+    final analysis = analyzeLxboxLink(link);
+    if (analysis.type == 'unknown') {
+      showUnknownFormatDialog(context, input, title: title);
+      return false;
+    }
+    final confirmed = await showConfirmAddDialog(context, analysis, title: title);
+    if (confirmed != true || !mounted) return false;
+    final baseline = _entryIds(widget.subController);
+    await widget.subController
+        .addFromInput(input, origin: origin, subscriptionName: name);
+    final addErr = widget.subController.lastError;
+    if (addErr == null) {
+      _snackExtrasDropped();
+      await _regenerateAndSave(entryBaseline: baseline);
+      return true;
+    }
+    if (mounted) {
+      _presentParseRejectSheetIfNeeded();
+      if (addErr is! ParseInputRejectedMsg || !addErr.hasDropped) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(addErr.render())),
+        );
+      }
+    }
+    return false;
+  }
+
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -758,6 +851,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       return;
     }
 
+    if (_isLxboxLink(text)) {
+      if (mounted) await _addFromLxboxLink(text);
+      return;
+    }
     final analysis = analyzeClipboard(text);
     if (!mounted) return;
 
@@ -808,6 +905,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     }
 
     final text = outcome.value;
+    if (_isLxboxLink(text)) {
+      await _addFromLxboxLink(text, origin: UserSource.qr);
+      return;
+    }
     final analysis = analyzeClipboard(text);
     if (!mounted) return;
 
@@ -1185,6 +1286,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       entry,
       subController: widget.subController,
       autoUpdater: widget.autoUpdater,
+      onCopyAdded: _beginNewEntryHighlight,
     );
   }
 
@@ -1322,16 +1424,16 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
           child: AnimatedContainer(
             key: _tileKey(entry.id),
             duration: const Duration(milliseconds: 400),
-            decoration: highlighted
-                ? BoxDecoration(
-                    color: cs.primaryContainer
-                        .withValues(alpha: 0.5 * _highlightOpacity),
-                    border: _highlightMode == _HighlightMode.focus
-                        ? Border(
-                            left: BorderSide(color: cs.primary, width: 3))
-                        : null,
-                  )
-                : null,
+            decoration: !highlighted
+                ? null
+                : _highlightMode == _HighlightMode.focus
+                    ? BoxDecoration(
+                        color: cs.primaryContainer
+                            .withValues(alpha: 0.5 * _highlightOpacity),
+                        border: Border(
+                            left: BorderSide(color: cs.primary, width: 3)),
+                      )
+                    : newEntryHighlightDecoration(cs, _highlightOpacity),
             // Фон подсветки — DecoratedBox над ближайшим Material: без своего
             // прозрачного Material ink строки рисовался бы под ним (невидим),
             // а debug-сборка ловила assert ListTile.
@@ -1369,7 +1471,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                   }
                   final isDirectServer =
                       entry.url.isEmpty && entry.connections.isNotEmpty;
-                  Navigator.push(
+                  // «Duplicate to servers» на экране подписки кладёт копию в
+                  // этот список: по возврату она подсвечивается, как новая.
+                  final baseline = _entryIds(widget.subController);
+                  unawaited(Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) => isDirectServer
@@ -1381,9 +1486,17 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                           : SubscriptionDetailScreen(
                               entry: entry,
                               controller: widget.subController,
+                              homeController: widget.homeController,
                             ),
                     ),
-                  );
+                  ).then((_) {
+                    if (!mounted) return;
+                    final newId =
+                        _firstNewEntryId(baseline, widget.subController);
+                    if (newId != null) {
+                      unawaited(_beginNewEntryHighlight(newId));
+                    }
+                  }));
                 },
               ),
             ),

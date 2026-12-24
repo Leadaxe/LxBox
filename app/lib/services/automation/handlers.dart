@@ -5,6 +5,7 @@ import '../app_log.dart';
 import '../core_reject/core_reject_runner.dart';
 import '../debug/context.dart';
 import '../debug/contract/errors.dart';
+import '../debug/handlers/_shared.dart' show buildFailure;
 import '../settings_storage.dart';
 import '../subscription/auto_updater.dart';
 import 'event_emitter.dart';
@@ -83,7 +84,7 @@ Future<int> actionRebuildConfig(DebugContext ctx) async {
   final json = await sub.generateConfig();
   if (json == null) {
     throw UpstreamError(
-        'generate failed: ${sub.lastError?.renderEn() ?? ''}');
+        'generate failed: ${buildFailure(sub)}');
   }
   final saved = await home.saveParsedConfig(json);
   if (!saved) {
@@ -149,7 +150,8 @@ Future<int> actionUrltestAll(DebugContext ctx) async {
 /// `start-vpn` — запросить старт VPN (идемпотентно: noop если up).
 ///
 /// §494 — `guard=false` (по умолчанию): прежний путь `home.start()` через
-/// Activity, без цикла страховки, — байт в байт как до §494. Контроллер
+/// Activity, без цикла страховки: отказ ядра, как у старта с плитки, чинит
+/// сама служба VPN (`StartRepairClient.kt`). Контроллер
 /// подписок ему НЕ нужен и требоваться не должен: иначе публичный
 /// `POST /action/start-vpn` отвечал бы 409 там, где раньше стартовал (ревью
 /// после v2.25.1, L2). `guard=true` — через [runCoreRejectGuard], которому

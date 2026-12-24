@@ -47,6 +47,10 @@ enum ProbeStatus {
   /// §336 — узел-группа (§322): своего замера нет, члены тестируются
   /// поштучно. Не ошибка — нейтральный вердикт.
   group,
+
+  /// Узел WARP с помощником (`handshake_detour`), которого в пробе нет: без
+  /// VPN не проверяется. Не ошибка — нейтральный вердикт.
+  needsVpn,
 }
 
 class ProbeResult {
@@ -195,6 +199,7 @@ class ProbeRunner {
               switch (why) {
                 'broken' => ProbeStatus.broken,
                 'group' => ProbeStatus.group, // §336
+                kProbeNeedsVpn => ProbeStatus.needsVpn,
                 _ => ProbeStatus.invalid,
               },
               message: why,

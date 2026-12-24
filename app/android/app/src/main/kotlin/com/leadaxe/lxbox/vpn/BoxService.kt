@@ -20,10 +20,10 @@ import androidx.core.content.ContextCompat
 import com.leadaxe.lxbox.R
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.CommandServerHandler
-import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
 import io.nekohasekai.libbox.PlatformInterface
 import io.nekohasekai.libbox.SystemProxyStatus
+import io.nekohasekai.libbox.newCommandServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +36,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import io.nekohasekai.libbox.StringIterator
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicReference
 
@@ -235,6 +234,9 @@ class BoxService(
     /// Поколение старта, остановленного по сроку: поздний отказ его вызова
     /// ядра (`stopAndAlert`) не перебивает причину «не уложился в срок».
     @Volatile private var hungStart = -1
+
+    /// Срок идущего старта; на время починки конфига снимается.
+    private var startLimit: kotlinx.coroutines.Job? = null
 
     private val notification: ServiceNotification by lazy { ServiceNotification(service) }
 
@@ -612,7 +614,10 @@ class BoxService(
             receiverRegistered = true
         }
 
-        armStartLimit(ledger.generation)
+        val generation = ledger.generation
+        // Повторный старт системой (`intent == null`) страховкой не ведётся.
+        val guarded = intent?.getBooleanExtra(BoxVpnService.EXTRA_GUARDED, false) ?: false
+        startLimit = armStartLimit(generation)
         serviceScope.launch {
             try {
                 // Force-stop прошлого туннеля объявляет Stopped раньше, чем
@@ -628,7 +633,7 @@ class BoxService(
                 }
                 BoxApplication.ensureLibbox()
                 startCommandServer()
-                startSingbox()
+                startSingbox(generation, guarded)
             } catch (e: CancellationException) {
                 // 797 — отказ старта (`stopAndAlert`) сам останавливает сервис:
                 // `stopSelf` → `onDestroy` → `serviceScope.cancel()`, и эта
@@ -769,7 +774,9 @@ class BoxService(
         //
         // Обратный порядок ничего не ломает и на штатном `doStop`: `closeService()`
         // не ходит в gRPC-транспорт, а CommandClient-канал уже разорван выше.
-        runCatching { cs.close() }
+        // 1.15: остановка сервера — `goClose()`; `close()` биндинга лишь отпускает
+        // ссылку, после него `closeService()` не вызвать.
+        runCatching { cs.goClose() }
             .onFailure { Log.w(TAG, "closeCommandServerAtomic($reason): close failed: ${it.message}") }
         Log.w(TAG, "[fd §330] listener closed($reason) at=${SystemClock.elapsedRealtime()}ms")
         trace?.mark("closeCommandServer: listener closed, closeService begin")
@@ -780,7 +787,44 @@ class BoxService(
         }
     }
 
-    private suspend fun startSingbox() {
+    /// Ядро отвергло старт: починка конфига и одна новая попытка
+    /// ([repairStartOnce]). Срок старта на время починки снят: он сторожит вызов
+    /// ядра, а у починки свой ([StartRepairClient.LIMIT_MS]); повтору взводится
+    /// заново.
+    private suspend fun repairStart(
+        refused: Throwable,
+        generation: Int,
+        guarded: Boolean,
+        retry: (config: String) -> Unit,
+    ): RepairedStart {
+        val scope = currentCoroutineContext()
+        val end = repairStartOnce(
+            refused,
+            guarded,
+            alive = {
+                scope.isActive && !destroyed && status == VpnStatus.Starting && ledger.owns(generation)
+            },
+            repair = { core, alive ->
+                startLimit?.cancel()
+                appLogLine("INFO [vpn] the core refused the start, repairing the config: $core")
+                val t0 = SystemClock.elapsedRealtime()
+                StartRepairClient.repair(service, core, alive).also {
+                    val line = "[vpn] start repair: $it in ${SystemClock.elapsedRealtime() - t0}ms"
+                    // Окна обычно нет, и журнал приложения строку не получит.
+                    Log.i(TAG, line)
+                    appLogLine("INFO $line")
+                }
+            },
+            retry = {
+                startLimit = armStartLimit(generation)
+                retry(ConfigManager.load())
+            },
+        )
+        if (end is RepairedStart.Cancelled) withContext(Dispatchers.Main) { doStop() }
+        return end
+    }
+
+    private suspend fun startSingbox(generation: Int, guarded: Boolean) {
         try {
             BoxApplication.ensureLibbox()
         } catch (t: Throwable) {
@@ -789,7 +833,7 @@ class BoxService(
             return
         }
 
-        val config = ConfigManager.load()
+        var config = ConfigManager.load()
         if (config.isBlank() || config == "{}") {
             stopAndAlert(L10n.str(service, R.string.stop_alert_empty_config))
             return
@@ -855,18 +899,29 @@ class BoxService(
             CacheDbLockRetry.startOrRetry("vpn") {
                 cs.startOrReloadService(config, buildOverrideOptions(config))
             }
-        } catch (t: Throwable) {
+        } catch (refused: Throwable) {
+            // Старт с плитки, при загрузке, из автоматизации, сторожем и т. п.:
+            // тот же цикл, что у кнопки Start, и ровно одна новая попытка.
+            val end = repairStart(refused, generation, guarded) { repaired ->
+                config = repaired
+                CacheDbLockRetry.startOrRetry("vpn") {
+                    cs.startOrReloadService(repaired, buildOverrideOptions(repaired))
+                }
+            }
+            if (end is RepairedStart.Cancelled || end is RepairedStart.NotOurs) return
             // Фича 478 / Д-1 — человеку идёт локализованный шаблон, страховке
             // рядом едет СЫРОЙ `t.message` (EXTRA_CORE_ERROR). Разбирать
             // витрину нельзя: в ru у неё другой префикс, и грамматика §9
             // молча не находилась бы.
-            val core = t.message ?: ""
-            stopAndAlert(
-                L10n.str(service, R.string.stop_alert_start_failed, core),
-                coreError = core,
-                usage = USAGE_CORE_REFUSED,
-            )
-            return
+            if (end is RepairedStart.Refused) {
+                val core = end.error.message ?: ""
+                stopAndAlert(
+                    L10n.str(service, R.string.stop_alert_start_failed, core),
+                    coreError = core,
+                    usage = USAGE_CORE_REFUSED,
+                )
+                return
+            }
         }
 
         // §050 — port from reference SagerNet BoxService.kt 1.13.11
@@ -1033,7 +1088,8 @@ class BoxService(
         // сокете: остановить её (§747, итерация 2 — проба снова в процессе
         // сервиса, согласования между процессами нет).
         runCatching { ProbeSession.stop() }
-        val cs = CommandServer(this, platformInterface)
+        val cs = newCommandServer(this, platformInterface)
+            ?: error("core returned no command server")
         cs.start()
         commandServer.set(cs)
     }
@@ -1099,10 +1155,24 @@ class BoxService(
     /// (поток core-лога → AppLog). warn-строки — `Log.e`: `logcat_tail` пака
     /// поддержки снимается с уровнем E.
     private fun newStopTrace(path: String) =
-        StopTrace(path, service.filesDir) { line, warn ->
-            if (warn) Log.e(TAG, line) else Log.i(TAG, line)
-            appLogLine("${if (warn) "WARN" else "INFO"} $line")
-        }
+        StopTrace(
+            path, service.filesDir,
+            emit = { line, warn ->
+                if (warn) Log.e(TAG, line) else Log.i(TAG, line)
+                appLogLine("${if (warn) "WARN" else "INFO"} $line")
+            },
+            versions = ::stopDumpVersions,
+        )
+
+    /// Версии для заголовка дампа зависшей остановки. Версия ядра — только
+    /// запомненная (`NativeCache`, §747): звать ядро из зависшей остановки
+    /// нельзя, оно может не ответить.
+    private fun stopDumpVersions(): String {
+        val info = service.packageManager.getPackageInfo(service.packageName, 0)
+        val code = androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)
+        val core = NativeCache.coreVersion(service, info.lastUpdateTime) ?: "unknown"
+        return "app=${info.versionName} build=$code core=$core"
+    }
 
     /// §668 — снимок контекста на входе остановки. Читается вне Main
     /// (конфиг — файл).
@@ -1231,7 +1301,7 @@ class BoxService(
     /// окна есть, только пока окно открыто, а старт с плитки, автозапуска или
     /// автоматизации идёт и без него. Не уложился — принудительная остановка с
     /// причиной; поколение [gen] — старт этого вызова, а не следующий.
-    private fun armStartLimit(gen: Int) {
+    private fun armStartLimit(gen: Int) =
         serviceScope.launch {
             val (nodes, endpoints) = CoreHangLimits.count(ConfigManager.load())
             val limit = CoreHangLimits.startMs(nodes, endpoints, CoreHangLimits.overrideMs(service))
@@ -1249,7 +1319,6 @@ class BoxService(
                 )
             }
         }
-    }
 
     /// Перезапуск ядра на живом VPN ограничен сроком
     /// ([CoreHangLimits.reloadMs]): статус всё время `Started`, порог окна его
@@ -1364,6 +1433,7 @@ class BoxService(
         // doForceStop / onRevoke / stopAndAlert / exit) — желание снято,
         // сторож снят. Гибель процесса сюда не приходит — на то и сторож.
         val appCtx = service.applicationContext
+        vpnDesiredAfter(newStatus)?.let { BootReceiver.setVpnDesired(appCtx, it) }
         when (newStatus) {
             VpnStatus.Started -> {
                 // Статистика использования — суточные счётчики: старт туннеля.
@@ -1373,7 +1443,6 @@ class BoxService(
                 com.leadaxe.lxbox.bgupdate.BackgroundUpdate.kickUsage(appCtx)
                 LastCoreStop.clear(appCtx)
                 BootReceiver.resetStickyRestarts(appCtx)
-                BootReceiver.setVpnDesired(appCtx, true)
                 watchdogJob?.cancel()
                 watchdogJob = VpnWatchdog.startTicker(
                     appCtx, serviceScope,
@@ -1389,7 +1458,6 @@ class BoxService(
             VpnStatus.Stopped -> {
                 UsageJournal.onStopped(appCtx)
                 BgLifecycle.startSettled()
-                BootReceiver.setVpnDesired(appCtx, false)
                 watchdogJob?.cancel()
                 watchdogJob = null
                 VpnWatchdog.disarm(appCtx)
@@ -1487,7 +1555,7 @@ class BoxService(
                 notification.stop()
                 tunFd.allow()
                 setStatus(VpnStatus.Starting)
-                serviceScope.launch { startSingbox() }
+                serviceScope.launch { startSingbox(ledger.generation, guarded = false) }
                 return@runCatching
             }
             val config = ConfigManager.load()
@@ -1508,6 +1576,7 @@ class BoxService(
             }
             result
                 .onSuccess {
+                    TunnelState.reloadDone()
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }
@@ -1576,12 +1645,10 @@ class BoxService(
     ///   работает лишь на рутированном Android). Провод из persistent-флага
     ///   `BootReceiver.isAutoRedirect` (default false); UI-тоггла пока нет.
     private fun buildOverrideOptions(config: String): OverrideOptions {
-        val options = OverrideOptions()
-
         // §124 — autoRedirect: root-only tproxy. Провод из persistent-флага
         // (default false). UI-тоггла пока нет — флаг управляется через prefs/adb;
         // на не-root устройстве ядро вернёт ошибку, поэтому дефолт false безопасен.
-        options.autoRedirect = BootReceiver.isAutoRedirect(service)
+        val autoRedirect = BootReceiver.isAutoRedirect(service)
 
         val isAllowMode = runCatching {
             val inbounds = JSONObject(config).optJSONArray("inbounds") ?: return@runCatching false
@@ -1595,28 +1662,14 @@ class BoxService(
         }.getOrDefault(false)
 
         if (isAllowMode) {
-            options.includePackage = singleStringIterator(service.packageName)
             Log.d(TAG, "[vpn] override: +self (${service.packageName}) — allow-mode")
         }
-        return options
+        return OverrideOptions(
+            autoRedirect = autoRedirect,
+            includePackage = if (isAllowMode) listOf(service.packageName) else emptyList(),
+            excludePackage = emptyList(),
+        )
     }
-
-    /// Минимальный `StringIterator` на один элемент — для self-пакета в
-    /// `OverrideOptions.includePackage` (см. §124).
-    private fun singleStringIterator(value: String): StringIterator =
-        object : StringIterator {
-            private var consumed = false
-            override fun len(): Int = 1
-            override fun hasNext(): Boolean = !consumed
-            // §151 F1 — JNI no-throw: `StringIterator.Next()` — Go-метод БЕЗ
-            // `error`, throw = `Runtime::Abort`. За концом отдаём "", не бросаем
-            // (хотя текущая реализация и не бросала — фиксируем инвариант явно).
-            override fun next(): String {
-                if (consumed) return ""
-                consumed = true
-                return value
-            }
-        }
 
     /// §049 F17 — реальный state HTTP-proxy для Clash dashboard.
     /// Match reference: cast service → VPNService и читаем флаги (у нас
@@ -1626,15 +1679,14 @@ class BoxService(
     /// `CommandServerHandler`. На любой сбой возвращаем пустой `SystemProxyStatus()`
     /// (available=false/enabled=false), а не даём исключению пролететь в JNI.
     override fun getSystemProxyStatus(): SystemProxyStatus = runCatching {
-        SystemProxyStatus().apply {
-            if (service is BoxVpnService) {
-                available = service.systemProxyAvailable
-                enabled = service.systemProxyEnabled
-            }
-        }
+        val vpn = service as? BoxVpnService
+        SystemProxyStatus(
+            available = vpn?.systemProxyAvailable ?: false,
+            enabled = vpn?.systemProxyEnabled ?: false,
+        )
     }.getOrElse {
         Log.e(TAG, "getSystemProxyStatus failed (fail-safe empty)", it)
-        SystemProxyStatus()
+        SystemProxyStatus(available = false, enabled = false)
     }
 
     // §141 P1.1a — делегирует в serviceReload(), который теперь сам no-throw.
@@ -1807,7 +1859,7 @@ class BoxService(
             context,
             notification.identifier,
             notification.openURL,
-            Taildrop.NoteText(notification.title ?: "", notification.body ?: "", notification.subtitle ?: ""),
+            Taildrop.NoteText(notification.title, notification.body, notification.subtitle),
         )
     }
 }

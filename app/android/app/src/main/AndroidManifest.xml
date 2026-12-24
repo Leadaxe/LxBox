@@ -114,8 +114,9 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
             </intent-filter>
-            <!-- Задача 819 — ссылки `lxbox://rules:…` из браузера и других
-                 приложений. Импорт всегда идёт через окно предпросмотра. -->
+            <!-- Задача 819 — ссылки `lxbox://` (подписка, сервер, правила) из
+                 браузера и других приложений. Добавление и импорт — всегда
+                 через окно подтверждения. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -407,6 +408,13 @@
              процессе. Логики и данных через привязку нет. -->
         <service
             android:name=".vpn.UiKeepAliveService"
+            android:process=":ui"
+            android:exported="false" />
+        <!-- 478 — ядро отвергло старт VPN без окна (плитка, загрузка,
+             автоматизация): служба привязывается сюда, процесс окна выключает
+             названные ядром серверы и пересобирает конфиг. -->
+        <service
+            android:name=".bgupdate.StartRepairService"
             android:process=":ui"
             android:exported="false" />
         <!-- §747 — канал окна к сервисной стороне: вызов с ответом

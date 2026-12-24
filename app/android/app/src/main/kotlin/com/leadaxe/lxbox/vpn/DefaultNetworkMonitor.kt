@@ -4,7 +4,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.util.Log
-import io.nekohasekai.libbox.InterfaceUpdateListener
+import io.nekohasekai.libbox.InterfaceUpdateListenerRef
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,7 +18,7 @@ object DefaultNetworkMonitor {
     private const val RESET_DEBOUNCE_MS = 1500L
 
     var defaultNetwork: Network? = null
-    private var listener: InterfaceUpdateListener? = null
+    private var listener: InterfaceUpdateListenerRef? = null
     private var scope: CoroutineScope? = null
 
     /// §087 — callback на genuine смену интерфейса (BoxService → resetNetwork()).
@@ -69,7 +69,7 @@ object DefaultNetworkMonitor {
         listener = null
     }
 
-    fun setListener(listener: InterfaceUpdateListener?) {
+    fun setListener(listener: InterfaceUpdateListenerRef?) {
         this.listener = listener
         if (listener != null) notifySync(defaultNetwork, listener)
     }
@@ -87,7 +87,7 @@ object DefaultNetworkMonitor {
     /// появляется в `NetworkInterface.getByName` с задержкой. Полный async-
     /// рефакторинг (через scope, как в `checkUpdate`) меняет контракт первичной
     /// нотификации → отдельная device-verified задача.
-    private fun notifySync(network: Network?, listener: InterfaceUpdateListener) {
+    private fun notifySync(network: Network?, listener: InterfaceUpdateListenerRef) {
         runCatching {
             if (network == null) {
                 listener.updateDefaultInterface("", -1, false, false)

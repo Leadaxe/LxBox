@@ -32,6 +32,10 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
     companion object {
         private const val TAG = "BoxVpnService"
         const val ACTION_START = "com.leadaxe.lxbox.ACTION_START"
+
+        /// Старт ведёт страховка окна — см. [start].
+        internal const val EXTRA_GUARDED = "guarded"
+
         const val ACTION_STOP = "com.leadaxe.lxbox.ACTION_STOP"
         /// §129 — force-stop при зависшем-вхолостую ядре (см. BoxService.doForceStop).
         const val ACTION_FORCE_STOP = "com.leadaxe.lxbox.ACTION_FORCE_STOP"
@@ -196,7 +200,9 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             return true
         }
 
-        fun start(context: Context) {
+        /// [guarded] — старт ведёт страховка окна (фича 478): отказ ядра
+        /// разберёт она, сама служба конфиг не чинит ([StartRepairClient]).
+        fun start(context: Context, guarded: Boolean = false) {
             if (BgLifecycle.refusesStart) {
                 // Ядро брошено, процесс уходит через секунды: старт рядом с
                 // брошенным ядром повис бы снова. Повторный старт попадёт уже
@@ -210,7 +216,10 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             BgLifecycle.journal("start accepted in pid ${android.os.Process.myPid()} (status=${TunnelState.status.name})")
             // §747 G — процесс не завершается, пока система создаёт сервис.
             BgLifecycle.startRequested()
-            val intent = Intent(context, BoxVpnService::class.java).apply { action = ACTION_START }
+            val intent = Intent(context, BoxVpnService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_GUARDED, guarded)
+            }
             ContextCompat.startForegroundService(context, intent)
         }
 
@@ -475,38 +484,29 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             builder.allowBypass()
         }
 
-        val inet4 = options.inet4Address
-        while (inet4.hasNext()) { val a = inet4.next(); builder.addAddress(a.address(), a.prefix()) }
-        val inet6 = options.inet6Address
-        while (inet6.hasNext()) { val a = inet6.next(); builder.addAddress(a.address(), a.prefix()) }
+        for (a in options.inet4Address) builder.addAddress(a.address, a.prefix)
+        for (a in options.inet6Address) builder.addAddress(a.address, a.prefix)
 
         if (options.autoRoute) {
-            // libbox 1.14: dnsServerAddress стал StringIterator (раньше — одиночный
-            // OptionalString с .value). Добавляем все объявленные ядром DNS-сервера.
-            val dnsServers = options.dnsServerAddress
-            while (dnsServers.hasNext()) {
-                val dns = dnsServers.next()
+            // Добавляем все объявленные ядром DNS-сервера.
+            for (dns in options.dnsServerAddress) {
                 if (dns.isNotEmpty()) builder.addDnsServer(dns)
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                val r4 = options.inet4RouteAddress
-                if (r4.hasNext()) { while (r4.hasNext()) builder.addRoute(r4.next().toIpPrefix()) }
-                else if (options.inet4Address.hasNext()) builder.addRoute("0.0.0.0", 0)
+                for (r in options.inet4RouteAddress) builder.addRoute(r.toIpPrefix())
+                if (options.inet4RouteAddress.isEmpty() && options.inet4Address.isNotEmpty())
+                    builder.addRoute("0.0.0.0", 0)
 
-                val r6 = options.inet6RouteAddress
-                if (r6.hasNext()) { while (r6.hasNext()) builder.addRoute(r6.next().toIpPrefix()) }
-                else if (options.inet6Address.hasNext()) builder.addRoute("::", 0)
+                for (r in options.inet6RouteAddress) builder.addRoute(r.toIpPrefix())
+                if (options.inet6RouteAddress.isEmpty() && options.inet6Address.isNotEmpty())
+                    builder.addRoute("::", 0)
 
-                val x4 = options.inet4RouteExcludeAddress
-                while (x4.hasNext()) builder.excludeRoute(x4.next().toIpPrefix())
-                val x6 = options.inet6RouteExcludeAddress
-                while (x6.hasNext()) builder.excludeRoute(x6.next().toIpPrefix())
+                for (r in options.inet4RouteExcludeAddress) builder.excludeRoute(r.toIpPrefix())
+                for (r in options.inet6RouteExcludeAddress) builder.excludeRoute(r.toIpPrefix())
             } else {
-                val r4 = options.inet4RouteRange
-                if (r4.hasNext()) { while (r4.hasNext()) { val a = r4.next(); builder.addRoute(a.address(), a.prefix()) } }
-                val r6 = options.inet6RouteRange
-                if (r6.hasNext()) { while (r6.hasNext()) { val a = r6.next(); builder.addRoute(a.address(), a.prefix()) } }
+                for (r in options.inet4RouteRange) builder.addRoute(r.address, r.prefix)
+                for (r in options.inet6RouteRange) builder.addRoute(r.address, r.prefix)
             }
 
             // §539 — в debug-режиме (verbose core-логи, §345) собираем применённые
@@ -519,20 +519,16 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
             val applied = if (perAppDebug) mutableListOf<String>() else null
             val missing = if (perAppDebug) mutableListOf<String>() else null
             var perAppMode: String? = null
-            val incl = options.includePackage
-            if (incl.hasNext()) {
+            if (options.includePackage.isNotEmpty()) {
                 perAppMode = "allow"
-                while (incl.hasNext()) {
-                    val pkg = incl.next()
+                for (pkg in options.includePackage) {
                     try { builder.addAllowedApplication(pkg); if (perAppDebug) sortPerApp(pkg, applied!!, missing!!) }
                     catch (_: NameNotFoundException) { missing?.add(pkg) }
                 }
             }
-            val excl = options.excludePackage
-            if (excl.hasNext()) {
+            if (options.excludePackage.isNotEmpty()) {
                 perAppMode = if (perAppMode == null) "deny" else "allow+deny"
-                while (excl.hasNext()) {
-                    val pkg = excl.next()
+                for (pkg in options.excludePackage) {
                     try { builder.addDisallowedApplication(pkg); if (perAppDebug) sortPerApp(pkg, applied!!, missing!!) }
                     catch (_: NameNotFoundException) { missing?.add(pkg) }
                 }
@@ -545,14 +541,14 @@ class BoxVpnService : VpnService(), PlatformInterfaceWrapper {
         }
 
         // §049 F17: треккаем state HTTP-proxy для CommandServerHandler.getSystemProxyStatus.
-        if (options.isHTTPProxyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (options.httpProxyEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             systemProxyAvailable = true
             systemProxyEnabled = true
             builder.setHttpProxy(
                 ProxyInfo.buildDirectProxy(
                     options.httpProxyServer,
                     options.httpProxyServerPort,
-                    options.httpProxyBypassDomain.toList()
+                    options.httpProxyBypassDomain
                 )
             )
         } else {

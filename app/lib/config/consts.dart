@@ -28,6 +28,16 @@ const kDirectOutboundTag = 'direct-out';
 /// §267 — зеркало `magic_nodes.block.tag`. Опция селектора + route_final.
 const kBlockOutboundTag = 'block';
 
+/// §784, контракт 1.1.257 (`docs/NODE_LINK.md` §9.2) — `route_final`-литералы,
+/// которые не outbound'ы: ядро отвергает конфиг с ними («default outbound not
+/// found»). В хранение попадают из бэкапа (лаунчер их раньше предлагал).
+/// Блокировка остаётся блокировкой, `direct` — прямым выходом.
+const kRouteFinalLiterals = {
+  'reject': kBlockOutboundTag,
+  'drop': kBlockOutboundTag,
+  'direct': kDirectOutboundTag,
+};
+
 /// Префикс в `tag`, помечающий ноду как detour-сервер (посредник-dialer,
 /// не endpoint). Ставится:
 ///   - парсером при разборе chained-нод подписки (автоматически);

@@ -1,10 +1,15 @@
+import 'parser/body_decoder.dart';
+
 /// Эвристики для типичных причин, почему подписка распарсилась в 0 узлов
 /// (night T3-3). Пробегаем по raw body и возвращаем короткую подсказку
 /// юзеру ("это HTML страница, не подписка", "похоже на Clash YAML").
 ///
 /// Возвращает `null` если эвристики не сработали — caller показывает
 /// generic-месседж.
-String? diagnoseEmptyParse(String rawBody) {
+///
+/// [decoded] — то же тело после `decode`: опознанный профиль OpenVPN — не
+/// фраза сервера, причину его отказа несёт `dropped[]` разбора.
+String? diagnoseEmptyParse(String rawBody, {DecodedBody? decoded}) {
   if (rawBody.isEmpty) {
     return 'Empty response from server';
   }
@@ -38,7 +43,9 @@ String? diagnoseEmptyParse(String rawBody) {
   // Plain-text error from provider. Должно быть message-like (буквы+пробелы+
   // простая пунктуация), без следов config-синтаксиса (фигурные/квадратные
   // скобки, двоеточия, знак "=", угловые скобки — признаки YAML/JSON/INI/HTML).
-  if (sample.length < 200 && _looksLikePlainMessage(sample)) {
+  if (decoded is! ProfileConfig &&
+      sample.length < 200 &&
+      _looksLikePlainMessage(sample)) {
     return 'Server returned a plain message (not a subscription): '
         '"${sample.replaceAll("\n", " ").trim()}"';
   }

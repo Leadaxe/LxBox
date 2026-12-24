@@ -458,6 +458,12 @@ own parser by that form, and the `vpn://` container and provider service lines
 are recognised by `source_kinds.json`. Without a loaded registry no link is
 parsed; `engine_no_scheme_names_test` forbids scheme literals in the dispatcher.
 
+OpenVPN profiles add one more input space, `directives`: a line is a name and
+arguments, keys sit in `<name>` blocks (`engine/directive_space.dart`). The
+lexer knows no directive names; which one goes where is the registry section
+`openvpn-client.json` → `mappers.ovpn`, and anything it does not declare comes
+out as a code. The profile runs through the same interpreter as the links.
+
 Step 7 brought over the last two schemes — **masque** and **wireguard/AWG** —
 and with them the **second input of the same scheme, the INI text**
 (`wg-quick`). A mapper takes the source text, so an INI mapper differs from a
@@ -930,7 +936,8 @@ builder/                     # NodeSpec + template → sing-box config
   post_steps/heal_invalid_reality.dart          # §343 insurance against a malformed REALITY block (short_id)
   post_steps/tun_packages.dart    #   applyTunPackages — the OS split tunnel (§046, the last step)
 subscription/                # fetching and auto-updating subscriptions
-  sources.dart               #   sealed SubscriptionSource (Url/File/Clipboard/Inline/Qr) + fetch (3-try backoff);
+  sources.dart               #   sealed SubscriptionSource (Url/File/Clipboard/Inline/Qr) + fetch (3-try backoff;
+                             #   Proxy mode: one more try through the app's own proxy, path from usage_sender);
                              #   §129 a file subscription: url=file:<uuid> (input_helpers.isFileSubscription) reads
                              #   from the cache, not the network; switching online↔file is transactional
   auto_updater.dart          #   a five-trigger refresh plus a per-sub interval, retry/fail caps and dedup (§027)
@@ -2109,7 +2116,7 @@ BoxService (per instance, recreated with every new BoxVpnService)
 
 **Force-stop has two delivery channels** (§663): while the stop receiver is registered, `BoxVpnService.forceStop` sends the `ACTION_FORCE_STOP` broadcast; once it is gone (`doStop` unregisters it before the core teardown, as do `onRevoke`/`exit`), it calls `startService(ACTION_FORCE_STOP)`, and `onStartCommand` routes it to `doForceStop()` ahead of the foreground notification and the `status != Stopped` guard. Without the second channel a teardown stuck in Go left the service in `Stopping` for good.
 
-**Stop steps are traced and capped** (§668): `doStop` and `doForceStop` run each teardown step (`closeFileDescriptor`, `DefaultNetworkMonitor.stop`, `closeCommandServerAtomic`) through `StopTrace.step` — the call runs on its own daemon thread and the coroutine waits with `withTimeoutOrNull`, because `withTimeout` around a blocking JNI call caps nothing. Ceilings: 3 / 3 / 20 s for `doStop` (the last one at least 15 s, §287), 2 s each for `doForceStop`. Begin/done marks and a context snapshot (WG endpoint count, time since the last pause/wake/resetNetwork/reload, Doze) go to logcat and to the app log over the core-log channel; a step past 5 s logs `stuck at <step>` at WARN, takes `PProfClient.goroutineDump()` once and writes `filesDir/stop_stuck_goroutines.txt`, which the support pack carries as `stop_stuck_goroutines`. `doStop` runs on `forceStopScope`; after the steps it sets `Stopped` + `stopSelf()` only if the instance is not destroyed and still `Stopping`. An abandoned Go call keeps its thread and may still hold core locks or ports, the same risk as force-stop.
+**Stop steps are traced and capped** (§668): `doStop` and `doForceStop` run each teardown step (`closeFileDescriptor`, `DefaultNetworkMonitor.stop`, `closeCommandServerAtomic`) through `StopTrace.step` — the call runs on its own daemon thread and the coroutine waits with `withTimeoutOrNull`, because `withTimeout` around a blocking JNI call caps nothing. Ceilings: 3 / 3 / 20 s for `doStop` (the last one at least 15 s, §287), 2 s each for `doForceStop`. Begin/done marks and a context snapshot (WG endpoint count, time since the last pause/wake/resetNetwork/reload, Doze) go to logcat and to the app log over the core-log channel; a step past 5 s logs `stuck at <step>` at WARN, takes `PProfClient.goroutineDump()` once and writes `filesDir/stop_stuck_goroutines.txt`, which the support pack carries as `stop_stuck_goroutines`. The file starts with `[stop] dump written <date with zone> app=… build=… core=…`: it is a single file that survives app updates, so the line tells an old hang from a new one. `doStop` runs on `forceStopScope`; after the steps it sets `Stopped` + `stopSelf()` only if the instance is not destroyed and still `Stopping`. An abandoned Go call keeps its thread and may still hold core locks or ports, the same risk as force-stop.
 
 ### Channel Contract
 

@@ -54,9 +54,10 @@ sing-box `detour`), Направления как переключаемый ups
   эмитится», «выключенный член — тот же исход», «detour на себя —
   носитель выпадает», «каскад: цель выпала — выпадает и тот, кто ходил
   через неё». Мутация: снять ключ `detour` и оставить узел.
-- **P2. Append vs Replace.** «Fill missing» (умолчание) сохраняет родную
-  цепочку узла и дописывает выбранный outbound хвостом; «Replace all»
-  отбрасывает родную цепочку; «Don't use detour servers» снимает detour
+- **P2. Append vs Replace.** «Add to all» (умолчание) сохраняет родную
+  цепочку узла и дописывает выбранный outbound хвостом; «Replace existing»
+  отбрасывает родную цепочку; «Only where missing» узел с родной цепочкой не
+  трогает, а выбранный outbound даёт остальным; «Don't use detour servers» снимает detour
   и побеждает выбранный outbound. Свидетель: юниты «append (default):
   main.detour = override (1-hop)», «replace (explicit toggle)»,
   «useDetourServers=false + override → no detour». Мутация: override
@@ -145,8 +146,8 @@ sing-box `detour`), Направления как переключаемый ups
 |---|---|---|---|---|
 | Узел (сервер, член папки) | Detour server | None · член своей папки · detour-Направление · свободный сервер | None | `detour` |
 | Подписка / папка | Detour servers (mode) | Use … own detours · Add detour · Don't use | Use | `detour` звеньев |
-| ↳ Add detour | Outbound + Replace all / Fill missing | ссылка · режим | — · Fill missing | `detour` хвоста |
-| ↳ Use / Fill missing | Register detour servers / in auto group | вкл/выкл | выкл/выкл | звенья в `selector` / `<tag>-auto` |
+| ↳ Add detour | Outbound + Replace existing / Add to all / Only where missing | ссылка · режим | — · Add to all | `detour` хвоста |
+| ↳ Use / Add to all / Only where missing | Register detour servers / in auto group | вкл/выкл | выкл/выкл | звенья в `selector` / `<tag>-auto` |
 | Направление | Use as detour | вкл/выкл | выкл | — |
 | Направление | Include auto (urltest): Mode | Fastest · Load balance | Fastest | `urltest.mode` |
 | Автовыбор (Направление, узел, свёртка) | Pool size / Pool tolerance / Sticky session by | ≥1 / мс, 0 = весь живой пул / process, domain, source ip, dest ip, dest port | 3 / 0 / process+domain | `balancer{…}` |
@@ -201,7 +202,7 @@ fatal «Routing loop»; ⚠ у мёртвых опор и баннер для DN
 
 ```
 источники ─► узлы получают финальные теги ─► словарь ссылок
-   │  (родная цепочка + политика источника: Use / Fill missing / Replace all / none)
+   │  (родная цепочка + политика источника: Use / Add to all / Only where missing / Replace existing / none)
    ▼
 второй проход ссылок: detour → финальный тег | носитель выпал (каскад)
    ▼
@@ -257,7 +258,7 @@ fatal «Routing loop»; ⚠ у мёртвых опор и баннер для DN
 | Функция | Что делает | Обещания | Файл |
 |---|---|---|---|
 | Detour узла | Направляет сервер или член папки сначала через другой сервер: пикер цели, превью пути, fail-closed при сломанной ссылке. | P1 P12 | [node-detour.ru.md](FUNCTIONS/node-detour.ru.md) |
-| Detour источника и jump-серверы | Задаёт одну detour-политику для всей подписки или папки (Use, Add detour с Fill missing или Replace all, Don't use) и решает, видны ли звенья цепочек провайдера как узлы. | P2 | [source-detour-policy.ru.md](FUNCTIONS/source-detour-policy.ru.md) |
+| Detour источника и jump-серверы | Задаёт одну detour-политику для всей подписки или папки (Use, Add detour с Replace existing, Add to all или Only where missing, Don't use) и решает, видны ли звенья цепочек провайдера как узлы. | P2 | [source-detour-policy.ru.md](FUNCTIONS/source-detour-policy.ru.md) |
 | Цепочки хопов | Собирает многохоповый маршрут в outbound `type: chain` в порядке пакета, выбрасывает невалидную цепочку целиком и укорачивает цепочку при удалении её источника. | P7 P8 P9 P10 | [hop-chains.ru.md](FUNCTIONS/hop-chains.ru.md) |
 | Редактор цепочки | Правит цепочку хопов в форме с пикером позиций и блокирующими проверками и меряет каждый хоп послойной пробой. | P11 P16 | [chain-editor.ru.md](FUNCTIONS/chain-editor.ru.md) |
 | Граф detour-зависимостей | Чинит кольца и висячие ссылки перед стартом, отменяет старт с названными виновниками, если кольцо не разорвать, и помечает мёртвые узлы, через которые идут другие. | P6 P15 | [detour-graph.ru.md](FUNCTIONS/detour-graph.ru.md) |

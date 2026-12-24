@@ -30,10 +30,13 @@ class AppCoreRejectHost implements CoreRejectHost {
     required this.rebuildAndSave,
     this.askPrompt,
     this.headless = false,
+    this.checkConfig,
     BoxVpnClient? vpn,
   }) : _vpn = vpn ?? BoxVpnClient.I;
 
-  final HomeController home;
+  /// `null` — проход обновления без окна (задача 818): реальных стартов там
+  /// нет, только тихий цикл [CoreRejectGuard.runAfterRefusal].
+  final HomeController? home;
   final SubscriptionController sub;
   final BoxVpnClient _vpn;
 
@@ -44,6 +47,10 @@ class AppCoreRejectHost implements CoreRejectHost {
   /// `null`, если пересобрать нечем (lock §037, fatal-валидация).
   final Future<String?> Function() rebuildAndSave;
 
+  /// Проба ядром в обход канала окна: проходу без окна канал VPN окна
+  /// недоступен, он ходит своим мостом. `null` — [BoxVpnClient.checkConfig].
+  final Future<CoreCheck?> Function(String configJson)? checkConfig;
+
   /// Показ вопроса человеку; `null` — пути без UI.
   final Future<CoreRejectPrompt> Function(int limit)? askPrompt;
 
@@ -53,9 +60,11 @@ class AppCoreRejectHost implements CoreRejectHost {
 
   @override
   Future<CoreAttempt> realStart() async {
+    final home = this.home;
+    if (home == null) return const CoreAttempt.unavailable();
     final error = headless
-        ? await home.startAndAwaitVerdictHeadless()
-        : await home.startAndAwaitVerdict();
+        ? await home.startAndAwaitVerdictHeadless(guarded: true)
+        : await home.startAndAwaitVerdict(guarded: true);
     lastStartError = error;
     if (error == null) return const CoreAttempt.accepted();
     if (error.isEmpty) return const CoreAttempt.unavailable();
@@ -92,7 +101,10 @@ class AppCoreRejectHost implements CoreRejectHost {
 
   @override
   Future<CoreAttempt> check(String configJson) async {
-    final r = await _vpn.checkConfig(configJson);
+    final check = checkConfig;
+    final r = check != null
+        ? await check(configJson)
+        : await _vpn.checkConfig(configJson);
     // Моста нет (юнит, старый native, таймаут) — проверять нечем.
     if (r == null) return const CoreAttempt.unavailable();
     return r.ok ? const CoreAttempt.accepted() : CoreAttempt.rejected(r.error);

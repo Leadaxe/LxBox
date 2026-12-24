@@ -198,7 +198,8 @@ final class SourceProtectedTags {
 ///
 /// Ссылки: позиции цепочек, outbound правил, `defaultFilter` включённых
 /// Направлений и detour — `overrideDetour` политики любого источника
-/// (сервер, подписка, папка) и `detour` членов папок из [sources].
+/// (сервер, подписка, папка), `detour` членов папок и `handshakeDetour`
+/// серверов и членов папок из [sources].
 ProtectedNodeTags collectProtectedNodeTags({
   required List<Direction> directions,
   required List<SourceChain> chains,
@@ -221,9 +222,11 @@ ProtectedNodeTags collectProtectedNodeTags({
   }
   for (final s in sources) {
     link(s.detourPolicy.overrideDetour);
+    if (s is UserServer) link(s.handshakeDetour);
     if (s is FolderServers) {
       for (final m in s.members) {
         link(m.detour);
+        link(m.handshakeDetour);
       }
     }
   }

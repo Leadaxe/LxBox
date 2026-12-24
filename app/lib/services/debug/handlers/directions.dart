@@ -65,10 +65,11 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
   }
 
   if (path.startsWith('/directions/')) {
-    final tag = path.substring('/directions/'.length);
-    if (tag.isEmpty || tag.contains('/')) {
+    final item = path.substring('/directions/'.length);
+    if (item.isEmpty || item.contains('/')) {
       throw NotFound('directions path: $path');
     }
+    final tag = pathItem(item);
     return switch (req.method) {
       'GET' => _single(tag),
       'PATCH' => _update(tag, req, ctx),

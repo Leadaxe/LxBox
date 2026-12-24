@@ -69,6 +69,9 @@ enum BodySource {
   /// §480 — контейнер Amnezia (`vpn://`).
   amnezia('amnezia'),
 
+  /// Профиль OpenVPN (`.ovpn`).
+  ovpn('ovpn'),
+
   /// Вход, который себя не назвал: форма редактора и прочее, где тело собрал
   /// наш разбор, а секции-маппера за ним не стоит.
   ///
@@ -261,7 +264,7 @@ List<RegistryWarning> yieldToManaged(
         continue;
       }
       for (final c in e.value.conflicts) {
-        if (c['with'] != managed) continue;
+        if (c['with'] != managed || c['action'] == 'drop_node') continue;
         final when = c['when'];
         if (when != null && !_Ctx.conditionOnFinalBody(when, body)) continue;
         final unless = c['unless_set'];
@@ -288,6 +291,35 @@ List<RegistryWarning> yieldToManaged(
 
   walk(schema.fields, body, '');
   return out;
+}
+
+/// Контракт 1.1.262 (`ManagedConflict`) — связь `conflicts` с
+/// `action: drop_node` у поля [field], которое пишет сборка, действующая при
+/// теле [body]: такая пара снимает узел. [body] — со всеми ссылками, которые
+/// сборка впишет (сам [field], `detour`). `null` — пары нет.
+Map<String, dynamic>? managedConflictOf(
+    Map<String, dynamic> body, String field) {
+  final f =
+      ContractRegistry.I.schemaFor('${body['type'] ?? ''}')?.fields[field];
+  if (f == null || !f.managed || !_Ctx._meaningful(body[field])) return null;
+  for (final c in f.conflicts) {
+    if (c['action'] != 'drop_node') continue;
+    final with0 = c['with'];
+    if (with0 is! String || !_Ctx._meaningful(_Ctx.finalAt(body, with0))) {
+      continue;
+    }
+    if (c['when'] != null && !_Ctx.conditionOnFinalBody(c['when'], body)) {
+      continue;
+    }
+    final unless = c['unless_set'];
+    if (unless is List &&
+        unless.any((u) =>
+            u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+      continue;
+    }
+    return c;
+  }
+  return null;
 }
 
 /// Контракт 1.1.63 — годится ли узел ВЫХОДОМ (кандидатом в пул
@@ -819,6 +851,8 @@ final class _Ctx {
         continue;
       }
       final path = _join(prefix, key);
+      if (_droppedOnInput(src, key, f, path)) return out;
+      final codesBefore = warnings.length;
       final res = _sanitizeValue(src[key], f, path);
       if (dropNode) return out;
       // §472 шаг 5 — обязательное поле, СНЯТОЕ как негодное, равносильно
@@ -830,7 +864,15 @@ final class _Ctx {
       // Граница та же, что у отсутствующего поля выше: на корне уходит узел,
       // внутри объекта — сам объект (мусорный `reality.public_key` оставляет
       // узел на plain TLS, ровно как этого требует реестр).
-      if (!res.keep && f.required) {
+      if (!res.keep &&
+          f.required &&
+          !_requiredLifted(f, src, kept, prefix, key)) {
+        // Обязательный объект, снятый МОЛЧА (`tls: {}`), — то же, что его
+        // отсутствие: причину отказа узла называет общий код.
+        if (warnings.length == codesBefore) {
+          warn(f.code ?? 'field_missing',
+              path: path, params: {'field': path});
+        }
         if (prefix.isEmpty) {
           dropNode = true;
         } else {
@@ -1867,6 +1909,11 @@ final class _Ctx {
   /// (реестр вправе уехать вперёд кода; эталон — `valuePredicateHolds` в
   /// `nodeflow/sanitize.go`).
   bool _valuePredicateHolds(String path, Object? want) {
+    final items = path.indexOf('[].');
+    if (items > 0) {
+      return _anyItemHolds(
+          path.substring(0, items), path.substring(items + 3), want);
+    }
     Object? got;
     var present = false;
     if (!_switchedOff(path) && !explainedDrops.contains(path)) {
@@ -1889,10 +1936,37 @@ final class _Ctx {
       if (notIn is List) {
         return !present || !notIn.any((e) => '$e' == '$got');
       }
+      final pattern = want['matches'];
+      if (pattern is String) return present && _matches(pattern, got);
       _logUnknownExpression('when', want.keys.join(','));
       return false;
     }
     return present && '$want' == '$got';
+  }
+
+  /// Контракт 1.1.251 — предикат держится хотя бы у одного объекта массива
+  /// [head] (`servers[].network`). Снятый массив — «не задано».
+  bool _anyItemHolds(String head, String tail, Object? want) {
+    if (_switchedOff(head) || explainedDrops.contains(head)) return false;
+    final clean = _cleanAt(head);
+    return anyItemMatches(clean.$1 ? clean.$2 : _rawAt(head), tail, want);
+  }
+
+  /// Элементный суд условия `массив[].поле`: `in` либо равенство.
+  static bool anyItemMatches(Object? list, String tail, Object? want) {
+    if (list is! List) return false;
+    for (final item in list) {
+      if (item is! Map) continue;
+      final got = finalAt(item.cast<String, dynamic>(), tail);
+      if (got == null) continue;
+      if (want is Map) {
+        final inList = want['in'];
+        if (inList is List && inList.any((e) => '$e' == '$got')) return true;
+      } else if ('$want' == '$got') {
+        return true;
+      }
+    }
+    return false;
   }
 
   /// Значение по абсолютному пути в ЧИСТОМ состоянии: в снимке [sanitized]
@@ -2045,6 +2119,34 @@ final class _Ctx {
     }
   }
 
+  /// Контракт 1.1.262 — `on_input` поля, которое пишет сборка (`managed`): оно
+  /// пришло в теле узла со входа. `drop_node` — снимается УЗЕЛ: без этого поля
+  /// он работал бы не так, как записано (`handshake_detour` — вышел бы со своей
+  /// страной), а значение — тег чужого списка. Вход — разбор
+  /// ([applyCoreGates] ложно): на сборке ключ вписан ею самой.
+  bool _droppedOnInput(
+      Map<String, dynamic> src, String key, FieldSchema f, String path) {
+    if (applyCoreGates || !f.managed) return false;
+    final rule = f.raw['on_input'];
+    final v = src[key];
+    if (rule is! Map || rule['action'] != 'drop_node' || !_meaningful(v)) {
+      return false;
+    }
+    String name() {
+      for (final k in const ['tag', 'server']) {
+        final s = root[k];
+        if (s is String && s.trim().isNotEmpty) return s.trim();
+      }
+      return scheme;
+    }
+
+    warn(rule['code'] as String? ?? _kDefaultInvalidCode,
+        path: path, params: {'tag': name(), 'target': '$v'});
+    dropNode = true;
+    explicitDropNode = true;
+    return true;
+  }
+
   /// `conflicts` и `requires` — после того, как состав объекта известен.
   void _applyRelations(
     Map<String, Object?> kept,
@@ -2076,6 +2178,8 @@ final class _Ctx {
       for (final rel in f.conflicts) {
         final with0 = rel['with'] as String?;
         if (with0 == null) continue;
+        // Пару с `action: drop_node` судит сборка ([managedConflictOf]).
+        if (rel['action'] == 'drop_node') continue;
         if (!_conditionHolds(rel['when'], kept)) continue;
         // Контракт 1.1.64 — сосед без точки, которого нет в своём объекте,
         // — поле корня (`tls.fragment` ↔ `vhttp` у masque); у схемы без
@@ -2156,6 +2260,40 @@ final class _Ctx {
         break;
       }
     }
+
+    // Контракт 1.1.248 — `id_space`: пара алфавит/длина, которую ядро xhttp
+    // (`resolveSessionID`) отвергает вместе со ВСЕМ конфигом. Судится только
+    // когда заданы оба поля — одно без другого уже разобрал `requires`.
+    // Зеркало `nodeflow.applyIDSpace` лаунчера.
+    for (final key in order) {
+      if (!kept.containsKey(key)) continue;
+      final rule = fields[key]?.idSpace; 
+      if (rule == null || rule['action'] != 'drop_node') continue;
+      final alphabetPath = rule['alphabet'] as String?;
+      final floor = rule['min'];
+      if (alphabetPath == null || floor is! num) continue;
+      final length = kept[key];
+      final table = _valueAt(alphabetPath, kept, prefix);
+      // Длина из extra Xray приходит числом (Int32Range: 4 → «4»): эмит
+      // стрингифицирует её позже, судить надо уже сейчас.
+      if (length is! String && length is! int) continue;
+      if (table is! String) continue;
+      final l = '$length'.trim(), t = table.trim();
+      if (l.isEmpty || t.isEmpty) continue;
+      final named = (rule['named'] as Map?)?.cast<String, dynamic>() ?? {};
+      if (idSpaceSufficient(t, l, named, floor)) continue;
+      final path = _join(prefix, key);
+      final shown = '${alphabetPath.split('.').last}=$t $key=$l';
+      final code = rule['code'] as String?;
+      if (code != null) {
+        warn(code,
+            path: path,
+            value: shown,
+            params: {'path': path, 'field': path, 'value': shown});
+      }
+      dropNode = true;
+      explicitDropNode = true;
+    }
   }
 
   /// Контракт 1.1.61 — `coerce_when`: годное значение из `values` поля
@@ -2226,9 +2364,17 @@ final class _Ctx {
         branches = true;
         continue;
       }
+      final want = e.value;
+      final items = key.indexOf('[].');
+      if (items > 0) {
+        if (!anyItemMatches(finalAt(body, key.substring(0, items)),
+            key.substring(items + 3), want)) {
+          return false;
+        }
+        continue;
+      }
       final got = finalAt(body, key);
       final present = got != null && !(got is String && got.isEmpty);
-      final want = e.value;
       if (want is Map) {
         final inList = want['in'];
         final notIn = want['not_in'];
@@ -2238,6 +2384,8 @@ final class _Ctx {
           if (present && notIn.any((x) => '$x' == '$got')) return false;
         } else if (want.containsKey('type_of')) {
           if (!_typeOf(got, '${want['type_of']}')) return false;
+        } else if (want['matches'] case final String pattern) {
+          if (!present || !_matches(pattern, got)) return false;
         } else {
           return false;
         }
@@ -2256,6 +2404,16 @@ final class _Ctx {
       }
     }
     return false;
+  }
+
+  /// Контракт 1.1.262 — оператор `matches`: выражение ищется в значении.
+  /// Негодное выражение ложно: опечатка реестра узлы не роняет.
+  static bool _matches(String pattern, Object? got) {
+    try {
+      return RegExp(pattern).hasMatch('$got');
+    } on FormatException {
+      return false;
+    }
   }
 
   static bool _typeOf(Object? v, String t) => switch (t) {
@@ -3128,4 +3286,33 @@ final class _Repair {
         path: path,
         value: RegistrySanitizer.renderWarningValue(original as Object));
   }
+}
+
+/// Контракт 1.1.248 — зеркало `resolveSessionID` ядра
+/// (`transport/v2rayxhttp/meta.go`) и `nodeflow.IDSpaceSufficient` лаунчера:
+/// имя алфавита разворачивается по [named] (регистр значим), алфавит обязан
+/// быть ASCII, длина — «N» или «N-M» (перевёрнутая пара допустима), нижняя
+/// граница выше нуля, len(alphabet)^min ≥ [minSpace].
+bool idSpaceSufficient(
+    String table, String length, Map<String, dynamic> named, num minSpace) {
+  final chars = named[table];
+  if (chars is String) table = chars;
+  if (table.codeUnits.any((c) => c > 127)) return false;
+  int? lo;
+  if (!length.contains('-')) {
+    lo = int.tryParse(length);
+  } else {
+    final i = length.indexOf('-');
+    final a = int.tryParse(length.substring(0, i).trim());
+    final b = int.tryParse(length.substring(i + 1).trim());
+    if (a != null && b != null) lo = b < a ? b : a;
+  }
+  if (lo == null || lo <= 0) return false;
+  if (table.length <= 1) return false;
+  var space = 1.0;
+  for (var i = 0; i < lo; i++) {
+    space *= table.length;
+    if (space >= minSpace) return true;
+  }
+  return space >= minSpace;
 }

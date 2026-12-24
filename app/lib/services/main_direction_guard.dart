@@ -49,7 +49,7 @@ final class MainDirectionGraph {
   /// из ссылок.
   final List<String> candidates;
 
-  /// Собственный `detour` outbound'а (финальный тег цели).
+  /// Собственный `detour` outbound'а или помощник WARP (финальный тег цели).
   final Map<String, String> detourOf;
 
   /// Состав групп: автовыбор подписки, свёртки, группы из ссылок.
@@ -245,13 +245,22 @@ MainDirectionGraph mainDirectionGraph({
     final d = e.map['detour'];
     if (d is String && d.isNotEmpty) detourOf[e.tag] = d;
   }
+  final leftOut = <String>{};
   // Отложенные detour-ссылки — второй проход сборки.
   for (final p in ctx.deferred) {
     final r = targets.resolve(p.link);
-    if (r.ok) {
+    if (p.handshake && (p.refusal != null || !r.ok)) {
+      leftOut.addAll([for (final e in p.entries) e.tag]); // узла в конфиге нет
+    } else if (r.ok) {
       detourOf[p.holder.tag] = r.tag!;
     } else {
       detourOf.remove(p.holder.tag); // detour_unavailable: снят
+    }
+  }
+  if (leftOut.isNotEmpty) {
+    candidates.removeWhere(leftOut.contains);
+    for (final m in membersOf.values) {
+      m.removeWhere(leftOut.contains);
     }
   }
   // Свёртки источников: один кандидат на источник.
@@ -259,7 +268,10 @@ MainDirectionGraph mainDirectionGraph({
     final tag = plan.replace.tag.trim();
     if (tag.isEmpty || plan.selectorMembers.isEmpty) continue;
     candidates.add(tag);
-    membersOf[tag] = [for (final e in plan.selectorMembers) e.tag];
+    membersOf[tag] = [
+      for (final e in plan.selectorMembers)
+        if (!leftOut.contains(e.tag)) e.tag,
+    ];
   }
   // Цепочки: выключенная и цепочка выключенной папки не эмитятся.
   final offFolders = {

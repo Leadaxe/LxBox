@@ -172,6 +172,7 @@ enum ErrKey {
   invalidWarpConfigObfuscated,
   invalidWarpConfig,
   invalidWireguardConfig,
+  invalidOpenVpnProfile,
   noWgInVpnLink,
   couldNotParseDirectLink,
   inputNotRecognized,
@@ -266,6 +267,7 @@ final class ErrMsg extends UiMsg {
         ErrKey.invalidWarpConfigObfuscated => t.s("Invalid WARP config (obfuscated)"),
         ErrKey.invalidWarpConfig => t.s("Invalid WARP config"),
         ErrKey.invalidWireguardConfig => t.s("Invalid WireGuard config"),
+        ErrKey.invalidOpenVpnProfile => t.s("Invalid OpenVPN profile"),
         ErrKey.noWgInVpnLink => t.s("No WireGuard/AmneziaWG config in vpn:// link"),
         ErrKey.couldNotParseDirectLink => t.s("Could not parse direct link"),
         ErrKey.inputNotRecognized => t.s("Input is not a subscription URL, proxy link, or outbound JSON"),
@@ -304,6 +306,12 @@ final class MainDirectionWithoutServers extends UiMsg {
       "This would leave %s without servers: every server in it would go through it. Keep at least one server in %s that does not use it as detour.",
       direction,
       direction);
+}
+
+/// Имя, выбранное для копии сервера, занято.
+final class CopyNameTaken implements Exception {
+  const CopyNameTaken(this.msg);
+  final ServerNameTaken msg;
 }
 
 /// Отказ сохранить сервер: его имя уже носит [holder] (NODE_LINK §3).
@@ -495,10 +503,14 @@ final class SubStatusNodes extends UiMsg {
 final class SubStatusUpdateFailed extends UiMsg {
   final int nodes;
   final bool zeroParsed;
-  const SubStatusUpdateFailed(this.nodes, {this.zeroParsed = false});
+
+  /// Почему не загрузилась: для Debug API, на экране не показывается.
+  final UiMsg? reason;
+  const SubStatusUpdateFailed(this.nodes,
+      {this.zeroParsed = false, this.reason});
 
   @override
-  List<Object?> get props => [nodes, zeroParsed];
+  List<Object?> get props => [nodes, zeroParsed, reason];
 
   @override
   String renderWith(GetLocalText t) => zeroParsed

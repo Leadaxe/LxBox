@@ -124,12 +124,16 @@ the flow at once — one tap in total. The menu item opens the wizard on
 `Manual` first. Switching tabs while the flow runs is not possible; after
 the result both tabs are available again.
 
+**The header** is the same on both tabs: the Cloudflare cloud, the title
+`Cloudflare WARP`, the tab's description and the terms line under it. On `Auto`
+it is shown until the flow starts, above the `Get WARP` button.
+
 **The `Auto` tab** while the flow runs and until `OK`:
 
-- the terms line at the top:
+- no header; the terms line at the top:
   `By using WARP you agree to the Cloudflare terms.` (one line) — with a
-  link to Cloudflare's terms page. The same line, with the same link, is shown
-  on the `Manual` tab above `Register`;
+  link to Cloudflare's terms page. The same line, with the same link, is in
+  the header of both tabs;
 - the steps with the current one marked: `Registering WireGuard account`,
   `Registering MASQUE account`, `Testing candidates`, `Adding servers`. A
   registration served from the cache is shown done with `(saved account)`. A
@@ -307,8 +311,8 @@ phone puts the app to sleep and the test stalls; owner, 2026-12-10).
 - Stage diagnosis: in every registration path, including the wizard and the
   Debug API.
 - No auto-connect: a separate `Connect` button.
-- The Cloudflare terms line is on both tabs of the wizard: on `Auto` at the
-  top, on `Manual` above the `Register` button (today the wizard has none).
+- The Cloudflare terms line is on both tabs of the wizard: in the
+  header under the description, and at the top of `Auto` once the flow starts.
 - The flow is the `Auto` tab of the "Get WARP" wizard, `Auto` is the default
   tab everywhere; the empty-screen buttons start it at once.
 - No separate account import: nodes are standard, they travel as standard

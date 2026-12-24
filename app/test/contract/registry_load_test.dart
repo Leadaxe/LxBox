@@ -102,6 +102,9 @@ void main() {
         // Контракт 1.1.122 — у openconnect `server` не ссылка `host`, а
         // `host:port` или URL (схему и порт дописывает ядро), правило своё.
         if (type == 'openconnect') continue;
+        // Контракт 1.1.251 — у openvpn-client адрес либо в `server`, либо в
+        // `servers[]`: обязательность условная.
+        if (type == 'openvpn-client') continue;
         expect(server.required, isTrue, reason: '$type.server');
         expect(server.onInvalid?['action'], 'drop_node',
             reason: '$type.server');

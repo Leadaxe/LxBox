@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.228",
+  "contract_version": "1.1.248",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -361,10 +361,11 @@
       }
     },
     "34-github-antinet": {
-      "nodes_total": 645,
+      "nodes_total": 644,
       "dropped": {
         "scheme_unsupported": 14,
-        "transport_header_unsupported": 1
+        "transport_header_unsupported": 1,
+        "xhttp_session_id_space": 1
       },
       "warnings": {
         "awg_mtu_high": 1,

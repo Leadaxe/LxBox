@@ -191,6 +191,7 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
   late TextEditingController _replacement;
   late TextEditingController _substitute;
   late ImportRuleReplaceMode _replaceMode;
+  late bool _createMissing;
 
   @override
   void initState() {
@@ -210,6 +211,7 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
     _substitute = TextEditingController(text: r?.substitutePattern ?? '')
       ..addListener(_onChanged);
     _replaceMode = r?.replaceMode ?? ImportRuleReplaceMode.set;
+    _createMissing = r?.createMissing ?? true;
     _baseline = _current();
   }
 
@@ -243,6 +245,7 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
             _replaceMode == ImportRuleReplaceMode.substitute
                 ? _substitute.text
                 : '',
+        createMissing: _createMissing,
         enabled: widget.initial?.enabled ?? true,
       );
 
@@ -516,6 +519,16 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
               isDense: true,
             ),
           ),
+          if (_replaceMode == ImportRuleReplaceMode.set)
+            CheckboxListTile(
+              value: _createMissing,
+              onChanged: (v) => setState(() => _createMissing = v ?? true),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                  getLocalText.s("Create the field if the node has none")),
+            ),
         ],
 
         if (blocker != null) ...[

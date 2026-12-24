@@ -328,6 +328,8 @@ final class _Generator {
       if (rivals.isEmpty) continue;
       // `detour` тело не несёт вовсе — конфликт с ним не мешает.
       if (rivals.every((r) => _kBuildManaged.contains(r))) continue;
+      // Само поле пишет сборка: пару судит она же.
+      if (_kBuildManaged.contains(key)) continue;
       out.add(key);
     }
     return out;
@@ -711,6 +713,11 @@ final class _Generator {
   Object _string(FieldSchema f, String path) {
     final norm = f.normalize;
 
+    // Контракт 1.1.248 — `id_space`: поле — длина идентификатора, а
+    // `sample` ядро не разберёт, и узел уйдёт целиком. 32 с любым алфавитом
+    // от двух символов (`sample` — шесть) даёт ≥ 2^31.
+    if (f.idSpace != null) return '32';
+
     // §477 — поле с `pattern`: образец берётся из таблицы ниже.
     //
     // Это единственное выражение реестра, из которого значение НЕ выводится:
@@ -774,7 +781,7 @@ final class _Generator {
 }
 
 /// Ключи, которые проставляет приложение, а не автор тела.
-const _kBuildManaged = {'tag', 'detour', 'domain_resolver'};
+const _kBuildManaged = {'tag', 'detour', 'handshake_detour', 'domain_resolver'};
 
 /// Поля TLS, которые конфликтуют с тем, что базовое тело кладёт всегда
 /// (`certificate`, `reality.enabled`). Каждому нужно СВОЁ тело, иначе они

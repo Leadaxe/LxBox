@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../controllers/subscription_controller.dart';
+import '../models/body_address.dart';
 import '../models/direction.dart';
 import '../models/link_group.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart';
+import '../models/protocol_names.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import '../models/source_replace.dart';
-import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
-import '../services/builder/server_list_build.dart' show FolderDetourPlan;
-import '../services/link_groups/link_group_graph.dart';
+import '../services/detour_loops.dart';
 import '../services/node_link_address.dart';
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
 import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
+
+export '../services/detour_loops.dart'
+    show detourGroupLoopCheck, detourGroupLoops, detourNodeLoopCheck;
 
 /// §239 — выбранная цель detour-пикера.
 class DetourTarget {
@@ -38,8 +41,8 @@ class DetourTarget {
 /// Сабстрока узла в пикере: `TYPE · server:port`; у безадресных (§435 —
 /// группа §322, Tailscale) адреса нет — только тип, без `:0`.
 String detourNodeSubline(NodeSpec n) {
-  final type = n.protocol.toUpperCase();
-  return n.isAddressless ? type : '$type · ${n.server}:${n.port}';
+  final addr = addressText(n.server, n.port);
+  return [protocolCaps(n.protocol), if (addr.isNotEmpty) addr].join(' · ');
 }
 
 /// §248 — подпись сохранённого detour-значения: тег detour-Направления (или его
@@ -229,132 +232,6 @@ List<ReplaceGroupTarget> visibleReplaceGroups(
   return out;
 }
 
-/// Фича 033 (задача 782 W3) — группа из ссылок [groupTag] как detour носителя
-/// [holder] (сам узел; у политики источника — все его узлы) замыкает
-/// кольцо: от группы путь (члены, раскрытые контейнеры, вложенные группы,
-/// цепочки) приходит в носителя. Пикер такую группу не предлагает, а
-/// сохранённый detour на неё показывается с ⚠ (кольцо возникло позже —
-/// группа изменилась). Сборка в этом случае снимает член группы
-/// (`group_member_dropped`).
-bool detourGroupLoops(
-  String groupTag, {
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (holder.isEmpty || !linkGroups.any((g) => g.tag == groupTag)) {
-    return false;
-  }
-  return detourGroupLoopCheck(
-    holder: holder,
-    lists: lists,
-    directions: directions,
-    linkGroups: linkGroups,
-    chains: chains,
-  )(groupTag);
-}
-
-/// Проверка кольца для набора групп одним пулом и графом (пикер зовёт её
-/// на каждую группу секции).
-bool Function(String groupTag) detourGroupLoopCheck({
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (holder.isEmpty || linkGroups.isEmpty) return (_) => false;
-  final pool = computeNodeLinkPool(lists,
-      directions: directions,
-      linkGroupTags: [
-        for (final g in linkGroups)
-          if (g.enabled) g.tag,
-      ]);
-  // Detour носителя в граф не берётся: проверяется именно он.
-  final graph =
-      linkGroupGraph(groups: linkGroups, chains: chains, pool: pool);
-  final tags = [for (final h in holder) pool.finalOf(h) ?? h.tag];
-  return (g) => linkGroupLoopsForHolder(g, tags, graph);
-}
-
-/// Ссылка, которую политика [p] даёт узлу как detour на сборке (зеркало
-/// `ServerListBuild.build`): override при Replace или при «использовать
-/// detour» с непустым override; иначе — нет.
-NodeLink _effectiveDetour(DetourPolicy p) {
-  final link = p.overrideDetour;
-  if (link.isEmpty) return NodeLink.none;
-  if (p.replaceDetourChain || p.useDetourServers) return link;
-  return NodeLink.none;
-}
-
-/// Задача 239 (update 11.12.2026) — кольцо через узлы: путь detour от
-/// кандидата (по текущим настройкам каждого источника — личный detour,
-/// политика папки с exempt, override подписки или сервера) приходит в
-/// одного из узлов носителя [holder]. Сборка такое кольцо роняет целиком,
-/// поэтому пикер приглушает кандидата «leads back here». Выключенные
-/// источники и члены в конфиг не идут — путь через них обрывается (цель
-/// недоступна, `detour_unavailable`), кольца нет. Направления, группы и
-/// свёртки — терминальные хопы (их выбор динамический).
-bool Function(NodeLink candidate) detourNodeLoopCheck({
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-}) {
-  if (holder.isEmpty) return (_) => false;
-  final next = <NodeLink, NodeLink>{};
-  final subs = <String, SubscriptionServers>{};
-  for (final l in lists) {
-    if (!l.enabled) continue;
-    switch (l) {
-      case UserServer():
-        final d = _effectiveDetour(l.detourPolicy);
-        for (final n in l.nodes) {
-          final a = nodeAddressIn(l, n);
-          if (a != null) next.putIfAbsent(a, () => d);
-        }
-      case FolderServers():
-        final plan = FolderDetourPlan(l);
-        final raw = containerRawTags(l);
-        final nodes = l.nodes;
-        for (var i = 0; i < nodes.length; i++) {
-          final a = nodeAddressIn(l, nodes[i], raw: raw);
-          if (a == null) continue;
-          next.putIfAbsent(
-              a, () => _effectiveDetour(plan.policyFor(i, l.detourPolicy)));
-        }
-      case SubscriptionServers():
-        // Узлы подписки целью пикера не бывают, а их тысячи: карту по ним
-        // не строим — путь заходит в подписку только по чужой ссылке, тогда
-        // сырые теги считаются лениво (detour у всех узлов подписки общий).
-        subs[l.id] = l;
-    }
-  }
-  final subTags = <String, Set<String>>{};
-  NodeLink nextOf(NodeLink cur) {
-    final known = next[cur];
-    if (known != null) return known;
-    final sub = cur.isRoot ? null : subs[cur.folderId];
-    if (sub == null) return NodeLink.none;
-    final tags =
-        subTags.putIfAbsent(sub.id, () => containerRawTagSet(sub));
-    return tags.contains(cur.tag)
-        ? _effectiveDetour(sub.detourPolicy)
-        : NodeLink.none;
-  }
-
-  final target = holder.toSet();
-  return (candidate) {
-    final seen = <NodeLink>{};
-    var cur = candidate;
-    while (cur.isNotEmpty && seen.add(cur)) {
-      if (target.contains(cur)) return true;
-      cur = nextOf(cur);
-    }
-    return false;
-  };
-}
-
 /// Ветка пикера — члены другой папки (задача 239, update 11.12.2026).
 typedef OtherFolderDetourRow = ({
   String bare,
@@ -431,6 +308,8 @@ List<({FolderServers folder, String name, List<OtherFolderDetourRow> rows})>
 /// [selfBareTag] — исключить сам настраиваемый узел (по голому тегу для
 /// членов текущей папки и по display-form для свободных, см. вызовы).
 ///
+/// [title], [noneLabel] — тот же список для помощника WARP (Handshake detour).
+///
 /// Возвращает null при отмене, [DetourTarget.none] при «None».
 Future<DetourTarget?> showDetourTargetPicker(
   BuildContext context, {
@@ -443,7 +322,10 @@ Future<DetourTarget?> showDetourTargetPicker(
   List<LinkGroup> linkGroups = const [],
   List<SourceChain> chains = const [],
   List<NodeLink> holder = const [],
+  String? title,
+  String? noneLabel,
 }) {
+  final none = noneLabel ?? getLocalText.s("None (direct)");
   // Фича 033 — группы из ссылок: включённые; кольцо — приглушено.
   final loops = detourGroupLoopCheck(
     holder: holder,
@@ -524,10 +406,10 @@ Future<DetourTarget?> showDetourTargetPicker(
   TextStyle sub(BuildContext ctx) => TextStyle(
       fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant);
   final noneItem = PickerItem(
-    search: [getLocalText.s("None (direct)")],
+    search: [none],
     build: (ctx) => ListTile(
       leading: const Icon(Icons.block_flipped, size: 20),
-      title: Text(getLocalText.s("None (direct)")),
+      title: Text(none),
       onTap: () => Navigator.pop(ctx, DetourTarget.none),
     ),
   );
@@ -678,7 +560,7 @@ Future<DetourTarget?> showDetourTargetPicker(
     builder: (ctx) {
       final muted = Theme.of(ctx).colorScheme.onSurfaceVariant;
       return SearchablePickerSheet(
-        title: getLocalText.s("Detour server"),
+        title: title ?? getLocalText.s("Detour server"),
         sections: [
           PickerSection(items: [noneItem]),
           if (thisFolder != null)

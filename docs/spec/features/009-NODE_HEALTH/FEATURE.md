@@ -215,7 +215,8 @@ rejection:   Start → core start → rejection names the node → disable + ver
   with the live core: starting the VPN closes a hanging test session.
 - Auto-disable fires only on the Start button (and on a Debug start with the
   safety net); autostart, the tile, the Intent API and reconnect start the
-  ready config without the automation.
+  ready config, and only if the core rejects it are the servers switched off
+  and the start repeated once.
 - Runtime errors (timeout, server refusal, ping failure) never disable a node.
 
 ## Boundaries

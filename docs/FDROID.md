@@ -260,6 +260,8 @@ The first-run prompt "Check for updates?" sets `auto_check_updates`
 | `public-servers-manifest.json` | that screen, on open | no, user action |
 | `stats.lxbox-bot.workers.dev` `/v1/report`, `/v1/delete` (usage statistics) | ≤ once per 24 h; delete on tap | yes: "Share usage statistics", off until the one-time question after the update question is answered; in the F-Droid build its box is **unticked** (Google Play and GitHub builds: ticked); by default only while the VPN or the local proxy runs |
 
+| L×Box chat server, its relay on Google and the model service the user chose (AI chat); `app/assets/ai_chat.json` for the server address | only after the user connects the chat with a promo code or an own key | yes: the chat is off until connected; while it is active, usage statistics are on |
+
 With "Skip" the app makes no request to `raw.githubusercontent.com` on its own.
 
 ## Permissions

@@ -24,6 +24,7 @@ code — about the logic and the order in which to set things up.
 - [Servers come from three sources: server, subscription, folder](#servers-come-from-three-sources-server-subscription-folder)
   - [Standalone server — one entry added by hand](#standalone-server--one-entry-added-by-hand)
   - [Subscription — a provider's server list that updates itself](#subscription--a-providers-server-list-that-updates-itself)
+  - [A link on a page adds a subscription or a server](#a-link-on-a-page-adds-a-subscription-or-a-server)
   - [Folder — a group of servers assembled by hand](#folder--a-group-of-servers-assembled-by-hand)
   - [Auto node — one list entry with a pool of servers inside](#auto-node--one-list-entry-with-a-pool-of-servers-inside)
   - [Servers carry traffic only through directions](#servers-carry-traffic-only-through-directions)
@@ -42,6 +43,7 @@ code — about the logic and the order in which to set things up.
   - [DNS Rules assign a DNS server to a domain](#dns-rules-assign-a-dns-server-to-a-domain)
 - [Detour sends a server to the internet through another server](#detour-sends-a-server-to-the-internet-through-another-server)
   - [Detour is set on a server, subscription or folder](#detour-is-set-on-a-server-subscription-or-folder)
+  - [Handshake detour opens WARP through a jump server](#handshake-detour-opens-warp-through-a-jump-server)
   - [Detours form a chain but not a loop](#detours-form-a-chain-but-not-a-loop)
   - [A direction with Use as detour serves as a switchable intermediate server](#a-direction-with-use-as-detour-serves-as-a-switchable-intermediate-server)
   - [The whole detour chain runs inside one tunnel](#the-whole-detour-chain-runs-inside-one-tunnel)
@@ -83,6 +85,7 @@ code — about the logic and the order in which to set things up.
   - [A service closed in your country goes through its own direction](#a-service-closed-in-your-country-goes-through-its-own-direction)
 - [Get WARP adds a server without a subscription](#get-warp-adds-a-server-without-a-subscription)
 - [A Tailscale node adds the phone to your Tailscale network](#a-tailscale-node-adds-the-phone-to-your-tailscale-network)
+  - [Devices shows how the phone is connected to each device](#devices-shows-how-the-phone-is-connected-to-each-device)
 - [The server list filters, labels and copies servers as links](#the-server-list-filters-labels-and-copies-servers-as-links)
   - [Ping is a request through the node, not a TCP check](#ping-is-a-request-through-the-node-not-a-tcp-check)
 - [Regular expressions (regex)](#regular-expressions-regex)
@@ -91,6 +94,7 @@ code — about the logic and the order in which to set things up.
   - [Examples by task](#examples-by-task)
   - [Lookahead and lookbehind negate part of a condition](#lookahead-and-lookbehind-negate-part-of-a-condition)
   - [The filter ignores case and matches anywhere in the name](#the-filter-ignores-case-and-matches-anywhere-in-the-name)
+- [AI chat: an assistant sets up the app and finds problems](#ai-chat-an-assistant-sets-up-the-app-and-finds-problems)
 - [Quick connect: the VPN turns on without opening the app](#quick-connect-the-vpn-turns-on-without-opening-the-app)
 - [Automation: the VPN turns on by events](ADVANCED_USER_GUIDE.md#automation-the-vpn-turns-on-by-events)
 - [App language](#app-language)
@@ -285,7 +289,7 @@ sources; they look alike but behave differently:
 |---|---|---|---|---|
 | Standalone server | One server added by hand | 1 | Never: the entry is static | You have one config |
 | Subscription | A provider's list of servers behind a link | Many | On its own, on a schedule, or via Update | You have a link from a provider |
-| Folder | A group of servers assembled by hand under one name | As many as you put in | Never: you manage the contents | A set of your own `.conf` files and links you want to keep together: "my Mullvad" |
+| Folder | A group of servers assembled by hand under one name | As many as you put in | Never: you manage the contents | A set of your own `.conf` and `.ovpn` files and links you want to keep together: "my Mullvad" |
 
 Sources do not touch the traffic stages: they only supply servers, and
 directions carry the traffic (section below).
@@ -295,11 +299,12 @@ directions carry the traffic (section below).
 You add a standalone server by link (`vless://…`, `vmess://…`, `wg://…`),
 QR code or file. It has nothing to update: the entry is static.
 
-Links the app reads: `vless`, `vmess`, `trojan`, `ss`, `hysteria`/`hy`,
+Links the app reads: `vless`, `vmess`, `trojan`, `ss`,
 `hysteria2`/`hy2`, `tuic`, `anytls`, `ssh`, `masque`, `socks`/`socks5`,
 `proxy-http`/`proxy-https`, `naive+https`/`naive+quic`, `wireguard`/`wg`,
 `awg`/`amneziawg`, TrustTunnel `tt://` and Amnezia `vpn://`. WireGuard
-`.conf` files and sing-box or Xray JSON go in as text or a file. Service
+`.conf` files, OpenVPN `.ovpn` profiles and sing-box or Xray JSON go in as
+text or a file. Service
 lines such as `happ://routing/…` in a subscription are skipped. Other
 schemes are rejected with a note on the entry. A uTLS fingerprint like
 `hellochrome_120` is shortened to `chrome`; an unknown one becomes `chrome`
@@ -356,7 +361,7 @@ source and opens Source; the tag and the detour server stay as they are.
 
 The tabs of a server screen are **Node** (tag, detour, TLS and the other
 settings), a tab named after the protocol (**VLESS**, **WireGuard**,
-**OpenConnect**…) with the server's source, **JSON** and **Diagnostics**.
+**OpenConnect**, **OpenVPN**…) with the server's source, **JSON** and **Diagnostics**.
 On OpenConnect the protocol tab holds the connection form (server
 certificate and the rest) above the source text. Under **Pinned
 fingerprint**, **Fetch from server** connects to the server address, shows
@@ -380,8 +385,27 @@ in the browser, and after the sign-in the browser returns to the app. For a
 gateway type without browser sign-in the dialog reads
 `SSO for this gateway type is not supported yet`.
 
+An OpenVPN server is added from its `.ovpn` profile: pick the file, or paste
+the text of the profile. The other way is the **OpenVPN** tab of Add server:
+**Load .ovpn file…** fills the form from a profile, or fill it in yourself. If
+the profile asks for a login and password but does not hold them, the server is
+added with a warning; enter both on its **OpenVPN** tab. That tab holds the
+basic settings: address, login, certificates, control channel, encryption.
+Saving the form replaces the profile text with JSON. Not accepted: TAP
+profiles, a profile whose certificates or keys lie in separate files, a private
+key with a passphrase, PKCS#12, `scramble`, and servers that ask for a one-time
+code. The app names the reason. Scripts from a profile are never run.
+
+A profile with several `remote` lines gives one server. The lists and the
+server screen show the first address; the rest are in the **Backup servers**
+field, Advanced block of the form. The core goes through the addresses by itself
+when one does not answer.
+
+A subscription link may return an `.ovpn` profile instead of a list: the
+subscription then holds one server and updates as usual.
+
 The protocol tab of your own server and of a folder's server shows the
-text it came from: a link, a `.conf` or JSON. Comments in JSON — `//`,
+text it came from: a link, a `.conf`, an `.ovpn` profile or JSON. Comments in JSON — `//`,
 `/* */` and `#` to the end of the line — are kept with the text: your notes
 on a server stay on Source after pasting, saving and restoring a backup.
 If you paste a whole config, only its nodes (`outbounds`, `endpoints`) are
@@ -417,6 +441,26 @@ is marked "Choose the file again" in the list.
 The **Get WARP** item in the ⋮ menu of the Servers screen registers
 Cloudflare WARP for free and adds it as a server — for those without a
 subscription of their own. Details at the end of the guide.
+
+### A link on a page adds a subscription or a server
+
+A tap on a link that starts with `lxbox://sub/` (a subscription) or
+`lxbox://node/` (one or several servers) opens L×Box and shows what it adds:
+the full address of the subscription or the list of servers. Nothing is added
+or downloaded until you tap **Add**, and the VPN is not touched. Check the
+address: it is the site the servers will come from.
+
+If the app you got the link in does not make it tappable, copy the link and
+tap **+** on the Servers screen, or scan its QR code. If the link is damaged,
+L×Box says so and adds nothing. A link to a subscription you already have adds
+it a second time, as pasting its address does.
+
+For those who make such links: put the subscription address, with an optional
+name after `#`, or the server link into base64url and write it after the last
+slash: `https://example.com/s#My VPN` becomes
+`lxbox://sub/aHR0cHM6Ly9leGFtcGxlLmNvbS9zI015IFZQTg`. The
+[full format](../app/contract/docs/BACKUP.md) is in section 13 of the contract
+(in Russian).
 
 ### Folder — a group of servers assembled by hand
 
@@ -649,14 +693,18 @@ that server off, quotes the core's reply word for word and starts again. If
 several servers are bad, a banner on the main screen says how many, and the
 **Show** button lists them.
 
-This happens when you press **Start** in the app. If the core refuses the
-configuration at another moment, for example when the app restarts VPN after
-a subscription updated itself, or when VPN is turned on from the Quick
-Settings tile or an automation app, VPN turns off rather than staying on with
-no traffic. The notification gives the core's reply; open the app (a tap on
-the notification does it) and the same reason is shown at the top of the main
-screen. Press **Start**: the app switches off the server the core named, as
-described above.
+This works however VPN is started: with **Start** in the app, from the Quick
+Settings tile, when the phone boots, or from an automation app. With the app
+closed VPN stays in "Starting…" a little longer while the server is switched
+off, and the banner waits until you open the app. When a subscription updates
+itself, the app asks the core before restarting VPN, so a bad server does not
+interrupt it.
+
+If the core refuses the configuration for a reason other than a server, or
+switching servers off did not help within a minute, VPN turns off rather than
+staying on with no traffic. The notification gives the core's reply; open the
+app (a tap on the notification does it) and the same reason is shown at the
+top of the main screen.
 
 The same happens when the core does not come up in time — on a start, or on a
 restart after a settings or subscription change. The time allowed grows with
@@ -711,7 +759,10 @@ folder? dialog has the same **Clear folder** button.
 
 The test uses the Test URL and timeout of the home-screen ping (see
 [Ping](#ping-is-a-request-through-the-node-not-a-tcp-check)); a folder can set
-its own through a long press on its speedometer → Ping URL & timeout….
+its own. A long press on the speedometer of a subscription opens the same Ping
+Settings with the values shared by all tests, a long press in a folder — Ping
+URL & timeout…. Until a timeout is set, a subscription or folder test waits
+3000 ms.
 How many nodes are tested at once is set by **Parallel checks** in App
 Settings → General: 10 by default.
 
@@ -803,6 +854,10 @@ auto-selection leaves out the provider's auto nodes from the same
 subscription; manual selection lists them. Detour links of the source join
 the group's auto-selection only with Register detour in auto group on (see
 [Detour](#detour-is-set-on-a-server-subscription-or-folder)).
+
+When you rename the group, directions, rules, DNS servers, detours and chains
+that use it follow the new name. If the new name is already taken, they keep
+the old one.
 
 The group name must not match a name already taken. The editor warns but
 still lets you save:
@@ -1071,11 +1126,13 @@ Three more facts decide whether a rule catches the traffic you expect:
 
 Routing → Rules → ⋮ → **Export rules...** saves the rules you pick to a file;
 the sheet of ways also has **Copy as link**, which puts them into one
-`lxbox://rules:…` link of up to 4000 characters, short enough for a chat
+`lxbox://rules/…` link of up to 4000 characters, short enough for a chat
 message. The DNS servers the rules use go with them. **Import rules...** asks
 **From file** or **From link**; a link field also takes the `https://` address
-of a rules file. A tap on such a link in a browser or a messenger opens L×Box
-with the same check. The launcher reads the same files and links.
+of a rules file. A tap on such a link on a web page opens L×Box with the same
+check. The launcher reads the same files and links. Links made by earlier
+versions (`lxbox://rules:…`) still work here; L×Box 2.26.6 does not read the
+new ones.
 
 Nothing changes before you confirm: the preview lists the rules with
 checkboxes, what does not come in and why, and what is adjusted. A rule whose
@@ -1471,8 +1528,24 @@ long-press menu, then add the link), or select it in a direction with Use as
 detour and pick that direction. To go out through a whole subscription,
 replace it with a group and pick the group in Replace groups.
 
-A subscription or folder whose servers go through intermediate links shows
-two more boxes in its Settings tab. A link is a server another server of the
+If some servers of a subscription or folder already go out through another
+server, its Settings tab shows the **Detour servers** block instead of one
+Detour server row. It decides what to do with those detours:
+
+| Choice | The server already has a detour | The server has none |
+|---|---|---|
+| **Use subscription detour servers** (default; in a folder, **Use servers' own detours**) | you → its detour → server | you → server |
+| **Add detour** → **Replace existing** | you → your pick → server | you → your pick → server |
+| **Add detour** → **Add to all** (default for Add detour) | you → your pick → its detour → server | you → your pick → server |
+| **Add detour** → **Only where missing** | you → its detour → server | you → your pick → server |
+| **Don't use detour servers** | you → server | you → server |
+
+Your pick is the server or direction chosen in the **Outbound** row. In a
+folder, a member whose Detour server you set yourself keeps it with Add to all
+and Only where missing; Replace existing overrides it.
+
+The block also has two boxes for intermediate links; Replace existing and
+Don't use detour servers hide them. A link is a server another server of the
 same source goes out through, marked ⚙. By default links work only as
 intermediate hops and are not offered as exits.
 
@@ -1484,6 +1557,41 @@ intermediate hops and are not offered as exits.
 A folder shows both boxes only when it has links: a member that another
 member of the same folder goes out through. A detour to an outside server,
 such as WARP or a subscription server, does not make a link.
+
+### Handshake detour opens WARP through a jump server
+
+A WARP server over MASQUE has a second line in the **Detour** section of the
+**Node** tab, **Handshake detour**. The usual **Detour server** sends all traffic
+through another server. Handshake detour sends only the opening of the tunnel:
+after that the traffic goes directly, and websites see the country of the picked
+server. Such a server is called a jump server.
+
+How it works with a jump server in Germany:
+
+1. The first tunnel to Cloudflare opens through it, over HTTP/2, that is over TCP.
+   The jump server does not have to carry UDP, so a plain HTTP proxy will do.
+   Cloudflare sees a tunnel opened from Germany and gives a German exit.
+2. The second tunnel opens inside the first one, over HTTP/3.
+3. The core starts to send the packets of the second tunnel directly. Cloudflare
+   takes it for a change of network, as from Wi-Fi to mobile. The country stays.
+4. The first tunnel closes.
+
+If the connection breaks or the network changes, the tunnel opens again through
+the jump server, so it has to stay available. When it is turned off, deleted or may
+go out directly, WARP is left out of the VPN and the reason is shown under the line:
+it never goes out with its own country instead.
+
+| Condition | What is needed |
+|---|---|
+| Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
+| Server address | `162.159.198.2` or `162.159.199.2`. For an address that does not fit the app shows a hint with **Fix** |
+| Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
+| Jump server | A standalone server, a server in a folder or a Direction of servers only. Copy a subscription node first: long press → **Duplicate to servers** |
+| Detour server | Not set: the two lines do not work together |
+
+Whether the tunnel is open and through which server is shown while the VPN is on:
+long press the server on Home → **View details** → the **Tunnel** section. If WARP
+does not connect, the reason is there too; pick another jump server.
 
 ### Detours form a chain but not a loop
 
@@ -1897,7 +2005,7 @@ IPv6 settings sit on several screens:
 
 | Setting | Where | Default | What it does |
 |---|---|---|---|
-| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. Off: an app may still get an IPv6 answer, but its connection does not go through the tunnel over IPv6. |
+| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. Off: an app may still get an IPv6 answer, but Android blocks the IPv6 connections of apps that go through the VPN; they do not leave around it. |
 | **IPv6 address** | VPN Settings → Core → TUN | `fdfe:dcba:9876::1/126` | The tunnel's IPv6 address. Applies only when Enable IPv6 is on. |
 | **Strategy** | Routing → DNS | Not set | IP version of DNS answers for every domain at once. Not set: an app gets the address type it asked for. Values: `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, `ipv6_only`. |
 | **Resolve strategy** | Routing → Rules → Traffic Processing → Params | Not set | IP version when the core resolves a destination before routing. Not set: both IPv4 and IPv6, IPv4 tried first. You cannot turn the preset off, but you can change the value in it. |
@@ -2089,8 +2197,8 @@ core. Traffic to these addresses goes without the VPN, and routing rules,
 DNS hijack and Statistics do not see it. Do not add networks you reach
 through a VPN server, the FakeIP pool (`198.18.0.0/15`) or the tunnel's own
 address: the app drops an entry that is not a CIDR or covers the tunnel
-address and warns about it in the build report. The list applies after a
-full VPN restart.
+address. Such an entry gets a warning sign under the field with the reason,
+and a line in the build report. The list applies after a full VPN restart.
 
 #### TLS Fragmentation splits the first hop's TLS handshake
 
@@ -2218,7 +2326,9 @@ the group.
 
 The **QUIC** card holds **MASQUE idle timeout**: a MASQUE tunnel that
 carried no traffic for this long closes and reconnects on next use. Options:
-Off (default), 2, 5, 15 and 30 minutes. A node's own idle timeout wins.
+Off (default), 2, 5, 15 and 30 minutes. It applies to all
+MASQUE nodes. With Off, the longest of the nodes' own idle timeouts is used; if a
+node has none, tunnels stay up.
 Where: VPN Settings → Core → QUIC.
 
 ### Mode selects the operating mode and tunnel options
@@ -2347,7 +2457,9 @@ author's messages on the home screen: they come from a copy inside the app.
 home screen 5 seconds after connecting: during this pause the core brings up
 the exits. The ping repeats after the core reloads with a new node set. Each
 node is checked once: a direction with 200 nodes means 200 checks on every
-connect. Turn the option off if you want pings only on the button.
+connect. WARP (MASQUE), OpenVPN, OpenConnect, IKEv2 and SSTP servers that did
+not answer are checked once more in 10 seconds: they need time to connect.
+Turn the option off if you want pings only on the button.
 
 **Haptic feedback** vibrates when you tap the connect button and when you
 pick a node. A manual subscription refresh gives different vibrations for
@@ -2755,6 +2867,34 @@ servers go through the tunnel and do not fit there. If names resolve, check
 the ping itself:
 [Ping is a request through the node](#ping-is-a-request-through-the-node-not-a-tcp-check).
 
+**An OpenVPN profile is not accepted.**
+The app shows the reason; what to do depends on it:
+
+| Message | Cause | Action |
+|---|---|---|
+| `The profile refers to a separate file: …` | A certificate or key lies in a file next to the profile | Ask for a profile with the certificates inside, or fill in the **OpenVPN** tab of Add server and load each file with **From file…** |
+| `TAP profiles are not supported, only TUN` | The profile is for a TAP device | Ask the administrator for a TUN profile |
+| `The private key is protected by a passphrase` | The core cannot open such a key | Remove the passphrase: `openssl pkey -in client.key -out client-plain.key`, put the result into the `<key>` block |
+| `PKCS#12 keys are not supported` | The certificate and key are packed into one `.p12` or `.pfx` file | Unpack it with `openssl pkcs12 -nodes` and put the parts into the `<ca>`, `<cert>` and `<key>` blocks |
+| `The profile uses XOR obfuscation (scramble)` | The server expects masked packets, and the core cannot send them | Ask the provider for a profile without `scramble` |
+| `The profile asks for a one-time code` | The account has two-factor sign-in | Ask the administrator for a profile without a one-time code |
+| `This is a server profile, a client one is needed` | The server's settings file was taken | Take the client profile: it has the lines `client` and `remote` |
+| `The profile has more than one of tls-auth, tls-crypt and tls-crypt-v2` | The profile was put together from several | Leave the block the server uses, delete the rest |
+| `The profile is damaged: line …` | A block or a quote is not closed: the file was cut short | Copy or download the profile again |
+| `This file is not an OpenVPN profile.` | **Load .ovpn file…** was given another file | Pick the `.ovpn` file |
+
+**An OpenVPN server is added with the warning `The profile asks for a username and password`.**
+The profile does not hold them, and the server refuses the connection without
+them. Enter both on the server's **OpenVPN** tab. Many providers have a separate
+username and password for manual setup, different from the account ones. For a
+server from a subscription, first make your own copy with **Duplicate to
+servers**, enter them there and turn the copy on.
+
+**An OpenVPN server connects, but HTTPS pages stall.**
+The packets may be too large for the path. On the server's **OpenVPN** tab,
+Advanced block, set a lower **MTU** (576 to 1500; empty means the value from
+the server).
+
 **The VPN stops in the background on Xiaomi, Samsung, Oppo, Huawei and similar phones.**
 The manufacturer's firmware closes background apps on top of Android's battery
 optimization. Check four things:
@@ -2774,12 +2914,12 @@ else: another VPN app, often one with Always-on, took the only system VPN
 slot.
 
 **The VPN does not start: `validate dns rule[N]: Legacy Address Filter Fields in DNS rules is deprecated`.**
-A DNS rule points at a rule-set of IP ranges only, and with FakeIP or Force
-IPv4 in the config the core refuses such a rule. Form rules of bare IPs get
+A DNS rule points at a rule-set of IP ranges only, and with FakeIP or an IPv4
+only rule in the config the core refuses such a rule. Form rules of bare IPs get
 no DNS section, so the error comes from a rule with an `.srs` list that holds
-only IPs (GeoIP) with Dedicated server, Fixed IP or Force IPv4, or from a user
+only IPs (GeoIP) with Dedicated server, Fixed IP or IP version set to IPv4 only, or from a user
 rule on the DNS tab that points at such a list. In that rule set Answer =
-Default and clear Force IPv4, or delete the DNS rule.
+Default and IP version = Not set, or delete the DNS rule.
 
 **The VPN does not start: `initialize cache-file: timeout`.**
 The previous core instance has not released its cache file yet. The app
@@ -3307,6 +3447,44 @@ the port on which the node accepts relay connections from other Tailscale
 nodes. A Tailscale node with either port cannot stand at position 2 or
 further of a hop chain.
 
+### Devices shows how the phone is connected to each device
+
+The **Devices** list shows the path from the phone to each device of your
+Tailscale network: direct or through a relay. Where it is: long press on the
+Tailscale node → View details → Network → Devices. With the VPN off the tab
+says `Start VPN to see the network.`
+
+The path is the third line of a device:
+
+| Line | Meaning |
+|---|---|
+| Green bolt, `direct 1.2.3.4:41641` | Packets go straight between the devices over UDP, to the address shown. |
+| Orange cloud, `relay ams` | Packets go through a Tailscale relay server (DERP). The letters are the code of the region where this device's home relay is: `ams` is Amsterdam. |
+| `relay` | Packets go through a relay; the app does not know its region. |
+| `peer relay` | Packets go through another device of your Tailscale network. |
+| No line | The phone has sent nothing to this device: Tailscale opens the tunnel with the first packet. |
+| `last seen 33h ago` | The device is offline; the number is how long ago it was online. |
+
+`key expired` is added to the line when the device's key has expired.
+
+The exit in use in the **Exit node** block has the same path and the age of
+the last WireGuard handshake: `relay ams · handshake 5 min ago`.
+
+A tap on a device opens its page with the **Ping** button. Ping sends up to
+five requests and writes a line for each: `12 ms, direct, 1.2.3.4:41641`,
+`48 ms, relay ams`, or `No reply:` with the reason.
+
+The online dot of a device means that the control server sees it. Whether
+packets reach the device is what Ping shows. To talk to a device through a
+relay, the phone connects to that device's home relay. If the phone's network
+does not let it reach that relay, Ping answers `No reply:` and an exit through
+that device opens no sites, although the device is online. The check: the
+same Ping from another network.
+
+L×Box has no `tailscale status`, `tailscale netcheck` or `tailscale ping`
+commands: the Tailscale node runs inside the core, and no separate Tailscale
+program is installed. The Devices list and Ping give the same information.
+
 ---
 
 ## The server list filters, labels and copies servers as links
@@ -3540,11 +3718,42 @@ yet: connect to see the numbers.
 
 ---
 
+## AI chat: an assistant sets up the app and finds problems
+
+Menu → **AI chat**. Describe the task or the problem in your own words, for example:
+“YouTube does not open through the VPN, find out why”. The assistant reads the
+settings and logs, finds the cause and offers the changes.
+
+There are two ways to connect the chat:
+
+- **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
+  key, or pick **Custom address** and enter the address, the key and the models of any
+  service with an OpenAI-compatible API. **Check connection** tells whether each model fits: it
+  has to be able to call functions. The models are tried from top to bottom: if the
+  first one does not answer, the request goes to the next.
+- **A promo code**, if you have one.
+
+Every action is shown on a card. With your own model the assistant asks before every
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. It always asks before
+deleting data.
+
+| Button | What it does |
+|---|---|
+| **Undo these** | Takes back the last card of changes |
+| **Undo all** | Returns the settings to how they were before the first change |
+| The square in place of Send | Stops: the action in progress finishes, no new ones start |
+| The gear → **Turn off AI chat** | Turns the chat off and erases the conversation and the key from the phone |
+
+AI makes mistakes: check what matters. The requests are prepared by the L×Box chat
+server, the key goes only to the service you chose. Keys and passwords are cut out of
+the settings, logs go as they are. What is sent, who sees it and how long it is kept is
+in the [AI Policy](AI_POLICY.md).
+
 ## Quick connect: the VPN turns on without opening the app
 
 The L×Box tile in the shade (Quick Settings) turns the VPN on and off with the
 current configuration. Add the tile to the quick settings panel: shade → edit
-tiles (pencil). On the first tap the tile opens the app so that Android can
+tiles (pencil). A tap while VPN is starting cancels the start. On the first tap the tile opens the app so that Android can
 request the VPN permission.
 
 The app icon shortcut does the same: a long press on the icon shows

@@ -27,12 +27,13 @@ String protoLabel(String type) => type == GroupGenus.manual
       'hysteria2' => 'Hy2',
       'tuic' => 'TUIC',
       'wireguard' => 'WG',
-      'masque' => 'MASQUE', // §130 — WARP-транспорт
+      'masque' || 'masque-client' => 'MASQUE', // §130 — WARP-транспорт
       'anytls' => 'AnyTLS', // §269
       'ssh' => 'SSH',
       'socks' => 'SOCKS',
       'http' => 'HTTP',
       'tailscale' => 'Tailscale', // §435 — l10n-exempt: protocol name
+      'openvpn-client' => 'OpenVPN', // l10n-exempt: protocol name
       // §762 — тестовый outbound ядра: череп, чтобы не путать с рабочим узлом.
       'impair' => '☠ impair', // l10n-exempt: protocol name
       // §359 — узел автовыбора подписки (§322) как протокол в чипах фильтра.

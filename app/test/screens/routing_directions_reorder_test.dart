@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/screens/routing_screen.dart';
 import 'package:lxbox/screens/routing_screen/widgets/routing_group_tile.dart';
 import 'package:lxbox/services/builder/build_config.dart';
@@ -229,6 +231,66 @@ void main() {
     expect(tags.indexOf('vpn-2'), lessThan(tags.indexOf('vpn-3')));
     expect(tags.indexOf('vpn-3'), lessThan(tags.indexOf('vpn-1')));
     expect(r.emitWarnings, isNot(contains(contains('dropped'))));
+    await unmount(tester);
+  });
+
+  // Задача 820 — группу источника переименовали поверх открытого экрана
+  // (Servers по ссылке): запись из буфера не возвращает прежнее имя.
+  testWidgets('переименование группы источника при открытом экране и редакторе',
+      (tester) async {
+    final entry = SubscriptionEntry(
+      list: FolderServers(
+        id: 'F',
+        name: 'F',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        replace: const SourceReplace(mode: ReplaceMode.manual, tag: 'Old'),
+      ),
+    );
+    sub.debugSetEntries([entry]);
+    await tester.runAsync(() async {
+      await sub.persistSources();
+      await DirectionMutations.bulkReplace(const [
+        Direction(tag: 'vpn-1', label: 'Main'),
+        Direction(tag: 'vpn-2', label: 'Second'),
+        Direction(tag: 'vpn-3', label: 'Third', include: ['vpn-2', 'Old']),
+      ]);
+    });
+    Future<List<String>> include() async => [
+          for (final d
+              in (await tester.runAsync(SettingsStorage.getDirections))!)
+            if (d.tag == 'vpn-3') ...d.include,
+        ];
+    Future<void> rename(String to) async {
+      final done = tester.runAsync(() => sub.setSourceReplace(
+          entry, SourceReplace(mode: ReplaceMode.manual, tag: to)));
+      await done;
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    await pumpScreen(tester);
+    await rename('New');
+    await drag(tester, 0, 2);
+    await pumpUntil(tester,
+        () async => (await storedOrder(tester)).last == 'vpn-1',
+        what: 'новый порядок в хранилище');
+    expect(await include(), ['vpn-2', 'New']);
+
+    // Редактор Направления открыт с прежним именем в буфере.
+    await tester.tap(find.descendant(
+        of: find.byType(RoutingDirectionTile), matching: find.text('Third')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'Renamed');
+    await rename('Newest');
+    await tester.tap(find.byTooltip('Save'));
+    await pumpUntil(
+        tester,
+        () async => (await tester.runAsync(SettingsStorage.getDirections))!
+            .any((d) => d.label == 'Renamed'),
+        what: 'Направление сохранено');
+    await tester.pumpAndSettle();
+    expect(await include(), ['vpn-2', 'Newest']);
     await unmount(tester);
   });
 }

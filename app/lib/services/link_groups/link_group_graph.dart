@@ -24,8 +24,10 @@ import '../../models/node_link.dart';
 import '../../models/server_list.dart';
 import '../../models/source_chain.dart';
 import '../builder/chain_nodes.dart' show chainPassesThrough;
+import '../builder/handshake_detour.dart';
 import '../builder/node_link_resolve.dart';
-import '../node_link_address.dart' show folderMemberAddress;
+import '../builder/server_list_build.dart' show FolderDetourPlan;
+import '../node_link_address.dart' show containerRawTags, folderMemberAddress, nodeAddressIn;
 import '../tag_resolver.dart';
 
 /// Финальные теги, на которые указывает член [m]: узел — его тег по пулу
@@ -87,6 +89,7 @@ Map<String, List<String>> linkGroupGraph({
     }
     final detour = raw['detour'];
     if (detour is String) edge(e.key, detour);
+    if (handshakeDetourOf(raw) case final h?) edge(e.key, h);
   }
   for (final g in groups) {
     for (final m in g.members) {
@@ -106,16 +109,30 @@ Map<String, List<String>> linkGroupGraph({
         : pool?.containerNodes(l.id) ?? const <String>[];
     if (policy.isNotEmpty) {
       final to = finalOf(policy);
+      final skip = _withoutSourceDetour(l, finalOf);
       for (final n in nodes) {
-        edge(n, to);
+        if (!skip.contains(n)) edge(n, to);
+      }
+    }
+    // Помощник WARP: туннель узла открывается через него — то же ребро.
+    if (l is UserServer && l.handshakeDetour.isNotEmpty) {
+      for (final n in l.nodes) {
+        if (n.tag.isEmpty || !takesHandshakeDetour(n)) continue;
+        edge(TagResolver.displayTag(l.tagPrefix, n.tag),
+            finalOf(l.handshakeDetour));
       }
     }
     if (l is FolderServers) {
       for (var i = 0; i < l.members.length; i++) {
         final d = l.members[i].detour;
         final at = folderMemberAddress(l, i);
-        if (d.isEmpty || at == null) continue;
-        edge(finalOf(at), finalOf(d));
+        if (at == null) continue;
+        if (d.isNotEmpty) edge(finalOf(at), finalOf(d));
+        final h = l.members[i].handshakeDetour;
+        final node = l.members[i].node;
+        if (h.isNotEmpty && node != null && takesHandshakeDetour(node)) {
+          edge(finalOf(at), finalOf(h));
+        }
       }
     }
   }
@@ -123,6 +140,26 @@ Map<String, List<String>> linkGroupGraph({
     for (final h in c.hops) {
       edge(c.tag, linkGroupMemberTargets(GroupMember.node(h), pool).single);
     }
+  }
+  return out;
+}
+
+/// Финальные теги узлов [l], которые через detour источника не идут: член
+/// папки со своим detour (`FolderDetourPlan.policyFor`) и, в режиме «только
+/// где нет», узел с родной цепочкой (`DetourPolicy.forNode`).
+Set<String> _withoutSourceDetour(
+    ServerList l, String Function(NodeLink) finalOf) {
+  final policy = l.detourPolicy;
+  if (l is! FolderServers && !policy.detourOnlyMissing) return const {};
+  final plan = l is FolderServers ? FolderDetourPlan(l) : null;
+  final raw = l is UserServer ? null : containerRawTags(l);
+  final nodes = l.nodes;
+  final out = <String>{};
+  for (var i = 0; i < nodes.length; i++) {
+    final own = (plan?.policyFor(i, policy) ?? policy).forNode(nodes[i]);
+    if (own.overrideDetour == policy.overrideDetour) continue;
+    final at = nodeAddressIn(l, nodes[i], raw: raw);
+    if (at != null) out.add(finalOf(at));
   }
   return out;
 }

@@ -10,6 +10,7 @@ import '../../builder/node_link_pool.dart';
 import '../../main_direction_guard.dart';
 import '../../probe/chain_layer_probe.dart';
 import '../../settings_storage.dart';
+import '../../detour_loops.dart' show detourGroupLoopCheck;
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/chains.dart';
@@ -80,11 +81,12 @@ Future<DebugResponse> chainsHandler(DebugRequest req, DebugContext ctx) async {
         throw BadRequest(
             'method ${req.method} not allowed on /chains/{tag}/probe');
       }
-      return _probe(tag, req, ctx);
+      return _probe(pathItem(tag), req, ctx);
     }
     if (tag.isEmpty || tag.contains('/')) {
       throw NotFound('chains path: $path');
     }
+    tag = pathItem(tag);
     return switch (req.method) {
       'GET' => _single(tag),
       'PATCH' => _update(tag, req, ctx),
@@ -270,7 +272,12 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   }
   // Пустая цепочка (0 позиций) — законное промежуточное состояние, как в UI:
   // запись создана, маршрут ещё не набран. Всё остальное — через рубеж.
-  if (next.hops.isNotEmpty) await _requireValid(next, ctx, originalTag: tag);
+  // Выключить можно и цепочку с маршрутом, который уже не годится, — как
+  // переключателем в списке.
+  final onlyOff = body.length == 1 && body['enabled'] == false;
+  if (next.hops.isNotEmpty && !onlyOff) {
+    await _requireValid(next, ctx, originalTag: tag);
+  }
   await _requireMainDirectionKept(next, tag, chains, ctx);
   final SourceChain saved;
   try {
@@ -385,6 +392,21 @@ Future<void> _requireValid(
     selfTag: chain.tag,
     pool: pool,
   ));
+  // Группа, ведущая обратно в цепочку: в редакторе такую не выбрать.
+  final leadsBack = detourGroupLoopCheck(
+    holder: [NodeLink(tag: chain.tag)],
+    lists: lists,
+    directions: directions,
+    linkGroups: await SettingsStorage.getLinkGroups(),
+    chains: ordered,
+  );
+  for (final hop in chain.hops) {
+    if (!hop.isRoot || !leadsBack(hop.tag)) continue;
+    throw BadRequest('Not saved: this would make a loop. The chain '
+        '"${chain.tag}" goes through the group "${hop.tag}", and that group '
+        'leads back to "${chain.tag}", so it could not connect. Pick another '
+        'hop, or take "${chain.tag}" out of "${hop.tag}" first.');
+  }
   final issues = validateChainForm(
     ChainFormState.of(chain, pool: pool, lists: lists),
     ChainFormContext(

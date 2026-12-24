@@ -47,6 +47,11 @@ class _FailingHost implements WarpQuickStartHost {
       throw UnimplementedError();
 }
 
+final _cloud = find.byWidgetPredicate((w) =>
+    w is Image &&
+    w.image is AssetImage &&
+    (w.image as AssetImage).assetName == 'assets/icons/cloudflare.png');
+
 void main() {
   testWidgets('Auto tab: idle offers Get WARP; failed registrations end '
       'with the outcome, one Try again and OK', (tester) async {
@@ -69,11 +74,18 @@ void main() {
 
     expect(find.text('Get WARP'), findsOneWidget);
     expect(find.text('Registering WireGuard account'), findsNothing);
+    expect(_cloud, findsOneWidget);
+    expect(find.text('Cloudflare WARP'), findsOneWidget);
+    expect(find.byType(WarpTermsLine), findsOneWidget);
 
     await tester.tap(find.text('Get WARP'));
     await tester.pumpAndSettle();
 
     expect(find.text('Registering WireGuard account'), findsOneWidget);
+    // Steps and outcome take the header's place; the terms line stays.
+    expect(_cloud, findsNothing);
+    expect(find.text('Cloudflare WARP'), findsNothing);
+    expect(find.byType(WarpTermsLine), findsOneWidget);
     expect(find.text('Registering MASQUE account'), findsOneWidget);
     expect(find.text("Not ready: couldn't register with Cloudflare"),
         findsOneWidget);

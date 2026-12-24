@@ -32,6 +32,8 @@ class _Harness {
   Future<void> Function()? duringPath;
   int onceMarks = 0;
   final schedules = <(DateTime?, bool)>[];
+  final roamingFlags = <bool>[];
+  bool roaming = false;
 
   /// Захват Kotlin (один на процесс `:ui`): общий у всех отправщиков стенда.
   String? claimedBy;
@@ -77,7 +79,11 @@ class _Harness {
         release: (t) async {
           if (claimedBy == t) claimedBy = null;
         },
-        schedule: (due, tunnel) async => schedules.add((due, tunnel)),
+        schedule: (due, tunnel, notRoaming) async {
+          schedules.add((due, tunnel));
+          roamingFlags.add(notRoaming);
+        },
+        roaming: () async => roaming,
         markOnceSent: () async => onceMarks++,
         checkOnChange: false,
       );
@@ -193,6 +199,40 @@ void main() {
       h.path = const UsagePath.plain();
       expect(await h.sender.check(), UsageCheck.sent);
       expect(h.posts, hasLength(1));
+    });
+
+    test('roaming with "Don\'t send while roaming" on (the default): '
+        'nothing is sent, the delay and data stay; sent once out of roaming',
+        () async {
+      await h.onAndPastDelay();
+      final before = await h.s;
+      h.roaming = true;
+      expect(await h.sender.check(), UsageCheck.roaming);
+      expect(h.posts, isEmpty);
+      final after = await h.s;
+      expect(after.delayUntil, before.delayUntil, reason: 'delay kept');
+      expect(after.notBefore, before.notBefore, reason: 'schedule kept');
+      expect(after.floor, before.floor, reason: 'period kept');
+      expect(h.roamingFlags.last, isTrue,
+          reason: 'the background job is told to wait out roaming');
+      h.roaming = false;
+      expect(await h.sender.check(), UsageCheck.sent);
+      expect(h.posts, hasLength(1));
+    });
+
+    test('roaming with "Don\'t send while roaming" off — sent', () async {
+      await h.onAndPastDelay();
+      await h.sender.setNoRoaming(false);
+      h.roaming = true;
+      expect(await h.sender.check(), UsageCheck.sent);
+      expect(h.roamingFlags.last, isFalse);
+    });
+
+    test('"Don\'t send while roaming": a file without the key reads as on; '
+        'the value is written', () async {
+      expect(UsageStatsState.fromJson({'share': true}).noRoaming, isTrue);
+      expect(UsageStatsState.fromJson({'no_roaming': false}).noRoaming, isFalse);
+      expect(const UsageStatsState().toJson()['no_roaming'], isTrue);
     });
 
     test('the delay survives a disconnect: not re-rolled when the tunnel '
@@ -727,7 +767,7 @@ void main() {
           random: Random(3),
           claim: (_) async => true,
           release: (_) async {},
-          schedule: (_, _) async {},
+          schedule: (_, _, _) async {},
           markOnceSent: mark
               ? () async => state[kUsageOnceSentKey] = 1
               : () async {},
@@ -807,7 +847,7 @@ void main() {
         resolvePath: (_) async => null,
         period: (_, _) async => const [],
         modeHasPath: (onlyTunnel) async => !onlyTunnel || !socks,
-        schedule: (due, _) async => schedules.add(due),
+        schedule: (due, _, _) async => schedules.add(due),
         claim: (_) async => true,
         release: (_) async {},
         clock: () => hh.now,
@@ -1046,7 +1086,7 @@ void main() {
         report: hh.report,
         post: (p, api, body) async => const UsageAnswer.none(),
         modeHasPath: (o) => usageModeHasPath(o, tunnelPath: tunnelPath),
-        schedule: (d, _) async => due = d,
+        schedule: (d, _, _) async => due = d,
         claim: (_) async => true,
         release: (_) async {},
         clock: () => hh.now,
@@ -1135,7 +1175,7 @@ void main() {
           reads++;
           return true;
         },
-        schedule: (_, _) async {},
+        schedule: (_, _, _) async {},
         claim: (_) async => true,
         release: (_) async {},
         clock: () => h.now,

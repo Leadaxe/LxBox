@@ -21,7 +21,8 @@ both apps turn the same input into the same node.
 
 Nodes reach L×Box in a dozen forms: a share link of any protocol, a subscription
 body (a list of links, base64, JSON), a whole Xray or sing-box config,
-a WireGuard/AmneziaWG `.conf` file, an Amnezia profile link `vpn://`. The feature
+a WireGuard/AmneziaWG `.conf` file, an OpenVPN `.ovpn` profile, an Amnezia profile
+link `vpn://`. The feature
 turns any of them into **one** node form — a body in the sing-box core form
 (outbound or endpoint) with a name, a source and a list of warnings — and
 can do the reverse: build a share link from a node.
@@ -105,10 +106,13 @@ Principles the feature protects:
   after `#` travels as a message. **Witness:** unit tests "a banner as the ONLY entry of
   the body: no nodes, the reason is named", "the PORT is NOT a marker". **Mutation:**
   checking by port `1`.
-- **P16. Withdrawn** (audit [591](../../tasks/591-spec-kit-revision-audit.md), 2026-10-13).
-  An OpenVPN `.ovpn` profile is not supported: only a ready core body
-  `openvpn-client` is accepted (see the sing-box JSON function). A pasted
-  profile yields no nodes, and the reject sheet names the reason (`§500`).
+- **P16. An OpenVPN `.ovpn` profile becomes one node or a named rejection.** The
+  same for a file, a paste and a subscription body
+  ([OpenVPN profile import](../../tasks/584F-openvpn-import/spec.md)). A profile
+  without its login and password is accepted with `ovpn_credentials_missing`.
+  **Witness:** the contract corpus `body/ovpn/` and the units of
+  `test/subscription/openvpn_import_test.dart`. **Mutation:** recognition by
+  the file extension.
 
 ## Controlled parameters
 
@@ -138,8 +142,8 @@ Core keys the feature emits: the node body `outbounds[]` (types `vless`,
 ## Inputs / Outputs
 
 **Inputs:** the text of one link; a subscription or file body (a list of links, base64
-of it, Xray/sing-box JSON in any of its forms, `.conf`); a `vpn://` profile
-link; a name hint (the `.conf` file name); an "own source" flag
+of it, Xray/sing-box JSON in any of its forms, `.conf`, `.ovpn`); a `vpn://` profile
+link; a name hint (the `.conf` or `.ovpn` file name); an "own source" flag
 (own server or folder member — this decides whether the body is authored).
 
 **Outputs:** a list of nodes — each with a body in core form, a name (tag), the source
@@ -155,6 +159,7 @@ text ─► source-kind recognition (registry, up to 2 base64 layers)
           ├─ link list ─► per line: scheme dispatcher ─► link mapper ────────┐
           ├─ vpn:// ─► profile unpacking ─► INI per container ─► conf mapper ┤
           ├─ .conf ─► conf mapper ───────────────────────────────────────────┤
+          ├─ .ovpn ─► ovpn mapper (registry directive table) ───────────────┤
           └─ JSON ─► walk elements along the registry path ─► xray/singbox mapper ┤
                                                                              ▼
                                raw map in core form ─► sanitizer by body schema
@@ -177,7 +182,7 @@ node ─► emit by the registry emit section ─► share link (or rejection)
 - Node name: the `#…` remark / `remarks` / `tag` / a comment under `[Peer]` / the file
   name; none of these — `<type>-<host>-<port>`. The name is also the node's identity.
 - The node's source text is stored as it came: a link byte for byte, an
-  outbound object, INI text. The model and warnings are restored from it.
+  outbound object, INI text, an OpenVPN profile. The model and warnings are restored from it.
 - An authored body (own server/folder member, kind `singbox_outbound`): the registry
   only reports, it does not change values.
 - Service outbounds (`direct`, `block`, `dns`, `freedom`, `blackhole`)
@@ -196,7 +201,7 @@ node ─► emit by the registry emit section ─► share link (or rejection)
 - The registry itself, the sanitizer, the build gate and the warning-code dictionary —
   [025-CONTRACT_REGISTRY](../025-CONTRACT_REGISTRY/FEATURE.md); the core pin —
   [021-CORE_CONTRACT](../021-CORE_CONTRACT/FEATURE.md).
-- Does not do: `.ovpn`, Clash YAML (recognized, yields no nodes), hysteria v1
+- Does not do: Clash YAML (recognized, yields no nodes), hysteria v1
   as a node (`hysteria://`/`hy://` and `type: hysteria` — the registry marks
   them `extension: desktop`, no node is created, the reject is named by
   `protocol_extension_unsupported` with the hint `hysteria2`; the schemes live

@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../models/node_spec.dart';
+import '../models/protocol_names.dart';
 
 import 'package:flutter/material.dart';
 
@@ -33,7 +34,9 @@ import 'subscription_detail_screen/tag_prefix_cascade.dart';
 import 'subscription_detail_screen/widgets/subscription_settings_tab.dart';
 import 'subscriptions_screen/folder_picker.dart';
 import 'target_delete_confirm.dart';
+import '../widgets/disposes_with.dart';
 import '../widgets/detour_path_line.dart';
+import '../widgets/new_entry_highlight.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/probe_badge.dart';
@@ -138,6 +141,92 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
 
   GlobalKey _memberKey(int i) => _memberKeys.putIfAbsent(i, GlobalKey.new);
 
+  // Копия после Duplicate — новая строка: вид «новой записи» со Servers
+  // (§504, общий [newEntryHighlightDecoration] / [NewEntryBadge]). Строка
+  // задана индексом при числе членов [_newMemberCount]: состав сменился —
+  // подсветка не показывается (индекс указывал бы на чужую строку).
+  int? _newMember;
+  int _newMemberCount = 0;
+  double _newMemberOpacity = 0;
+  double? _newMemberScrollBaseline;
+  Timer? _newMemberTimer;
+  Timer? _newMemberFadeTimer;
+  bool _programmaticScroll = false;
+
+  /// Запас под SnackBar в конце списка: копия последнего члена не уходит под
+  /// уведомление; держится до ухода с экрана, чтобы список не дёргался.
+  double _snackBarClearance = 0;
+
+  bool _isNewMember(int i) =>
+      _newMember == i && _folder.members.length == _newMemberCount;
+
+  Future<void> _beginNewMemberHighlight(int i) async {
+    if (!mounted) return;
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
+    setState(() {
+      _newMember = i;
+      _newMemberCount = _folder.members.length;
+      _newMemberOpacity = 1;
+      _snackBarClearance = 80;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    _programmaticScroll = true;
+    await _scrollToMember(i);
+    _programmaticScroll = false;
+    if (!mounted) return;
+    _newMemberScrollBaseline =
+        _scrollController.hasClients ? _scrollController.offset : 0;
+    _newMemberTimer = Timer(kNewEntryHighlightHold, _dismissNewMember);
+  }
+
+  /// Как прокрутка к новой записи на Servers: ~300 мс, ближе к центру.
+  Future<void> _scrollToMember(int i, {int attempt = 0}) async {
+    if (!mounted) return;
+    final ctx = _memberKeys[i]?.currentContext;
+    if (ctx != null) {
+      unawaited(Scrollable.ensureVisible(ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          alignment: 0.45));
+      await Future<void>.delayed(const Duration(milliseconds: 320));
+      return;
+    }
+    if (attempt < 6 && _scrollController.hasClients) {
+      _scrollController.jumpTo(
+          (i * 64.0).clamp(0.0, _scrollController.position.maxScrollExtent));
+      await WidgetsBinding.instance.endOfFrame;
+      return _scrollToMember(i, attempt: attempt + 1);
+    }
+  }
+
+  /// Плавное угасание; касание строки, переключатель, меню, перестановка и
+  /// прокрутка дальше экрана снимают подсветку раньше срока.
+  void _dismissNewMember() {
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
+    if (_newMember == null || !mounted) return;
+    setState(() => _newMemberOpacity = 0);
+    _newMemberFadeTimer = Timer(kNewEntryHighlightFade, () {
+      if (!mounted) return;
+      setState(() {
+        _newMember = null;
+        _newMemberScrollBaseline = null;
+      });
+    });
+  }
+
+  void _onScrollForNewMember() {
+    if (_programmaticScroll || _newMember == null) return;
+    final baseline = _newMemberScrollBaseline;
+    if (baseline == null || !_scrollController.hasClients) return;
+    if ((_scrollController.offset - baseline).abs() >
+        MediaQuery.sizeOf(context).height) {
+      _dismissNewMember();
+    }
+  }
+
   /// §239 — голые теги членов, служащих интра-целью detour другого члена
   /// (⚙-бейдж; в билдере такие регистрируются по register-тогглам). Интра-
   /// цель — пара с `id` этой папки (§439).
@@ -199,6 +288,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     _nameCtrl = TextEditingController(text: widget.entry.name);
     _committedTagPrefix = widget.entry.tagPrefix; // §393 A6
     widget.controller.addListener(_onEntriesChanged); // §278
+    _scrollController.addListener(_onScrollForNewMember);
     unawaited(_loadThresholds());
     unawaited(_loadDirections());
     final focus = widget.focusMemberIndex;
@@ -286,8 +376,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     _tabCtrl.dispose();
     _nameCtrl.dispose();
     _filterRegexCtl.dispose();
+    _scrollController.removeListener(_onScrollForNewMember);
     _scrollController.dispose();
     _highlightTimer?.cancel();
+    _newMemberTimer?.cancel();
+    _newMemberFadeTimer?.cancel();
     super.dispose();
   }
 
@@ -458,7 +551,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   }
 
   Future<void> _editPingTarget() async {
-    final target = await ProbeController.globalPingTarget();
+    final target = await ProbeController.resolvePingOptions();
     if (!mounted) return;
     final urlCtl = TextEditingController(text: target.url);
     final timeoutCtl = TextEditingController(text: '${target.timeoutMs}');
@@ -466,7 +559,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(getLocalText.s("Ping target")),
-        content: Column(
+        content: DisposesWith(
+          controllers: [urlCtl, timeoutCtl],
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -475,7 +570,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: getLocalText.s("Test URL"),
-                hintText: getLocalText.s("empty = core default"),
+                hintText: getLocalText.s("empty = default"),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),
@@ -491,6 +586,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               ),
             ),
           ],
+          ),
         ),
         actions: [
           TextButton(
@@ -504,10 +600,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     );
     final url = urlCtl.text.trim();
     final timeout = int.tryParse(timeoutCtl.text.trim());
-    urlCtl.dispose();
-    timeoutCtl.dispose();
     if (saved != true || !mounted) return;
-    await ProbeController.saveGlobalPing(url, timeoutMs: timeout);
+    await ProbeController.savePingChanges(target,
+        url: url, timeoutMs: timeout);
+    await widget.homeController?.reloadPingOptions();
   }
 
   /// Число завершённых тестов (для строки-сводки).
@@ -523,6 +619,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         case ProbeStatus.invalid:
           broken++;
         case ProbeStatus.pending:
+        case ProbeStatus.needsVpn:
         case ProbeStatus.group: // §336 — не тестируется, в сводке не считаем
           break;
       }
@@ -604,7 +701,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   /// «Test actions»; семантика и мотивация — как в подписке).
   bool get _hasProbeVerdict =>
       _probe.values.any((r) => r.status != ProbeStatus.pending &&
-          r.status != ProbeStatus.group);
+          r.status != ProbeStatus.group &&
+          r.status != ProbeStatus.needsVpn);
 
   /// §284/§296 — индексы членов, не прошедших последний тест (общий хелпер).
   Set<int> _unreachableIndexes() =>
@@ -1047,6 +1145,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     if (idx < 0) return;
     final name = await widget.controller.duplicateMemberAt(idx, memberIndex);
     if (name == null || !mounted) return;
+    // Копия — следующая строка: прокрутка и подсветка до уведомления, как
+    // у новой записи на Servers.
+    await _beginNewMemberHighlight(memberIndex + 1);
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(getLocalText.s(
             "Copy added below, turned off. Turn it on when it's ready."))));
@@ -1349,7 +1451,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       list = ListView.builder(
         controller: _scrollController,
         padding: EdgeInsets.fromLTRB(
-            12, 4, 12, MediaQuery.of(context).padding.bottom + 24),
+            12,
+            4,
+            12,
+            MediaQuery.of(context).padding.bottom + 24 + _snackBarClearance),
         itemCount: visible.length,
         itemBuilder: (context, vi) {
           final (i, m) = visible[vi];
@@ -1360,7 +1465,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       list = ReorderableListView.builder(
         scrollController: _scrollController,
         padding: EdgeInsets.fromLTRB(
-            12, 4, 12, MediaQuery.of(context).padding.bottom + 24),
+            12,
+            4,
+            12,
+            MediaQuery.of(context).padding.bottom + 24 + _snackBarClearance),
         buildDefaultDragHandles: false,
         itemCount: members.length + chains.length,
         onReorderItem: (oldIndex, newIndex) {
@@ -1372,6 +1480,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           // ниже них, встаёт последним сервером.
           if (oldIndex >= members.length || members.isEmpty) return;
           if (newIndex >= members.length) newIndex = members.length - 1;
+          _dismissNewMember();
           unawaited(widget.controller.reorderMember(idx, oldIndex, newIndex));
           // §326 — сдвиг ключей больше не нужен: результат привязан к узлу,
           // а не к позиции, и едет вместе со строкой.
@@ -1417,6 +1526,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   Widget _memberTile(int i, FolderMember m, {required bool reorderable}) {
     final cs = Theme.of(context).colorScheme;
     final highlighted = _highlightedMember == i;
+    final isNew = !highlighted && _isNewMember(i);
     final keys = _memberProbeKeys();
     final probe = i < keys.length ? _probe[keys[i]] : null; // §326
     // §255 — reorder-key top-level (KeyedSubtree); GlobalKey + вспышка на
@@ -1425,14 +1535,18 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       key: ValueKey('member-$i-${m.raw.hashCode}'),
       child: AnimatedContainer(
         key: _memberKey(i),
-        duration: const Duration(milliseconds: 200),
+        duration: isNew
+            ? kNewEntryHighlightFade
+            : const Duration(milliseconds: 200),
         decoration: highlighted
             ? BoxDecoration(
                 color: cs.primaryContainer.withValues(alpha: 0.5),
                 border: Border(
                     left: BorderSide(color: cs.primary, width: 3)),
               )
-            : null,
+            : isNew
+                ? newEntryHighlightDecoration(cs, _newMemberOpacity)
+                : null,
         // §739 итер. 3 — ⚠ сборки (недоступный detour и др.) у строки члена;
         // ListenableBuilder — строка обновляется после пересборки.
         // Задача 791 ч. 7 — фон подсветки лежит над ближайшей Material: без
@@ -1452,19 +1566,25 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       folderEnabled: widget.entry.enabled,
       probe: probe,
       thresholds: _thresholds,
+      showNewBadge: isNew && _newMemberOpacity > 0,
       onToggle: () {
+        _dismissNewMember();
         final idx = _index;
         if (idx < 0) return;
         unawaited(widget.controller
             .toggleMemberAt(idx, i)
             .then((_) => mounted ? setState(() {}) : null));
       },
-      onLongPress: () => _showMemberMenu(i),
+      onLongPress: () {
+        _dismissNewMember();
+        _showMemberMenu(i);
+      },
       // §237 — тап открывает полный Node Settings (как у одиночного сервера);
       // битый член (ноды нет) — прежнее меню (Edit raw / Delete).
       onTap: m.node == null
           ? () => _showMemberMenu(i)
           : () {
+              _dismissNewMember();
               final idx = _index;
               if (idx < 0) return;
               Navigator.push(
@@ -1761,7 +1881,10 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       buildResults: widget.controller,
       overrideDetourRemoved: () {
         for (final m in _folder.members) {
-          if (m.detour.isNotEmpty && !widget.entry.replaceDetourChain) continue;
+          if (m.detour.isNotEmpty &&
+              widget.entry.detourChainMode != DetourChainMode.replace) {
+            continue;
+          }
           final w = detourRemovedWarning(_buildWarningsOfMember(m));
           if (w != null) return w;
         }
@@ -1780,8 +1903,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       // §568 / задача 570 — занятые имена для редактора свёртки.
       otherSources: [for (final e in widget.controller.entries) e.list],
       onReplaceChanged: (r) async {
-        setState(() => widget.entry.replace = r);
-        await widget.controller.persistSources();
+        final done = widget.controller.setSourceReplace(widget.entry, r);
+        setState(() {}); // значение уже в записи, до первого await
+        await done;
       },
       // §393 A6 — каскад на regex-фильтры Направлений (см. подписку).
       onTagPrefixCommitted: (_) => unawaited(_commitTagPrefix()),
@@ -1800,10 +1924,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         setState(() => widget.entry.tls = v);
         unawaited(widget.controller.persistSources());
       },
-      onReplaceDetourChainChanged: (val) {
-        setState(() => widget.entry.replaceDetourChain = val);
-        unawaited(widget.controller.persistSources());
-      },
+      onDetourChainModeChanged: (val) => unawaited(_setDetourChainMode(val)),
       // Subscription-only колбэки — для папки блок скрыт
       // (`entry.list is SubscriptionServers` false), no-op заглушки.
       onCopyUrl: () {},
@@ -1837,6 +1958,29 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       }
     });
     unawaited(widget.controller.persistSources());
+  }
+
+  /// Replace existing ведёт через выбранный и те серверы, что шли своим
+  /// detour: главное Направление могло держаться только на них. Отказ — как
+  /// при выборе цели, прежний вариант остаётся. Прочие варианты новых серверов
+  /// через Направление не ведут.
+  Future<void> _setDetourChainMode(DetourChainMode mode) async {
+    final entry = widget.entry;
+    if (mode == DetourChainMode.replace) {
+      final before = entry.detourPolicy;
+      final err = await widget.controller.mainDirectionDetourCheck(
+          entry.withDetourPolicy(entry.detourPolicy.copyWith(chainMode: mode)),
+          [entry.overrideDetour]);
+      // За время проверки выбрали другое — действует последний выбор.
+      if (!mounted || entry.detourPolicy != before) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(err.render())));
+        return;
+      }
+    }
+    setState(() => entry.detourChainMode = mode);
+    await widget.controller.persistSources();
   }
 
   Future<void> _showOverrideDetourPicker() async {
@@ -1894,9 +2038,13 @@ class _MemberTile extends StatelessWidget {
     this.probe,
     this.thresholds = const ProbeThresholds(),
     this.buildWarnings = const [],
+    this.showNewBadge = false,
   });
 
   final FolderMember member;
+
+  /// Метка «New» у копии после Duplicate (вид «новой записи», §504).
+  final bool showNewBadge;
 
   /// §739 итер. 3 — предупреждения последней сборки по этому члену
   /// (`detour_unavailable` и др.); сливаются с разбором без дублей.
@@ -1939,8 +2087,6 @@ class _MemberTile extends StatelessWidget {
         ? getLocalText.s("Unreadable entry")
         : (node.label.isNotEmpty ? node.label : node.tag);
     if (isChainLink) title = '⚙ $title'; // §239 — авто-маркировка звена
-    // §435 — у безадресных (группа §322, Tailscale) адреса нет: только тип,
-    // без «:0».
     final warnings = node == null
         ? const <NodeWarning>[]
         : recordNodeWarnings(node, member.warnings, build: buildWarnings);
@@ -1952,12 +2098,10 @@ class _MemberTile extends StatelessWidget {
             : node is AutoSelectSpec && node.isManual
                 // §565 — род ручного выбора и выбранный член.
                 ? [
-                    node.protocol.toUpperCase(),
+                    protocolCaps(node.protocol),
                     if (node.manualDefault.isNotEmpty) node.manualDefault,
                   ].join(' · ')
-                : node.isAddressless
-                    ? node.protocol.toUpperCase()
-                    : '${node.protocol.toUpperCase()} · ${node.server}:${node.port}';
+                : detourNodeSubline(node);
 
     final Widget? trailing = _probeBadge(context, theme);
 
@@ -1970,16 +2114,23 @@ class _MemberTile extends StatelessWidget {
           onChanged: (_) => onToggle(),
         ),
       ),
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: active ? null : muted,
-          fontStyle: node == null ? FontStyle.italic : null,
-        ),
+      title: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: active ? null : muted,
+                fontStyle: node == null ? FontStyle.italic : null,
+              ),
+            ),
+          ),
+          if (showNewBadge) const NewEntryBadge(),
+        ],
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

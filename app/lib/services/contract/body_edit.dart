@@ -259,6 +259,9 @@ bool _fieldRuleCoreRejects(FieldSchema f, String code) {
     see(oi['code'] ?? 'type_invalid', oi['core_rejects']);
     see(oi['else_code'], oi['core_rejects']);
   }
+  // Контракт 1.1.262 — поле сборки, пришедшее в теле со входа.
+  final onInput = r['on_input'];
+  if (onInput is Map) see(onInput['code'], onInput['core_rejects']);
   // Контракт 1.1.140 — снятие элемента массива (`peers.on_item_failure`):
   // код `wg_peer_dropped` адресован элементом, правило — у поля-массива.
   final oif = r['on_item_failure'];

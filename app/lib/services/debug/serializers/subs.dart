@@ -9,6 +9,7 @@ import '../../../models/server_list.dart';
 import '../../../models/source_chain.dart';
 import '../../../models/source_entry.dart';
 import '../../../models/tls_policy.dart';
+import '../../../models/ui_msg.dart';
 import '../../contract/registry_warning.dart';
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
@@ -78,6 +79,29 @@ Map<String, Object?> _serializeChainAsSource(
       'hops_count': chain.hops.length,
     };
 
+/// Почему последнее обновление подписки не дало серверов; `null` — дало.
+/// Адрес остаётся сохранённым и без них.
+String? subProblem(SubscriptionEntry e) {
+  if (e.list is! SubscriptionServers ||
+      e.lastUpdateStatus != UpdateStatus.failed) {
+    return null;
+  }
+  final path = Uri.tryParse(e.url)?.path.toLowerCase() ?? '';
+  if (e.nodeCount == 0 && path.endsWith('.srs')) {
+    return '0 nodes: this address is a rule set (.srs), not a subscription. '
+        'It belongs in a rule: POST /rules with "srs_url"';
+  }
+  final status = e.status?.renderEn() ?? '';
+  if (status.isEmpty) return 'the last update failed';
+  final why = switch (e.status) {
+    SubStatusUpdateFailed(:final reason?) => ': ${reason.renderEn()}',
+    _ => '',
+  };
+  // В тексте ошибки сети бывает адрес подписки целиком.
+  return '$status$why'.replaceAllMapped(
+      RegExp(r'https?://[^\s,]+'), (m) => maskSubscriptionUrl(m[0]!));
+}
+
 /// Одна запись подписки / пользовательского сервера для `/state/subs`.
 Map<String, Object?> serializeSubEntry(
   SubscriptionEntry e, {
@@ -94,11 +118,15 @@ Map<String, Object?> serializeSubEntry(
     },
     'url': reveal ? rawUrl : maskSubscriptionUrl(rawUrl),
     'title': e.name,
+    // Своего имени у подписки нет — под каким человек видит её в списке.
+    if (list is SubscriptionServers && e.name.isEmpty)
+      'shown_as': e.displayName,
     'enabled': e.enabled,
     'tag_prefix': e.tagPrefix,
     'nodes_count': e.nodeCount,
     'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
     'last_update_status': e.lastUpdateStatus.name,
+    'problem': ?subProblem(e),
     'consecutive_fails': e.consecutiveFails,
     'update_interval_hours': e.updateIntervalHours,
     // Full detour policy (task 006 — per-server detour toggles).
@@ -106,10 +134,14 @@ Map<String, Object?> serializeSubEntry(
     // дополнительно группируем в nested object для полного view'а.
     // §439 (D-112) — ссылка на узел `{folder_id?, tag}`, нет — null.
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
+    if (e.list case final UserServer u)
+      'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
       'register_detour_in_auto': e.registerDetourInAuto,
       'use_detour_servers': e.useDetourServers,
+      'replace_detour_chain': e.detourPolicy.replaceDetourChain,
+      'detour_only_missing': e.detourPolicy.detourOnlyMissing,
       'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
     },
     // §346 — настройки, живущие только у SubscriptionServers. У UserServer /
@@ -344,6 +376,7 @@ Map<String, Object?> serializeFolderMember(
       'enabled': m.enabled,
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
+      'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,

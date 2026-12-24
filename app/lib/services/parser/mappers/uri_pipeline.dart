@@ -251,6 +251,20 @@ NodeSpec? parseIniViaPipeline(
   return _runPipeline(source, null, mapping: mapping, dropped: dropped);
 }
 
+/// Тот же конвейер для профиля `.ovpn` (контракт 1.1.251): текст директив,
+/// тип тела называет `detect` секции реестра. [source] и [nameHint] — как у
+/// [parseIniViaPipeline].
+NodeSpec? parseProfileViaPipeline(
+  String source, {
+  String? nameHint,
+  XrayDropVerdict? dropped,
+}) {
+  final mapping =
+      mapProfileViaEngine(source, nameHint: nameHint, dropped: dropped);
+  if (mapping == null) return null;
+  return _runPipeline(source, null, mapping: mapping, dropped: dropped);
+}
+
 /// §472 шаг 8 — конвейер для Xray-JSON.
 ///
 /// Отличий от [parseIniViaPipeline] три, и все они про то, чем Xray-вход

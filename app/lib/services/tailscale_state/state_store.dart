@@ -39,6 +39,10 @@ class TailscaleStateStore {
   static const dirName = 'tailscale';
   static const indexVersion = 1;
 
+  /// Наборы снапшотов: имя с управляющим знаком слоту не дать. Уборка сирот
+  /// их не трогает, снимает их удаление снапшота.
+  static const snapshotPrefix = '\u0001snapshot/';
+
   Future<void> _lock = Future<void>.value();
   int _tmpSeq = 0;
 
@@ -143,7 +147,10 @@ class TailscaleStateStore {
         ];
         final ghosts = [
           for (final s in index.slots.keys)
-            if (s != slot && !names.contains(s)) s,
+            if (s != slot &&
+                !names.contains(s) &&
+                !s.startsWith(snapshotPrefix))
+              s,
         ];
         Set<String> orphansAfter(Map<String, String> current) {
           final refs = <String>{
@@ -317,6 +324,7 @@ class TailscaleStateStore {
     required String from,
     required String to,
     required Set<String> slotNames,
+    bool deleteUnused = true,
   }) =>
       _locked(() async {
         if (from == to) return;
@@ -331,7 +339,9 @@ class TailscaleStateStore {
           index.slots[to] = Map<String, String>.of(src);
         }
         await _write(root, index);
-        if (old != null) {
+        // Без удаления: каталоги, возможно, ещё держит ядро; ненужные снимет
+        // уборка сборки, когда оно остановлено.
+        if (old != null && deleteUnused) {
           await _deleteDirs(
               root, _unreferenced(index, {...slotNames, to}, old.values));
         }

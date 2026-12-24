@@ -17,9 +17,11 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.app.NotificationCompat
 import com.leadaxe.lxbox.R
-import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.TaildropChunkSize
 import io.nekohasekai.libbox.TaildropDownloadHandler
+import io.nekohasekai.libbox.TaildropOutgoingFile
 import io.nekohasekai.libbox.TaildropSendHandler
+import io.nekohasekai.libbox.TaildropSendOptions
 import io.nekohasekai.libbox.TaildropSendSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -178,7 +180,7 @@ object Taildrop {
     fun cancelSend(ctx: Context, id: Int) {
         val job = sends[id] ?: run { notificationManager(ctx).cancel(id); return }
         job.cancelled = true
-        scope.launch { job.session?.runCatching { close() } }
+        scope.launch { job.session?.runCatching { goClose() } }
     }
 
     private fun runSend(
@@ -227,24 +229,24 @@ object Taildrop {
                 }
             }
 
-            override fun onFinish(errorMessage: String?) {
+            override fun onFinish(errorMessage: String) {
                 runCatching {
-                    finishError.set(errorMessage ?: "")
+                    finishError.set(errorMessage)
                     finished.countDown()
                 }
             }
         }
         var readError: String? = null
         try {
-            val opts = Libbox.newTaildropSendOptions().apply {
-                endpointTag = tag
-                peerStableID = peerId
-            }
-            for (item in items) opts.addFile(item.name, item.size)
-            val session = client.sendTaildropFiles(opts, handler)
+            val opts = TaildropSendOptions(
+                endpointTag = tag,
+                peerStableID = peerId,
+                files = items.map { TaildropOutgoingFile(name = it.name, size = it.size) },
+            )
+            val session = client.sendTaildropFiles(opts, handler) ?: error("core returned no session")
             job.session = session
-            if (job.cancelled) session.runCatching { close() }
-            val buf = ByteArray(Libbox.TaildropChunkSize.toInt().coerceAtLeast(16 * 1024))
+            if (job.cancelled) session.runCatching { goClose() }
+            val buf = ByteArray(TaildropChunkSize.toInt().coerceAtLeast(16 * 1024))
             outer@ for (item in items) {
                 while (true) {
                     if (job.cancelled) break@outer
@@ -270,7 +272,7 @@ object Taildrop {
                 }
             }
             if (readError != null || job.cancelled) {
-                session.runCatching { close() }
+                session.runCatching { goClose() }
             } else {
                 // Ждём итог ядра; Cancel посреди ожидания закрывает сессию,
                 // и onFinish тогда не приходит.
@@ -789,15 +791,15 @@ object Taildrop {
                 object : TaildropDownloadHandler {
                     override fun onProgress(downloaded: Long, total: Long) {}
 
-                    override fun onFinish(errorMessage: String?) {
+                    override fun onFinish(errorMessage: String) {
                         runCatching {
-                            error.set(errorMessage ?: "")
+                            error.set(errorMessage)
                             done.countDown()
                         }
                     }
                 })
             if (!done.await(30, TimeUnit.MINUTES)) {
-                session.runCatching { close() }
+                session?.runCatching { goClose() }
                 return L10n.str(ctx, R.string.taildrop_reason_interrupted)
             }
             if (error.get().isNotEmpty()) {

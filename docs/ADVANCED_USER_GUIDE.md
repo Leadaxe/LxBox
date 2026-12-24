@@ -192,7 +192,7 @@ searches the whole node. There are three actions:
 |---|---|
 | Disable | Removes matching nodes from routing |
 | Enable | Brings them back, clearing manual disabling too |
-| Replace | Writes a new value at the given path — whole or in part, with `$1`, `$2`… groups from the regex: this fixes a non-standard TLS fingerprint across all nodes at once |
+| Replace | Writes a new value at the given path — whole or in part, with `$1`, `$2`… groups from the regex: this fixes a non-standard TLS fingerprint across all nodes at once. With **Set whole value**, a node without the field gets it; turn **Create the field if the node has none** off to change only the nodes that already have it |
 
 Rules apply in order, and the last one that matched wins: the pair "disable
 everything → enable NL" works as a whitelist. The **Matches** tab in the

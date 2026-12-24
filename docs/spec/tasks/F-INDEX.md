@@ -90,7 +90,7 @@ Functionality specifications: user scenarios, UI/core behavior, constraints, def
 | 439 | [`439 storage-contract-1-0/`](439F-storage-contract-1-0/) | Storing `lxbox_settings.json` in the entry form of contract 1.0 (`sources[]`, `rules[]`, `dns{}`), migration on load with a `.v0.bak` copy, node references `{folder_id, tag}` (NodeLink), LX Backup export — a slice of storage | Implemented, DEVICE-PENDING (2.23.3) |
 | 417 | [`417 workspaces/`](417F-workspaces/) | Workspaces: named copies of state (settings + subscription cache + .srs); Load = autosave of the current one → copy → re-read without restart → rebuild → VPN; Save as; no file relocation | DEVICE-PENDING |
 | 554 | [`554 schema-driven-node-editor/`](554F-schema-driven-node-editor/) | Node editor driven by the registry schema: the form is built from the schema, validation is the sanitizer | Raw idea, needs more work |
-| 584 | [`584 openvpn-import/`](584F-openvpn-import/) | Import of OpenVPN `.ovpn` profiles → `openvpn-client` endpoint: recognition by extension, self-contained profile, DNS and routes bound via a preset; requirements shared with the launcher | Deferred (low priority) |
+| 584 | [`584 openvpn-import/`](584F-openvpn-import/) | Import of OpenVPN `.ovpn` profiles → `openvpn-client` endpoint: file, paste or subscription, recognition by content, the Add server form and the settings of an existing node; parsing shared with the launcher | Implemented 2026-12-22 |
 
 ## Demoted / superseded (now in `../tasks/`)
 

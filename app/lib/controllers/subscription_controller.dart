@@ -10,7 +10,8 @@ import '../models/codec/source_record.dart';
 import '../models/core_reject_verdict.dart';
 import '../models/import_rule.dart';
 import '../models/node_link.dart';
-import '../models/direction.dart' show deleteReplacementTags;
+import '../models/direction.dart'
+    show Direction, deleteReplacementTags, retargetDirectionNames;
 import '../models/link_group.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
@@ -49,6 +50,7 @@ import '../services/settings_storage/node_link_registry.dart';
 import '../services/tailscale_state/state_keys.dart';
 import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
+import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../services/builder/build_config.dart';
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
@@ -1246,8 +1248,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// потерялось бы при ре-парсе после рестарта.
   /// [origin] — откуда приехала строка. Дефолт `paste` сохраняет поведение
   /// всех существующих вызовов; §375 (QR-сканер) передаёт `UserSource.qr`.
+  /// [subscriptionName] — название подписки из ссылки `lxbox://sub/` (задача
+  /// 819); пусто — имя даст ответ сервера, как у вставленного адреса.
   Future<void> addFromInput(String input,
-      {String? nameHint, UserSource origin = UserSource.paste}) async {
+      {String? nameHint,
+      UserSource origin = UserSource.paste,
+      String subscriptionName = ''}) async {
     final pasted = input.trim();
     if (pasted.isEmpty) return;
     _usageOrigin(isSubscriptionUrl(pasted)
@@ -1263,7 +1269,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       for (final l in pasted.split('\n'))
         if (l.trim().isNotEmpty) l.trim(),
     ];
-    if (lines.length > 1 && lines.any(isSubscriptionUrl)) {
+    // Профиль OpenVPN — один документ: адрес в его строке подпиской не станет.
+    if (lines.length > 1 &&
+        lines.any(isSubscriptionUrl) &&
+        !isOpenVpnProfile(pasted)) {
       for (final l in lines.where(isSubscriptionUrl)) {
         await addFromInput(l, origin: origin);
       }
@@ -1289,16 +1298,18 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         ? maskSubscriptionUrl(trimmed)
         : (trimmed.startsWith('{') || trimmed.startsWith('['))
             ? '<JSON outbound>'
-            : '<proxy link>';
+            : isOpenVpnProfile(trimmed)
+                ? '<OpenVPN profile>'
+                : '<proxy link>';
     AppLog.I.info('addFromInput: $inputPreview');
 
     try {
       if (isSubscriptionUrl(trimmed)) {
         final list = SubscriptionServers(
           id: newUuidV4(),
-          name: '',
+          name: subscriptionName,
           enabled: true,
-          tagPrefix: '',
+          tagPrefix: _autoTagPrefixForName(subscriptionName),
           detourPolicy: DetourPolicy.defaults,
           url: trimmed,
           updateIntervalHours: 0, // §685 — «As subscription»
@@ -1354,6 +1365,38 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         );
         _entries.add(SubscriptionEntry(
             list: wgServer, nodeCount: wgServer.nodes.length));
+        await _persistAdded(before);
+      } else if (isOpenVpnProfile(trimmed)) {
+        final dropped = <NodeWarning>[];
+        final nodes =
+            parseAll(decode(trimmed), nameHint: nameHint, dropped: dropped);
+        if (nodes.isEmpty) {
+          // Фраза отказа — текст кода реестра: он говорит, что сделать с
+          // профилем (вшить файлы, взять профиль TUN).
+          _setParseInputReject(ErrKey.invalidOpenVpnProfile, trimmed,
+              dropped: dropped, refusalText: true);
+          return;
+        }
+        final spec = nodes.first;
+        // Имя файла и имя из профиля — явные; значок только имени, которое
+        // подставил разбор: адрес сервера.
+        if ((nameHint == null || nameHint.trim().isEmpty) &&
+            spec.tag == spec.server &&
+            !hasEmoji(spec.tag)) {
+          spec.applyRecordName('${defaultEmojiFor(spec)} ${spec.tag}');
+        }
+        final ovpnServer = UserServer(
+          id: newUuidV4(),
+          name: '',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          origin: origin,
+          rawBody: spec.rawSource,
+          nodes: [spec],
+        );
+        _entries.add(SubscriptionEntry(
+            list: ovpnServer, nodeCount: ovpnServer.nodes.length));
         await _persistAdded(before);
       } else if (isAmneziaVpnLink(trimmed)) {
         // §110 — Amnezia vpn://: один UserServer на ссылку, нод может быть
@@ -1791,9 +1834,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           'detour(s), ${cleared.groupMembers} group member(s), '
           '${cleared.positions} chain position(s), '
           '${cleared.linkGroupMembers} auto group member(s)');
-      if (subject != null) {
-        _linkNotices.add(NodeLinkNotice(subject: subject, change: cleared));
-      }
+    }
+    // Помощник WARP не снят, но узел без него в VPN не идёт: назвать и его.
+    if (subject != null &&
+        (!cleared.isEmpty || cleared.handshakeCarriers.isNotEmpty)) {
+      _linkNotices.add(NodeLinkNotice(subject: subject, change: cleared));
     }
     if (!r.rewritten.isEmpty) {
       AppLog.I.info('Node links rewritten: '
@@ -3145,7 +3190,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         // Статистика использования — ответ Clash запоминается и без серверов
         // (не ждётся, не бросает; обновление остаётся неуспешным).
         rememberEmptySubscriptionFormat(list.id, result.decoded, result.rawBody);
-        final hint = diagnoseEmptyParse(result.rawBody);
+        final hint =
+            diagnoseEmptyParse(result.rawBody, decoded: result.decoded);
         if (hint != null) AppLog.I.warning('Parse hint: $hint');
         AppLog.I.warning(
             'Fetch returned 0 nodes for $shortUrl — keeping previous state');
@@ -3385,7 +3431,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       timing = null;
       AppLog.I.error('Fetch failed for $shortUrl: $e');
       entry.status = entry.nodeCount > 0
-          ? SubStatusUpdateFailed(entry.nodeCount)
+          ? SubStatusUpdateFailed(entry.nodeCount, reason: humanizeError(e))
           : PrefixedMsg(ErrPrefix.error, RawMsg('$e'));
       // Записываем factual fail-статус: nodes/lastUpdated сохраняем
       // (последнее успешное состояние), но lastUpdateAttempt + status=failed
@@ -3420,6 +3466,69 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     configDirty = true;
     await _persist();
   }
+
+  /// Задача 820 — единая точка правки свёртки папки или подписки. Новое имя
+  /// группы переписывает все ссылки на прежнее (NODE_LINK §6); снятие свёртки
+  /// и смена режима ссылок не трогают.
+  Future<void> setSourceReplace(
+      SubscriptionEntry entry, SourceReplace? next) async {
+    final before = entry.replace;
+    entry.replace = next;
+    final moves = await _replaceMoves(entry, before, next);
+    if (moves.isNotEmpty && !stale) {
+      for (final e in _entries) {
+        final healed = retargetDetourRefs(e.list, moves).healed;
+        if (healed != null) e._replaceList(healed);
+      }
+      await SettingsStorage.retargetReplaceRefs(moves);
+      _chainsRelinked = true;
+      _replaceRenames.add(moves);
+      AppLog.I.info('Source group renamed: ${moves.length} name(s), '
+          'references follow');
+    }
+    await persistSources();
+    notifyListeners();
+  }
+
+  /// Имена группы источника [entry], за которыми идут ссылки: старое → новое.
+  /// `<tag>-auto` — только если режим both и до, и после. Не переписываются:
+  /// прежнее имя, которое носит ещё кто-то (ссылки остаются ему), и новое,
+  /// занятое другим корневым именем (ссылка ушла бы на чужую цель,
+  /// NODE_LINK §6 п. 3). Сервер-тёзка имени не держит: сборка даёт ему
+  /// суффикс.
+  Future<Map<String, String>> _replaceMoves(SubscriptionEntry entry,
+      SourceReplace? before, SourceReplace? after) async {
+    if (before == null || after == null) return const {};
+    final from = before.tag.trim();
+    final to = after.tag.trim();
+    if (from.isEmpty || to.isEmpty || from == to) return const {};
+    final others = ServerNames.rootNamesOf(
+      directions: await SettingsStorage.getDirections(),
+      tags: await _groupAndChainTags(await SettingsStorage.getLinkGroups()),
+      lists: [
+        for (final e in _entries)
+          if (!identical(e, entry)) e.list,
+      ],
+    );
+    if (after.names.any(others.contains)) return const {};
+    return {
+      if (!others.contains(from)) from: to,
+      if (before.mode == ReplaceMode.both &&
+          after.mode == ReplaceMode.both &&
+          !others.contains(before.autoTag))
+        before.autoTag: after.autoTag,
+    };
+  }
+
+  /// Переименования групп источников за жизнь контроллера, по порядку: экран
+  /// с буфером, открытый до переименования, догоняет их от своей отметки
+  /// [replaceRenameMark], иначе его запись вернула бы прежнее имя.
+  final List<Map<String, String>> _replaceRenames = [];
+
+  int get replaceRenameMark => _replaceRenames.length;
+
+  Direction followReplaceRenames(Direction d, {required int since}) =>
+      _replaceRenames.skip(since).fold(d, retargetDirectionNames);
 
   /// §439 (D-113) — префикс одиночного сервера — часть его корневого адреса
   /// (`{tag: префикс + тег}`): смена [oldPrefix] на текущий переписывает

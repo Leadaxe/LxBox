@@ -72,6 +72,41 @@ class _WarpTermsLineState extends State<WarpTermsLine> {
   }
 }
 
+/// The header of both wizard tabs: the Cloudflare cloud over the full content
+/// width, the title, the tab's [description] and the terms line.
+class WarpHeader extends StatelessWidget {
+  const WarpHeader({super.key, required this.description});
+
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Image.asset('assets/icons/cloudflare.png', fit: BoxFit.contain),
+        const SizedBox(height: 16),
+        Text(
+          // l10n-exempt: brand name heading
+          'Cloudflare WARP',
+          textAlign: TextAlign.center,
+          style: tt.headlineSmall,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          description,
+          textAlign: TextAlign.center,
+          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        const WarpTermsLine(),
+      ],
+    );
+  }
+}
+
 /// The `Auto` tab of the "Get WARP" wizard: renders [WarpQuickStart] state.
 /// Actions belong to the wizard: [onStart] (`Get WARP`), [onRetry]
 /// (`Try again` — null transport = the whole flow), [onConnect], [onOk].
@@ -141,17 +176,12 @@ class WarpAutoTab extends StatelessWidget {
     final idle = !s.running && s.outcome == null;
     final muted = tt.bodySmall?.copyWith(color: cs.onSurfaceVariant);
 
-    final children = <Widget>[
-      const WarpTermsLine(),
-      const SizedBox(height: 20),
-    ];
+    final children = <Widget>[];
 
     if (idle) {
       children.addAll([
-        Text(
-          getLocalText.s("Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer."),
-          textAlign: TextAlign.center,
-          style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+        WarpHeader(
+          description: getLocalText.s("Registers this device with Cloudflare, tests WARP servers on this network and adds the ones that answer."),
         ),
         const SizedBox(height: 24),
         FilledButton.icon(
@@ -161,6 +191,8 @@ class WarpAutoTab extends StatelessWidget {
         ),
       ]);
     } else {
+      // The header gives its place to the steps; the terms line stays on top.
+      children.addAll(const [WarpTermsLine(), SizedBox(height: 20)]);
       for (final id in QuickStepId.values) {
         children.add(_stepTile(context, s.steps[id]!, muted));
       }

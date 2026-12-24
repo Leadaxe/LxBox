@@ -185,7 +185,8 @@ bool _validPort(Object? v) {
 }
 
 /// Адрес и порт сервера (`server` / `server_port`, у WireGuard
-/// `peers.N.address` / `peers.N.port`), ИЗМЕНЁННЫЕ правкой и ставшие
+/// `peers.N.address` / `peers.N.port`, у OpenVPN с несколькими серверами
+/// `servers.N.server` / `servers.N.server_port`), ИЗМЕНЁННЫЕ правкой и ставшие
 /// негодными, → причина; иначе `null`. Прежние значения не судятся.
 String? _brokenEndpoint(
     Map<String, dynamic> before, Map<String, dynamic> after) {
@@ -193,13 +194,17 @@ String? _brokenEndpoint(
     (before['server'], after['server'], true),
     (before['server_port'], after['server_port'], false),
   ];
-  final pb = before['peers'], pa = after['peers'];
-  if (pa is List) {
+  for (final (list, host, port) in const [
+    ('peers', 'address', 'port'),
+    ('servers', 'server', 'server_port'),
+  ]) {
+    final pb = before[list], pa = after[list];
+    if (pa is! List) continue;
     for (var k = 0; k < pa.length; k++) {
       final a = pa[k], b = (pb is List && k < pb.length) ? pb[k] : null;
       if (a is! Map) continue;
-      pairs.add(((b is Map) ? b['address'] : null, a['address'], true));
-      pairs.add(((b is Map) ? b['port'] : null, a['port'], false));
+      pairs.add(((b is Map) ? b[host] : null, a[host], true));
+      pairs.add(((b is Map) ? b[port] : null, a[port], false));
     }
   }
   for (final (was, now, isHost) in pairs) {
@@ -429,6 +434,15 @@ FolderEditItem _planReplace(
       } catch (_) {
         return stays(getLocalText.s("Its link can't keep this change"), lines);
       }
+    case SourceDialect.ovpn:
+      // Имя профиля — поле записи: переименование текста не трогает. Правка
+      // полей заменяет профиль телом узла, обратно в `.ovpn` узел не пишется.
+      final sameBody =
+          _eq.equals(_withoutTag(body), _withoutTag(patched));
+      text = sameBody
+          ? m.raw
+          : const JsonEncoder.withIndent('  ')
+              .convert({...patched, 'tag': newTag});
     default:
       return stays(
           getLocalText.s("This source form can't be edited here"), lines);
@@ -441,9 +455,13 @@ FolderEditItem _planReplace(
   }
   if (!_eq.equals(_withoutTag(_canonical(readBack)), _withoutTag(patched))) {
     return stays(
-        m.dialect == SourceDialect.wgIni
-            ? getLocalText.s("Its .conf can't keep this change")
-            : getLocalText.s("Its link can't keep this change"),
+        switch (m.dialect) {
+          SourceDialect.wgIni =>
+            getLocalText.s("Its .conf can't keep this change"),
+          SourceDialect.ovpn =>
+            getLocalText.s("Not a valid server after the change"),
+          _ => getLocalText.s("Its link can't keep this change"),
+        },
         lines);
   }
   return FolderEditItem(

@@ -62,6 +62,13 @@ Post-step `healTunRouteExclude` после `applyTunPackages`. Из
 соседних heal-шагов) с причиной. Опустевший список — ключ снимается.
 Пересечение с пулом FakeIP и сетями за узлами не проверяется.
 
+22.12.2026, решение владельца: диапазон не режется, а под полем у каждой
+такой строки стоит знак предупреждения с причиной (`TunExcludeNotes`):
+`Not applied: it includes the tunnel's own address 172.16.0.1` или
+`Not applied: not an address range, e.g. 192.168.0.0/16`. Виден сразу при
+вводе; `tun_address6` учитывается при включённом IPv6. Проверка общая со
+сборкой — `tunExcludeProblem` (`app/lib/services/tun_route_exclude.dart`).
+
 ### Галка `route_address_enable`
 
 Поведение не меняется. Заголовок «Custom tunnel routes» → «Split default

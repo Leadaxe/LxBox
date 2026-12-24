@@ -29,6 +29,9 @@ Usage statistics
 [✓] Send only through the VPN or proxy
     Never send from your real address.
 
+[✓] Don't send while roaming
+    Wait for a network that is not roaming.
+
     See what is sent
     Last sent: 14 Dec, 09:12
     Delete my data
@@ -39,6 +42,12 @@ Usage statistics
 - **Send only through the VPN or proxy** — on by default; greyed out while the
   first switch is off. Works the same in every mode, including proxy-only, and
   lives only in Settings.
+- **Don't send while roaming** — on by default, also for people who had
+  statistics on before it appeared; greyed out while the first switch is off.
+  While it is on and the phone's network is roaming, nothing is sent: the
+  summary waits for a network that is not roaming, collected data and the
+  schedule stay as they were. With the VPN on, the network under the VPN
+  counts.
 - **Privacy policy** opens the policy section about statistics.
 - **See what is sent** opens a screen with the summary that would be sent now:
   first the phone language and region (**Phone language**, **Phone region**,
@@ -72,6 +81,7 @@ L×Box sends anonymous usage data to help improve the app. You can turn
 it off any time in App Settings → General.
 
 [✓] Share anonymous usage statistics
+    [✓] Don't send while roaming
 
                                                               [OK]
 ```
@@ -99,6 +109,9 @@ back keeps the box as it was.
   turns them on.
 - **Back** or a tap outside closes the window and leaves statistics off,
   whatever the box shows.
+- **Don't send while roaming** sits under the main box, starts ticked and is
+  greyed out while the main box is unticked; **OK** / **OK, send** keep what
+  it shows.
 
 ## Rules and invariants
 
@@ -137,3 +150,4 @@ back keeps the box as it was.
 | # | Revision | Status | Summary |
 |---|---|---|---|
 | 1 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | Settings block, one-time question, "See what is sent", "Delete my data" |
+| 2 | [Usage statistics (opt-in)](../../../tasks/809-usage-statistics.md) | Done | "Don't send while roaming", on by default |
