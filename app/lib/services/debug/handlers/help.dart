@@ -274,7 +274,10 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
 PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields, same checks as POST).
                                                  The GET answer can be sent back: id, num, srs, preset, ready and
                                                  effective_outbound are read-only and ignored; "body" (a rule with
-                                                 condition groups) is accepted only unchanged
+                                                 condition groups) is accepted only unchanged.
+                                                 resolve, dns and vars_values are replaced whole: send
+                                                 their other keys too. IPv4 only for a rule (inline/srs):
+                                                 {"resolve":{"strategy":"ipv4_only"}}
 DELETE /rules/{id}[?rebuild=true]              Delete. Rule-set files of the rule go only with rebuild=true
                                                  (the saved config uses them until rebuilt)
 POST   /rules/reorder                          Body: {"order":[id1,id2,...]} — all ids required; renumbers the num axis

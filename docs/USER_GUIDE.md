@@ -1961,7 +1961,7 @@ IPv6 settings sit on several screens:
 
 | Setting | Where | Default | What it does |
 |---|---|---|---|
-| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. Off: an app may still get an IPv6 answer, but its connection does not go through the tunnel over IPv6. |
+| **Enable IPv6** | VPN Settings → Core → TUN | Off | Gives the tunnel an IPv6 address. Off: an app may still get an IPv6 answer, but Android blocks the IPv6 connections of apps that go through the VPN; they do not leave around it. |
 | **IPv6 address** | VPN Settings → Core → TUN | `fdfe:dcba:9876::1/126` | The tunnel's IPv6 address. Applies only when Enable IPv6 is on. |
 | **Strategy** | Routing → DNS | Not set | IP version of DNS answers for every domain at once. Not set: an app gets the address type it asked for. Values: `prefer_ipv4`, `prefer_ipv6`, `ipv4_only`, `ipv6_only`. |
 | **Resolve strategy** | Routing → Rules → Traffic Processing → Params | Not set | IP version when the core resolves a destination before routing. Not set: both IPv4 and IPv6, IPv4 tried first. You cannot turn the preset off, but you can change the value in it. |
@@ -2868,12 +2868,12 @@ else: another VPN app, often one with Always-on, took the only system VPN
 slot.
 
 **The VPN does not start: `validate dns rule[N]: Legacy Address Filter Fields in DNS rules is deprecated`.**
-A DNS rule points at a rule-set of IP ranges only, and with FakeIP or Force
-IPv4 in the config the core refuses such a rule. Form rules of bare IPs get
+A DNS rule points at a rule-set of IP ranges only, and with FakeIP or an IPv4
+only rule in the config the core refuses such a rule. Form rules of bare IPs get
 no DNS section, so the error comes from a rule with an `.srs` list that holds
-only IPs (GeoIP) with Dedicated server, Fixed IP or Force IPv4, or from a user
+only IPs (GeoIP) with Dedicated server, Fixed IP or IP version set to IPv4 only, or from a user
 rule on the DNS tab that points at such a list. In that rule set Answer =
-Default and clear Force IPv4, or delete the DNS rule.
+Default and IP version = Not set, or delete the DNS rule.
 
 **The VPN does not start: `initialize cache-file: timeout`.**
 The previous core instance has not released its cache file yet. The app
