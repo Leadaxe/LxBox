@@ -183,6 +183,7 @@ Future<DebugResponse> _setDetour(
     final list = e.list;
     if (list is UserServer) {
       if (!list.nodes.any(hit)) continue;
+      await refuseDetourLoop(sub, list, list.nodes, link);
       // Главное Направление не должно остаться без серверов (409).
       final refusal = await sub.mainDirectionDetourCheck(
           e.withDetourPolicy(e.detourPolicy.copyWith(overrideDetour: link)),
@@ -197,6 +198,7 @@ Future<DebugResponse> _setDetour(
       if (i < 0) continue;
       final lifted =
           liftSiblingLink(link, list.id, containerRawTagSet(list));
+      await refuseDetourLoop(sub, list, [list.members[i].node!], lifted);
       final err = await sub.setMemberDetour(idx, i, lifted);
       if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
       if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
@@ -218,13 +220,11 @@ Future<DebugResponse> _setDetour(
 /// Ключ и ссылка узла наружу не идут.
 Future<DebugResponse> _copy(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = req.jsonBodyAsMap();
-  checkFields(body, const {'name'});
-  final want = body['name'];
-  if (want != null && (want is! String || want.trim().isEmpty)) {
+  final asked =
+      fieldString(strictBody(req, const {'name'}), 'name')?.trim();
+  if (asked != null && asked.isEmpty) {
     throw const BadRequest('field "name" must be a non-empty string');
   }
-  final asked = (want as String?)?.trim();
   final sub = ctx.requireSub();
   for (var idx = 0; idx < sub.entries.length; idx++) {
     final e = sub.entries[idx];
@@ -255,7 +255,7 @@ Future<DebugResponse> _copy(
       'ok': true,
       'action': 'node-copy',
       'from': tag,
-      'tag': name,
+      'tag': TagResolver.displayTag(copy.tagPrefix, name), // как в конфиге
       'entry_id': copy.id,
       if (list is FolderServers) 'member': member + 1,
       'kind': list is FolderServers ? 'FolderServers' : 'UserServer',

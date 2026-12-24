@@ -893,7 +893,7 @@ void main() {
     expect([for (final e in steps.last['model_results'] == null
             ? steps.last['events'] as List
             : steps[steps.length - 2]['events'] as List) (e as Map)['text']],
-        ['do', 'other']);
+        [null, 'do', 'other']);
   });
 
   test('сервер потерял шаг: исходный шаг заново, человек не видит', () async {

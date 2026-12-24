@@ -1085,6 +1085,8 @@ nothing leaves before the person activates a code or writes in the chat.
   finished, the next ones do not start; a VPN the batch turned off is turned on; the check of the
   connection after changes runs as usual. A waiting card is closed as by Cancel, the server is not
   told until the next message.
+- The next message carries `stopped` first (chat server c0f25c3): the model learns that its last
+  answer was not shown and what was skipped was not done.
 - «Stopped» in the chat; what is done stays, with Undo all. The app sends nothing until the person
   writes.
 - The step that was cut goes once more, by the same bytes, before the next message: the answer is

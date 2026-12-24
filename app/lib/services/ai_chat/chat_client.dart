@@ -273,11 +273,13 @@ class AiChatClient {
           token: token, timeout: _shortTimeout);
 
   /// [limit] — сколько осталось шагу; [repeated] — оборванный шаг повторит
-  /// вызывающий, ретранслятор здесь второй раз не спрашивается. [talk] — шаг
-  /// разговора на экране: только он читает и ставит [onRelay].
+  /// вызывающий, ретранслятор здесь второй раз не спрашивается. [talk] —
+  /// запрос разговора на экране: идёт путём [onRelay]; [mark] — его шаг: только
+  /// он и ставит [onRelay], а не оценка, жалоба или проверка.
   Future<AiChatReply?> chat(AiChatAddress at, String token, String body,
-          {Duration? limit, bool repeated = false, bool talk = true}) =>
-      _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk);
+          {Duration? limit, bool repeated = false,
+          bool talk = true, bool mark = true}) =>
+      _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk, talk && mark);
 
   /// Шаг разговора. Ретранслятор — сразу, когда напрямую не дошло, или через
   /// [otherPathAfter], когда прямой путь молчит; ответом становится тот, что
@@ -285,7 +287,7 @@ class AiChatClient {
   /// ответ никто не прочтёт. После [onRelay] оба запроса — ретранслятором.
   Future<AiChatReply?> _race(
       AiChatAddress at, String path, String body, String token,
-      Duration limit, bool repeated, bool talk) {
+      Duration limit, bool repeated, bool talk, bool mark) {
     final done = Completer<AiChatReply?>();
     final open = <http.Client>{};
     final relayOnly = talk && onRelay && at.relay.isNotEmpty;
@@ -323,7 +325,7 @@ class AiChatClient {
         _regionBlocked = r.errorCode == 'region_unsupported';
       }
       if (r != null && r.errorCode != 'region_unsupported') {
-        if (talk && relay) onRelay = true;
+        if (mark && relay) onRelay = true;
         return finish(r);
       }
       region = r ?? region;

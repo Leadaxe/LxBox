@@ -1258,7 +1258,29 @@ void main() {
         expect([for (final x in sent) x['seq']], [1, 1, 2]);
         expect(sent[1]['events'], sent[0]['events']);
         expect(texts(), ['do', 'do', 'other']);
+        expect(types(2), ['stopped', 'message']);
         expect(shown(), ['new']);
+      });
+
+      test('приветствие: следующее сообщение не теряется', () async {
+        final hold = Completer<void>();
+        onChat = (n) => sent.last['path'] == '/v1/chat' && !hold.isCompleted
+            ? hold.future
+            : Future.value();
+        replies = [{'ok': true}, says('hello'), says('hello'), says('new')];
+        await chat.load();
+        await chat.activate('AB2C-3D4E-5FGH');
+        while (sent.length < 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        chat.stop();
+        await idle();
+        hold.complete();
+        await chat.send('other');
+        await idle();
+        expect(shown(), ['new']);
+        expect([for (final x in sent.skip(1)) x['seq']], [1, 1, 2]);
+        expect(types(3), ['stopped', 'message']);
       });
 
       test('в пачке: начатое доделано, следующее нет, сделанное откатить можно',
@@ -1281,7 +1303,7 @@ void main() {
         expect(chat.offersUndo(e), isTrue);
         await chat.send('go on');
         await idle();
-        expect(types(1), ['results', 'message']);
+        expect(types(1), ['stopped', 'results', 'message']);
       });
 
       test('после разрешения на карточке — то же', () async {
@@ -1314,7 +1336,7 @@ void main() {
             AiCardState.cancelled);
         expect([sent.length, calls, chat.canStop], [1, isEmpty, false]);
         await chat.send('other');
-        expect(types(1), ['message']);
+        expect(types(1), ['stopped', 'message']);
       });
 
       test('написали сразу после «Стоп», пока действие шло: уйдёт само',
@@ -1331,7 +1353,7 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         await idle();
-        expect(types(1), ['results', 'message']);
+        expect(types(1), ['stopped', 'results', 'message']);
         expect(shown(), ['ok']);
       });
 
@@ -1356,6 +1378,7 @@ void main() {
         await chat.send('other');
         await idle();
         expect(shown(), ['new']);
+        expect(types(2), ['stopped', 'message']);
       });
     });
 
@@ -2623,7 +2646,7 @@ void main() {
       expect(chat.canWrite, isTrue);
     });
 
-    test('страна не поддерживается: текст сервера, без повтора', () async {
+    test('страна не поддерживается: текст сервера, слова не теряются', () async {
       await activated();
       replies = [fails('region_unsupported')];
       await chat.send('a');
@@ -2633,7 +2656,8 @@ void main() {
       expect([sent.length, chat.canWrite], [1, true]);
       replies = [says('ok')];
       await chat.send('b');
-      expect([sent[1]['seq'], event(1)['text']], [1, 'b']);
+      expect(sent[1]['seq'], 1);
+      expect(texts(), ['a', 'a', 'b']);
     });
 
     test('код отозван: чат закрыт, переписка на экране', () async {

@@ -337,6 +337,9 @@ Future<DebugResponse> _updateMember(
       : liftSiblingLink(detourField, folder.id, containerRawTagSet(edited));
   if (detour != null) {
     // §239 — self и петля внутри папки — 400.
+    if (edited.members[i].node case final n?) {
+      await refuseDetourLoop(sub, edited, [n], detour);
+    }
     final err = await sub.memberDetourRefusal(edited, i, detour);
     // Главное Направление осталось бы без серверов — 409, как в UI отказ.
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());

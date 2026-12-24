@@ -508,6 +508,7 @@ Future<DebugResponse> _update(
     );
     final active = policy.useDetourServers || policy.replaceDetourChain;
     if (active) {
+      await refuseDetourLoop(sub, list, list.nodes, policy.overrideDetour);
       final err = await sub.mainDirectionDetourCheck(
           entry.withDetourPolicy(policy), [policy.overrideDetour]);
       if (err != null) throw Conflict(err.renderEn());

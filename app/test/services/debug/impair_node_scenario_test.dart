@@ -171,6 +171,58 @@ void main() {
         throwsA(isA<NotFound>()));
   });
 
+  test('detour по кругу: 400 с кругом по именам, ничего не записано', () async {
+    String vless(String n) =>
+        'vless://u-$n@$n.example:443?type=ws&security=tls#$n';
+    Future<String> add(String n) async =>
+        ((await create(vless(n)))['tags'] as List).single as String;
+    final a = await add('A'), b = await add('B'), c = await add('C');
+    Future<Object?> set(String tag, Object? to) async {
+      try {
+        await nodesHandler(
+            req('PATCH', '/nodes/${Uri.encodeComponent(tag)}',
+                body: {'detour': to}),
+            ctx());
+        return null;
+      } on BadRequest catch (e) {
+        return e.message;
+      }
+    }
+
+    expect(await set(a, a), 'Not saved: "$a" cannot go through itself. '
+        'Pick another detour, or null for none.');
+    expect(await set(b, a), isNull);
+    expect(await set(a, b), 'Not saved: this would make a loop. "$a" goes '
+        'through "$b", and "$b" already goes through "$a", so neither could '
+        'connect. Pick another detour for "$a", or remove the detour from '
+        '"$b" first.');
+    expect(controller.entries.first.overrideDetour.isEmpty, isTrue);
+    expect(await set(c, b), isNull);
+    expect(await set(a, c), contains('"$a" → "$c" → "$b" → "$a"'));
+    // И тем же полем у /subs.
+    await expectLater(
+        subsHandler(
+            req('PATCH', '/subs/${controller.entries.first.id}',
+                body: {'override_detour': {'tag': c}}),
+            ctx()),
+        throwsA(isA<BadRequest>()));
+    // Круг за пределы папки: член → A → … → член.
+    final fid = asMap(await foldersHandler(
+        req('POST', '/folders', body: {'name': 'F'}), ctx()))['id'] as String;
+    await foldersHandler(
+        req('POST', '/folders/$fid/members', body: {'input': vless('M')}),
+        ctx());
+    final m = (controller.entries
+            .firstWhere((e) => e.id == fid)
+            .list as FolderServers)
+        .members
+        .single
+        .node!
+        .tag;
+    expect(await set(a, {'folder_id': fid, 'tag': m}), isNull);
+    expect(await set(m, a), contains('this would make a loop'));
+  });
+
   test('POST /nodes/{tag}/copy: одиночный и член папки, имя, занятое имя',
       () async {
     final made = await create(uriA);

@@ -430,7 +430,8 @@ class AiChatController extends ChangeNotifier {
   bool get canStop =>
       active &&
       !_halted &&
-      (_busy && !_quiet ||
+      !_quiet &&
+      (_busy ||
           _cardWaits ||
           entries.any((e) =>
               e is AiDataEntry && e.state == AiCardState.running ||
@@ -450,8 +451,9 @@ class AiChatController extends ChangeNotifier {
     _models.cancel();
     _dropWaiting();
     _asks.clear();
-    _next.removeWhere(
-        (e) => const {'continue', 'start'}.contains(e['type']));
+    _next
+      ..removeWhere((e) => const {'continue', 'start'}.contains(e['type']))
+      ..add({'type': 'stopped'}); // помощник узнает со следующим сообщением
     _again = false;
     _later = null;
     _arm();
@@ -463,7 +465,8 @@ class AiChatController extends ChangeNotifier {
 
   /// Есть что отправить. Сообщение об откате само по себе не уходит — только
   /// со следующим шагом.
-  bool get _hasToSend => _next.any((e) => e['type'] != 'undone_all');
+  bool get _hasToSend =>
+      _next.any((e) => !const {'undone_all', 'stopped'}.contains(e['type']));
 
   static bool _isMessage(_Event e) => e['type'] == 'message';
 
@@ -1371,7 +1374,7 @@ class AiChatController extends ChangeNotifier {
           s['body'] as String)
         ..withHelp = s['help'] == true
         ..stopped = s['stopped'] == true;
-      if (!step.isStart) _step = step;
+      if (!step.isStart || step.stopped) _step = step;
     }
     for (final e in (j['entries'] as List).cast<Map<String, dynamic>>()) {
       entries.add(_entryFrom(e));
@@ -1760,10 +1763,9 @@ class AiChatController extends ChangeNotifier {
         final reply = !on()
             ? null
             : await Future.any<AiChatReply?>(
-                [_post(step, on), halt.then((_) => null)]);
+                [_post(step, on, mark: !quiet), halt.then((_) => null)]);
         if (!current()) return false;
         if (!on()) {
-          if (step.isStart) _step = null; // приветствие не важно
           step.stopped = true;
           break;
         }
@@ -1832,16 +1834,17 @@ class AiChatController extends ChangeNotifier {
                   .take(AiChatDeviceState.kRecent)
                   .toList()));
         }
+        if (step.stopped) {
+          _status = null;
+          continue; // ответ на остановленное человеку уже не нужен
+        }
+        if (!on()) break; // остановили, пока записывали: ответ не показывать
         if (error == 'refused') {
           entries.add(AiNoticeEntry(AiNoticeKind.message,
               message: reply.errorMessage));
           continue;
         }
         if (quiet) break;
-        if (step.stopped) {
-          _status = null;
-          continue; // ответ на остановленное человеку уже не нужен
-        }
         await _onItems(reply.items, seq, reply.model);
         if (_status != null) {
           _next.add({'type': 'continue'});
@@ -1888,18 +1891,25 @@ class AiChatController extends ChangeNotifier {
     }
     // Ответы телефона — раньше слов: написать могли, пока он ещё работал.
     int rank(_Event e) => switch (e['type']) {
+          'stopped' => -1,
           'message' => 2,
           'undone_all' => 1,
           _ => 0,
         };
     final events = [
+      // Один на шаг и только вместе с сообщением: так его принимает сервер.
+      if (_typed) ..._next.where((e) => rank(e) == -1).take(1),
       for (final k in const [0, 1, 2]) ..._next.where((e) => rank(e) == k),
     ].take(_maxEvents).toList();
     final epoch = _epoch;
     _outdated = false;
     final step = _Step(events, await _encode(events));
     // Из очереди — только с готовым шагом: до этого разговор могли записать.
-    if (epoch == _epoch) _next.removeWhere((e) => events.any((x) => identical(x, e)));
+    if (epoch == _epoch) {
+      _next.removeWhere((e) =>
+          events.any((x) => identical(x, e)) ||
+          e['type'] == 'stopped' && events.first['type'] == 'stopped');
+    }
     return step;
   }
 
@@ -1959,7 +1969,8 @@ class AiChatController extends ChangeNotifier {
     _queueLevel = _device.own?.level;
   }
 
-  Future<AiChatReply?> _post(_Step step, bool Function() current) {
+  Future<AiChatReply?> _post(_Step step, bool Function() current,
+      {required bool mark}) {
     // Повтор того же шага после обрыва очередь не начинает.
     if (!identical(step, _queueStep) &&
         (step.isStart || step.events.any(_isMessage))) {
@@ -1979,6 +1990,7 @@ class AiChatController extends ChangeNotifier {
         queue: _queue,
         patient: step.carriesPhoneAnswer,
         noModel: step.stopped,
+        mark: mark,
         current: current,
       );
   }
@@ -2002,6 +2014,7 @@ class AiChatController extends ChangeNotifier {
     bool patient = false,
     bool checking = false,
     bool noModel = false,
+    bool mark = false,
   }) async {
     // Шаг доделывает та же модель; другую выбирают на следующий.
     var own = mode();
@@ -2032,6 +2045,7 @@ class AiChatController extends ChangeNotifier {
               }),
         patient: patient || results != null,
         talk: !checking,
+        mark: mark,
         current: current,
       );
       if (r == null || !current()) return r;
@@ -2084,13 +2098,14 @@ class AiChatController extends ChangeNotifier {
     String body, {
     required bool patient,
     required bool talk,
+    required bool mark,
     required bool Function() current,
   }) async {
     final clock = Stopwatch()..start();
     Duration left() => _client.stepLimit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,
-          limit: left(), repeated: patient, talk: talk);
+          limit: left(), repeated: patient, talk: talk, mark: mark);
       if (r != null ||
           !patient ||
           i >= retryDelays.length ||
@@ -2188,6 +2203,9 @@ class AiChatController extends ChangeNotifier {
           if (entries.contains(e)) _keep();
           notifyListeners();
         }));
+      case 'region_unsupported':
+        keep(); // не дошло: слова уйдут со следующей попыткой
+        notice(AiNoticeKind.message);
       case 'code_limit':
         keep();
         notice(AiNoticeKind.codeLimit);
@@ -3098,7 +3116,9 @@ class AiChatController extends ChangeNotifier {
       ];
       final body = await _encode(
           [if (step.withHelp) await _help(), ...events]);
-      _step = _Step(events, body)..withHelp = step.withHelp;
+      _step = _Step(events, body)
+        ..withHelp = step.withHelp
+        ..stopped = step.stopped;
     }
     final told = <Object?>{};
     for (final (i, e) in _next.indexed) {

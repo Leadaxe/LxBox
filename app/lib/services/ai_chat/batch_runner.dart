@@ -331,6 +331,16 @@ class AiBatchRunner {
           stopped = true;
           continue;
         }
+        if (stop?.call() ?? false) {
+          // Остановили, пока собирался конфиг: перезапуск не начинать.
+          if (out.isEmpty) {
+            put(AiCallResult.skipped(rebuild: r));
+          } else {
+            attach(r);
+            put(const AiCallResult.skipped());
+          }
+          continue;
+        }
         if (out.isEmpty) {
           put((await _execute(c, approved: approved)).withRebuild(r));
         } else {

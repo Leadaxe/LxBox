@@ -10,15 +10,16 @@ import '../models/protocol_names.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import '../models/source_replace.dart';
-import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
-import '../services/builder/server_list_build.dart' show FolderDetourPlan;
-import '../services/link_groups/link_group_graph.dart';
+import '../services/detour_loops.dart';
 import '../services/node_link_address.dart';
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
 import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
+
+export '../services/detour_loops.dart'
+    show detourGroupLoopCheck, detourGroupLoops, detourNodeLoopCheck;
 
 /// §239 — выбранная цель detour-пикера.
 class DetourTarget {
@@ -229,138 +230,6 @@ List<ReplaceGroupTarget> visibleReplaceGroups(
     out.add((tag: tag, mode: r.mode, source: e.displayName));
   }
   return out;
-}
-
-/// Фича 033 (задача 782 W3) — группа из ссылок [groupTag] как detour носителя
-/// [holder] (сам узел; у политики источника — все его узлы) замыкает
-/// кольцо: от группы путь (члены, раскрытые контейнеры, вложенные группы,
-/// цепочки) приходит в носителя. Пикер такую группу не предлагает, а
-/// сохранённый detour на неё показывается с ⚠ (кольцо возникло позже —
-/// группа изменилась). Сборка в этом случае снимает член группы
-/// (`group_member_dropped`).
-bool detourGroupLoops(
-  String groupTag, {
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (holder.isEmpty || !linkGroups.any((g) => g.tag == groupTag)) {
-    return false;
-  }
-  return detourGroupLoopCheck(
-    holder: holder,
-    lists: lists,
-    directions: directions,
-    linkGroups: linkGroups,
-    chains: chains,
-  )(groupTag);
-}
-
-/// Проверка кольца для набора групп одним пулом и графом (пикер зовёт её
-/// на каждую группу секции).
-bool Function(String groupTag) detourGroupLoopCheck({
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (holder.isEmpty || linkGroups.isEmpty) return (_) => false;
-  final pool = computeNodeLinkPool(lists,
-      directions: directions,
-      linkGroupTags: [
-        for (final g in linkGroups)
-          if (g.enabled) g.tag,
-      ]);
-  // Detour носителя в граф не берётся: проверяется именно он.
-  final graph =
-      linkGroupGraph(groups: linkGroups, chains: chains, pool: pool);
-  final tags = [for (final h in holder) pool.finalOf(h) ?? h.tag];
-  return (g) => linkGroupLoopsForHolder(g, tags, graph);
-}
-
-/// Ссылка, которую политика [p] даёт узлу как detour на сборке (зеркало
-/// `ServerListBuild.build`): override при Replace или при «использовать
-/// detour» с непустым override; иначе — нет.
-NodeLink _effectiveDetour(DetourPolicy p) {
-  final link = p.overrideDetour;
-  if (link.isEmpty) return NodeLink.none;
-  if (p.replaceDetourChain || p.useDetourServers) return link;
-  return NodeLink.none;
-}
-
-/// Задача 239 (update 11.12.2026) — кольцо через узлы: путь detour от
-/// кандидата (по текущим настройкам каждого источника — личный detour,
-/// политика папки с exempt, override подписки или сервера) приходит в
-/// одного из узлов носителя [holder]. Сборка такое кольцо роняет целиком,
-/// поэтому пикер приглушает кандидата «leads back here». Выключенные
-/// источники и члены в конфиг не идут — путь через них обрывается (цель
-/// недоступна, `detour_unavailable`), кольца нет. Направления, группы и
-/// свёртки — терминальные хопы (их выбор динамический).
-bool Function(NodeLink candidate) detourNodeLoopCheck({
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-}) {
-  if (holder.isEmpty) return (_) => false;
-  final next = <NodeLink, NodeLink>{};
-  final subs = <String, SubscriptionServers>{};
-  for (final l in lists) {
-    if (!l.enabled) continue;
-    switch (l) {
-      case UserServer():
-        for (final n in l.nodes) {
-          final a = nodeAddressIn(l, n);
-          if (a == null) continue;
-          next.putIfAbsent(
-              a, () => _effectiveDetour(l.detourPolicy.forNode(n)));
-        }
-      case FolderServers():
-        final plan = FolderDetourPlan(l);
-        final raw = containerRawTags(l);
-        final nodes = l.nodes;
-        for (var i = 0; i < nodes.length; i++) {
-          final a = nodeAddressIn(l, nodes[i], raw: raw);
-          if (a == null) continue;
-          next.putIfAbsent(
-              a,
-              () => _effectiveDetour(
-                  plan.policyFor(i, l.detourPolicy).forNode(nodes[i])));
-        }
-      case SubscriptionServers():
-        // Узлы подписки целью пикера не бывают, а их тысячи: карту по ним
-        // не строим — путь заходит в подписку только по чужой ссылке, тогда
-        // сырые теги считаются лениво.
-        subs[l.id] = l;
-    }
-  }
-  final subNodes = <String, Map<String, NodeSpec>>{};
-  NodeLink nextOf(NodeLink cur) {
-    final known = next[cur];
-    if (known != null) return known;
-    final sub = cur.isRoot ? null : subs[cur.folderId];
-    if (sub == null) return NodeLink.none;
-    final node = subNodes.putIfAbsent(
-        sub.id,
-        () => {
-              for (final e in containerRawTags(sub).entries) e.value: e.key,
-            })[cur.tag];
-    return node == null
-        ? NodeLink.none
-        : _effectiveDetour(sub.detourPolicy.forNode(node));
-  }
-
-  final target = holder.toSet();
-  return (candidate) {
-    final seen = <NodeLink>{};
-    var cur = candidate;
-    while (cur.isNotEmpty && seen.add(cur)) {
-      if (target.contains(cur)) return true;
-      cur = nextOf(cur);
-    }
-    return false;
-  };
 }
 
 /// Ветка пикера — члены другой папки (задача 239, update 11.12.2026).

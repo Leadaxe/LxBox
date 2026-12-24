@@ -8,8 +8,11 @@ import '../../../models/node_spec.dart' show NodeSpec;
 import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
+import '../../../models/server_list.dart';
 import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../core_duration.dart';
+import '../../detour_loops.dart';
+import '../../node_link_address.dart' show nodeAddressIn;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -301,4 +304,16 @@ Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
   if (rejection != null) {
     throw BadRequest('raw rejected by the core: $rejection');
   }
+}
+
+/// Detour [link] у узлов [nodes] источника [list] замкнул бы круг — 400 с кругом
+/// по именам. Проверка та же, что приглушает цель в пикере.
+Future<void> refuseDetourLoop(SubscriptionController sub, ServerList list,
+    Iterable<NodeSpec> nodes, NodeLink link) async {
+  final why = await detourLoopRefusal(
+    holder: [for (final n in nodes) ?nodeAddressIn(list, n)],
+    link: link,
+    lists: [for (final e in sub.entries) e.list],
+  );
+  if (why != null) throw BadRequest(why);
 }
