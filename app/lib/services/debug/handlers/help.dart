@@ -858,6 +858,14 @@ GET  /connections[?q=<substr>][&limit=N]       Live connections of the core, new
                                                  network, rule, chain (exit first), up, down, started_at}. q searches
                                                  domain, destination, app, rule and chain; limit 1..500, default 100
 POST /connections/close                        Body {"id": "..."} or {"all": true}
+POST /nodes/{tag}/copy[?rebuild=true]          Copy a server, as Duplicate in the app; no link with a key needed.
+                                                 Body optional {"name":"..."}: no name → "X #2"; taken → 409.
+                                                 The copy is the next row, DISABLED: turn it on with PATCH
+                                                 /subs/{id} or /folders/{id}/members/{idx} {"enabled":true}. A
+                                                 subscription node is copied as a single server. → 201 {tag,
+                                                 entry_id, member? (index in the folder), kind, enabled:false}.
+                                                 A copy of a WireGuard server works at the same time as the
+                                                 original only if the provider allows two sessions of one key
 GET  /nodes/status?tag=T                       WireGuard/AWG node in the core: state (never_built|building|up|asleep|torn_down|
                                                  down|disabled), idle_s, peers:[{endpoint, last_handshake_s_ago (null = none
                                                  this session: the server does not answer), rx, tx, session_rx, session_tx}]
@@ -1143,6 +1151,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/subs/{id}/rules/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[old indexes in new order]}', 'description': 'Reorder (full permutation of 0..n-1). Order matters: rules apply sequentially, last enable/disable wins.'},
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
+    {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
     {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},

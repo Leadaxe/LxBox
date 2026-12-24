@@ -863,6 +863,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 | Endpoint | Метод | Что делает |
 |---|---|---|
 | `/nodes/link?tag=<tag>` | GET | экспорт узла ссылкой — ровно то, что кладёт в буфер `Copy link` (`NodeSpec.toUri()`) |
+| `/nodes/{tag}/copy` | POST | копия сервера, как Duplicate в меню: следующей строкой, **выключена**, имя «X #2» или `{"name":"..."}` (занято → 409). Узел подписки — одиночным сервером. → 201 `{tag, entry_id, member?, kind, enabled:false}`. Включить: `PATCH /subs/{id}` или `/folders/{id}/members/{idx}` `{"enabled":true}`. Ссылка с ключом не нужна и в ответ не попадает |
 | `/nodes/{tag}` | PATCH | `{"detour": "<tag>" \| {folder_id?, tag} \| null}`: detour узла по тегу. Одиночный сервер — его `override_detour`, член папки — `detour` члена (self / цикл → 400); узел подписки → 409 (detour общий у подписки: `PATCH /subs/{id}`); узла нет → 404. Ответ `{ok, tag, entry_id, kind, detour}`, `?rebuild=true` |
 
 ```bash

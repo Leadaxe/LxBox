@@ -1074,6 +1074,13 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
+## Copy a server by one call (owner, 2026-12-24)
+
+«в интерфейсе есть дублицирование. нам нужно такое в апи?» — «да». `POST /nodes/{tag}/copy` is
+Duplicate of the server menu: the next row, disabled, «X #2» or the given name. Before it a copy took
+a link with the open key through the conversation with the model. A frequent need: a WARP both
+directly and at the exit of a chain, where a server loses its direct path.
+
 ## A lost request and a refusal by country (2026-12-24)
 
 An answer took six minutes, 153 s of it the app waited for a request that, by the time and the code,
