@@ -2611,8 +2611,16 @@ class AiChatController extends ChangeNotifier {
     for (final c in calls) {
       final uses = _labels.usesOf(c.api, c.body);
       if (uses.isEmpty) continue;
+      final String api;
+      try {
+        api = Uri.decodeFull(_labels.restoreApi(c.api));
+      } on AiUnknownLabel {
+        rethrow;
+      } catch (_) {
+        return true; // адрес не прочесть — решает человек
+      }
       final target = aiAddressesIn(aiWithoutNames(
-          '${Uri.decodeFull(_labels.restoreApi(c.api))}'
+          '$api'
           ' ${jsonEncode(_labels.restoreBody(c.body))}'));
       for (final u in uses) {
         // Ссылку человек прислал сам — она и есть адрес.

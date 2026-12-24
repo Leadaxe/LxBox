@@ -34,6 +34,12 @@
 
 ### Fixed
 
+- **AI chat: a damaged link in the assistant's call does not break its step.** And
+  if hiding the keys ever fails, the link is hidden whole and the conversation
+  goes on. (RU: AI-чат: испорченная ссылка в вызове помощника не обрывает его шаг.
+  А если скрыть ключи не получится, ссылка скрывается целиком, и разговор
+  продолжается.)
+
 - **Own model: the model field on a narrow screen.** The hint is not cut with
   large text, and a search left in the field no longer looks like an added
   model. (RU: Своя модель: поле модели на узком экране. Подсказка не обрезается

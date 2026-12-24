@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import '../app_log.dart';
 import '../contract/registry.dart';
 import '../parser/mappers/uri_pipeline.dart' show pipelineSchemes;
 import '../url_mask.dart' show publicLinkKeys;
@@ -281,11 +284,41 @@ class AiSecretLabels {
   /// Текст с метками. [message] — текст написал человек: веб-ссылка с путём
   /// или параметрами в нём может быть подпиской и тоже прячется. [links] — то
   /// же для текста, который написал не человек.
-  String maskText(String text, {bool message = false, bool links = false}) =>
-      text.isEmpty
-      ? text
-      : _render(text, _spans(text, message || links),
-          message ? AiSecretOrigin.message : AiSecretOrigin.other, '');
+  /// Не разобралось — ссылки прячутся целиком ([_whenBroken]).
+  String maskText(String text, {bool message = false, bool links = false}) {
+    if (text.isEmpty) return text;
+    final origin = message ? AiSecretOrigin.message : AiSecretOrigin.other;
+    try {
+      debugBreak?.call(text);
+      return _render(text, _spans(text, message || links), origin, '');
+    } catch (e) {
+      return _whenBroken(text, origin, e);
+    }
+  }
+
+  /// Ошибка в разборе: у теста — нарочно.
+  @visibleForTesting
+  static void Function(String text)? debugBreak;
+
+  static final _anyLinkRe =
+      RegExp(r'\S*(?::|%3A)(?:/|%2F){2}\S*', caseSensitive: false);
+
+  /// Разбор упал: разговор из-за этого не останавливается. Каждая ссылка — одна
+  /// метка, известные ключи — тоже; не вышло и так — метка на весь текст.
+  String _whenBroken(String text, AiSecretOrigin origin, Object error) {
+    AppLog.I.error('[ai-chat] hiding of keys failed (${error.runtimeType}): '
+        'the links are hidden whole');
+    try {
+      final found = _Spans();
+      for (final m in _anyLinkRe.allMatches(text)) {
+        found.keys.add(
+            (start: m.start, end: m.end, value: m[0]!, home: const {}));
+      }
+      return _render(text, found, origin, '');
+    } catch (_) {
+      return _label(_register(text, origin));
+    }
+  }
 
   String _render(
       String text, _Spans found, AiSecretOrigin origin, String owner) {
@@ -613,7 +646,10 @@ class AiSecretLabels {
         return p.substring(0, eq) +
             Uri.encodeComponent(
                 _restoreString(Uri.decodeQueryComponent(p.substring(eq))));
-      } on ArgumentError {
+      } on AiUnknownLabel {
+        rethrow;
+      } catch (_) {
+        // `%zz` — ArgumentError, `%FF` — FormatException.
         return p.replaceAllMapped(_encodedLabelRe, value);
       }
     }
@@ -842,6 +878,18 @@ class AiSecretLabels {
   /// Исходный текст узла или адрес подписки: прячутся ключи, остальное видно.
   /// Что по частям не разобрать (base64), — одна метка на всё значение.
   Object? _raw(
+      String value, AiSecretOrigin origin, String owner, _Visitor visit) {
+    try {
+      debugBreak?.call(value);
+      return _rawParts(value, origin, owner, visit);
+    } catch (e) {
+      AppLog.I.error('[ai-chat] hiding of keys failed (${e.runtimeType}): '
+          'the value is hidden whole');
+      return visit.secret(value, origin, owner);
+    }
+  }
+
+  Object? _rawParts(
       String value, AiSecretOrigin origin, String owner, _Visitor visit) {
     if (value.trimLeft().startsWith('{')) {
       try {

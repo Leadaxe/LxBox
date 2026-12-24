@@ -383,6 +383,9 @@ and puts the secret back in the model's calls before running them.
    - of a subscription link the host is visible, the path and the parameters
      are one label. In a message any web link with a path or parameters is
      treated so;
+   - an error while hiding never stops the conversation (AI PM, 2026-12-24, after a
+     defect of the launcher): every link becomes one label, known keys too, the log gets
+     a line without the text;
    - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
      википедии и прочих публичных источников скрывать и кодировать не надо»):
      GitHub with raw and `*.github.io`, GitLab, Codeberg, Bitbucket,

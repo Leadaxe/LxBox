@@ -52,8 +52,8 @@ final _paramRe = RegExp(r'[?&#;]([^=&#;\s]*)=([^&#;\s]+)');
 String? _decoded(String s) {
   try {
     return Uri.decodeComponent(s);
-  } on ArgumentError {
-    return null;
+  } catch (_) {
+    return null; // `%zz` — ArgumentError, `%FF` — FormatException
   }
 }
 
