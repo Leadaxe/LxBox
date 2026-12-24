@@ -29,7 +29,9 @@ class SnapshotService {
   /// создать и не удалить.
   static const aiStep = 'ai_step';
   static const aiStart = 'ai_start';
-  static bool isOwn(String name) => name == aiStep || name == aiStart;
+  static const aiLast = 'ai_last';
+  static bool isOwn(String name) =>
+      const {aiStep, aiStart, aiLast}.contains(name);
 
   SnapshotStore get _store => SnapshotStore.I;
   BoxVpnClient get _vpn => BoxVpnClient();

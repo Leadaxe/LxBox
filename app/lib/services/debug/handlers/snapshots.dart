@@ -16,7 +16,7 @@ import '_body.dart';
 /// - `POST   /snapshots/{name}/restore` → вернуть; снапшот остаётся
 /// - `DELETE /snapshots/{name}`         → удалить
 ///
-/// `ai_step` и `ai_start` ведёт AI-чат: их можно только вернуть.
+/// `ai_step`, `ai_start` и `ai_last` ведёт AI-чат: их можно только вернуть.
 Future<DebugResponse> snapshotsHandler(
     DebugRequest req, DebugContext ctx) async {
   final s = req.uri.pathSegments;

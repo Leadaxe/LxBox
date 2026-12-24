@@ -1623,7 +1623,9 @@ void main() {
       serverUp = (n) => n == 1;
       server.finals = [changesDns(), _says('ok')];
       await chat.send('do');
-      expect(system.log, ['take ai_start', 'take ai_step', 'restore ai_step']);
+      expect(system.log, [
+        'take ai_start', 'take ai_last', 'take ai_step', 'restore ai_step', //
+      ]);
       expect([results()['rolled_back'], results()['rollback_reason']],
           [true, 'no_connection']);
       expect([chat.ownModel!.key, chat.ownModel!.level, chat.ownOn],

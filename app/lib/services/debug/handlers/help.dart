@@ -514,7 +514,7 @@ POST   /snapshots/{name}/restore                 Put it all back. The app is not
                                                  a running VPN restarts the core once. Edits made after the snapshot
                                                  are lost. → {ok,restored,vpn_up,"vpn_error"?}: with vpn_error the
                                                  settings are back, the VPN is not. The snapshot stays.
-DELETE /snapshots/{name}                         Delete it. ai_step and ai_start belong to the AI chat → 409.
+DELETE /snapshots/{name}                         Delete it. ai_step, ai_start and ai_last belong to the AI chat → 409.
 
 === Workspaces (named copies of all settings) ===
 
@@ -1182,7 +1182,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/snapshots', 'description': 'Snapshots of the whole state → {snapshots:[{name,saved_at,workspace,vpn_up,size_bytes}]}'},
     {'method': 'POST', 'path': '/snapshots', 'body': '{"name":"..."}', 'description': 'Remember settings, sources, rules, rule sets, the built config, selected servers and VPN on or off under a name → 201. Name taken → 409.'},
     {'method': 'POST', 'path': '/snapshots/{name}/restore', 'description': 'Put the whole state back: edits made after the snapshot are lost, a running VPN restarts the core once, the app is not restarted → {ok,restored,vpn_up,vpn_error?}. vpn_error: the settings are back, the VPN is not. The snapshot stays.'},
-    {'method': 'DELETE', 'path': '/snapshots/{name}', 'description': 'Delete a snapshot → the list. ai_step and ai_start belong to the AI chat → 409.'},
+    {'method': 'DELETE', 'path': '/snapshots/{name}', 'description': 'Delete a snapshot → the list. ai_step, ai_start and ai_last belong to the AI chat → 409.'},
     {'method': 'GET', 'path': '/workspaces', 'description': 'Named copies of all settings → {current, workspaces:[{name,current,saved_at,size_bytes}]}'},
     {'method': 'POST', 'path': '/workspaces', 'body': '{"name":"..."}', 'description': 'Copy the current settings, subscriptions and rule sets under a new name → 201 + the list. The current workspace stays the same; nothing restarts. Name taken → 409, invalid name → 400. Use it before large changes. Only the user switches workspaces, on the home screen.'},
     {'method': 'PATCH', 'path': '/workspaces/{name}', 'body': '{"name":"new name"}', 'description': 'Rename (the name in the path is URL-encoded) → the list. Unknown → 404, name taken → 409.'},

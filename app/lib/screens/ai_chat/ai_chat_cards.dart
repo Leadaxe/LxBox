@@ -314,15 +314,21 @@ class _Unfolds extends StatelessWidget {
       );
 }
 
-/// «Откатить всё» — после подтверждения.
-Future<void> _undoAll(BuildContext context, AiChatController chat) async {
-  final since = chat.undoSince;
+/// «Откатить всё» или ([last]) только последнюю карточку — после
+/// подтверждения.
+Future<void> _undoAll(BuildContext context, AiChatController chat,
+    {bool last = false}) async {
+  final since = last ? chat.undoLastSince : chat.undoSince;
   if (since == null) return;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(getLocalText.s("Undo all changes?")),
-      content: Text(getLocalText.s("The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))),
+      title: Text(last
+          ? getLocalText.s("Undo these changes?")
+          : getLocalText.s("Undo all changes?")),
+      content: Text(last
+          ? getLocalText.s("Only the changes on this card will be undone: the settings will return to how they were at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))
+          : getLocalText.s("The settings will return to how they were before the assistant's first change at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.", formatTimeHm(since))),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
@@ -330,12 +336,14 @@ Future<void> _undoAll(BuildContext context, AiChatController chat) async {
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text(getLocalText.s("Undo all")),
+          child: Text(last
+              ? getLocalText.s("Undo these")
+              : getLocalText.s("Undo all")),
         ),
       ],
     ),
   );
-  if (ok == true) await chat.undoAll();
+  if (ok == true) await (last ? chat.undoLast() : chat.undoAll());
 }
 
 /// Продолжает ли [e] пачку, показанную карточкой выше.
@@ -450,6 +458,13 @@ class AiRunCard extends StatelessWidget {
       if (!_red(last) || _mixed(last)) ..._answer(context, last),
       if (undo) ...[
         _buttons([
+          if (parts.any(chat.offersUndoLast))
+            TextButton(
+              onPressed: chat.canUndo
+                  ? () => _undoAll(context, chat, last: true)
+                  : null,
+              child: Text(getLocalText.s("Undo these")),
+            ),
           TextButton.icon(
             icon: const Icon(Icons.undo, size: 18),
             label: Text(getLocalText.s("Undo all")),
@@ -638,6 +653,8 @@ String aiSavedText(AiSavedEntry e) => switch (e.until) {
 String aiUndoneText(AiUndoneEntry e) => [
       e.all
           ? getLocalText.s("All changes were undone.")
+          : e.last
+          ? getLocalText.s("The changes from the last card were undone.")
           : getLocalText.s("The connection to the assistant was lost, the changes were undone."),
       if (e.note.isNotEmpty) e.note,
     ].join(' ');
@@ -853,7 +870,7 @@ class AiNoticeCard extends StatelessWidget {
           Icons.cloud_off_outlined,
           getLocalText.s("The connection to the assistant was lost, and the changes could not be undone."),
         ),
-      AiNoticeKind.undoAllFailed => (
+      AiNoticeKind.undoAllFailed || AiNoticeKind.undoLastFailed => (
           Icons.info_outline,
           getLocalText.s("The changes could not be undone."),
         ),
@@ -885,6 +902,8 @@ class AiNoticeCard extends StatelessWidget {
               (getLocalText.s("Try again"), chat.undoStep),
             AiNoticeKind.undoAllFailed =>
               (getLocalText.s("Try again"), chat.undoAll),
+            AiNoticeKind.undoLastFailed =>
+              (getLocalText.s("Try again"), chat.undoLast),
             AiNoticeKind.undoAsk ||
             AiNoticeKind.undoAskPlain =>
               (getLocalText.s("Undo changes"), chat.undoStep),

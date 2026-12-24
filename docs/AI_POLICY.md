@@ -115,9 +115,11 @@ What exactly the app and the server send to each other is described in
   data. After you connect your own key it asks before every change until you allow
   otherwise. The gear in the chat changes this.
 * Every action is visible in the chat: what was called and what came of it.
-* **Undo all** returns the settings to how they were before the first change. A
-  few things cannot be brought back, and the card says so in advance. The button
-  is there while you are in the chat and for 10 minutes after you leave it.
+* **Undo these** takes back the last card of changes, **Undo all** returns the
+  settings to how they were before the first change. A few things cannot be
+  brought back, and the card says so in advance. After either button the
+  assistant is told what was undone. The buttons
+  are there while you are in the chat and for 10 minutes after you leave it.
 * If the connection to the assistant is lost after changes, the app may return the
   settings by itself.
 * **Stop** — the square in place of the send button — stops the assistant: the

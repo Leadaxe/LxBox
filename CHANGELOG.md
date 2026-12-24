@@ -221,13 +221,15 @@
   только в Google.)
 
 - **The AI chat shows every action and lets you take it back.** Deletions are
-  asked about separately, with your own key every change is. Undo all returns the
-  settings to how they were before the first change, Stop stops the assistant at
-  once, and a flag under an answer reports a wrong one. What is sent and how long
+  asked about separately, with your own key every change is. Undo these takes
+  back the last card of changes, Undo all returns the settings to how they were
+  before the first change, and the assistant learns of it at once. Stop stops the assistant at
+  once, a flag under an answer reports a wrong one. What is sent and how long
   it is kept is in the AI policy, linked from the chat settings. (RU: AI-чат
   показывает каждое действие и даёт его отменить. Об удалении спрашивает
-  отдельно, а со своим ключом — о каждом изменении. Undo all возвращает настройки
-  к состоянию до первого изменения, Stop сразу останавливает помощника, флажок
+  отдельно, а со своим ключом — о каждом изменении. Undo these отменяет последнюю
+  карточку изменений, Undo all возвращает настройки к состоянию до первого
+  изменения, и помощник сразу об этом узнаёт. Stop сразу останавливает помощника, флажок
   под ответом — жалоба на неверный. Что отправляется и сколько хранится — в
   политике работы с ИИ, ссылка в настройках чата.)
 
