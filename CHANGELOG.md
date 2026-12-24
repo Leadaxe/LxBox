@@ -197,6 +197,17 @@
 
 ### Added
 
+- **WARP over MASQUE: Handshake detour.** The tunnel opens through another
+  server, then traffic goes directly; the exit country is that server's. If the
+  server is missing, off or leads back, the WARP server stays out of the VPN with
+  a reason. Needs core `v1.15.0-lx.1-rc.10`. (RU: WARP по MASQUE: Handshake
+  detour. Туннель открывается через другой сервер, потом трафик идёт напрямую;
+  страна выхода — того сервера. Если сервер пропал, выключен или ведёт обратно,
+  узел WARP не попадает в VPN, причина показана.)
+
+- **Usage statistics: Don't send while roaming**, on by default. (RU: Статистика
+  использования: не отправлять в роуминге, включено по умолчанию.)
+
 - **AI chat: an assistant that sets up the app with you.** Menu → AI chat.
   Describe the problem in your own words: the assistant reads the settings and
   logs, finds what is wrong and fixes it. Two ways to connect: a promo code or

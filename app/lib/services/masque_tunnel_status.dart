@@ -12,6 +12,9 @@ import 'format_utils.dart' show formatTimeHm;
 import 'l10n/locale_controller.dart';
 import 'wg_peer_status.dart' show wgAgeLabel;
 
+/// Источник состояния туннеля: ядро, в тестах — подставной.
+typedef MasqueStatusFetch = Future<CcMasqueStatus> Function(String tag);
+
 /// Тип узла в конфиге ядра.
 const String kMasqueClientType = 'masque-client';
 
