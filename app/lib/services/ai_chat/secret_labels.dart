@@ -429,17 +429,18 @@ class AiSecretLabels {
   final Set<String> _webSecrets = {};
 
   /// Ключи веб-ссылки [url]: пароль перед хостом и, у подписки, всё после
-  /// хоста. Ссылка на открытый сайт видна целиком, кроме ключей в параметрах
-  /// ([publicLinkKeys]).
+  /// хоста. Подписка на открытом сайте и ссылка в словах человека видны
+  /// целиком, кроме ключей в параметрах ([publicLinkKeys]).
   List<_Span> _webKeys(String url, {required bool secret}) {
     final from = url.indexOf('://') + 3;
     final home = aiAddressesIn(url);
     final info = _userInfoRe.firstMatch(url);
-    final public = publicLinkKeys(url);
+    final public = secret ? publicLinkKeys(url) : null;
     var tail = secret && public == null
         ? url.indexOf(RegExp('[/?]'), from)
         : -1;
     if (tail >= 0) tail++;
+    if (public != null && public.isNotEmpty) _webSecrets.add(url);
     if (tail > 0 && tail < url.length) {
       _webSecrets.add(url);
       _index(Uri.encodeComponent(url), () => _register(url));

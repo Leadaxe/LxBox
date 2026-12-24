@@ -394,7 +394,8 @@ and puts the secret back in the model's calls before running them.
      the address of a secret gist is the secret itself, people keep subscriptions there.
      Links of Telegram are visible whole, also to a proxy: «это секретом не считается.
      секретом считается ключи конфига / или ссылок подписок или ссылок впн» (owner,
-     24.12.2026). Nothing else is hidden without the owner's word. The
+     24.12.2026). Nothing else is hidden without the owner's word:
+     in logs and API answers an unknown public link stays as it is. The
      launcher has the same list, the names are in AI_CHAT_PROTOCOL.md. The same list is used
      by `GET /subs` without `reveal`. The list is in the app (`publicLinkKeys`): what
      is hidden does not change without a release;

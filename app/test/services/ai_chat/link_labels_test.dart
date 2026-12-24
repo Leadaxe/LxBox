@@ -319,8 +319,31 @@ void main() {
     var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', message: true);
     expect(sent, '$raw?token=${_d}KEY1$_d&x=1');
     expect(labels.restoreBody(sent), '$raw?token=GHSAT0AAAA&x=1');
-    expect(labels.maskText('Fetch $raw?token=GHSAT0AAAA'),
-        'Fetch $raw?token=${_d}KEY1$_d');
+    // Известная ссылка — и в журнале, а незнакомая там видна, как раньше.
+    expect(labels.maskText('Fetch $raw?token=GHSAT0AAAA&x=1'),
+        'Fetch $raw?token=${_d}KEY1$_d&x=1');
+    final log = AiSecretLabels(delimiter: _d);
+    for (final s in [
+      'GET $raw?token=GHSAT0BBBB',
+      'GET https://who.github.io/conv?url=https://sub.example/k3yk3y',
+    ]) {
+      expect(log.maskText(s), s);
+      expect(log.mask({'error': s}), {'error': s});
+    }
+    log.mask({'kind': 'subscription', 'name': 'P', 'url': '$raw?token=ab12'});
+    expect(log.maskText('GET $raw?token=ab12 404'),
+        'GET $raw?token=${_d}KEY1$_d 404');
+
+    // Имя параметра — по целому слову.
+    for (final q in ['author=Leadaxe12', 'keyword=x', 'design=y', 'monkey=z']) {
+      expect(labels.maskText('https://github.com/a/commits?$q', message: true),
+          'https://github.com/a/commits?$q');
+    }
+    for (final q in ['access_token', 'api-key', 'apikey', 'authToken', //
+        'X-Amz-Signature', 'KEY', 'private_token']) {
+      expect(labels.maskText('$raw?$q=S3CR', message: true),
+          startsWith('$raw?$q=$_d'), reason: q);
+    }
     // Ссылки Telegram на прокси секретом не считаются.
     for (final url in [
       'https://t.me/proxy?server=a.io&port=1&secret=ee12',

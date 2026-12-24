@@ -42,9 +42,19 @@ const _publicHosts = {
 const _publicZones = ['.github.io', '.wikipedia.org'];
 
 /// Параметр, которым открывают закрытое: `?token=` у raw.githubusercontent.com.
-final _keyNameRe = RegExp(
-    'token|key|secret|pass|pwd|sig|auth|session|code',
-    caseSensitive: false);
+/// Сравнивается целое слово имени (`access_token`, `api-key`, `authToken`):
+/// `author`, `keyword`, `design` — не ключи.
+const _keyWords = {
+  'token', 'key', 'secret', 'pass', 'password', 'passwd', 'pwd', //
+  'sig', 'signature', 'auth', 'authorization', 'credential', 'session',
+  'code', 'apikey', 'accesstoken', 'authtoken', 'privatetoken', 'sessionid',
+};
+final _wordRe = RegExp('[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+');
+
+bool _isKeyName(String name) => _wordRe
+    .allMatches(name)
+    .any((m) => _keyWords.contains(m[0]!.toLowerCase()));
+
 final _paramRe = RegExp(r'[?&#;]([^=&#;\s]*)=([^&#;\s]+)');
 
 /// Текст без %-кодирования; испорченное — `null`.
@@ -57,7 +67,7 @@ String? _decoded(String s) {
 }
 
 bool _hasKey(String s) =>
-    _paramRe.allMatches(s).any((m) => _keyNameRe.hasMatch(m[1]!));
+    _paramRe.allMatches(s).any((m) => _isKeyName(m[1]!));
 
 /// Ссылка внутри ссылки (`?url=https://…`), и закодированная тоже.
 final _innerLinkRe =
@@ -107,7 +117,7 @@ List<({int start, int end})>? publicLinkKeys(String url) {
     final name = _decoded(m[1]!), value = _decoded(m[2]!);
     if (name == null ||
         value == null ||
-        _keyNameRe.hasMatch(name) ||
+        _isKeyName(name) ||
         // Закодированный параметр внутри значения.
         value != m[2] && _hasKey(value)) {
       add(m.end - m[2]!.length, m.end);
