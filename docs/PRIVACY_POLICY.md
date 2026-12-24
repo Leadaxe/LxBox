@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 22 December 2026
+**Last updated:** 24 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -164,76 +164,18 @@ sent. The server can stop the sending remotely; it can never turn it on.
 ## AI chat
 
 The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
-the app and find problems. It works only after you enter an access code. Until
-then no message and none of your data is sent by the chat.
+the app and find problems. It works only after you enter a promo code or connect
+your own key, BYOK (Bring Your Own Key). Until then no message and none of your
+data is sent by the chat.
 
-**What the assistant may take.** To solve your request, the AI assistant may
-take any information available to the app — with your permission, and nothing
-the app itself has no access to. Keys, passwords and subscription links in the
-settings are replaced with labels, see below. You give the permission when you activate the chat; the gear and the lock in the
-chat narrow it at any time: what is not allowed there, the assistant asks for on
-a card, and you can refuse.
+While it is on, your messages, app settings and logs go to the L×Box chat server
+and to an AI service; with your own key — to Google, from the phone and under that
+key. Keys, passwords and the secret part of subscription links in the settings are
+replaced with labels before sending. The conversation is kept on the server for
+30 days after its last message, and the developer can read it.
 
-What the assistant usually takes to answer people's questions:
-
-* app settings: servers with their addresses, rules, subscriptions, DNS;
-* logs, as they are — they may contain addresses of sites and servers;
-* the state of the app: whether the VPN is on, current connections (address and
-  app), results of checks (a site, a server, your Tailscale devices), crash
-  reports and performance data, usage counters, the list of files received over
-  Taildrop without their contents;
-* phone model, Android version, language, app version, battery optimisation
-  state;
-* the network: its type, names and addresses of Wi-Fi access points, whether there is IPv4 and IPv6, addresses
-  in the local network, routes, DNS. Of the phone's public address only the
-  beginning is taken;
-* the list of installed apps.
-
-Your messages, the access code, the app version and language, and a random
-number the app makes to recognise the device in the chat are sent with every
-request — the chat cannot work without them. The app sends no phone identifier,
-name or e-mail.
-
-**What is cut out.** In settings and configs the app replaces keys, passwords
-and subscription links with labels before sending. Nothing is cut out of the
-logs. A secret typed as plain text in a message may not be recognised — do not
-write passwords in the chat.
-
-**Where it goes.** To the L×Box chat server, and from there to an AI service
-that prepares the answer on the developer's behalf. When the server does not open
-directly or cannot take a request from this connection, the same request goes
-through a relay on Google. When you open the
-chat, the app also asks GitHub for the current address of the server.
-
-**Who reads it.** The developer can read the conversations to find faults and
-improve the assistant. The access code links your conversations with each other,
-and the developer knows whom the code was given to.
-
-**How long it is kept.** On the L×Box server — 30 days after the last message
-of the conversation, then deleted. An answer you report and your rating of the
-conversation with its note are kept for the same time. The phone keeps the
-current conversation so that it is not lost when the app is closed: it is
-erased when you start a new one, turn off the chat or uninstall the app, and by
-itself after 30 days. The assistant keeps short notes about
-your past conversations, to help you better in a new one: as long as the
-conversations themselves, 30 days. It remembers only the conversations of this
-phone: after a reinstall, on a new phone or after the chat is turned off it does
-not remember the past ones. The AI service keeps requests and
-answers for up to 30 days, and longer if a request breaks its rules.
-
-**What you control.** The gear in the chat sets what the assistant does without
-asking; by default it reads and changes the settings by itself and asks before
-deleting data. **Turn off AI chat** in the same place stops the chat and removes
-the conversation from the phone; what was already sent stays on the server until
-its 30 days are over. To have it deleted earlier, write to the
-[contact](#contact) below.
-
-**Usage statistics** are on while the chat is active; turning them off also turns
-off the chat. The statistics ID is not sent to the chat server, and
-the access code is not sent to the statistics server.
-
-What exactly the app and the server send to each other is described in
-[AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md).
+What the assistant takes, where it is sent, how long it is kept and how to have it
+deleted is described in the [AI Policy](AI_POLICY.md).
 
 ## Network requests you trigger
 
@@ -319,7 +261,8 @@ children, unless usage statistics or the AI chat are turned on.
 
 Usage statistics, when turned on, stay with the developer and are not passed to
 anyone. What you send in the [AI chat](#ai-chat) is processed by an AI service on
-the developer's behalf and may pass through Google. Requests you or the
+the developer's behalf and may pass through Google. With your own key it is
+processed by Google under that key. Requests you or the
 app make reach the operators of those endpoints — GitHub, Cloudflare, and the
 subscription and rule-set providers you configured — each under its own terms.
 
