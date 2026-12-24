@@ -1,5 +1,6 @@
 import 'dart:math' show max;
 
+import '../../builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
@@ -8,8 +9,11 @@ import '../../../models/node_spec.dart' show NodeSpec;
 import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
+import '../../../models/server_list.dart';
 import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../core_duration.dart';
+import '../../detour_loops.dart';
+import '../../node_link_address.dart' show nodeAddressIn;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -301,4 +305,39 @@ Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
   if (rejection != null) {
     throw BadRequest('raw rejected by the core: $rejection');
   }
+}
+
+/// Узел WARP с помощником (`handshake_detour`) обычного detour не берёт: ядро
+/// пару отвергает, и узел выпал бы из конфига — 400 с причиной. Detour папки
+/// целиком сюда не относится: такой член сборка исключает и называет.
+void _refuseDetourBesideHelper(ServerList list, Iterable<NodeSpec> nodes) {
+  for (final n in nodes) {
+    if (!takesHandshakeDetour(n)) continue;
+    final helper = switch (list) {
+      final UserServer u => u.handshakeDetour,
+      final FolderServers f when nodes.length == 1 => f.members
+              .where((m) => identical(m.node, n))
+              .firstOrNull
+              ?.handshakeDetour ??
+          NodeLink.none,
+      _ => NodeLink.none,
+    };
+    if (helper.isEmpty) continue;
+    throw BadRequest('Not saved: "${n.tag}" opens through a handshake detour '
+        '("${helper.tag}"), and the core does not take a detour beside it. '
+        'Set Handshake detour to None in the server settings first.');
+  }
+}
+
+/// Detour [link] у узлов [nodes] источника [list] замкнул бы круг — 400 с кругом
+/// по именам. Проверка та же, что приглушает цель в пикере.
+Future<void> refuseDetourLoop(SubscriptionController sub, ServerList list,
+    Iterable<NodeSpec> nodes, NodeLink link) async {
+  if (link.isNotEmpty) _refuseDetourBesideHelper(list, nodes);
+  final why = await detourLoopRefusal(
+    holder: [for (final n in nodes) ?nodeAddressIn(list, n)],
+    link: link,
+    lists: [for (final e in sub.entries) e.list],
+  );
+  if (why != null) throw BadRequest(why);
 }

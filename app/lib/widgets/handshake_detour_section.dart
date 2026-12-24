@@ -7,9 +7,10 @@ import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import '../services/builder/handshake_detour.dart';
 import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
+import '../services/detour_loops.dart';
 import '../services/l10n/locale_controller.dart';
 import 'banner_palette.dart';
-import 'detour_target_picker.dart' show detourGroupLoops, detourNodeLoopCheck;
+
 
 /// Почему помощника у этого узла нет. [folder] — detour узлу даёт папка.
 String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>

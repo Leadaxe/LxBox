@@ -29,11 +29,12 @@ class ProjectLinks {
   /// Страница поддержки на языке интерфейса (пара RU/EN, как гайд).
   static String donatePageFor(String tag) =>
       tag == 'ru' ? donatePageRu : donatePage;
+  /// Политика работы с ИИ (пара RU/EN).
+  static String aiPolicyFor(String tag) => tag == 'ru'
+      ? 'https://github.com/Leadaxe/LxBox/blob/main/docs/AI_POLICY.ru.md'
+      : 'https://github.com/Leadaxe/LxBox/blob/main/docs/AI_POLICY.md';
+
   /// Раздел политики о статистике использования (пара RU/EN).
-  /// Раздел политики об AI-чате.
-  static String privacyAiChatFor(String tag) => tag == 'ru'
-      ? 'https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md#ai-чат'
-      : 'https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#ai-chat';
   static String privacyUsageStatsFor(String tag) => tag == 'ru'
       ? 'https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md#статистика-использования'
       : 'https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#usage-statistics';

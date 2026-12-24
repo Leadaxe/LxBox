@@ -38,7 +38,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
   @override
   void initState() {
     super.initState();
-    _input.addListener(() => _chat.draft = _input.text);
+    _input.addListener(() {
+      final had = _chat.draft.trim().isEmpty;
+      _chat.draft = _input.text;
+      // «Стоп» и «Отправить» стоят на одном месте.
+      if (had != _input.text.trim().isEmpty) setState(() {});
+    });
     _chat.entered();
     unawaited(_chat.open());
   }
@@ -319,6 +324,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiAnswerEntry() => _answer(context, e),
         AiDataEntry() => AiDataCard(entry: e, chat: _chat),
         AiRunEntry() => AiRunCard(parts: aiPartsOf(_chat, e), chat: _chat),
+        AiStoppedEntry() => AiServiceLine(
+            text: getLocalText.s("Stopped"),
+            state: AiCardState.done,
+            icon: Icons.stop),
         AiAsksFirstEntry() => AiServiceLine(
             text: aiAsksFirstText(), state: AiCardState.done),
         AiVpnBackEntry() => AiServiceLine(
@@ -472,12 +481,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
               contentPadding:
                   const EdgeInsetsDirectional.fromSTEB(18, 12, 8, 12),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.send),
-                color: cs.primary,
-                tooltip: getLocalText.s("Send"),
-                onPressed: can ? _send : null,
-              ),
+              suffixIcon: _chat.canStop && _input.text.trim().isEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.stop),
+                      color: cs.primary,
+                      tooltip: getLocalText.s("Stop"),
+                      onPressed: _chat.stop,
+                    )
+                  : IconButton(
+                      icon: const Icon(Icons.send),
+                      color: cs.primary,
+                      tooltip: getLocalText.s("Send"),
+                      onPressed: can ? _send : null,
+                    ),
             ),
           ),
         ]),

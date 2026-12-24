@@ -308,6 +308,12 @@ final class MainDirectionWithoutServers extends UiMsg {
       direction);
 }
 
+/// Имя, выбранное для копии сервера, занято.
+final class CopyNameTaken implements Exception {
+  const CopyNameTaken(this.msg);
+  final ServerNameTaken msg;
+}
+
 /// Отказ сохранить сервер: его имя уже носит [holder] (NODE_LINK §3).
 /// [suggested] — готовое свободное имя, [holderOf] сверяет любое другое.
 final class ServerNameTaken extends UiMsg {

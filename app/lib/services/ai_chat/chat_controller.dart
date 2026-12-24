@@ -128,6 +128,9 @@ final class AiVpnBackEntry extends AiChatEntry {
   final String? error;
 }
 
+/// Человек остановил помощника.
+final class AiStoppedEntry extends AiChatEntry {}
+
 /// Подключили свою модель: изменения теперь только после вопроса.
 final class AiAsksFirstEntry extends AiChatEntry {}
 
@@ -256,6 +259,10 @@ final class _Step {
   final List<_Event> events;
   String body;
   bool withHelp = false;
+
+  /// Остановлен человеком: повторяется только затем, чтобы узнать, принял ли его
+  /// сервер; ответ в чат не попадает.
+  bool stopped = false;
 
   /// Удачные ответы своей модели по отпечатку запроса: если связь с сервером
   /// оборвётся, о том же модель второй раз не спрашивают.
@@ -411,9 +418,55 @@ class AiChatController extends ChangeNotifier {
   /// дошло, больше не выполняются.
   bool get _typed => _next.any(_isMessage);
 
+  /// «Стоп» меняет ход: начатое в прежнем не продолжается.
+  int _turn = 0;
+  Completer<void> _halt = Completer();
+  bool _halted = false;
+
+  /// Шлётся событие мимо разговора (оценка, жалоба): останавливать нечего.
+  bool _quiet = false;
+
+  /// Помощник занят делом или ждёт ответа на карточку.
+  bool get canStop =>
+      active &&
+      !_halted &&
+      !_quiet &&
+      (_busy ||
+          _cardWaits ||
+          entries.any((e) =>
+              e is AiDataEntry && e.state == AiCardState.running ||
+              e is AiRunEntry && e.state == AiCardState.running));
+
+  /// Остановить помощника: запросы обрываются, начатое действие доделывается,
+  /// следующие не начинаются. Сделанное остаётся, его ответы уйдут со
+  /// следующим сообщением.
+  void stop() {
+    if (!canStop) return;
+    _halted = true;
+    _turn++;
+    _step?.stopped = true;
+    _halt.complete();
+    _halt = Completer();
+    _client.cancel();
+    _models.cancel();
+    _dropWaiting();
+    _asks.clear();
+    _next
+      ..removeWhere((e) => const {'continue', 'start'}.contains(e['type']))
+      ..add({'type': 'stopped'}); // помощник узнает со следующим сообщением
+    _again = false;
+    _later = null;
+    _arm();
+    _status = null;
+    entries.add(AiStoppedEntry());
+    _keep();
+    notifyListeners();
+  }
+
   /// Есть что отправить. Сообщение об откате само по себе не уходит — только
   /// со следующим шагом.
-  bool get _hasToSend => _next.any((e) => e['type'] != 'undone_all');
+  bool get _hasToSend =>
+      _next.any((e) => !const {'undone_all', 'stopped'}.contains(e['type']));
 
   static bool _isMessage(_Event e) => e['type'] == 'message';
 
@@ -608,7 +661,7 @@ class AiChatController extends ChangeNotifier {
     _asks.clear();
     _status = null;
     _models.cancel();
-    _client.preferDirect();
+    _client.onRelay = false; // новый разговор снова пробует прямой путь
   }
 
   void _useLabels(AiSecretLabels labels) {
@@ -1180,13 +1233,19 @@ class AiChatController extends ChangeNotifier {
         'saved': now().millisecondsSinceEpoch,
         'conversation': _conversation,
         'seq': _seq,
+        if (_client.onRelay) 'relay': true,
         'labels': _labels.toJson(ownKey: _ownKey),
         'consent': [for (final k in _consent) k.name],
         'entries': [for (final e in entries) ?_entryJson(e)],
         'asks': _asks,
         'next': _next,
         if (_step case final s?)
-          'step': {'events': s.events, 'body': s.body, 'help': s.withHelp},
+          'step': {
+            'events': s.events,
+            'body': s.body,
+            'help': s.withHelp,
+            if (s.stopped) 'stopped': true,
+          },
         if (_later case final l?)
           'later': {'at': l.at.millisecondsSinceEpoch, 'text': l.text},
         'rate_at': ?_rateAt?.millisecondsSinceEpoch,
@@ -1267,6 +1326,7 @@ class AiChatController extends ChangeNotifier {
                 ],
               },
         AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
+        AiStoppedEntry() => {'t': 'stopped'},
         AiAsksFirstEntry() => {'t': 'asks_first'},
         AiVpnBackEntry() => {'t': 'vpn_back', 'error': ?e.error},
         AiSavedEntry() => {
@@ -1300,6 +1360,7 @@ class AiChatController extends ChangeNotifier {
     if (saved == null || now().difference(saved) > _keepFor) return;
     _conversation = j['conversation'] as String;
     _seq = j['seq'] as int;
+    _client.onRelay = j['relay'] == true;
     _useLabels(AiSecretLabels.fromJson(j['labels'] as Map<String, dynamic>,
         ownKey: _ownKey));
     _consent = {
@@ -1311,8 +1372,9 @@ class AiChatController extends ChangeNotifier {
       final step = _Step(
           (s['events'] as List).cast<Map<String, dynamic>>(),
           s['body'] as String)
-        ..withHelp = s['help'] == true;
-      if (!step.isStart) _step = step;
+        ..withHelp = s['help'] == true
+        ..stopped = s['stopped'] == true;
+      if (!step.isStart || step.stopped) _step = step;
     }
     for (final e in (j['entries'] as List).cast<Map<String, dynamic>>()) {
       entries.add(_entryFrom(e));
@@ -1340,6 +1402,7 @@ class AiChatController extends ChangeNotifier {
     // Приложение закрыли посреди шага: сообщение цело, отправит человек.
     if (!_cardWaits &&
         (_step != null || _hasToSend || _asks.isNotEmpty) &&
+        entries.lastOrNull is! AiStoppedEntry &&
         !entries.any((e) =>
             e is AiNoticeEntry && e.kind == AiNoticeKind.ownModel)) {
       entries.add(AiNoticeEntry(AiNoticeKind.upstream));
@@ -1433,6 +1496,8 @@ class AiChatController extends ChangeNotifier {
           }
         }
         return e;
+      case 'stopped':
+        return AiStoppedEntry();
       case 'asks_first':
         return AiAsksFirstEntry();
       case 'vpn_back':
@@ -1520,8 +1585,10 @@ class AiChatController extends ChangeNotifier {
   Future<void> approveData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
     _consent.addAll(e.what);
+    final turn = _turn = _turn + 1;
+    _halted = false;
     await _sendData(e);
-    await _pump();
+    if (turn == _turn || _typed) await _pump();
   }
 
   Future<void> declineData(AiDataEntry e) async {
@@ -1535,8 +1602,10 @@ class AiChatController extends ChangeNotifier {
     if (e.state != AiCardState.waiting || _busy || _working) return;
     if (e.changes && !await _stepChecked(e)) return;
     if (e.state != AiCardState.waiting || _busy || _working) return;
+    final turn = _turn = _turn + 1;
+    _halted = false;
     await _execute(e);
-    await _pump();
+    if (turn == _turn || _typed) await _pump();
   }
 
   /// Вместо удаления выключить; остальные вызовы пачки идут, как шли бы.
@@ -1552,8 +1621,10 @@ class AiChatController extends ChangeNotifier {
         _working) {
       return;
     }
+    final turn = _turn = _turn + 1;
+    _halted = false;
     await _execute(e, disable: true);
-    await _pump();
+    if (turn == _turn || _typed) await _pump();
   }
 
   /// Новые изменения — только когда прошлые проверены: их снапшот иначе
@@ -1654,8 +1725,12 @@ class AiChatController extends ChangeNotifier {
     final quiet = aside != null;
     final before = entries.lastOrNull;
     final epoch = _epoch;
+    final turn = _turn;
     bool current() => epoch == _epoch;
+    bool on() => current() && turn == _turn;
     _busy = true;
+    _quiet = quiet;
+    _halted = false;
     entries.removeWhere((e) =>
         e is AiNoticeEntry &&
         e.kind != AiNoticeKind.message &&
@@ -1664,10 +1739,10 @@ class AiChatController extends ChangeNotifier {
         !_isUndoNotice(e));
     notifyListeners();
     try {
-      while (current()) {
+      while (on()) {
         if (_step == null && !quiet) {
-          await _answerAsks(current);
-          if (!current() || _cardWaits) break;
+          await _answerAsks(on);
+          if (!on() || _cardWaits) break;
         }
         if (_step == null && !quiet && !_hasToSend) break;
         final step = _step ??
@@ -1675,13 +1750,25 @@ class AiChatController extends ChangeNotifier {
                 ? _Step([aside], await _encode([aside]))
                 : await _newStep());
         if (!current()) return false;
+        if (!on()) {
+          _next.insertAll(0, step.events.where((e) => e['type'] != 'start'));
+          break;
+        }
         _step = step;
         if (!quiet) _keep(); // до отправки: повтор уйдёт теми же байтами
         // До отправки: ответ должен прийти уже через эти изменения.
         final live = _held != null && await system.applied(wait: false);
         if (!current()) return false;
-        final reply = await _post(step, current);
+        final halt = _halt.future;
+        final reply = !on()
+            ? null
+            : await Future.any<AiChatReply?>(
+                [_post(step, on, mark: !quiet), halt.then((_) => null)]);
         if (!current()) return false;
+        if (!on()) {
+          step.stopped = true;
+          break;
+        }
         // Отказ своей модели ничего не говорит о связи с её поставщиком.
         if (reply != null && (!ownOn || reply.errorCode == null)) {
           _linkIsBack(applied: live);
@@ -1708,6 +1795,16 @@ class AiChatController extends ChangeNotifier {
           return false;
         }
         final error = reply.errorCode;
+        if (step.stopped &&
+            (reply.modelRequests.isNotEmpty ||
+                error == 'upstream' ||
+                (error?.startsWith('own_model') ?? false))) {
+          // Сервер шаг не закончил: его события — вместе с новым сообщением.
+          _next.insertAll(
+              0, step.events.where((e) => e['type'] != 'continue'));
+          _step = null;
+          continue;
+        }
         if (error == 'need_help' && !step.withHelp) {
           step.withHelp = true;
           step.body = await _encode([await _help(), ...step.events]);
@@ -1737,6 +1834,11 @@ class AiChatController extends ChangeNotifier {
                   .take(AiChatDeviceState.kRecent)
                   .toList()));
         }
+        if (step.stopped) {
+          _status = null;
+          continue; // ответ на остановленное человеку уже не нужен
+        }
+        if (!on()) break; // остановили, пока записывали: ответ не показывать
         if (error == 'refused') {
           entries.add(AiNoticeEntry(AiNoticeKind.message,
               message: reply.errorMessage));
@@ -1758,12 +1860,17 @@ class AiChatController extends ChangeNotifier {
     } finally {
       if (current()) {
         _busy = false;
+        _quiet = false;
         _status = null;
         if (_unchecked) _armLate();
         // Бот остановился: ответил, ждёт карточку или не смог.
-        if (!quiet && !identical(entries.lastOrNull, before)) _unseen = true;
+        if (!quiet && on() && !identical(entries.lastOrNull, before)) {
+          _unseen = true;
+        }
         if (!quiet) _keep();
         notifyListeners();
+        // Остановили и сразу написали, пока прежнее сворачивалось.
+        if (!on() && _typed) unawaited(_pump());
       }
     }
   }
@@ -1784,18 +1891,25 @@ class AiChatController extends ChangeNotifier {
     }
     // Ответы телефона — раньше слов: написать могли, пока он ещё работал.
     int rank(_Event e) => switch (e['type']) {
+          'stopped' => -1,
           'message' => 2,
           'undone_all' => 1,
           _ => 0,
         };
     final events = [
+      // Один на шаг и только вместе с сообщением: так его принимает сервер.
+      if (_typed) ..._next.where((e) => rank(e) == -1).take(1),
       for (final k in const [0, 1, 2]) ..._next.where((e) => rank(e) == k),
     ].take(_maxEvents).toList();
     final epoch = _epoch;
     _outdated = false;
     final step = _Step(events, await _encode(events));
     // Из очереди — только с готовым шагом: до этого разговор могли записать.
-    if (epoch == _epoch) _next.removeWhere((e) => events.any((x) => identical(x, e)));
+    if (epoch == _epoch) {
+      _next.removeWhere((e) =>
+          events.any((x) => identical(x, e)) ||
+          e['type'] == 'stopped' && events.first['type'] == 'stopped');
+    }
     return step;
   }
 
@@ -1855,7 +1969,8 @@ class AiChatController extends ChangeNotifier {
     _queueLevel = _device.own?.level;
   }
 
-  Future<AiChatReply?> _post(_Step step, bool Function() current) {
+  Future<AiChatReply?> _post(_Step step, bool Function() current,
+      {required bool mark}) {
     // Повтор того же шага после обрыва очередь не начинает.
     if (!identical(step, _queueStep) &&
         (step.isStart || step.events.any(_isMessage))) {
@@ -1874,6 +1989,8 @@ class AiChatController extends ChangeNotifier {
         models: _models,
         queue: _queue,
         patient: step.carriesPhoneAnswer,
+        noModel: step.stopped,
+        mark: mark,
         current: current,
       );
   }
@@ -1896,6 +2013,8 @@ class AiChatController extends ChangeNotifier {
     required bool Function() current,
     bool patient = false,
     bool checking = false,
+    bool noModel = false,
+    bool mark = false,
   }) async {
     // Шаг доделывает та же модель; другую выбирают на следующий.
     var own = mode();
@@ -1925,6 +2044,8 @@ class AiChatController extends ChangeNotifier {
                 'model_results': results,
               }),
         patient: patient || results != null,
+        talk: !checking,
+        mark: mark,
         current: current,
       );
       if (r == null || !current()) return r;
@@ -1936,7 +2057,7 @@ class AiChatController extends ChangeNotifier {
         results = null;
         continue;
       }
-      if (r.modelRequests.isEmpty) return r;
+      if (r.modelRequests.isEmpty || noModel) return r;
       // Режим сменили или ключ удалили, пока сервер готовил запрос.
       if (own != null && mode() == null) continue;
       if (_leaving) return null;
@@ -1976,13 +2097,15 @@ class AiChatController extends ChangeNotifier {
   Future<AiChatReply?> _deliver(
     String body, {
     required bool patient,
+    required bool talk,
+    required bool mark,
     required bool Function() current,
   }) async {
     final clock = Stopwatch()..start();
     Duration left() => _client.stepLimit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,
-          limit: left(), repeated: patient);
+          limit: left(), repeated: patient, talk: talk, mark: mark);
       if (r != null ||
           !patient ||
           i >= retryDelays.length ||
@@ -2080,6 +2203,11 @@ class AiChatController extends ChangeNotifier {
           if (entries.contains(e)) _keep();
           notifyListeners();
         }));
+      case 'region_unsupported' || 'chat_off':
+        // Чат закрыт для страны или выключен владельцем: ответ сервера, а не
+        // обрыв. Слова и ответы телефона уйдут со следующим сообщением.
+        step.isStart ? _step = null : keep();
+        notice(AiNoticeKind.message);
       case 'code_limit':
         keep();
         notice(AiNoticeKind.codeLimit);
@@ -2357,6 +2485,9 @@ class AiChatController extends ChangeNotifier {
 
   Future<void> _execute(AiRunEntry e, {bool disable = false}) async {
     final epoch = _epoch;
+    final turn = _turn;
+    // Написал или остановил: дальше начатого действия не идти.
+    bool cut() => _typed || turn != _turn;
     final chained = e.chained;
     e.state = AiCardState.running;
     _midBatch = e.rest.isNotEmpty;
@@ -2419,6 +2550,7 @@ class AiChatController extends ChangeNotifier {
           consent: _granted,
           approved: e.changes,
           disable: disable,
+          stop: () => turn != _turn,
           onResult: (i, x) {
             if (e.results[i] == null && kAiStopsVpn.contains(e.calls[i].path)) {
               starts = system.vpnStarts();
@@ -2467,9 +2599,9 @@ class AiChatController extends ChangeNotifier {
         epoch == _epoch;
     // Человек написал, пока часть шла: остальное — уже не то, о чём он просит.
     var next =
-        whole && e.rest.isNotEmpty && !_typed ? _nextPart(e, r) : null;
+        whole && e.rest.isNotEmpty && !cut() ? _nextPart(e, r) : null;
     var free = next != null && await _isFree(next);
-    if (_typed) {
+    if (cut()) {
       next = null;
       free = false;
     }
@@ -2487,7 +2619,7 @@ class AiChatController extends ChangeNotifier {
       _midBatch = false;
       return notifyListeners();
     }
-    if (_typed) next = null;
+    if (cut()) next = null;
     final kept = extra['rollback_reason'] != 'no_connection';
     if (whole && kept && e.rest.isNotEmpty && next == null) {
       extra = {...extra, 'declined': true};
@@ -2986,7 +3118,9 @@ class AiChatController extends ChangeNotifier {
       ];
       final body = await _encode(
           [if (step.withHelp) await _help(), ...events]);
-      _step = _Step(events, body)..withHelp = step.withHelp;
+      _step = _Step(events, body)
+        ..withHelp = step.withHelp
+        ..stopped = step.stopped;
     }
     final told = <Object?>{};
     for (final (i, e) in _next.indexed) {

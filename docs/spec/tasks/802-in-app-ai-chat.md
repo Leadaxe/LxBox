@@ -1074,6 +1074,40 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
+## Stop (owner, 2026-12-24)
+
+«кстати нет кнопки остановить?» — after six minutes of one answer; «я хочу, чтобы кнопка «Стоп» вошла
+в ближайший релиз».
+
+- While the assistant is busy or a card waits and the input is empty, a square stands in place of
+  Send. Text typed — Send again: a new message interrupts as before.
+- The requests to the server and to the own model are cut at once. The action in progress is
+  finished, the next ones do not start; a VPN the batch turned off is turned on; the check of the
+  connection after changes runs as usual. A waiting card is closed as by Cancel, the server is not
+  told until the next message.
+- The next message carries `stopped` first (chat server c0f25c3): the model learns that its last
+  answer was not shown and what was skipped was not done.
+- «Stopped» in the chat; what is done stays, with Undo all. The app sends nothing until the person
+  writes.
+- The step that was cut goes once more, by the same bytes, before the next message: the answer is
+  dropped, its requests are not done. With the own model the model is not asked for it again: its
+  events go with the new message under the same number.
+
+## AI policy (owner, 2026-12-24)
+
+«нужен отдельный документ… И на него ссылки должны быть», «ссылку, я думаю, нужно оставить в
+настройках». `docs/AI_POLICY.md` and `.ru.md`; links — Learn more at the activation and on the data
+card, a line in the chat settings, the Privacy Policy. The own key is called BYOK (Bring Your Own
+Key) there. The links lead to `main`: the documents must be there before the release.
+
+## Copy a server or a folder by one call (owner, 2026-12-24)
+
+«в интерфейсе есть дублицирование. нам нужно такое в апи?» — «да». `POST /nodes/{tag}/copy` is
+Duplicate of the server menu: the next row, disabled, «X #2» or the given name. Before it a copy took
+a link with the open key through the conversation with the model. A frequent need: a WARP both
+directly and at the exit of a chain, where a server loses its direct path.
+«там можно копировать и папки»: `POST /folders/{id}/copy`, the same with a folder.
+
 ## A lost request and a refusal by country (2026-12-24)
 
 An answer took six minutes, 153 s of it the app waited for a request that, by the time and the code,
@@ -1084,9 +1118,15 @@ break of the relay.
   first one is not dropped. The earlier answer wins, a refusal of the model included; the other
   request is closed. The server counts a repeat of a step once. The end of a step is at 150 s, whatever path is
   silent, the app's own retries in the middle of a batch included.
-- The direct path refuses by country, the relay has already answered in this conversation and broke:
-  it is asked again in 2 and in 5 s, then «no connection» with Retry. A relay that never answered —
-  the refusal at once.
+- One way (the owner, 2026-12-24: «переход на запасной путь — маркер на один разговор один раз и
+  больше обратно он не переводит. новая попытка только новый разговор»): once an answer came by the
+  relay, the conversation stays on it to its end, after a restart of the app too; the direct path is
+  not asked, not by the check before an undo either. A new conversation tries the direct path again.
+  Only an answer to a step of the conversation moves it: not the activation, not a check.
+- The relay broke in such a conversation: it is asked again in 2 and in 5 s, then «no connection»
+  with Retry. It is silent for 60 s: the step goes by it once more.
+- The direct path refuses by country: the relay is asked again in 2 and in 5 s too, then the refusal
+  is shown. One break of the relay is not a refusal (AI PM, the same in the launcher).
 - The log has the path and the time of every answer.
 
 ## One call to test servers (owner, 2026-12-24)

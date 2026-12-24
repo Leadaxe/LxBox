@@ -881,6 +881,45 @@ void main() {
     await tester.pump(const Duration(minutes: 11));
   });
 
+  testWidgets('«Стоп» на месте «Отправить»: пока помощник занят и поле пустое; '
+      'строка об остановке; политика ИИ в настройках', (tester) async {
+    await start(tester, permissions: const AiPermissions(bypass: false, change: false));
+    expect(find.byIcon(Icons.stop), findsNothing);
+    replies = [
+      {
+        'items': [
+          {'type': 'run', 'id': 'b1', 'calls': [
+            {'label': 'Add', 'method': 'POST', 'api': '/rules'},
+          ]},
+        ],
+        'done': false,
+      },
+    ];
+    await act(tester, () => chat.send('x'));
+    await tester.pumpAndSettle();
+    expect([
+      find.byIcon(Icons.stop).evaluate().length,
+      find.byIcon(Icons.send).evaluate().length,
+    ], [1, 0]);
+    await tester.enterText(find.byType(TextField), 'more');
+    await tester.pump();
+    expect(find.byIcon(Icons.send), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stopped'), findsOneWidget);
+    expect(find.text('Cancelled'), findsOneWidget);
+    expect(find.byIcon(Icons.send), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('AI policy'), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('AI policy'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    chat.entered();
+  });
+
   group('пачка — одна карточка, удаления блоком внутри', () {
     Map<String, Object?> call(String route) {
       final [m, api] = route.split(' ');

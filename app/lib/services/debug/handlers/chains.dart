@@ -10,6 +10,7 @@ import '../../builder/node_link_pool.dart';
 import '../../main_direction_guard.dart';
 import '../../probe/chain_layer_probe.dart';
 import '../../settings_storage.dart';
+import '../../detour_loops.dart' show detourGroupLoopCheck;
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/chains.dart';
@@ -391,6 +392,21 @@ Future<void> _requireValid(
     selfTag: chain.tag,
     pool: pool,
   ));
+  // Группа, ведущая обратно в цепочку: в редакторе такую не выбрать.
+  final leadsBack = detourGroupLoopCheck(
+    holder: [NodeLink(tag: chain.tag)],
+    lists: lists,
+    directions: directions,
+    linkGroups: await SettingsStorage.getLinkGroups(),
+    chains: ordered,
+  );
+  for (final hop in chain.hops) {
+    if (!hop.isRoot || !leadsBack(hop.tag)) continue;
+    throw BadRequest('Not saved: this would make a loop. The chain '
+        '"${chain.tag}" goes through the group "${hop.tag}", and that group '
+        'leads back to "${chain.tag}", so it could not connect. Pick another '
+        'hop, or take "${chain.tag}" out of "${hop.tag}" first.');
+  }
   final issues = validateChainForm(
     ChainFormState.of(chain, pool: pool, lists: lists),
     ChainFormContext(

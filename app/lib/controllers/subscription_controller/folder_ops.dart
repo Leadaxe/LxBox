@@ -773,14 +773,29 @@ mixin _FolderOpsMixin on ChangeNotifier {
   // встала бы во все Направления и группы), с именем «X #2» ([copyNodeName]).
   // Каталог Tailscale не копируется. Ссылки на оригинал не меняются.
 
+  // Своё имя копии — только через API (`POST /nodes/{tag}/copy`); занятое —
+  // [CopyNameTaken].
+
+  static String _copyName(
+      ServerNames names, ServerList at, String raw, String? want) {
+    if (want == null) {
+      return copyNodeName(raw, (n) => names.holder(at, n) != null);
+    }
+    final holder = names.holder(at, want);
+    if (holder == null) return want;
+    throw CopyNameTaken(
+        ServerNameTaken(holder,
+            suggested: names.suggest(at, want),
+            holderOf: (raw) => names.holder(at, raw)));
+  }
+
   /// Копия одиночного сервера [index] сразу под ним. Возвращает имя копии.
-  Future<String?> duplicateServerAt(int index) async {
+  Future<String?> duplicateServerAt(int index, {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! UserServer || src.nodes.isEmpty) return null;
     final names = await _serverNames(subscriptions: true);
-    final name = copyNodeName(
-        src.nodes.first.tag, (n) => names.holder(src, n) != null);
+    name = _copyName(names, src, src.nodes.first.tag, name);
     // Через запись хранения: копия несёт все поля сервера, имя — полем `tag`.
     final rec = sourceToRecord(src)
       ..['id'] = newUuidV4()
@@ -803,7 +818,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
 
   /// Копия члена [memberIndex] папки [index] следующей строкой той же папки.
   /// Авто-узел и битый член не копируются. Возвращает имя копии.
-  Future<String?> duplicateMemberAt(int index, int memberIndex) async {
+  Future<String?> duplicateMemberAt(int index, int memberIndex,
+      {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final entry = _entries[index];
     final folder = entry.list;
@@ -814,8 +830,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (node == null || node.isGroup) return null;
     final names = await _serverNames(subscriptions: true);
     if (!identical(entry.list, folder) || !_entries.contains(entry)) return null;
-    final name =
-        copyNodeName(node.tag, (n) => names.holder(folder, n) != null);
+    name = _copyName(names, folder, node.tag, name);
     final copy = m.copyWith(enabled: false, nameHint: name, stateDirId: '');
     final before = _lists();
     final members = [...folder.members]..insert(memberIndex + 1, copy);
@@ -830,7 +845,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// Копия узла [node] подписки [index] — одиночным сервером сразу под
   /// подпиской (её состав принадлежит провайдеру). Это снимок источника
   /// узла: обновление подписки его не трогает. Возвращает имя копии.
-  Future<String?> duplicateSubscriptionNode(int index, NodeSpec node) async {
+  Future<String?> duplicateSubscriptionNode(int index, NodeSpec node,
+      {String? name}) async {
     if (index < 0 || index >= _entries.length) return null;
     final src = _entries[index].list;
     if (src is! SubscriptionServers || node.rawSource.trim().isEmpty) {
@@ -851,8 +867,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       nodes: nodes,
     );
     final names = await _serverNames(subscriptions: true);
-    final name =
-        copyNodeName(node.tag, (n) => names.holder(server, n) != null);
+    name = _copyName(names, server, node.tag, name);
     nodes.first.applyRecordName(name);
     final at = _entries.indexWhere((e) => identical(e.list, src));
     if (at < 0) return null;

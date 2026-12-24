@@ -2,7 +2,8 @@ import 'package:flutter/services.dart' show PlatformException;
 
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
-import '../../../models/ui_msg.dart' show MainDirectionWithoutServers;
+import '../../../models/ui_msg.dart' 
+    show CopyNameTaken, MainDirectionWithoutServers;
 import '../../../models/node_link.dart';
 import '../../../models/server_list.dart';
 import '../../../vpn/cc_channel.dart';
@@ -33,6 +34,7 @@ import 'vpn_wait.dart' show kNodesTestPath;
 /// - `PATCH /nodes/{tag}[?rebuild=true]` → `{"detour": <tag | {folder_id?,
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
+/// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
   final s = req.uri.pathSegments;
@@ -44,6 +46,13 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
       s[1] != 'link' &&
       s[1].isNotEmpty) {
     return _setDetour(s[1], req, ctx);
+  }
+  if (req.method == 'POST' &&
+      s.length == 3 &&
+      s[0] == 'nodes' &&
+      s[1].isNotEmpty &&
+      s[2] == 'copy') {
+    return _copy(s[1], req, ctx);
   }
   if (req.path == '/nodes/status' && req.method == 'GET') return _status(req);
   if (req.path == kNodesTestPath && req.method == 'POST') {
@@ -202,6 +211,7 @@ Future<DebugResponse> _setDetour(
     final list = e.list;
     if (list is UserServer) {
       if (!list.nodes.any(hit)) continue;
+      await refuseDetourLoop(sub, list, list.nodes, link);
       // Главное Направление не должно остаться без серверов (409).
       final refusal = await sub.mainDirectionDetourCheck(
           e.withDetourPolicy(e.detourPolicy.copyWith(overrideDetour: link)),
@@ -216,6 +226,7 @@ Future<DebugResponse> _setDetour(
       if (i < 0) continue;
       final lifted =
           liftSiblingLink(link, list.id, containerRawTagSet(list));
+      await refuseDetourLoop(sub, list, [list.members[i].node!], lifted);
       final err = await sub.setMemberDetour(idx, i, lifted);
       if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
       if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
@@ -227,6 +238,58 @@ Future<DebugResponse> _setDetour(
           'node has no own detour; use PATCH /subs/${e.id} '
           '{"override_detour": ...} (all its nodes)');
     }
+  }
+  throw NotFound('node by tag: $tag');
+}
+
+/// `POST /nodes/{tag}/copy` — пункт Duplicate меню сервера: копия следующей
+/// строкой, выключена (иначе сразу встала бы во все Направления и группы), имя
+/// «X #2» или `name` из тела. Узел подписки копируется одиночным сервером.
+/// Ключ и ссылка узла наружу не идут.
+Future<DebugResponse> _copy(
+    String tag, DebugRequest req, DebugContext ctx) async {
+  final asked =
+      fieldString(strictBody(req, const {'name'}), 'name')?.trim();
+  if (asked != null && asked.isEmpty) {
+    throw const BadRequest('field "name" must be a non-empty string');
+  }
+  final sub = ctx.requireSub();
+  for (var idx = 0; idx < sub.entries.length; idx++) {
+    final e = sub.entries[idx];
+    final base = TagResolver.stripPrefix(tag, e.tagPrefix);
+    bool hit(NodeSpec? n) => n != null && (n.tag == base || n.tag == tag);
+    final list = e.list;
+    final member = list is FolderServers
+        ? list.members.indexWhere((m) => hit(m.node))
+        : -1;
+    final node = list.nodes.where(hit).firstOrNull;
+    if (list is FolderServers ? member < 0 : node == null) continue;
+    final String? name;
+    try {
+      name = await switch (list) {
+        FolderServers() => sub.duplicateMemberAt(idx, member, name: asked),
+        SubscriptionServers() =>
+          sub.duplicateSubscriptionNode(idx, node!, name: asked),
+        _ => sub.duplicateServerAt(idx, name: asked),
+      };
+    } on CopyNameTaken catch (x) {
+      throw Conflict(x.msg.renderEn());
+    }
+    if (name == null) throw Conflict('node "$tag" cannot be copied');
+    final at = sub.entries.indexOf(e);
+    final copy = list is FolderServers ? e : sub.entries[at + 1];
+    final extras = await maybeRebuild(req, ctx);
+    return JsonResponse({
+      'ok': true,
+      'action': 'node-copy',
+      'from': tag,
+      'tag': TagResolver.displayTag(copy.tagPrefix, name), // как в конфиге
+      'entry_id': copy.id,
+      if (list is FolderServers) 'member': member + 1,
+      'kind': list is FolderServers ? 'FolderServers' : 'UserServer',
+      'enabled': false,
+      ...extras,
+    }, status: 201);
   }
   throw NotFound('node by tag: $tag');
 }

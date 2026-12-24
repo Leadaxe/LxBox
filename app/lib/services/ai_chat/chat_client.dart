@@ -160,10 +160,9 @@ class AiChatClient {
   /// шага вернёт его готовым.
   final Duration stepLimit;
 
-  /// Ретранслятор в этом разговоре уже отвечал, а оборвался: через сколько
-  /// спросить его снова, когда напрямую «страна не обслуживается».
+  /// Остался один ретранслятор (на нём разговор или напрямую «страна не
+  /// обслуживается»), а он оборвался: через сколько спросить его снова.
   final List<Duration> relayRetries;
-  bool _relayWorks = false;
 
   /// Чем оборвать шаги, которые ещё идут.
   final Set<void Function()> _running = {};
@@ -175,22 +174,9 @@ class AiChatClient {
     }
   }
 
-  /// Напрямую не дошло, а ретранслятор ответил: до конца разговора идём им.
-  bool _viaRelay = false;
-
-  /// Новый разговор снова пробует прямой путь.
-  void preferDirect() {
-    _viaRelay = _directWorks = _relayWorks = false;
-    _directCuts = 0;
-  }
-
-  /// В этом разговоре прямой путь уже отвечал: долгий шаг — это работа модели,
-  /// а не блокировка.
-  bool _directWorks = false;
-
-  /// Обрывов прямого пути подряд. Один бывает и от перезапуска VPN: если путь
-  /// раньше работал, на ретранслятор насовсем уходим со второго.
-  int _directCuts = 0;
+  /// Разговор перешёл на ретранслятор: до его конца другого пути нет (решение
+  /// владельца, 24.12.2026). Хранится с разговором.
+  bool onRelay = false;
 
   static const _shortTimeout = Duration(seconds: 30);
   static const _pingTimeout = Duration(seconds: 8);
@@ -202,7 +188,8 @@ class AiChatClient {
   /// Дойдёт ли до помощника следующий шаг: оба пути сразу, без модели.
   Future<bool> ping(AiChatAddress at) async {
     final tries = [
-      if (!_regionBlocked || at.relay.isEmpty) _alive('${at.server}/health'),
+      if (!(onRelay || _regionBlocked) || at.relay.isEmpty)
+        _alive('${at.server}/health'),
       if (at.relay.isNotEmpty) _alive(at.relay),
     ];
     final done = Completer<bool>();
@@ -286,27 +273,29 @@ class AiChatClient {
           token: token, timeout: _shortTimeout);
 
   /// [limit] — сколько осталось шагу; [repeated] — оборванный шаг повторит
-  /// вызывающий, ретранслятор здесь второй раз не спрашивается.
+  /// вызывающий, ретранслятор здесь второй раз не спрашивается. [talk] —
+  /// запрос разговора на экране: идёт путём [onRelay]; [mark] — его шаг: только
+  /// он и ставит [onRelay], а не оценка, жалоба или проверка.
   Future<AiChatReply?> chat(AiChatAddress at, String token, String body,
-          {Duration? limit, bool repeated = false}) =>
-      _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated);
+          {Duration? limit, bool repeated = false,
+          bool talk = true, bool mark = true}) =>
+      _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk, talk && mark);
 
-  /// Шаг разговора. Второй путь — сразу, когда первый не дошёл, или через
-  /// [otherPathAfter], когда первый молчит; ответом становится тот, что пришёл
-  /// раньше, и отказ тоже. Другой путь тогда обрывается, опоздавший ответ никто
-  /// не прочтёт.
+  /// Шаг разговора. Ретранслятор — сразу, когда напрямую не дошло, или через
+  /// [otherPathAfter], когда прямой путь молчит; ответом становится тот, что
+  /// пришёл раньше, и отказ тоже. Другой запрос тогда обрывается, опоздавший
+  /// ответ никто не прочтёт. После [onRelay] оба запроса — ретранслятором.
   Future<AiChatReply?> _race(
       AiChatAddress at, String path, String body, String token,
-      Duration limit, bool repeated) {
+      Duration limit, bool repeated, bool talk, bool mark) {
     final done = Completer<AiChatReply?>();
     final open = <http.Client>{};
-    final first = _viaRelay && at.relay.isNotEmpty; // true — ретранслятор
+    final relayOnly = talk && onRelay && at.relay.isNotEmpty;
     AiChatReply? region;
     var left = 0;
     var again = 0;
     var both = false;
     var refused = false; // отказ по стране — и от ретранслятора
-    var directAnswered = false;
     Timer? early;
     Timer? end;
     late final void Function() stop;
@@ -332,34 +321,25 @@ class AiChatClient {
               token: token, timeout: limit, open: open);
       left--;
       if (done.isCompleted) return;
-      if (!relay) {
-        directAnswered = true;
-        _directCuts = r == null ? _directCuts + 1 : 0;
-        if (r != null) {
-          _directWorks = true;
-          _regionBlocked = r.errorCode == 'region_unsupported';
-        }
+      if (!relay && r != null) {
+        _regionBlocked = r.errorCode == 'region_unsupported';
       }
       if (r != null && r.errorCode != 'region_unsupported') {
-        _relayWorks = _relayWorks || relay;
-        // Прямой путь промолчал — разговор идёт дальше тем, что ответил.
-        _viaRelay = relay &&
-            (!directAnswered ||
-                !_directWorks ||
-                _directCuts != 1 ||
-                region != null);
+        if (mark && relay) onRelay = true;
         return finish(r);
       }
       region = r ?? region;
       refused = refused || (relay && r != null);
-      if (!both) return other();
+      if (!both && !relayOnly) return other();
       if (left > 0) return;
-      // Отказ прямого пути по стране не конец: ретранслятор только что
-      // работал и мог оборваться из-за смены выхода VPN. Отказал и он — конец.
-      if (region == null || !_relayWorks || refused) {
+      // Не дошло ни туда, ни сюда — или отказал и ретранслятор.
+      if (!relayOnly && region == null || refused || at.relay.isEmpty) {
         return finish(region);
       }
-      if (repeated || again == relayRetries.length) return finish(null);
+      // Ретранслятор мог оборваться и случайно: одного раза для отказа мало.
+      if (relayOnly && repeated || again == relayRetries.length) {
+        return finish(region);
+      }
       await Future<void>.delayed(relayRetries[again++]);
       if (!done.isCompleted) await go(true);
     }
@@ -367,27 +347,23 @@ class AiChatClient {
     other = () async {
       both = true;
       early?.cancel();
-      final relay = !first;
-      if (relay && at.relay.isEmpty) {
-        if (left == 0) finish(region);
-        return;
-      }
-      await go(relay);
+      if (at.relay.isNotEmpty) return go(true);
+      if (left == 0) finish(region);
     };
     stop = () => finish(null);
     _running.add(stop);
-    if (at.relay.isNotEmpty && !(first && _regionBlocked)) {
+    if (at.relay.isNotEmpty) {
       early = Timer(otherPathAfter, () {
         if (!both && !done.isCompleted) {
           AppLog.I.info('[ai-chat] $path: no answer in '
-              '${otherPathAfter.inSeconds} s, trying the other path too');
+              '${otherPathAfter.inSeconds} s, asking by the relay too');
           unawaited(other());
         }
       });
     }
     // Срок у шага один, кто бы ни молчал.
     end = Timer(limit, () => finish(null));
-    unawaited(go(first));
+    unawaited(go(relayOnly));
     return done.future;
   }
 
@@ -402,23 +378,16 @@ class AiChatClient {
     required Duration timeout,
   }) async {
     AiChatReply? last;
-    for (final relay in _viaRelay ? const [true, false] : const [false, true]) {
+    for (final relay in const [false, true]) {
       if (relay && at.relay.isEmpty) continue;
       final r = relay
           ? await _relay(at.relay, path, body, token: token, timeout: timeout)
           : await _post(at.server, path, body,
               token: token, timeout: timeout);
-      if (!relay) {
-        _directCuts = r == null ? _directCuts + 1 : 0;
-        if (r != null) {
-          _directWorks = true;
-          _regionBlocked = r.errorCode == 'region_unsupported';
-        }
+      if (!relay && r != null) {
+        _regionBlocked = r.errorCode == 'region_unsupported';
       }
       if (r != null && r.errorCode != 'region_unsupported') {
-        // last — ответ «страна не обслуживается»: напрямую незачем и пробовать.
-        _viaRelay =
-            relay && (!_directWorks || _directCuts != 1 || last != null);
         return r;
       }
       last = r ?? last;

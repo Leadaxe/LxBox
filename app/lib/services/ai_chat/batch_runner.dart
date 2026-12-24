@@ -281,6 +281,7 @@ class AiBatchRunner {
     required bool approved,
     bool disable = false,
     bool asBuilt = false,
+    bool Function()? stop,
     void Function(int index, AiCallResult result)? onResult,
   }) async {
     if (needsCard(calls) && !approved) {
@@ -303,7 +304,7 @@ class AiBatchRunner {
     var stopped = false;
     var rebuildDue = false;
     for (final c in calls) {
-      if (stopped) {
+      if (stopped || (stop?.call() ?? false)) {
         put(const AiCallResult.skipped());
         continue;
       }
@@ -328,6 +329,16 @@ class AiBatchRunner {
             put(const AiCallResult.skipped());
           }
           stopped = true;
+          continue;
+        }
+        if (stop?.call() ?? false) {
+          // Остановили, пока собирался конфиг: перезапуск не начинать.
+          if (out.isEmpty) {
+            put(AiCallResult.skipped(rebuild: r));
+          } else {
+            attach(r);
+            put(const AiCallResult.skipped());
+          }
           continue;
         }
         if (out.isEmpty) {

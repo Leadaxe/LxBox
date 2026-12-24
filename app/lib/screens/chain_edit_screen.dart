@@ -37,7 +37,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/reorder_grab_strip.dart';
-import '../widgets/detour_target_picker.dart' show detourGroupLoopCheck;
+import '../services/detour_loops.dart' show detourGroupLoopCheck;
 import '../widgets/urltest_mode_picker.dart' show urltestModeLabel;
 import '../services/chains/chain_form_validation.dart';
 import '../services/chains/chain_takeover.dart' show ChainBodies;

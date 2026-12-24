@@ -99,7 +99,7 @@ class AiChatTerms extends StatelessWidget {
         link(
           getLocalText.s("Learn more"),
           () => ul.UrlLauncher.open(
-              ProjectLinks.privacyAiChatFor(LocaleController.I.effectiveTag)),
+              ProjectLinks.aiPolicyFor(LocaleController.I.effectiveTag)),
         ),
       ]),
     ]);

@@ -127,6 +127,7 @@ void main() {
   Map<String, Object?>? item; // ответ любого GET вместо обычного
 
   var stepLimit = const Duration(seconds: 150);
+  List<String>? relayed; // не null — ретранслятор отвечает
 
   AiChatController create() {
     final own = store;
@@ -151,6 +152,19 @@ void main() {
           }
           if (req.method == 'GET') return http.Response('no', 404);
           if (req.url.host == 'script.google.com') {
+            if (relayed != null && req.body.contains('/v1/chat')) {
+              relayed!.add('relay');
+              return http.Response.bytes(
+                  utf8.encode(jsonEncode({
+                    'status': 200,
+                    'body': {
+                      'v': 1,
+                      'items': [{'type': 'text', 'text': 'by relay'}],
+                      'done': true,
+                    },
+                  })),
+                  200);
+            }
             return http.Response('{"status":0,"error":"x"}', 200);
           }
           final body = jsonDecode(req.body) as Map<String, dynamic>;
@@ -448,6 +462,26 @@ void main() {
         expect([
           for (final e in chat.entries.whereType<AiAnswerEntry>()) e.text,
         ], ['Looking', 'Done']);
+      });
+
+      test('разговор на ретрансляторе остаётся на нём и после перезапуска; '
+          'новый — снова напрямую', () async {
+        await activated();
+        relayed = [];
+        addTearDown(() => relayed = null);
+        replies = [null];
+        await chat.send('x'); // прямой путь оборвался
+        expect([sent.length, relayed!.length], [1, 1]);
+        await chat.saved;
+        chat.dispose();
+        chat = create();
+        await chat.load();
+        await chat.send('y');
+        expect([sent.length, relayed!.length], [1, 2]);
+        replies = [says('hello'), says('direct')];
+        chat.newConversation();
+        await chat.send('z');
+        expect(relayed, hasLength(2));
       });
 
       test('сервер замолчал посреди шага: срок один на все повторы', () async {
@@ -1191,6 +1225,161 @@ void main() {
       expect(texts(), ['do', 'and one more', 'please']);
       expect([for (final e in chat.entries.whereType<AiUserEntry>()) e.text],
           ['do', 'and one more', 'please']);
+    });
+
+    group('«Стоп»', () {
+      List<String> shown() =>
+          [for (final e in chat.entries.whereType<AiAnswerEntry>()) e.text];
+      int stops() => chat.entries.whereType<AiStoppedEntry>().length;
+
+      test('пока думает: сразу, поздний ответ в чат не попадает; слова идут '
+          'следующим шагом', () async {
+        await activated();
+        expect(chat.canStop, isFalse);
+        final hold = Completer<void>();
+        onChat = (n) => n == 1 ? hold.future : Future.value();
+        replies = [says('late'), says('late'), says('new')];
+        final first = chat.send('do');
+        while (sent.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        expect(chat.canStop, isTrue);
+        chat.stop();
+        await first;
+        expect([chat.busy, chat.canStop, stops()], [false, false, 1]);
+        hold.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(shown(), isEmpty);
+        expect(chat.entries.whereType<AiNoticeEntry>(), isEmpty);
+
+        await chat.send('other');
+        await idle();
+        // Прежний шаг — теми же байтами, его ответ отброшен.
+        expect([for (final x in sent) x['seq']], [1, 1, 2]);
+        expect(sent[1]['events'], sent[0]['events']);
+        expect(texts(), ['do', 'do', 'other']);
+        expect(types(2), ['stopped', 'message']);
+        expect(shown(), ['new']);
+      });
+
+      test('приветствие: следующее сообщение не теряется', () async {
+        final hold = Completer<void>();
+        onChat = (n) => sent.last['path'] == '/v1/chat' && !hold.isCompleted
+            ? hold.future
+            : Future.value();
+        replies = [{'ok': true}, says('hello'), says('hello'), says('new')];
+        await chat.load();
+        await chat.activate('AB2C-3D4E-5FGH');
+        while (sent.length < 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        chat.stop();
+        await idle();
+        hold.complete();
+        await chat.send('other');
+        await idle();
+        expect(shown(), ['new']);
+        expect([for (final x in sent.skip(1)) x['seq']], [1, 1, 2]);
+        expect(types(3), ['stopped', 'message']);
+      });
+
+      test('в пачке: начатое доделано, следующее нет, сделанное откатить можно',
+          () async {
+        await activated();
+        replies = [
+          runs([c('POST /rules', {'a': 1}), c('PATCH /rules/x', {'b': 2})]),
+          says('ok'),
+        ];
+        onApi = (x) {
+          if (x == 'POST /rules') chat.stop();
+        };
+        await chat.send('do');
+        await idle();
+        expect(calls, isNot(contains('PATCH /rules/x')));
+        expect(sent, hasLength(1)); // сам не продолжает
+        expect(chat.entries.whereType<AiNoticeEntry>(), isEmpty);
+        final e = chat.entries.whereType<AiRunEntry>().single;
+        expect([e.results[0]!.ok, e.results[1]!.skipped], [true, true]);
+        expect(chat.offersUndo(e), isTrue);
+        await chat.send('go on');
+        await idle();
+        expect(types(1), ['stopped', 'results', 'message']);
+      });
+
+      test('после разрешения на карточке — то же', () async {
+        await activated(bypass: false);
+        await chat.setPermissions(
+            const AiPermissions(bypass: false, change: false));
+        replies = [
+          runs([c('POST /rules', {'a': 1}), c('PATCH /rules/x', {'b': 2})]),
+        ];
+        await chat.send('do');
+        onApi = (x) {
+          if (x == 'POST /rules') chat.stop();
+        };
+        await chat.approveRun(chat.entries.last as AiRunEntry);
+        await idle();
+        expect([calls.contains('PATCH /rules/x'), sent.length, stops()],
+            [false, 1, 1]);
+      });
+
+      test('карточка ждёт: закрыта как «Отмена», серверу ничего', () async {
+        await activated(bypass: false);
+        await chat.setPermissions(
+            const AiPermissions(bypass: false, change: false));
+        replies = [runs([c('POST /rules', {'a': 1})]), says('ok')];
+        await chat.send('do');
+        expect(chat.canStop, isTrue);
+        chat.stop();
+        await idle();
+        expect(chat.entries.whereType<AiRunEntry>().single.state,
+            AiCardState.cancelled);
+        expect([sent.length, calls, chat.canStop], [1, isEmpty, false]);
+        await chat.send('other');
+        expect(types(1), ['stopped', 'message']);
+      });
+
+      test('написали сразу после «Стоп», пока действие шло: уйдёт само',
+          () async {
+        await activated();
+        replies = [runs([c('POST /rules', {'a': 1})]), says('ok')];
+        onApi = (x) {
+          if (x != 'POST /rules') return;
+          chat.stop();
+          unawaited(chat.send('other'));
+        };
+        await chat.send('do');
+        for (var i = 0; i < 100 && sent.length < 2; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        await idle();
+        expect(types(1), ['stopped', 'results', 'message']);
+        expect(shown(), ['ok']);
+      });
+
+      test('перезапуск после «Стоп»: ничего не шлёт и не жалуется', () async {
+        await activated();
+        final hold = Completer<void>();
+        onChat = (n) => n == 1 ? hold.future : Future.value();
+        replies = [says('late'), says('late'), says('new')];
+        final first = chat.send('do');
+        while (sent.isEmpty) {
+          await Future<void>.delayed(const Duration(milliseconds: 1));
+        }
+        chat.stop();
+        await first;
+        await chat.saved;
+        hold.complete();
+        chat.dispose();
+        chat = create();
+        await chat.load();
+        expect(chat.entries.last, isA<AiStoppedEntry>());
+        expect(chat.entries.whereType<AiNoticeEntry>(), isEmpty);
+        await chat.send('other');
+        await idle();
+        expect(shown(), ['new']);
+        expect(types(2), ['stopped', 'message']);
+      });
     });
 
     test('помощник читает сам: так же, следующие просьбы не выполняются',
@@ -2457,7 +2646,7 @@ void main() {
       expect(chat.canWrite, isTrue);
     });
 
-    test('страна не поддерживается: текст сервера, без повтора', () async {
+    test('страна не поддерживается: текст сервера, слова не теряются', () async {
       await activated();
       replies = [fails('region_unsupported')];
       await chat.send('a');
@@ -2467,7 +2656,26 @@ void main() {
       expect([sent.length, chat.canWrite], [1, true]);
       replies = [says('ok')];
       await chat.send('b');
-      expect([sent[1]['seq'], event(1)['text']], [1, 'b']);
+      expect(sent[1]['seq'], 1);
+      expect([for (final e in sent[1]['events'] as List) (e as Map)['text']],
+          ['a', 'b']);
+    });
+
+    test('чат выключен владельцем: текст сервера, результаты не теряются, отката '
+        'нет', () async {
+      await activated();
+      replies = [runs([c('POST /rules', {'a': 1})]), fails('chat_off')];
+      await chat.send('a');
+      final n = chat.entries.last as AiNoticeEntry;
+      expect([n.kind, n.message], [AiNoticeKind.message, 'msg-chat_off']);
+      final e = chat.entries.whereType<AiRunEntry>().single;
+      expect([e.undone, chat.offersUndo(e), chat.canWrite, sent.length],
+          [false, true, true, 2]);
+      replies = [says('ok')];
+      await chat.send('b');
+      expect(sent[2]['seq'], sent[1]['seq']);
+      expect([for (final e in sent[2]['events'] as List) (e as Map)['type']],
+          ['results', 'message']);
     });
 
     test('код отозван: чат закрыт, переписка на экране', () async {

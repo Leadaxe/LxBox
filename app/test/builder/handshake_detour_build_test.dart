@@ -22,7 +22,7 @@ import 'package:lxbox/services/link_groups/link_group_graph.dart';
 import 'package:lxbox/services/main_direction_guard.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
-import 'package:lxbox/widgets/detour_target_picker.dart';
+import 'package:lxbox/services/detour_loops.dart';
 
 import '../parser/engine_test_setup.dart';
 import '../support/handshake_registry.dart';
