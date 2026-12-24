@@ -98,7 +98,7 @@ void main() {
 
     test('файл приложения: ru — сначала они, en и zh — только прежние',
         () async {
-      const roubles = ['sbp-ru', 'telegram-bot-ru'];
+      const roubles = ['sbp-ru', 'telegram-ru'];
       final en = await ids('en');
       expect(en, isNotEmpty);
       expect(en, isNot(anyElement(isIn(roubles))));
