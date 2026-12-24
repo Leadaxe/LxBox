@@ -27,6 +27,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import 'load_wait.dart';
+import '../serializers/subs.dart' show subProblem;
 import 'subs.dart' show subLoadResult;
 import 'vpn_wait.dart';
 
@@ -698,6 +699,15 @@ Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
           when l.lastUpdateAttempt != tried[e.id])
         e,
   ];
+  // Не загрузилась ни одна — ошибкой, как у одной подписки: применять нечего.
+  if (done.isNotEmpty &&
+      done.every((e) => e.lastUpdateStatus != UpdateStatus.ok)) {
+    throw UpstreamError('none of the subscriptions was loaded, the previous '
+        'servers stay: ${[
+      for (final e in done)
+        '${e.name}${switch (subProblem(e)) { final p? => ' ($p)', _ => '' }}',
+    ].join('; ')}');
+  }
   return _ok('refresh-subs', {
     'force': force,
     if (ignored.isNotEmpty) 'ignored': ignored,

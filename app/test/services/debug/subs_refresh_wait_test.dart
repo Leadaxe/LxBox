@@ -147,6 +147,25 @@ void main() {
     }
   });
 
+  test('проход по всем: отказала часть — видно какая; отказали все — ошибка',
+      () async {
+    await call('/subs', body: {'input': 'https://q.example/sub'});
+    sub.httpClientForTesting = MockClient((r) async => r.url.host == 'q.example'
+        ? http.Response('no', 404)
+        : http.Response(body(2), 200));
+    final r = await call('/action/refresh-subs',
+        query: {'force': 'true', 'wait': 'true'});
+    expect([r['ok'], r['failed']], [true, 1]);
+    expect([
+      for (final x in r['loaded'] as List) (x as Map)['last_update_status'],
+    ], ['ok', 'failed']);
+    answer = () async => http.Response('no', 404);
+    sub.httpClientForTesting = MockClient((_) => answer());
+    await expectLater(
+        call('/action/refresh-subs', query: {'force': 'true', 'wait': 'true'}),
+        throwsA(isA<UpstreamError>()));
+  });
+
   test('проход по всем: лишнее в теле не мешает, но названо', () async {
     expect(await call('/action/refresh-subs', body: {'force': false, 'x': 1}), {
       'ok': true, 'action': 'refresh-subs', 'force': false, 'ignored': ['x'], //
