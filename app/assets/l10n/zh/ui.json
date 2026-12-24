@@ -8810,6 +8810,18 @@
   "Undo all": {
     "value": "全部撤销"
   },
+  "Undo these": {
+    "value": "撤销这些"
+  },
+  "Undo these changes?": {
+    "value": "撤销这些更改？"
+  },
+  "Only the changes on this card will be undone: the settings will return to how they were at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.": {
+    "value": "只会撤销此卡片上的更改：设置将恢复到 %s 时的状态。您在此之后自己做的更改也会被撤销。VPN 可能会短暂中断。"
+  },
+  "The changes from the last card were undone.": {
+    "value": "最后一张卡片上的更改已撤销。"
+  },
   "Undo all changes?": {
     "value": "撤销所有更改？"
   },

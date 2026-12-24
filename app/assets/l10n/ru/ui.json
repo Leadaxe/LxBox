@@ -9155,6 +9155,18 @@
   "Undo all": {
     "value": "Откатить всё"
   },
+  "Undo these": {
+    "value": "Откатить эти"
+  },
+  "Undo these changes?": {
+    "value": "Откатить эти изменения?"
+  },
+  "Only the changes on this card will be undone: the settings will return to how they were at %s. What you changed yourself after that will be undone too. The VPN may drop for a moment.": {
+    "value": "Отменятся только изменения с этой карточки: настройки станут такими, как в %s. Ваши правки, сделанные после этого, тоже отменятся. VPN может ненадолго прерваться."
+  },
+  "The changes from the last card were undone.": {
+    "value": "Изменения с последней карточки отменены."
+  },
   "Undo all changes?": {
     "value": "Откатить все изменения?"
   },

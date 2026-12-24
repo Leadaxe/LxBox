@@ -144,8 +144,11 @@ final class AiSavedEntry extends AiChatEntry {
 /// Изменения отменены: приложением, когда пропала связь, или человеком — все
 /// ([all]). [note] — чего вернуть не удалось.
 final class AiUndoneEntry extends AiChatEntry {
-  AiUndoneEntry({required this.all, this.note = ''});
+  AiUndoneEntry({required this.all, this.last = false, this.note = ''});
   final bool all;
+
+  /// Человек откатил одну последнюю карточку.
+  final bool last;
   final String note;
 }
 
@@ -183,6 +186,7 @@ enum AiNoticeKind {
 
   /// «Откатить всё» не удалось.
   undoAllFailed,
+  undoLastFailed,
 
   /// Связи после изменений нет, но настройки с тех пор меняли: решает человек.
   undoAsk,
@@ -463,10 +467,14 @@ class AiChatController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Есть что отправить. Сообщение об откате само по себе не уходит — только
-  /// со следующим шагом.
-  bool get _hasToSend =>
-      _next.any((e) => !const {'undone_all', 'stopped'}.contains(e['type']));
+  /// Есть что отправить. Об откате, который сделал человек, помощник узнаёт
+  /// сразу; об остальных — со следующим шагом.
+  bool get _hasToSend => _next.any((e) => switch (e['type']) {
+        'stopped' => false,
+        'undone_all' => _tellUndo,
+        _ => true,
+      });
+  bool _tellUndo = false;
 
   static bool _isMessage(_Event e) => e['type'] == 'message';
 
@@ -517,6 +525,9 @@ class AiChatController extends ChangeNotifier {
   /// Снапшот до первого изменения разговора и пачки, которые он отменит.
   ({DateTime since, List<String> runs})? _undo;
 
+  /// Снапшот перед последней карточкой и её пачка.
+  ({DateTime since, String run})? _last;
+
   /// Когда ушли с экрана чата; `null` — человек на нём.
   DateTime? _leftAt;
   Timer? _undoTimer;
@@ -533,6 +544,12 @@ class AiChatController extends ChangeNotifier {
           x is AiRunEntry &&
           x.id == e.id &&
           x.state != AiCardState.cancelled));
+
+  /// Можно ли откатить только её.
+  bool offersUndoLast(AiRunEntry e) => offersUndo(e) && _last?.run == e.id;
+
+  /// Когда снят снапшот, к которому вернёт «Откатить эти».
+  DateTime? get undoLastSince => _last?.since;
 
   bool get canUndo => _undo != null && !_busy && !_working;
 
@@ -579,9 +596,7 @@ class AiChatController extends ChangeNotifier {
       _undoTimer = Timer(const Duration(seconds: 30), _expireUndo);
       return;
     }
-    _undo = null;
-    _savedIsGone();
-    _drop(SnapshotService.aiStart);
+    _clearUndo();
     if (_held == null) _drop(SnapshotService.aiStep);
     _keep();
     notifyListeners();
@@ -614,11 +629,9 @@ class AiChatController extends ChangeNotifier {
   /// Разговор кончился: «Откатить всё» больше нет. [keepStep] — изменения
   /// прошлого разговора ещё могут оборвать связь, когда начнут действовать.
   void _forgetUndo({bool keepStep = false}) {
-    _undo = null;
-    _savedIsGone(); // код отозван: переписка остаётся на экране
+    _clearUndo(); // код отозван: переписка остаётся на экране
     _lateTimer?.cancel();
     _undoTimer?.cancel();
-    _drop(SnapshotService.aiStart);
     if (keepStep && _held != null) {
       _held!
         ..runs.clear()
@@ -627,6 +640,18 @@ class AiChatController extends ChangeNotifier {
     }
     _held = null;
     _drop(SnapshotService.aiStep);
+  }
+
+  void _clearUndo() {
+    _undo = null;
+    _savedIsGone();
+    _drop(SnapshotService.aiStart);
+    _clearLast();
+  }
+
+  void _clearLast() {
+    _last = null;
+    _drop(SnapshotService.aiLast);
   }
 
   /// Строка «настройки сохранены» не должна обещать кнопку, которой нет.
@@ -1255,6 +1280,8 @@ class AiChatController extends ChangeNotifier {
             'since': u.since.millisecondsSinceEpoch,
             'runs': u.runs,
             'left': ?_leftAt?.millisecondsSinceEpoch,
+            if (_last case final l?)
+              'last': {'since': l.since.millisecondsSinceEpoch, 'run': l.run},
           },
         if (_held case final h?)
           'held': {
@@ -1325,7 +1352,12 @@ class AiChatController extends ChangeNotifier {
                             : [r.status, if (!r.skipped && !r.ok) r.body],
                 ],
               },
-        AiUndoneEntry() => {'t': 'undone', 'all': e.all, 'note': e.note},
+        AiUndoneEntry() => {
+            't': 'undone',
+            'all': e.all,
+            if (e.last) 'last': true,
+            'note': e.note,
+          },
         AiStoppedEntry() => {'t': 'stopped'},
         AiAsksFirstEntry() => {'t': 'asks_first'},
         AiVpnBackEntry() => {'t': 'vpn_back', 'error': ?e.error},
@@ -1387,6 +1419,9 @@ class AiChatController extends ChangeNotifier {
     if (j['undo'] case final Map u) {
       _undo = (since: _time(u['since'])!, runs: (u['runs'] as List).cast());
       _leftAt = _time(u['left']) ?? saved; // закрыли прямо на экране чата
+      if (u['last'] case final Map l) {
+        _last = (since: _time(l['since'])!, run: l['run'] as String);
+      }
     }
     // Карточка, ждущая с прошлого запуска, могла быть написана до отката.
     _outdated = _next.any((e) =>
@@ -1506,7 +1541,9 @@ class AiChatController extends ChangeNotifier {
         return AiSavedEntry(_time(j['until']));
       case 'undone':
         return AiUndoneEntry(
-            all: j['all'] == true, note: j['note'] as String);
+            all: j['all'] == true,
+            last: j['last'] == true,
+            note: j['note'] as String);
       case 'later':
         return AiLaterEntry(j['text'] as String, _time(j['at'])!);
       case 'rating':
@@ -1538,7 +1575,9 @@ class AiChatController extends ChangeNotifier {
     _arm();
     entries
       ..removeWhere((e) =>
-          e is AiNoticeEntry && e.kind == AiNoticeKind.undoAllFailed)
+          e is AiNoticeEntry &&
+              const {AiNoticeKind.undoAllFailed, AiNoticeKind.undoLastFailed}
+                  .contains(e.kind))
       ..add(AiUserEntry(text));
     _next.add({'type': 'message', 'text': text});
     if (_busy || _working) {
@@ -1903,6 +1942,7 @@ class AiChatController extends ChangeNotifier {
     ].take(_maxEvents).toList();
     final epoch = _epoch;
     _outdated = false;
+    _tellUndo = false;
     final step = _Step(events, await _encode(events));
     // Из очереди — только с готовым шагом: до этого разговор могли записать.
     if (epoch == _epoch) {
@@ -2521,7 +2561,8 @@ class AiChatController extends ChangeNotifier {
       // Снимок один — до первого действия пачки.
       final failed = chained != null && _held != null
           ? null
-          : await _takeSnapshots(renew: live && linked && e.offset == 0);
+          : await _takeSnapshots(e.id,
+              renew: live && linked && e.offset == 0);
       if (chained != null) _held?.print = null;
       if (fresh && _undo != null) {
         final at = entries.indexOf(e);
@@ -2760,7 +2801,7 @@ class AiChatController extends ChangeNotifier {
 
   /// `null` — сняты; иначе почему нет. `ai_step` остаётся прежним, пока
   /// прошлые изменения не заработали с проверенной связью ([renew]).
-  Future<String?> _takeSnapshots({required bool renew}) async {
+  Future<String?> _takeSnapshots(String run, {required bool renew}) async {
     try {
       final h = _held;
       final old = h != null && now().difference(h.since) > _heldFor;
@@ -2775,6 +2816,13 @@ class AiChatController extends ChangeNotifier {
         final at = now();
         await system.take(SnapshotService.aiStart);
         _undo = (since: at, runs: []);
+      }
+      // Вторая часть той же карточки: снимок перед карточкой уже есть.
+      if (_last?.run != run) {
+        _last = null; // прежний снимок перезаписывается
+        final at = now();
+        await system.take(SnapshotService.aiLast);
+        _last = (since: at, run: run);
       }
       if (h == null || renew || old) {
         final at = now();
@@ -2941,6 +2989,7 @@ class AiChatController extends ChangeNotifier {
       const {
         AiNoticeKind.undoFailed,
         AiNoticeKind.undoAllFailed,
+        AiNoticeKind.undoLastFailed,
         AiNoticeKind.undoAsk,
         AiNoticeKind.undoAskPlain,
       }.contains(e.kind);
@@ -2981,10 +3030,9 @@ class AiChatController extends ChangeNotifier {
       // Состояние «Откатить всё» новее вернувшегося: в нём ещё есть изменения,
       // которые сейчас отменены.
       if (_undo case final u? when u.since.isAfter(h.since)) {
-        _undo = null;
-        _savedIsGone();
-        _drop(SnapshotService.aiStart);
+        _clearUndo();
       }
+      _clearLast(); // последняя карточка отменена вместе с остальными
       _outdated = true;
       _checked(applied: true);
       _unseen = true;
@@ -3160,34 +3208,58 @@ class AiChatController extends ChangeNotifier {
 
   /// «Откатить всё»: к состоянию до первого изменения разговора.
   Future<void> undoAll() async {
-    final u = _undo;
-    if (u == null || _busy || _working) return;
+    if (_undo case final u?) {
+      await _undoTo(SnapshotService.aiStart, u.since, [...u.runs]);
+    }
+  }
+
+  /// Откатить только последнюю карточку: прежние изменения остаются.
+  Future<void> undoLast() async {
+    final l = _last;
+    if (l != null && _undo?.runs.lastOrNull == l.run) {
+      await _undoTo(SnapshotService.aiLast, l.since, [l.run], last: true);
+    }
+  }
+
+  /// Вернуть [snapshot], снятый в [since]: отменяются пачки [runs]. Помощник
+  /// узнаёт сразу; связи нет — со следующим сообщением.
+  Future<void> _undoTo(String snapshot, DateTime since, List<String> runs,
+      {bool last = false}) async {
+    if (_busy || _working) return;
     try {
       _setPhase(AiGuardPhase.restoring);
       entries.removeWhere(_isUndoNotice);
-      final note = await system.restore(SnapshotService.aiStart);
+      final note = await system.restore(snapshot);
       if (entries.any(_isStillOffline)) {
         entries.removeWhere(_isStillOffline);
         _again = true; // результаты всё ещё ждут отправки
       }
       for (final e in entries) {
-        if (e is AiRunEntry && u.runs.contains(e.id)) e.undone = true;
+        if (e is AiRunEntry && runs.contains(e.id)) e.undone = true;
       }
-      _dropParts(u.runs);
-      entries.add(AiUndoneEntry(all: true, note: note ?? ''));
-      _next.add({'type': 'undone_all', 'runs': u.runs, 'error': ?note});
+      _dropParts(runs);
+      entries.add(AiUndoneEntry(all: !last, last: last, note: note ?? ''));
+      _next.add({
+        'type': 'undone_all',
+        'runs': runs,
+        if (last) 'scope': 'last',
+        'error': ?note,
+      });
       _outdated = true;
-      _undo = null;
-      _savedIsGone();
+      _undo?.runs.removeWhere(runs.contains);
+      if (!last || (_undo?.runs.isEmpty ?? true)) {
+        _clearUndo();
+      } else {
+        _clearLast();
+      }
       _lateTimer?.cancel();
-      _drop(SnapshotService.aiStart);
       // `ai_step` старше: в вернувшихся настройках остались изменения, которые
       // ещё не заработали.
       final h = _held;
-      final older = h != null && h.since.isBefore(u.since);
+      final older = h != null && h.since.isBefore(since);
       if (older) {
         h
-          ..runs.removeWhere(u.runs.contains)
+          ..runs.removeWhere(runs.contains)
           ..unchecked = false
           ..print = h.print == _editedPrint
               ? _editedPrint
@@ -3207,10 +3279,14 @@ class AiChatController extends ChangeNotifier {
         } else {
           _sayStillOffline();
         }
+      } else {
+        _tellUndo = _again = true;
       }
     } catch (x) {
-      AppLog.I.error('[ai-chat] undo all failed: $x');
-      entries.add(AiNoticeEntry(AiNoticeKind.undoAllFailed));
+      AppLog.I.error('[ai-chat] undo failed ($snapshot): $x');
+      entries.add(AiNoticeEntry(last
+          ? AiNoticeKind.undoLastFailed
+          : AiNoticeKind.undoAllFailed));
     } finally {
       _keep();
       _setPhase(AiGuardPhase.idle);

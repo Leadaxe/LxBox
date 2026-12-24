@@ -982,9 +982,23 @@ its opening: a conversation without changes costs nothing. It lives until a new
 conversation, turning the chat off, or 10 minutes after the person left the chat
 screen; coming back within them keeps it.
 
+Two buttons of undoing (owner, 2026-12-24: «Должно быть две кнопки. Откатить то, что
+вот на экране, да, вот в этом блоке, и откатить все. Причем, если я любую из этих кнопок
+нажимаю, должен уйти запрос помощницы, что пользователь нажал кнопку отката»):
+- *Undo these* and *Undo all* are on the last card with changes. *Undo these* returns
+  `ai_last`, taken before that card, one for the whole card; the earlier cards stay,
+  and the last of them then has *Undo all* only. With one card both give the same.
+- What the person changed after the card is undone too; the dialog says so.
+- After either button the app sends `undone_all` at once, in a step of its own, and the
+  assistant answers; with *Undo these* it has `scope: "last"`. No connection → with the
+  next step.
+- Could not return → the notice «The changes could not be undone.», its «Try again»
+  repeats the same button, not the other one.
+- `ai_last` lives as long as `ai_start` at most.
+
 API: `POST /snapshots {"name"}`, `GET /snapshots`, `POST /snapshots/{name}/restore`,
-`DELETE /snapshots/{name}`; `ai_step` and `ai_start` belong to the app, through the
-API they are listed and restored only.
+`DELETE /snapshots/{name}`; `ai_step`, `ai_start` and `ai_last` belong to the app,
+through the API they are listed and restored only.
 
 ## The Debug API follows the screens (owner, 2026-12-23)
 

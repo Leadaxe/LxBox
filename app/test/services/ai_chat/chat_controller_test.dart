@@ -21,6 +21,7 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/router.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/snapshots/snapshot_service.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
@@ -48,7 +49,7 @@ class _System extends AiStepSystem {
   @override
   Future<void> take(String name) async {
     if (failTake case final e?) throw e;
-    log.add('take $name');
+    (name == SnapshotService.aiLast ? lasts : log).add('take $name');
   }
 
   @override
@@ -61,7 +62,11 @@ class _System extends AiStepSystem {
   }
 
   @override
-  Future<void> delete(String name) async => log.add('delete $name');
+  Future<void> delete(String name) async =>
+      (name == SnapshotService.aiLast ? lasts : log).add('delete $name');
+
+  /// Снимок перед последней карточкой — отдельно от остальных.
+  final List<String> lasts = [];
   void Function()? onRestore;
 
   /// Работает ли VPN на сохранённых настройках.
@@ -269,6 +274,21 @@ void main() {
         ],
         'done': false,
       };
+  Future<void> until(bool Function() ok) async {
+    for (var i = 0; i < 400 && !ok(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(ok(), isTrue);
+  }
+
+  /// Откатить и дождаться, пока помощник об этом узнает и ответит.
+  Future<void> undone([Future<void> Function()? how]) async {
+    final had = sent.length;
+    replies = [says('undone')];
+    await (how ?? chat.undoAll)();
+    await until(() => sent.length > had && !chat.busy);
+  }
+
   Map<String, Object?> fails(String code, [Map<String, Object?> extra = const {}]) =>
       {
         'error': {'code': code, 'message': 'msg-$code', ...extra},
@@ -779,7 +799,7 @@ void main() {
       // Снимок один.
       expect([count('take ai_start'), count('take ai_step')], [1, 1]);
       expect([for (final e in cards()) chat.offersUndo(e)], [false, true]);
-      await chat.undoAll();
+      await undone();
       expect([for (final e in cards()) e.undone], [true, true]);
       expect(count('restore ai_start'), 1);
     });
@@ -1655,13 +1675,6 @@ void main() {
           'done': false,
         };
     AiRunEntry card() => chat.entries.whereType<AiRunEntry>().last;
-    Future<void> until(bool Function() ok) async {
-      for (var i = 0; i < 400 && !ok(); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 5));
-      }
-      expect(ok(), isTrue);
-    }
-
     /// Закрыть приложение и открыть снова с тем, что лежит на диске.
     Future<void> reopen([String? json]) async {
       await chat.saved;
@@ -1993,7 +2006,7 @@ void main() {
         chat.entered();
         replies = [rule('b2'), says('ok')];
         await chat.send('more');
-        await chat.undoAll();
+        await undone();
         expect(system.log, isNot(contains('delete ai_step')));
         replies = [reload('b3'), says('ok')];
         await chat.send('go');
@@ -2464,25 +2477,81 @@ void main() {
         expect([first.undone, second.undone, chat.offersUndo(second)],
             [true, true, false]);
         expect((chat.entries.last as AiUndoneEntry).all, isTrue);
-        expect(sent, hasLength(3)); // само не уходит
-        await chat.retry();
-        expect(sent, hasLength(3));
-        // И после перезапуска — ни плашки, ни отправки.
-        await reopen();
-        expect(chat.entries.last, isA<AiUndoneEntry>());
+        // Помощник узнаёт сразу и отвечает.
+        await until(() => !chat.busy && sent.length == 4);
+        expect(sent.last['events'], [
+          {'type': 'undone_all', 'runs': ['b1', 'b2']},
+        ]);
         replies = [says('sure')];
         await chat.send('again');
         expect(sent.last['events'], [
-          {'type': 'undone_all', 'runs': ['b1', 'b2']},
           {'type': 'message', 'text': 'again'},
         ]);
+      });
+
+      test('только последняя карточка: прежние изменения остаются', () async {
+        await activated();
+        replies = [change(), change('b2'), says('ok'), says('undone')];
+        await chat.send('do');
+        final [first, second] = chat.entries.whereType<AiRunEntry>().toList();
+        expect([chat.offersUndoLast(first), chat.offersUndoLast(second)],
+            [false, true]);
+        expect(system.lasts.where((x) => x.startsWith('take')),
+            hasLength(2));
+        system.log.clear();
+        await chat.undoLast();
+        await until(() => !chat.busy && sent.length == 4);
+        expect(system.log.where((x) => x.startsWith('restore')),
+            ['restore ai_last']);
+        expect(system.log, isNot(contains('delete ai_start')));
+        expect([first.undone, second.undone], [false, true]);
+        final line = chat.entries.whereType<AiUndoneEntry>().single;
+        expect([line.all, line.last], [false, true]);
+        expect(sent.last['events'], [
+          {'type': 'undone_all', 'runs': ['b2'], 'scope': 'last'},
+        ]);
+        // Дальше — только «Откатить всё», и после перезапуска тоже.
+        await reopen();
+        final left = chat.entries.whereType<AiRunEntry>().first;
+        expect([chat.offersUndo(left), chat.offersUndoLast(left)],
+            [true, false]);
+        expect(chat.entries.whereType<AiUndoneEntry>().single.last, isTrue);
+        await undone();
+        expect(system.log.where((x) => x.startsWith('restore')).last,
+            'restore ai_start');
+        expect(left.undone, isTrue);
+      });
+
+      test('единственная карточка: откат её — откат всего', () async {
+        await activated();
+        replies = [change(), says('ok'), says('undone')];
+        await chat.send('do');
+        await reopen();
+        expect(chat.offersUndoLast(card()), isTrue);
+        await undone(chat.undoLast);
+        expect([card().undone, chat.offersUndo(card()), chat.undoSince],
+            [true, false, null]);
+        expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
+      });
+
+      test('одну карточку вернуть не удалось: «Try again» не откатывает всё',
+          () async {
+        await activated();
+        replies = [change(), change('b2'), says('ok')];
+        await chat.send('do');
+        system.failRestore = StateError('disk');
+        await chat.undoLast();
+        expect((chat.entries.last as AiNoticeEntry).kind,
+            AiNoticeKind.undoLastFailed);
+        expect(chat.entries.whereType<AiRunEntry>().any((e) => e.undone),
+            isFalse);
       });
 
       test('следующее изменение снимает новый ai_start', () async {
         await activated();
         replies = [change(), says('ok')];
         await chat.send('do');
-        await chat.undoAll();
+        await undone();
         system.log.clear();
         replies = [change('b3'), says('ok')];
         await chat.send('more');
@@ -2501,7 +2570,7 @@ void main() {
             AiNoticeKind.undoAllFailed);
         expect(system.log, isEmpty);
         system.failRestore = null;
-        await chat.undoAll();
+        await undone();
         expect(card().undone, isTrue);
       });
 
