@@ -850,6 +850,10 @@ subscription; manual selection lists them. Detour links of the source join
 the group's auto-selection only with Register detour in auto group on (see
 [Detour](#detour-is-set-on-a-server-subscription-or-folder)).
 
+When you rename the group, directions, rules, DNS servers, detours and chains
+that use it follow the new name. If the new name is already taken, they keep
+the old one.
+
 The group name must not match a name already taken. The editor warns but
 still lets you save:
 

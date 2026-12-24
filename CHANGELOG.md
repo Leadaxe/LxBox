@@ -195,6 +195,19 @@
   выключают такой узел так же, как Start, пока VPN продолжает работать, и
   применяют новый конфиг; плашка называет выключенные узлы.)
 
+### Fixed
+
+- **A renamed subscription or folder group keeps its place in directions**
+  ([#264](https://github.com/Leadaxe/LxBox/issues/264),
+  [task 820](docs/spec/tasks/820-replace-group-rename-refs.md)). After a new
+  Group name in Replace with a group, directions, rules, the default route, DNS
+  servers, detours, chains and groups that used the group follow the new name.
+  Before, its box in the direction went off. (RU: Переименованная группа
+  подписки или папки остаётся в Направлениях. После смены Group name в Replace
+  with a group Направления, правила, маршрут по умолчанию, DNS-серверы, detour,
+  цепочки и группы идут за новым именем. Раньше галочка группы в Направлении
+  пропадала.)
+
 ### Added
 
 - **WARP over MASQUE: Handshake detour.** The tunnel opens through another

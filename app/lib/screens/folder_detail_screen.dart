@@ -1899,8 +1899,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       // §568 / задача 570 — занятые имена для редактора свёртки.
       otherSources: [for (final e in widget.controller.entries) e.list],
       onReplaceChanged: (r) async {
-        setState(() => widget.entry.replace = r);
-        await widget.controller.persistSources();
+        final done = widget.controller.setSourceReplace(widget.entry, r);
+        setState(() {}); // значение уже в записи, до первого await
+        await done;
       },
       // §393 A6 — каскад на regex-фильтры Направлений (см. подписку).
       onTagPrefixCommitted: (_) => unawaited(_commitTagPrefix()),

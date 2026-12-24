@@ -490,6 +490,30 @@ List<String> deleteReplacementTags(
   return (healed: out, count: count);
 }
 
+/// Задача 820 — имена групп источников в Направлении по [retarget] (старое →
+/// новое): опции `include` и умолчание, записанное этим именем целиком
+/// (`Name` или `^Name$`, NODE_LINK §6 «литеральный preferredDefault»).
+/// Прочие регулярки не трогаются. Без изменений — тот же объект.
+Direction retargetDirectionNames(Direction d, Map<String, String> retarget) {
+  final hit = d.include.any(retarget.containsKey);
+  final filter = _retargetLiteralFilter(d.defaultFilter, retarget);
+  if (!hit && filter == d.defaultFilter) return d;
+  return d.copyWith(
+    include: hit ? {for (final t in d.include) retarget[t] ?? t}.toList() : null,
+    defaultFilter: filter,
+  );
+}
+
+String _retargetLiteralFilter(String pattern, Map<String, String> retarget) {
+  for (final MapEntry(key: from, value: to) in retarget.entries) {
+    for (final literal in {from, RegExp.escape(from)}) {
+      if (pattern == literal) return RegExp.escape(to);
+      if (pattern == '^$literal\$') return '^${RegExp.escape(to)}\$';
+    }
+  }
+  return pattern;
+}
+
 /// §673 — допустимые позиции перетаскиваемого Направления `list[index]` по
 /// правилу 026 «Other directions — только Направления выше» (UX-правило
 /// владельца: порядок списка задаёт, кто кого может включать, циклы
