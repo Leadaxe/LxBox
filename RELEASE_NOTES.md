@@ -35,7 +35,7 @@ Google Gemini или любым сервисом с API формата OpenAI, �
   **AI chat** → **Connect your own model**: pick Google and paste a Gemini API
   key, or enter the address, the key and the models of any service with an
   OpenAI-compatible API. This is BYOK, Bring Your Own Key; no promo code is
-  needed, though the chat can be connected with one too. **Check** tells
+  needed, though the chat can be connected with one too. **Check connection** tells
   whether each model fits. With Google, **Intelligence** has two levels, Low
   and Medium. Limits and payment are those of the service you chose.
   - Every action is shown on a card: what was called and what came of it. With
@@ -246,7 +246,7 @@ Google Gemini или любым сервисом с API формата OpenAI, �
   chat** → **Connect your own model**: выберите Google и вставьте ключ Gemini
   API или впишите адрес, ключ и модели любого сервиса с API формата OpenAI. Это
   BYOK, Bring Your Own Key, «свой ключ»; промокод не нужен, хотя подключить чат
-  можно и им. **Check** покажет, подходит ли каждая модель. У Google в
+  можно и им. **Check connection** покажет, подходит ли каждая модель. У Google в
   **Intelligence** два уровня, Low и Medium. Лимиты и оплата — выбранного
   сервиса.
   - Каждое действие видно карточкой: что вызвано и что получилось. Со своим

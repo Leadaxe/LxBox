@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.0] — 2026-12-24
+
 ### Added
 
 - **The AI chat works with any service that has an OpenAI-compatible API.** Own
@@ -182,7 +184,7 @@
   секунд: ERR оставался на сервере, который уже работал. Автопинг больше не
   останавливает пинг, который вы запустили сами.)
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.10`
+- **Core sing-box-lx `v1.15.0-lx.1-rc.11`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that
   uses IPv6 through a server without IPv6 gets a refusal at once and goes to
@@ -195,8 +197,9 @@
   there is no traffic and does not drain the battery. A site opened right after
   the start of the VPN through WARP MASQUE, OpenVPN, OpenConnect, IKEv2 or SSTP
   waits for the server to connect instead of showing an error. WARP MASQUE comes
-  up faster where QUIC is cut or loses packets. (RU: Ядро
-  sing-box-lx `v1.15.0-lx.1-rc.10`. Сайт, запрещённый по домену, больше не
+  up faster where QUIC is cut or loses packets. WARP with a Handshake detour also
+  opens through servers that follow the server name. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.11`. Сайт, запрещённый по домену, больше не
   открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
   IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
   выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
@@ -207,7 +210,8 @@
   нет, и не расходует батарею. Сайт, открытый сразу после старта VPN через WARP
   MASQUE, OpenVPN, OpenConnect, IKEv2 или SSTP, ждёт подключения сервера, а не
   показывает ошибку. WARP MASQUE поднимается быстрее там, где QUIC режут или
-  теряются пакеты.)
+  теряются пакеты. WARP с Handshake detour открывается и через серверы, которые
+  ведут соединение по имени.)
 
 - **A node the core refuses no longer blocks a restart of the VPN**
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an

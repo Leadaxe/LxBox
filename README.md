@@ -136,7 +136,7 @@ Use of L×Box is allowed only in strict compliance with the laws of the country 
 <img src="docs/screenshots/home_dark.jpg" width="240" alt="L×Box dark theme"/>
 </p>
 
-### AI assistant — in the next version
+### AI assistant
 
 Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted.
 

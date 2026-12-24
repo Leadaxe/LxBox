@@ -43,6 +43,7 @@ code — about the logic and the order in which to set things up.
   - [DNS Rules assign a DNS server to a domain](#dns-rules-assign-a-dns-server-to-a-domain)
 - [Detour sends a server to the internet through another server](#detour-sends-a-server-to-the-internet-through-another-server)
   - [Detour is set on a server, subscription or folder](#detour-is-set-on-a-server-subscription-or-folder)
+  - [Handshake detour opens WARP through a jump server](#handshake-detour-opens-warp-through-a-jump-server)
   - [Detours form a chain but not a loop](#detours-form-a-chain-but-not-a-loop)
   - [A direction with Use as detour serves as a switchable intermediate server](#a-direction-with-use-as-detour-serves-as-a-switchable-intermediate-server)
   - [The whole detour chain runs inside one tunnel](#the-whole-detour-chain-runs-inside-one-tunnel)
@@ -93,6 +94,7 @@ code — about the logic and the order in which to set things up.
   - [Examples by task](#examples-by-task)
   - [Lookahead and lookbehind negate part of a condition](#lookahead-and-lookbehind-negate-part-of-a-condition)
   - [The filter ignores case and matches anywhere in the name](#the-filter-ignores-case-and-matches-anywhere-in-the-name)
+- [AI chat: an assistant sets up the app and finds problems](#ai-chat-an-assistant-sets-up-the-app-and-finds-problems)
 - [Quick connect: the VPN turns on without opening the app](#quick-connect-the-vpn-turns-on-without-opening-the-app)
 - [Automation: the VPN turns on by events](ADVANCED_USER_GUIDE.md#automation-the-vpn-turns-on-by-events)
 - [App language](#app-language)
@@ -1555,6 +1557,41 @@ intermediate hops and are not offered as exits.
 A folder shows both boxes only when it has links: a member that another
 member of the same folder goes out through. A detour to an outside server,
 such as WARP or a subscription server, does not make a link.
+
+### Handshake detour opens WARP through a jump server
+
+A WARP server over MASQUE has a second line in the **Detour** section of the
+**Node** tab, **Handshake detour**. The usual **Detour server** sends all traffic
+through another server. Handshake detour sends only the opening of the tunnel:
+after that the traffic goes directly, and websites see the country of the picked
+server. Such a server is called a jump server.
+
+How it works with a jump server in Germany:
+
+1. The first tunnel to Cloudflare opens through it, over HTTP/2, that is over TCP.
+   The jump server does not have to carry UDP, so a plain HTTP proxy will do.
+   Cloudflare sees a tunnel opened from Germany and gives a German exit.
+2. The second tunnel opens inside the first one, over HTTP/3.
+3. The core starts to send the packets of the second tunnel directly. Cloudflare
+   takes it for a change of network, as from Wi-Fi to mobile. The country stays.
+4. The first tunnel closes.
+
+If the connection breaks or the network changes, the tunnel opens again through
+the jump server, so it has to stay available. When it is turned off, deleted or may
+go out directly, WARP is left out of the VPN and the reason is shown under the line:
+it never goes out with its own country instead.
+
+| Condition | What is needed |
+|---|---|
+| Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
+| Server address | `162.159.198.2` or `162.159.199.2`. For an address that does not fit the app shows a hint with **Fix** |
+| Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
+| Jump server | A standalone server, a server in a folder or a Direction of servers only. Copy a subscription node first: long press → **Duplicate to servers** |
+| Detour server | Not set: the two lines do not work together |
+
+Whether the tunnel is open and through which server is shown while the VPN is on:
+long press the server on Home → **View details** → the **Tunnel** section. If WARP
+does not connect, the reason is there too; pick another jump server.
 
 ### Detours form a chain but not a loop
 
@@ -3680,6 +3717,37 @@ negation there comes from the Exclude field, not the `!` toggle. The preview
 yet: connect to see the numbers.
 
 ---
+
+## AI chat: an assistant sets up the app and finds problems
+
+Menu → **AI chat**. Describe the task or the problem in your own words, for example:
+“YouTube does not open through the VPN, find out why”. The assistant reads the
+settings and logs, finds the cause and offers the changes.
+
+There are two ways to connect the chat:
+
+- **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
+  key, or pick **Custom address** and enter the address, the key and the models of any
+  service with an OpenAI-compatible API. **Check connection** tells whether each model fits: it
+  has to be able to call functions. The models are tried from top to bottom: if the
+  first one does not answer, the request goes to the next.
+- **A promo code**, if you have one.
+
+Every action is shown on a card. With your own model the assistant asks before every
+change; the gear in the chat sets what it does without asking. It always asks before
+deleting data.
+
+| Button | What it does |
+|---|---|
+| **Undo these** | Takes back the last card of changes |
+| **Undo all** | Returns the settings to how they were before the first change |
+| The square in place of Send | Stops: the action in progress finishes, no new ones start |
+| The gear → **Turn off AI chat** | Turns the chat off and erases the conversation and the key from the phone |
+
+AI makes mistakes: check what matters. The requests are prepared by the L×Box chat
+server, the key goes only to the service you chose. Keys and passwords are cut out of
+the settings, logs go as they are. What is sent, who sees it and how long it is kept is
+in the [AI Policy](AI_POLICY.md).
 
 ## Quick connect: the VPN turns on without opening the app
 
