@@ -1100,8 +1100,9 @@ class AiChatController extends ChangeNotifier {
 
   Future<void> _saving = Future.value();
 
+  /// Записаны и разговор, и настройки со счётчиком расхода.
   @visibleForTesting
-  Future<void> get saved => _saving;
+  Future<void> get saved => Future.wait([_saving, _written]);
 
   /// Записать разговор на телефон. Записи идут по одной, ждать их не нужно.
   void _keep() {
