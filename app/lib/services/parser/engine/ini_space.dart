@@ -135,7 +135,14 @@ IniParse parseIniSpace(String text, IniDialect d) {
     if (value.isEmpty) continue;
 
     final path = '$section.$key';
-    if (d.repeatedKey == 'first_wins' && target.containsKey(path)) continue;
+    final prev = target[path];
+    if (prev != null) {
+      if (d.appendKeys.contains(key.toLowerCase())) {
+        value = _appendList(prev, value);
+      } else if (d.repeatedKey == 'first_wins') {
+        continue;
+      }
+    }
     target[path] = value;
     // Первый экземпляр секции `each` пишется в пространство, а копия ключа —
     // в его запись списка.
@@ -143,6 +150,18 @@ IniParse parseIniSpace(String text, IniDialect d) {
   }
 
   return (space: out, codes: codes, instances: instances);
+}
+
+/// Дописать к списку [prev] элементы списка [next], которых в нём ещё нет
+/// (`append_keys` диалекта). [prev] остаётся как написан.
+String _appendList(String prev, String next) {
+  final have = {for (final v in prev.split(',')) v.trim()};
+  final out = StringBuffer(prev);
+  for (final raw in next.split(',')) {
+    final v = raw.trim();
+    if (v.isNotEmpty && have.add(v)) out.write(', $v');
+  }
+  return out.toString();
 }
 
 /// Построить [SourceSpace] для формы с пространством `ini`.
