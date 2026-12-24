@@ -25,6 +25,15 @@
 
 ### Changed
 
+- **The AI chat waits for a subscription to load before it applies the change.**
+  It could restart the VPN before the new servers came and say that everything
+  was applied. For the Debug API: `wait=true` at `POST /subs/{id}/refresh` and
+  `POST /action/refresh-subs`; `force` is now read from the JSON body too. (RU:
+  AI-чат ждёт загрузки подписки, прежде чем применять изменения. Раньше он мог
+  перезапустить VPN до прихода новых серверов и сказать, что всё применено. Для
+  Debug API: `wait=true` у `POST /subs/{id}/refresh` и `POST
+  /action/refresh-subs`; `force` теперь читается и из JSON-тела.)
+
 - **The hung-stop snapshot in the debug report is dated.** Its first line now
   says when it was written and which app and core versions wrote it. The file
   outlives app updates, so an old hang used to look like a fresh one. (RU:

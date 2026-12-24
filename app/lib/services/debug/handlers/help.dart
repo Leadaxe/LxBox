@@ -203,7 +203,12 @@ POST /action/urltest-all                       Group URLTest of every urltest gr
 POST /action/switch-node?tag=<tag>[&group=<g>] HomeController.switchNode; group → selectInGroup
 POST /action/set-group?group=<tag>             Change the active group
 POST /action/rebuild-config                    SubscriptionController.generateConfig + saveParsedConfig
-POST /action/refresh-subs?force=true|false     Manual sub-refresh (via AutoUpdater, force bypasses caps)
+POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose time has come, force=true — all
+                                                 the enabled ones. Without wait the answer comes BEFORE anything is
+                                                 loaded. wait=true (45 s, or 1..60) → after loading and parsing:
+                                                 {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
+                                                 changed,failed,skipped}; not in time → 504 still_loading.
+
 POST /action/download-srs?ruleId=<id>          Download SRS for a rule
 POST /action/clear-srs?ruleId=<id>             Delete cached SRS
 POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]  §725: Path MTU past the tunnel (ICMP, DF; default target 8.8.8.8;
@@ -378,7 +383,12 @@ DELETE /subs/{id}[?target=T&rebuild=true]      Remove. Rules, route_final and DN
                                                  nodes move to target T (direct-out, enabled Directions,
                                                  vpn-1; other → 400), see "healed". In use and no target →
                                                  409 with the references in "conflicts", nothing deleted
-POST   /subs/{id}/refresh                      Force HTTP re-fetch (SubscriptionServers only). Fire-and-forget.
+POST   /subs/{id}/refresh[?wait=true]          Load the subscription again (SubscriptionServers only). Without wait
+                                                 the answer comes BEFORE it is loaded: a rebuild right after takes the
+                                                 previous servers. wait=true (45 s, or 1..60) → after loading and
+                                                 parsing: {last_update_status,last_update_at,nodes_count,changed}; not
+                                                 loaded → 502, not in time → 504 still_loading. The config is not
+                                                 rebuilt: POST /action/rebuild-config, then reload-vpn
 POST   /subs/reorder                           Body {"order":[id1,id2,...]} — exactly the current ids
 
 Import rules (per subscription, applied to parsed nodes on the NEXT refresh —
@@ -1061,6 +1071,13 @@ curl -H "Authorization: Bearer \$TOKEN" 'http://127.0.0.1:9269/logs?level=error,
 - Token stays stable until you Regenerate it in the UI — stable for curl sessions.
 ''';
 
+/// Параметры вызова, названные в справке.
+Set<String> helpParamsOf(String method, String path) => {
+      for (final Map<String, Object> e in _capabilityJson['endpoints'] as List)
+        if (e['path'] == path && '${e['method']}'.split('|').contains(method))
+          ...?(e['params'] as Map<String, String>?)?.keys,
+    };
+
 const Map<String, dynamic> _capabilityJson = {
   'server': 'lxbox-debug',
   'docs': {
@@ -1124,7 +1141,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/switch-node', 'params': {'tag': 'node tag', 'group': 'optional selector tag (e.g. a nested direction); default = home group'}, 'description': 'Selector switch via HomeController'},
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
-    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false'}, 'description': 'Manual sub-refresh'},
+    {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones, not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
     {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},
@@ -1149,7 +1166,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/subs', 'params': {'rebuild': 'true|false'}, 'body': '{"input":"<url|URI|WG-conf|JSON-outbounds>"}', 'description': 'Create via parser pipeline (JSON may create several entries) → 201 {id, kind, tags} or {ids, count, tags}; tags = final config tags. Rejected input → 400 with top-level dropped[] (parse reasons), nothing created'},
     {'method': 'PATCH', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,name,url,tag_prefix,update_interval_hours,override_detour,register_detour_servers,register_detour_in_auto,use_detour_servers,replace_detour_chain,detour_only_missing,on_update_action,import_rules_enabled,identity,tls}; force:true lets raw change the node type', 'description': 'Update an entry. The whole body is checked first: a bad field → 400, nothing changed. raw (UserServer only) = the node\'s own text as a string: link, WireGuard .conf, sing-box/Xray JSON; saved the same way as the Source tab of the node: id, position, enabled, override_detour, tls stay, a new tag renames the node and links to it follow; a changed body lifts a core_reject verdict and turns the node back on unless enabled is sent too. Read it with GET /subs/{id}?reveal=true, edit, send back. Empty, unparsable, several nodes or refused by the core → 400, the old node stays; another node type (vless → trojan) → 409 unless "force": true is in the body; a name another own server, direction, chain or group has → 409 with a free one in "suggested"; folder (use PATCH /folders/{id}/members/{idx}) or subscription → 409. Document parts other than outbounds/endpoints are not kept → "raw_extras_dropped": true. raw is returned only with reveal=true. tls (§636) = {fragment,record_fragment,fallback_delay,mixed_case_sni}: missing key keeps the field, null resets it to inherit (node → source → global); a bad fallback_delay → 400. Source level for a subscription/folder, node level for a standalone server. url is SubscriptionServers-only (no-op for UserServer). override_detour = node link {folder_id?, tag} (null clears; a string is read as {tag}). on_update_action: rebuild|reload|none. identity is a tristate: omit = keep, null = Default (global identity), object = Custom. The object patches the snapshot (initialised from globals on switch to Custom): {user_agent,send_hwid,hwid,device_os,ver_os,device_model} — so {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables HWID for this subscription only, leaving globals untouched.'},
     {'method': 'DELETE', 'path': '/subs/{id}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove entry. A server used by rules, route_final or DNS servers needs target (direct-out, enabled Directions, vpn-1; other → 400); without it → 409 with the references in "conflicts", nothing deleted.'},
-    {'method': 'POST', 'path': '/subs/{id}/refresh', 'description': 'Force HTTP re-fetch (SubscriptionServers only). Fire-and-forget.'},
+    {'method': 'POST', 'path': '/subs/{id}/refresh', 'params': {'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscription again (SubscriptionServers only). Without wait the answer comes BEFORE it is loaded: a rebuild right after takes the previous servers. With wait — after loading and parsing: {last_update_status,last_update_at,nodes_count,changed}; not loaded → 502, not in time → 504 still_loading. The config is not rebuilt: POST /action/rebuild-config, then reload-vpn'},
     {'method': 'POST', 'path': '/subs/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids)'},
     // Import rules CRUD (per subscription)
     {'method': 'GET', 'path': '/subs/{id}/rules', 'description': 'List import rules: {import_rules_enabled, rules:[{index,usable,...}]}. Non-subscription entry → 409.'},

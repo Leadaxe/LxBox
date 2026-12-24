@@ -29,7 +29,7 @@ Map<String, dynamic> strictBody(
   Map<String, String> notes = const {},
 }) {
   final body = <String, dynamic>{
-    for (final e in req.jsonBodyAsMap().entries)
+    for (final e in _json(req).entries)
       if (known.contains(e.key) ||
           !ignored.contains(e.key) && !isShown(shown, e.key, e.value))
         e.key: e.value,
@@ -45,6 +45,30 @@ Map<String, dynamic> strictBody(
   }
   checkFields(body, known);
   return body;
+}
+
+Map<String, dynamic> _json(DebugRequest req) => req.jsonBodyAsMap();
+
+/// Тело вызова, у которого его раньше не читали: чужой скрипт с лишним полем не
+/// ломается, но что не понято — названо в [ignored].
+({Map<String, dynamic> body, List<String> ignored}) looseBody(
+    DebugRequest req, Set<String> known) {
+  final Map<String, dynamic> all;
+  try {
+    all = _json(req);
+  } on BadRequest {
+    return (body: const {}, ignored: const ['the body: not a JSON object']);
+  }
+  return (
+    body: {
+      for (final e in all.entries)
+        if (known.contains(e.key)) e.key: e.value,
+    },
+    ignored: [
+      for (final k in all.keys)
+        if (!known.contains(k)) k,
+    ],
+  );
 }
 
 /// Неизвестные ключи объекта [v] → 400. [at] — путь вложенного объекта.

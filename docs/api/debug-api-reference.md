@@ -260,6 +260,10 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 
 Все POST'ы. Response `{ok,action,...}`.
 
+Параметры `/action/*` читаются из адреса и из JSON-тела (`{"wait": 30}`); есть и там, и
+там — главнее адрес. Незнакомое в теле вызову не мешает, оно названо в ответе: `ignored`.
+Исключение — `/action/check-config`: его тело и есть конфиг.
+
 | Endpoint | Query | Что делает |
 |---|---|---|
 | `POST /action/urltest` | `tag=<node>` \| `group=<tag>` \| `all=true` \| `cancel=1` | единый URLTest-диспатч (ровно один scope): `tag` — single-node; `group` — групповой URLTest ядра (force-тест ВСЕХ членов + переселект на живой узел; fire-and-forget — `ok` значит «команда принята», результат смотреть через `GET /state` → `active_in_group`; URL — из конфига группы, не из ping settings; 409 если tunnel down); `all` — mass-ping всех нод активной группы (параллельность `ping_options.concurrency`); `cancel=1` — отмена in-flight mass-ping (epoch-bump; уже запущенные групповые прогоны в ядре не отменяет). → `{ok,action,scope,...}` |
@@ -278,7 +282,7 @@ curl -X POST -H "$HDR" "$BASE/logs/clear?source=core"
 | `POST /action/emulate-error` | `kind=<k>` | демо `humanizeError` в `/logs`. `kind`: `socket\|timeout\|http-401\|http-404\|http-410\|http-429\|http-503\|format\|fs\|plain\|all` |
 | `POST /action/reset-network` | — | light recovery: closeAllConnections + DNS cache flush + dialer rebind. БЕЗ recreate'а box/Service/TUN. Требует tunnel up (409 если down). → `{"ok":true,"action":"reset-network","native_ok":<bool>}` |
 | `POST /action/rebuild-config` | — | `SubscriptionController.generateConfig()` + save |
-| `POST /action/refresh-subs` | `force=true\|false` | триггер AutoUpdater |
+| `POST /action/refresh-subs` | `force=true\|false`, `wait=true` или `1..60` | загрузить подписки, которым пора; `force=true` — все включённые. Без `wait` ответ приходит **до** загрузки. С `wait` — после загрузки и разбора: `{loaded: [{id, title, last_update_status, last_update_at, nodes_count, problem?}], changed, failed, skipped}`; не загрузилась ни одна — 502; не успели — 504 `still_loading`, загрузка идёт дальше; уже идёт другой проход — 409. параметры — см. ниже |
 | `POST /action/download-srs` | `ruleId=<id>` | скачать .srs для custom rule |
 | `POST /action/clear-srs` | `ruleId=<id>` | удалить cached .srs |
 | `POST /action/toast` | `msg=<str>&duration=short\|long` | Toast на устройстве (до 200 chars) |
@@ -532,7 +536,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже |
 | `/subs/{id}` | PATCH | subset: `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/detour_only_missing/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
 | `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (иное — 400); `healed {target, tags}` в ответе. На сервер ссылаются, а `target` нет — 409, ничего не удалено; ссылки — в `conflicts` (`{kind: rule \| route_final \| dns_server, name}`) |
-| `/subs/{id}/refresh` | POST | trigger fetch. 409 для UserServer |
+| `/subs/{id}/refresh` | POST | загрузить подписку заново. Без `wait` ответ приходит **до** загрузки. `wait=true` (45 с) или `1..60` — после загрузки и разбора: `{last_update_status, last_update_at, nodes_count, changed}`; не загрузилась — 502 (прежние серверы остаются), не успела — 504 `still_loading`. Конфиг не пересобирается. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
 
 ### `reveal` и `warnings` у одной записи
@@ -777,7 +781,7 @@ curl -s -H "$HDR" "$BASE/subs/<id>?reveal=true" | jq '{raw: (.raw | fromjson
 curl -X PATCH -H "$HDR" -H "Content-Type: application/json" \
   -d '{"identity":{"send_hwid":true,"hwid":"'$(uuidgen | tr A-Z a-z)'"}}' \
   "$BASE/subs/<id>"
-curl -X POST -H "$HDR" "$BASE/subs/<id>/refresh" && sleep 5
+curl -X POST -H "$HDR" "$BASE/subs/<id>/refresh?wait=true"
 curl -s -H "$HDR" "$BASE/subs/<id>" | jq '{nodes_count,identity}'
 
 # Обратно на глобальную идентичность
@@ -841,7 +845,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 **Когда применятся:** на **следующем** refresh — существующие ноды на месте не
 переразбираются. Поэтому `?rebuild=true` на rules-write'ах
 почти бесполезен (конфиг соберётся из старых нод), хотя и принимается для
-единообразия. Порядок: правки правил → `POST /subs/{id}/refresh` → wait →
+единообразия. Порядок: правки правил → `POST /subs/{id}/refresh?wait=true` →
 `POST /action/rebuild-config`.
 
 **Quirks:**
@@ -849,7 +853,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 - Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет.
 - `replace_detour_chain` и `detour_only_missing` — bool, вместе один режим: как `override_detour` сочетается с detour, который у узла уже есть. `replace_detour_chain: true` — заменяет его; `detour_only_missing: true` — такой узел идёт своим путём, без `override_detour`; оба `false` (умолчание) — телефон → `override_detour` → имеющийся detour → узел. Включённый флаг снимает другой, оба `true` — 400. Личный detour члена папки уступает только замене. В ответах `/subs` и `/folders` оба лежат в `detour_policy`. Config-significant → `?rebuild=true`, чтобы применить.
 - `POST /subs/{id}/refresh` на UserServer → 409 `conflict` (нечего фетчить).
-- `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh` → wait → `POST /action/rebuild-config`.
+- `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh?wait=true` → `POST /action/rebuild-config`.
 
 ---
 

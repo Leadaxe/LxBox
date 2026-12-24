@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+import '../../../models/server_list.dart';
+import '../../subscription/auto_updater.dart';
 import '../../../models/custom_rule.dart';
 import '../../../models/tunnel_status.dart';
 import '../../app_log.dart';
@@ -23,6 +25,10 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import 'action_params.dart';
+import 'load_wait.dart';
+import '../serializers/subs.dart' show subProblem;
+import 'subs.dart' show subLoadResult;
 import 'vpn_wait.dart';
 
 /// `/action/*` — side-effect triggers. Все endpoints требуют POST.
@@ -43,6 +49,11 @@ Future<DebugResponse> actionHandler(
   if (req.method != 'POST') {
     throw const BadRequest('actions require POST');
   }
+  final p = actionParams(req);
+  return withIgnored(await _action(p.req, ctx), p.ignored);
+}
+
+Future<DebugResponse> _action(DebugRequest req, DebugContext ctx) async {
   return switch (req.path) {
     '/action/urltest' => _urltest(req, ctx),
     '/action/urltest-all' => _urltestAll(ctx),
@@ -661,9 +672,53 @@ Future<DebugResponse> _rebuildConfig(DebugContext ctx) async {
 }
 
 Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
-  final force = req.qBool('force');
-  await automation.actionRefreshSubs(force, ctx);
-  return _ok('refresh-subs', {'force': force});
+  final force = loadForceOf(req);
+  final wait = loadWaitOf(req.query['wait']);
+  if (wait == null) {
+    await automation.actionRefreshSubs(force, ctx);
+    return _ok('refresh-subs', {'force': force});
+  }
+  final updater = ctx.autoUpdater;
+  if (updater == null) throw const Conflict('auto updater not ready');
+  final sub = ctx.requireSub();
+  // Попытка отмечается у каждой записи: по ней видно, до кого дошла очередь.
+  final tried = {
+    for (final e in sub.entries)
+      if (e.list case final SubscriptionServers l) e.id: l.lastUpdateAttempt,
+  };
+  final ran = await updater
+      .maybeUpdateAll(UpdateTrigger.manual, force: force)
+      .timeout(wait,
+          onTimeout: () => throw StillLoading(
+              'the subscriptions are still loading after ${wait.inSeconds} s, the '
+              'load goes on: do not rebuild the config yet, read GET /subs later'));
+  if (!ran) {
+    throw const Conflict(
+        'not started: another update of the subscriptions is running');
+  }
+  final done = [
+    for (final e in sub.entries)
+      if (e.list case final SubscriptionServers l
+          when l.lastUpdateAttempt != tried[e.id])
+        e,
+  ];
+  // Не загрузилась ни одна — ошибкой, как у одной подписки: применять нечего.
+  if (done.isNotEmpty &&
+      done.every((e) => e.lastUpdateStatus != UpdateStatus.ok)) {
+    throw UpstreamError('none of the subscriptions was loaded, the previous '
+        'servers stay: ${[
+      for (final e in done)
+        '${e.name}${switch (subProblem(e)) { final p? => ' ($p)', _ => '' }}',
+    ].join('; ')}');
+  }
+  return _ok('refresh-subs', {
+    'force': force,
+    'loaded': [for (final e in done) subLoadResult(e)],
+    'changed': updater.lastPass.changed,
+    'failed': updater.lastPass.failed,
+    // Не подошёл срок обновления, выключена; с force — только выключенные.
+    'skipped': tried.length - done.length,
+  });
 }
 
 Future<DebugResponse> _downloadSrs(DebugRequest req, DebugContext ctx) async {
