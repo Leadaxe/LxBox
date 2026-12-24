@@ -234,6 +234,14 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
     _listTimer?.cancel();
     final own = _own;
     final ask = (own.provider.baseUrl, own.key);
+    if (ask != _listFor && _listFor != null) {
+      // Прежний список — о другом адресе или ключе.
+      setState(() {
+        _list = null;
+        _listFor = null;
+        _listing = false;
+      });
+    }
     if (own.key.isEmpty ||
         aiOrigin(own.provider.baseUrl).isEmpty ||
         _busy ||
@@ -522,7 +530,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
                   child:
                       _connecting ? spinner : Text(getLocalText.s("Connect")),
                 )
-              else
+              // Другой сервис на экране: его ключ стирают в поле.
+              else if (widget.chat.ownModel!.provider.place == _service.place)
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.error),
                   onPressed: _busy ? null : _deleteKey,
@@ -544,7 +553,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
           AiLinkCheckView(
             check: _check,
             provider: own.provider.title,
-            failure: (r) => _reason(r.reply),
+            // Отказ одной модели уже назван у неё.
+            failure: (r) => _enough(r) ? _reason(r.reply) : '',
           ),
         ],
       ),
@@ -841,6 +851,8 @@ class _ModelFieldState extends State<_ModelField> {
               autocorrect: false,
               enableSuggestions: false,
               textInputAction: TextInputAction.done,
+              // Под полем — место для подсказок, над клавиатурой.
+              scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 220),
               decoration: InputDecoration(
                 isDense: true,
                 border: const OutlineInputBorder(),

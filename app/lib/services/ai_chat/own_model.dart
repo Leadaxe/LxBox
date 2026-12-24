@@ -143,9 +143,13 @@ String aiOrigin(String url) {
 /// Введённый адрес API: без пробелов, косых черт на конце и хвостов, с
 /// которыми его копируют из документации. `null` — это не адрес.
 String? aiCleanUrl(String raw) {
-  var s = AiOwnModel.cleanKey(raw);
-  if (s.isEmpty) return null;
-  if (!s.contains('://')) s = 'https://$s';
+  var s = raw.replaceAll(RegExp('[\u200B-\u200D\u2060\uFEFF]'), '').trim();
+  if (s.isEmpty || s.contains(RegExp(r'\s'))) return null;
+  if (!s.contains('://')) {
+    // Без схемы одно слово — это не адрес, а недописанное.
+    if (!s.contains(RegExp('[.:]'))) return null;
+    s = 'https://$s';
+  }
   final u = Uri.tryParse(s);
   if (u == null || aiOrigin(s).isEmpty || u.userInfo.isNotEmpty) return null;
   var path = u.path;
@@ -671,7 +675,12 @@ Future<AiModelList> aiListModels(
           .timeout(limit - clock.elapsed);
       AppLog.I.info('[ai-chat] list of models → ${r.statusCode}, '
           '${clock.elapsedMilliseconds} ms');
-      final key = r.statusCode == 401 || r.statusCode == 403;
+      // Google на негодный ключ отвечает 400.
+      final key = r.statusCode == 401 ||
+          r.statusCode == 403 ||
+          r.statusCode == 400 &&
+              AiModelCaller._aboutKey
+                  .hasMatch(utf8.decode(r.bodyBytes, allowMalformed: true));
       if (key && url == base) return refused;
       // Угаданный путь мог оказаться другим API: родной Google на /v1 отвечает
       // 401 и на верный ключ. Ищем дальше.

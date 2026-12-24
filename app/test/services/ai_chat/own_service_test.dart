@@ -60,6 +60,10 @@ void main() {
       ('https://a.example/v1?key=x#y', 'https://a.example/v1'),
       ('', null),
       ('ftp://a.example', null),
+      ('abc def', null),
+      ('abcdef', null),
+      ('http://ollama/v1', 'http://ollama/v1'),
+      ('localhost:11434/v1', 'https://localhost:11434/v1'),
       ('https://user:pass@a.example', null),
       ('https://', null),
     ]) {
@@ -187,6 +191,11 @@ void main() {
     });
 
     test('ключ не принят; список сломан; сервиса нет', () async {
+      answer = (r) => reply(r, 400, {
+            'error': {'message': 'Please pass a valid API key.'},
+          });
+      expect((await aiListModels(_own(at('/v1')))).refused, isTrue);
+      got.clear();
       answer = (r) => reply(r, 401);
       var r = await aiListModels(_own(at('/v1')));
       expect([r.refused, r.models, got.length], [true, isEmpty, 1]);

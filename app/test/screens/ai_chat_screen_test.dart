@@ -587,6 +587,8 @@ void main() {
     await quiet(tester);
     expect([text(keyField), chat.ownModel!.provider.title],
         ['', 'one.example']);
+    // Прежний список к новому адресу не относится.
+    expect(find.textContaining('The service sent a list'), findsNothing);
     // Назад — ключ на месте; к Google — тоже.
     await tester.enterText(url, 'https://one.example/v1');
     await tester.testTextInput.receiveAction(TextInputAction.next);
