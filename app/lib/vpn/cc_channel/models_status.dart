@@ -253,7 +253,8 @@ class CcMasqueStatus {
   final String http3Error;
   final int http3ErrorUnix;
 
-  /// Узел, через который открыт туннель. Пусто и у ядра без этого поля.
+  /// Узел, через который открыт туннель (ключ `handshake_detour`). Пусто без
+  /// ключа и если [state] не `up`.
   final String handshakeDetour;
 
   factory CcMasqueStatus.fromMap(Map<String, dynamic> m) => CcMasqueStatus(

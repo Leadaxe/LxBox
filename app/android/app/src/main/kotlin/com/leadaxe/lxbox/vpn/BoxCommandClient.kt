@@ -1353,6 +1353,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 "last_error_unix" to st.lastErrorUnix,
                 "http3_error" to st.http3Error,
                 "http3_error_unix" to st.http3ErrorUnix,
+                "handshake_detour" to st.handshakeDetour,
             )
         }.getOrElse {
             val msg = it.message ?: it.toString()
