@@ -260,11 +260,11 @@ void main() {
     await tap('Check connection');
     expect(find.textContaining('L×Box server: connected · '), findsOneWidget);
     expect(find.textContaining('cannot perform actions'), findsOneWidget);
-    expect(find.text('✗ Cannot call functions'), findsWidgets);
+    expect(find.text('Cannot call functions'), findsWidgets);
     await tap('Check connection');
     expect(find.textContaining('cannot perform actions'), findsNothing);
     expect(find.textContaining('Google model: answers'), findsOneWidget);
-    expect(find.text('✓ Fits'), findsWidgets);
+    expect(find.text('Fits'), findsWidgets);
     await tap('Connect');
     expect([chat.active, chat.hasPromo, chat.ownModel!.key],
         [true, false, 'AIza-12345678']);

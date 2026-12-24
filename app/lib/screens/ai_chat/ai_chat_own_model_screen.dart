@@ -657,7 +657,11 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
           key: ValueKey('${l.name} $m'),
           number: i + 1,
           name: m,
-          result: _check.models[m],
+          // Отказ ключа — не о модели: он назван внизу, под кнопками.
+          result: switch (_check.models[m]) {
+            final r? when !_enough(r) => r,
+            _ => null,
+          },
           asking: _check.asking == m,
           reason: _reason,
           onRemove: _busy
@@ -716,12 +720,24 @@ class _ModelRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name),
             if (r != null)
-              Text(
-                fits
-                    ? '✓ ${getLocalText.s("Fits")}'
-                    : '✗ ${r.lostPath != null ? getLocalText.s("No connection to the service") : r.reply.check != null ? getLocalText.s("Cannot call functions") : reason(r.reply)}',
-                style: small?.copyWith(color: fits ? Colors.green : cs.error),
-              ),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(fits ? Icons.check : Icons.close,
+                    size: 16, color: fits ? Colors.green : cs.error),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    fits
+                        ? getLocalText.s("Fits")
+                        : r.lostPath != null
+                            ? getLocalText.s("No connection to the service")
+                            : r.reply.check != null
+                                ? getLocalText.s("Cannot call functions")
+                                : reason(r.reply),
+                    style:
+                        small?.copyWith(color: fits ? Colors.green : cs.error),
+                  ),
+                ),
+              ]),
           ]),
         ),
       ),
