@@ -26,6 +26,16 @@
   при крупном шрифте, а оставшийся в поле поиск больше не похож на добавленную
   модель.)
 
+- **A WireGuard or AmneziaWG `.conf` with several `Address` lines is read in
+  full.** IPv4 and IPv6 on separate lines, and repeated `AllowedIPs` and `DNS`,
+  add up, as in wg-quick. Only the last line used to count: IPv4 was lost and
+  sites did not open. A server added before need not be added again. (RU:
+  `.conf` WireGuard и AmneziaWG с несколькими строками `Address` читается
+  целиком. IPv4 и IPv6 отдельными строками, а также повторы `AllowedIPs` и `DNS`
+  складываются, как в wg-quick. Раньше действовала только последняя строка: IPv4
+  терялся, и сайты не открывались. Добавленный раньше сервер заново добавлять не
+  нужно.)
+
 ## [2.27.0] — 2026-12-24
 
 ### Added
