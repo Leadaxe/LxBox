@@ -1357,6 +1357,15 @@ class CcChannel {
     return CcWireGuardStatus.fromMap(_asMap(r));
   }
 
+  /// Ядро SPEC 203 — состояние туннеля узла `masque-client` по тегу. Только
+  /// чтение: туннель не открывается и не будится. Отказ ядра —
+  /// [PlatformException] с кодом из [CcStatusError].
+  Future<CcMasqueStatus> getMasqueStatus(String tag) async {
+    final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+        _CcMethods.ccGetMasqueStatus, {'tag': tag});
+    return CcMasqueStatus.fromMap(_asMap(r));
+  }
+
   Future<bool> closeConnection(String id) async =>
       await _methods.invokeMethod<bool>(_CcMethods.ccCloseConnection, {'id': id}) ??
       false;

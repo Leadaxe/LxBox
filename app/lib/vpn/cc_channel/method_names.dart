@@ -33,6 +33,7 @@ class _CcMethods {
   static const ccGetTailscaleStatus = 'ccGetTailscaleStatus';
   static const ccGetUrlViaOutbound = 'ccGetUrlViaOutbound';
   static const ccGetWireGuardStatus = 'ccGetWireGuardStatus';
+  static const ccGetMasqueStatus = 'ccGetMasqueStatus';
   static const ccScheduleImpair = 'ccScheduleImpair';
   static const ccSetImpair = 'ccSetImpair';
   static const ccPauseClients = 'ccPauseClients';
