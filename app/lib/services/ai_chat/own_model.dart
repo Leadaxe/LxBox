@@ -650,6 +650,8 @@ Future<AiModelList> aiListModels(
   final base = own.provider.baseUrl;
   final origin = aiOrigin(base);
   final none = (models: const <AiListedModel>[], url: base, refused: false);
+  final refused = (models: const <AiListedModel>[], url: base, refused: true);
+  var guessed = none;
   if (origin.isEmpty || own.key.isEmpty) return none;
   final c = (client ?? _ModelClient.new)();
   final clock = Stopwatch()..start();
@@ -669,14 +671,20 @@ Future<AiModelList> aiListModels(
           .timeout(limit - clock.elapsed);
       AppLog.I.info('[ai-chat] list of models → ${r.statusCode}, '
           '${clock.elapsedMilliseconds} ms');
-      if (r.statusCode == 404) continue;
-      if (r.statusCode == 401 || r.statusCode == 403) {
-        return (models: const <AiListedModel>[], url: url, refused: true);
+      final key = r.statusCode == 401 || r.statusCode == 403;
+      if (key && url == base) return refused;
+      // Угаданный путь мог оказаться другим API: родной Google на /v1 отвечает
+      // 401 и на верный ключ. Ищем дальше.
+      if (key) guessed = refused;
+      if (r.statusCode == 200) {
+        final models = _listed(r);
+        if (models.isNotEmpty) {
+          return (models: models, url: url, refused: false);
+        }
       }
-      if (r.statusCode != 200) return none;
-      final models = _listed(jsonDecode(utf8.decode(r.bodyBytes)));
-      return models.isEmpty ? none : (models: models, url: url, refused: false);
+      if (url == base && r.statusCode != 404) return none;
     }
+    return guessed;
   } catch (e) {
     // Только вид сбоя: в тексте бывает адрес.
     AppLog.I.warning('[ai-chat] list of models: no answer (${e.runtimeType})');
@@ -686,7 +694,13 @@ Future<AiModelList> aiListModels(
   return none;
 }
 
-List<AiListedModel> _listed(Object? j) {
+List<AiListedModel> _listed(http.Response r) {
+  final Object? j;
+  try {
+    j = jsonDecode(utf8.decode(r.bodyBytes));
+  } on FormatException {
+    return const []; // страница сайта вместо API
+  }
   final data = j is Map ? j['data'] : null;
   final out = <String, AiListedModel>{};
   for (final m in data is List ? data : const <Object?>[]) {

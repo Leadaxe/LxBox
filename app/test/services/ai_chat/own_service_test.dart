@@ -171,6 +171,21 @@ void main() {
       expect(got, hasLength(3));
     });
 
+    test('на угаданном /v1 — 401: ищет дальше; не ответил никто — ключ', () async {
+      // Так отвечает Google на адрес без пути.
+      answer = (r) => switch (r.uri.path) {
+            '/v1/models' => reply(r, 401),
+            '/v1beta/openai/models' => reply(r, 200, {'data': [{'id': 'a'}]}),
+            _ => reply(r, 404),
+          };
+      var r = await aiListModels(_own(at('')));
+      expect([r.url, r.models.length, r.refused],
+          [at('/v1beta/openai'), 1, false]);
+      answer = (r) => reply(r, r.uri.path == '/v1/models' ? 403 : 404);
+      r = await aiListModels(_own(at('')));
+      expect([r.url, r.models, r.refused], [at(''), isEmpty, true]);
+    });
+
     test('ключ не принят; список сломан; сервиса нет', () async {
       answer = (r) => reply(r, 401);
       var r = await aiListModels(_own(at('/v1')));
