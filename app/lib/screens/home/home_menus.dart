@@ -99,13 +99,15 @@ Future<void> showSortOptionsMenu(
 /// §040 — modal bottom sheet настроек ping (long-press по reload-кнопке).
 /// Scope-переключатель All directions / текущее Направление (если у Направления есть
 /// override — стартует в group-mode с его значениями). Пресеты URL из
-/// template, ручные URL/timeout. Save пишет в [SettingsStorage] (глобально
-/// или per-group) и дёргает `controller.reloadPingOptions()`.
+/// template, ручные URL/timeout. Поля показывают значения выбранной стороны;
+/// изменённое руками поле переключение не заменяет. Save пишет в
+/// [SettingsStorage] выбранной стороне (глобально или per-group) только то, что
+/// отличается от её значений, и дёргает `controller.reloadPingOptions()`.
 ///
 /// [shared] (#257, экран подписки) — значения, с которыми пойдёт проверка:
 /// её per-group значения не касаются, поэтому переключателя и Reset нет.
-/// Общее значение пишется, только если его поле изменили: пока тайм-аут не
-/// задан, у проверки подписки и у главного экрана умолчания разные.
+/// Нетронутое умолчание не пишется: пока тайм-аут не задан, у проверки
+/// подписки и у главного экрана он разный.
 Future<void> showPingSettings(
   BuildContext context,
   HomeController? controller, {
@@ -133,17 +135,22 @@ Future<void> showPingSettings(
 
   if (!context.mounted) return;
   var applyToGroup = hasGroupOverride;
-  final globalUrl = shared?.url ?? controller?.pingUrl ?? '';
-  final globalTimeout = shared?.timeoutMs ?? controller?.pingTimeout ?? 0;
-  final initialUrl = hasGroupOverride
-      ? (groupOverride['url'] as String?) ?? globalUrl
-      : globalUrl;
-  final initialTimeout = hasGroupOverride
-      ? ((groupOverride['timeout_ms'] as num?)?.toInt() ?? globalTimeout)
-      : globalTimeout;
+  final global = shared ??
+      (url: controller?.pingUrl ?? '', timeoutMs: controller?.pingTimeout ?? 0);
+  // Чего у Направления своего нет, то у него общее.
+  final groupUrl = (groupOverride?['url'] as String?) ?? '';
+  final group = (
+    url: groupUrl.isEmpty ? global.url : groupUrl,
+    timeoutMs:
+        (groupOverride?['timeout_ms'] as num?)?.toInt() ?? global.timeoutMs,
+  );
+  ({String url, int timeoutMs}) shown() => applyToGroup ? group : global;
 
-  final urlCtrl = TextEditingController(text: initialUrl);
-  final timeoutCtrl = TextEditingController(text: '$initialTimeout');
+  final urlCtrl = TextEditingController(text: shown().url);
+  final timeoutCtrl = TextEditingController(text: '${shown().timeoutMs}');
+  // Поле изменено человеком: переключение стороны его не заменяет.
+  var urlEdited = false;
+  var timeoutEdited = false;
 
   await showAppBottomSheet<void>(
     context: context,
@@ -174,7 +181,13 @@ Future<void> showPingSettings(
                   ],
                   selected: {applyToGroup},
                   onSelectionChanged: (s) {
-                    setSheetState(() => applyToGroup = s.first);
+                    setSheetState(() {
+                      applyToGroup = s.first;
+                      if (!urlEdited) urlCtrl.text = shown().url;
+                      if (!timeoutEdited) {
+                        timeoutCtrl.text = '${shown().timeoutMs}';
+                      }
+                    });
                   },
                 ),
                 const SizedBox(height: 12),
@@ -189,8 +202,10 @@ Future<void> showPingSettings(
                       label:
                           Text(p.name, style: const TextStyle(fontSize: 12)),
                       selected: selected,
-                      onSelected: (_) =>
-                          setSheetState(() => urlCtrl.text = p.url),
+                      onSelected: (_) => setSheetState(() {
+                        urlCtrl.text = p.url;
+                        urlEdited = p.url != shown().url;
+                      }),
                     );
                   }).toList(),
                 ),
@@ -198,6 +213,7 @@ Future<void> showPingSettings(
               ],
               TextField(
                 controller: urlCtrl,
+                onChanged: (v) => urlEdited = v.trim() != shown().url,
                 decoration: InputDecoration(
                   labelText: getLocalText.s("Test URL"),
                   border: const OutlineInputBorder(),
@@ -207,6 +223,8 @@ Future<void> showPingSettings(
               const SizedBox(height: 12),
               TextField(
                 controller: timeoutCtrl,
+                onChanged: (v) =>
+                    timeoutEdited = v.trim() != '${shown().timeoutMs}',
                 decoration: InputDecoration(
                   labelText: getLocalText.s("Timeout (ms)"),
                   border: const OutlineInputBorder(),
@@ -234,24 +252,12 @@ Future<void> showPingSettings(
                   Expanded(
                     child: FilledButton(
                       onPressed: () async {
-                        final url = urlCtrl.text.trim();
-                        final timeout = int.tryParse(timeoutCtrl.text) ?? 5000;
-                        if (shared != null) {
-                          await ProbeController.saveGlobalPingChanges(
-                            shared,
-                            url: url,
-                            timeoutMs: int.tryParse(timeoutCtrl.text.trim()),
-                          );
-                        } else if (applyToGroup && currentGroup.isNotEmpty) {
-                          await SettingsStorage.setGroupPing(
-                            currentGroup,
-                            url: url,
-                            timeoutMs: timeout,
-                          );
-                        } else {
-                          await SettingsStorage.setGlobalPingUrl(url);
-                          await SettingsStorage.setGlobalPingTimeout(timeout);
-                        }
+                        await ProbeController.savePingChanges(
+                          shown(),
+                          url: urlCtrl.text.trim(),
+                          timeoutMs: int.tryParse(timeoutCtrl.text.trim()),
+                          group: applyToGroup ? currentGroup : null,
+                        );
                         await controller?.reloadPingOptions();
                         if (ctx.mounted) Navigator.pop(ctx);
                       },

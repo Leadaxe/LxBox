@@ -601,7 +601,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
     final url = urlCtl.text.trim();
     final timeout = int.tryParse(timeoutCtl.text.trim());
     if (saved != true || !mounted) return;
-    await ProbeController.saveGlobalPingChanges(target,
+    await ProbeController.savePingChanges(target,
         url: url, timeoutMs: timeout);
     await widget.homeController?.reloadPingOptions();
   }

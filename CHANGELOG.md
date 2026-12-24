@@ -714,6 +714,15 @@
   общими Test URL и таймаутом. Это окно и окно в папке показывают значения, с
   которыми идёт проверка, и записывают только то, что вы изменили.)
 
+- **Ping Settings shows the values of the side you pick.** After a switch to All
+  directions the window kept the URL and timeout of the current direction, and
+  Save wrote them for all. Now the fields follow the switch, what you typed
+  stays, and Save writes only what you changed. (RU: Ping Settings показывает
+  значения выбранной стороны. После переключения на All directions в окне
+  оставались адрес и таймаут текущего Направления, и Save записывал их для всех.
+  Теперь поля меняются вместе с переключателем, введённое остаётся, а Save
+  записывает только то, что вы изменили.)
+
 - **The Handshake detour hint names the right addresses and Directions.** The
   hint with Fix now also covers the WARP addresses `162.159.199.1` and
   `162.159.192.1`, where a handshake detour never opens. A server left out

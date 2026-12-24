@@ -8,6 +8,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/folder_detail_screen.dart';
+import 'package:lxbox/screens/home/home_menus.dart';
 import 'package:lxbox/screens/subscription_detail_screen.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
@@ -169,5 +170,97 @@ void main() {
     expect(text(tester, 'Timeout, ms'), '3000');
     await save(tester, 'Timeout, ms');
     expect(await stored(tester), (null, null));
+  });
+
+  group('главный экран: All directions / Направление', () {
+    const groupUrl = 'https://group.example/204';
+
+    /// Окно открыто на vpn-2: у него свои 1500, у общих — 4000.
+    Future<void> openHome(WidgetTester tester) async {
+      await tester.runAsync(() => SettingsStorage.setGlobalPingTimeout(4000));
+      final home = HomeController();
+      addTearDown(home.dispose);
+      await tester.runAsync(home.reloadPingOptions);
+      home.debugSeedNodeState(group: 'vpn-2', activeNode: 'n');
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showPingSettings(context, home),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await until(tester, () => field('Timeout (ms)').evaluate().isNotEmpty);
+      await animate(tester);
+    }
+
+    Future<void> side(WidgetTester tester, String label) async {
+      await tester.tap(find.text(label));
+      await animate(tester);
+    }
+
+    (String, String) shown(WidgetTester t) =>
+        (text(t, 'Test URL'), text(t, 'Timeout (ms)'));
+
+    Future<Object?> groupStored(WidgetTester tester) async =>
+        ((await tester.runAsync(SettingsStorage.getPingOptions))!['groups']
+            as Map)['vpn-2'];
+
+    const own = {'url': groupUrl, 'timeout_ms': 1500};
+
+    testWidgets('без правок поля показывают выбранную сторону, Save не пишет',
+        (tester) async {
+      await openHome(tester);
+      expect(shown(tester), (groupUrl, '1500'));
+      await side(tester, 'All directions');
+      expect(shown(tester), (templateUrl, '4000'));
+      await side(tester, 'vpn-2');
+      expect(shown(tester), (groupUrl, '1500'));
+      await side(tester, 'All directions');
+      await save(tester, 'Timeout (ms)');
+      expect(await stored(tester), (null, 4000));
+      expect(await groupStored(tester), own);
+    });
+
+    testWidgets('Save у Направления после переключений без правок',
+        (tester) async {
+      await openHome(tester);
+      await side(tester, 'All directions');
+      await side(tester, 'vpn-2');
+      await save(tester, 'Timeout (ms)');
+      expect(await stored(tester), (null, 4000));
+      expect(await groupStored(tester), own);
+    });
+
+    testWidgets('введённое остаётся при переключении и пишется в выбранное',
+        (tester) async {
+      await openHome(tester);
+      await tester.enterText(field('Timeout (ms)'), '2500');
+      await side(tester, 'All directions');
+      expect(shown(tester), (templateUrl, '2500'));
+      await save(tester, 'Timeout (ms)');
+      expect(await stored(tester), (null, 2500));
+      expect(await groupStored(tester), own);
+    });
+
+    testWidgets('кнопка адреса — тоже правка; туда и обратно', (tester) async {
+      await openHome(tester);
+      await side(tester, 'All directions');
+      await tester.tap(find.text('Cloudflare'));
+      await animate(tester);
+      final picked = text(tester, 'Test URL');
+      expect(picked, isNot(templateUrl));
+      await side(tester, 'vpn-2');
+      expect(shown(tester), (picked, '1500'));
+      await side(tester, 'All directions');
+      expect(shown(tester), (picked, '4000'));
+      await side(tester, 'vpn-2');
+      await save(tester, 'Timeout (ms)');
+      expect(await stored(tester), (null, 4000));
+      expect(await groupStored(tester), {'url': picked, 'timeout_ms': 1500});
+    });
   });
 }
