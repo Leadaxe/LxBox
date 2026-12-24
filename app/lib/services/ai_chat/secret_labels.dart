@@ -413,7 +413,7 @@ class AiSecretLabels {
     if (!text.contains('://')) return;
     for (final m in _urlRe.allMatches(text)) {
       final scheme = m[0]!.substring(0, m[0]!.indexOf('://')).toLowerCase();
-      if (scheme == 'http' || scheme == 'https' || scheme == 'tg') {
+      if (scheme == 'http' || scheme == 'https') {
         final url = m[0]!.replaceFirst(_urlTailRe, '');
         yield (start: m.start, end: m.start + url.length, node: false);
       } else if (_isProxyScheme(scheme)) {

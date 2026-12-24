@@ -315,24 +315,24 @@ void main() {
       expect(labels.maskText('GET $url 200'), 'GET $url 200');
     }
 
-    // `?token=` открывает закрытый репозиторий, `secret` — прокси Telegram.
+    // `?token=` открывает закрытый репозиторий.
     var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', message: true);
     expect(sent, '$raw?token=${_d}KEY1$_d&x=1');
     expect(labels.restoreBody(sent), '$raw?token=GHSAT0AAAA&x=1');
     expect(labels.maskText('Fetch $raw?token=GHSAT0AAAA'),
         'Fetch $raw?token=${_d}KEY1$_d');
-    sent = labels.maskText('https://t.me/proxy?server=a.io&port=1&secret=ee12',
-        message: true);
-    expect(sent, startsWith('https://t.me/proxy?server=a.io&port=1&secret='));
-    expect(sent, isNot(contains('ee12')));
-    for (final message in [true, false]) {
-      sent = labels.maskText('tg://proxy?server=a.io&port=1&secret=dd34',
-          message: message);
-      expect(sent, startsWith('tg://proxy?server=a.io&port=1&secret=$_d'));
-      expect(sent, isNot(contains('dd34')));
+    // Ссылки Telegram на прокси секретом не считаются.
+    for (final url in [
+      'https://t.me/proxy?server=a.io&port=1&secret=ee12',
+      'http://t.me/socks?server=a.io&port=1&user=u&pass=p4ss',
+      'tg://proxy?server=a.io&port=1&secret=dd34',
+      'tg://resolve?domain=lxbox',
+      'https://t.me/share/url?url=tg://proxy?server=a.io%26secret=dd34',
+      'https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fproxy%3Fsecret%3Dee12',
+    ]) {
+      expect(labels.maskText('вот $url', message: true), 'вот $url');
+      expect(labels.maskText('GET $url'), 'GET $url');
     }
-    expect(labels.maskText('tg://resolve?domain=lxbox', message: true),
-        'tg://resolve?domain=lxbox');
     // Чужая ссылка внутри открытой.
     const own = 'https://sub.example/k3yk3y';
     for (final inner in [own, Uri.encodeComponent(own)]) {

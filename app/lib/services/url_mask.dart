@@ -41,8 +41,7 @@ const _publicHosts = {
 };
 const _publicZones = ['.github.io', '.wikipedia.org'];
 
-/// Параметр, которым открывают закрытое: `?token=` у raw.githubusercontent.com,
-/// `secret`, `pass` в ссылке Telegram на прокси.
+/// Параметр, которым открывают закрытое: `?token=` у raw.githubusercontent.com.
 final _keyNameRe = RegExp(
     'token|key|secret|pass|pwd|sig|auth|session|code',
     caseSensitive: false);
@@ -64,19 +63,17 @@ bool _hasKey(String s) =>
 final _innerLinkRe =
     RegExp(r'[a-z][a-z0-9+.\-]*(?::|%3A)(?:/|%2F){2}[^&#;\s]+', caseSensitive: false);
 
-/// Что скрыть в ссылке [url] на открытый сайт или в ссылке `tg://`: ключи в
-/// параметрах и вписанную внутрь ссылку, если она не такая же открытая.
+/// Что скрыть в ссылке [url] на открытый сайт: ключи в параметрах и вписанную
+/// внутрь ссылку, если она не такая же открытая. В ссылках Telegram, и на прокси
+/// тоже, ключей нет: «это секретом не считается. секретом считается ключи
+/// конфига / или ссылок подписок или ссылок впн» (владелец, 24.12.2026).
 /// `null` — сайт не из списка, ссылка прячется как у подписки.
 List<({int start, int end})>? publicLinkKeys(String url) {
   final u = Uri.tryParse(url);
-  if (u == null) return null;
-  final web = u.scheme == 'https' || u.scheme == 'http';
-  if (!web && u.scheme != 'tg') return null;
+  if (u == null || u.scheme != 'https' && u.scheme != 'http') return null;
   final full = u.host.toLowerCase();
   final host = full.replaceFirst(RegExp(r'^(?:www|m)\.'), '');
-  if (web &&
-      !_publicHosts.contains(host) &&
-      !_publicZones.any(full.endsWith)) {
+  if (!_publicHosts.contains(host) && !_publicZones.any(full.endsWith)) {
     return null;
   }
   final out = <({int start, int end})>[];
@@ -91,15 +88,22 @@ List<({int start, int end})>? publicLinkKeys(String url) {
     out.add((start: start, end: end));
   }
 
+  final open = <int>[]; // где стоят вписанные открытые ссылки
   for (final m in _innerLinkRe.allMatches(url, url.indexOf('://') + 3)) {
     final inner = _decoded(m[0]!);
-    if (inner == null ||
+    if (inner != null && inner.toLowerCase().startsWith('tg:')) {
+      open.add(m.start);
+    } else if (inner == null ||
         _userInfoRe.hasMatch(inner) ||
         (publicLinkKeys(inner)?.isNotEmpty ?? true)) {
       add(m.start, m.end);
+    } else {
+      open.add(m.start);
     }
   }
+  if (host == 't.me') return out;
   for (final m in _paramRe.allMatches(url)) {
+    if (open.contains(m.end - m[2]!.length)) continue;
     final name = _decoded(m[1]!), value = _decoded(m[2]!);
     if (name == null ||
         value == null ||
