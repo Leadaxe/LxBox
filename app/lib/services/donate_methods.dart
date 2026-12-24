@@ -29,6 +29,7 @@ class DonateMethod {
     required this.url,
     this.address,
     this.note,
+    this.noteRu,
   });
 
   final String id;
@@ -47,6 +48,12 @@ class DonateMethod {
 
   /// Необязательная поясняющая строка.
   final String? note;
+
+  /// Она же для русского интерфейса (`note_ru`); нет — показывается [note].
+  final String? noteRu;
+
+  String? noteFor(String tag) =>
+      tag == 'ru' && (noteRu?.isNotEmpty ?? false) ? noteRu : note;
 
   bool get isCrypto => kind == 'crypto';
 
@@ -67,6 +74,7 @@ class DonateMethod {
       url: url,
       address: address,
       note: raw['note'] as String?,
+      noteRu: switch (raw['note_ru']) { final String s => s, _ => null },
     );
   }
 }

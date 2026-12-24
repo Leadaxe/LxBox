@@ -116,6 +116,24 @@ void main() {
       expect([for (final x in old) (x as Map)['id']], en);
     });
 
+    test('подпись по-русски — только при русском; нет её — общая', () async {
+      LocaleController.I.setting = 'ru';
+      final m = (await DonateMethods.I.load())
+          .firstWhere((x) => x.id == 'github-sponsors');
+      expect([for (final t in ['ru', 'en', 'zh']) m.noteFor(t)], [
+        'Оплата картой, ежемесячно или разово',
+        'Card payment, monthly or one-time',
+        'Card payment, monthly or one-time',
+      ]);
+      for (final ru in [null, '', 5]) {
+        final x = DonateMethod.fromJson({
+          'id': 'x', 'title': 'X', 'url': 'https://x', 'note': 'N', //
+          'note_ru': ?ru,
+        })!;
+        expect(x.noteFor('ru'), 'N', reason: '$ru');
+      }
+    });
+
     test('без нового ключа, с негодным, запись без url', () async {
       for (final (ru, want) in <(Object?, List<String>)>[
         (null, ['a']),

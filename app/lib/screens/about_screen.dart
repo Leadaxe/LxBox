@@ -284,7 +284,7 @@ class _DonateTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final note = method.note;
+    final note = method.noteFor(LocaleController.I.effectiveTag);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
