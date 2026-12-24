@@ -1,0 +1,40 @@
+/* Страница «Отчёт о первом дне работы ИИ-агента»: вид служебного документа. */
+.rep{max-width:760px;margin:34px auto 60px;padding:34px 38px 30px;background:var(--panel);border:1px solid var(--line);border-radius:14px;position:relative}
+.rep h1{font-size:clamp(28px,4.6vw,40px);line-height:1.12;margin:6px 0 8px}
+.rep h2{font-size:24px;margin:34px 0 10px}
+.rk{margin:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--link)}
+.rb{margin:0;color:var(--soft);font-style:italic}
+.rm{margin:22px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.rm div{padding:10px 14px;border-bottom:1px solid var(--line)}
+.rm div:nth-child(odd){border-right:1px solid var(--line)}
+.rm div:nth-last-child(-n+2){border-bottom:0}
+.rm dt{font-size:13px;color:var(--soft)}
+.rm dd{margin:2px 0 0;font-weight:650}
+.rl{font-size:20px;margin:26px 0 0}
+.rkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;list-style:none;padding:0;margin:20px 0 0}
+.rkpi li{padding:12px 10px;border-radius:10px;background:var(--sunk);text-align:center;font-size:14px;color:var(--soft)}
+.rkpi b{display:block;font-size:30px;line-height:1.1;color:var(--ink)}
+.ro{margin:22px 0 8px;color:var(--soft)}
+.rep details{border-top:1px solid var(--line)}
+.rep details:last-of-type{border-bottom:1px solid var(--line)}
+.rep summary{cursor:pointer;padding:16px 0;font-size:19px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;list-style:none}
+.rep summary::-webkit-details-marker{display:none}
+.rep summary::before{content:'+';flex:0 0 22px;font-weight:700;color:var(--link)}
+.rep details[open] summary::before{content:'−'}
+.rep summary span{color:var(--soft)}
+.rep summary em{margin-left:auto;font-style:normal;font-size:14px;color:var(--soft)}
+.rep ol{margin:0 0 14px;padding-left:2.6em}
+.rep ol li{margin:0 0 9px;padding-left:4px}
+.rep ol li::marker{font-weight:700;color:var(--link)}
+.rep ol i{color:var(--ink);font-weight:600;font-style:normal}
+.rep ol li{color:var(--soft)}
+.rn{color:var(--soft);font-style:italic;margin:0 0 14px}
+.rs{border-collapse:collapse;margin:0 0 16px}
+.rs th,.rs td{padding:8px 22px 8px 0;text-align:left;border-bottom:1px solid var(--line);font-size:19px}
+.rs th{font-weight:400;color:var(--soft)}
+.rs td{font-weight:700}
+.rc{margin-top:30px;padding:20px 22px 12px;border-radius:12px;background:var(--sunk)}
+.rc h2{margin:0 0 6px}
+.rc p{margin:0}
+.rc .get{margin:16px 0 10px}
+@media (max-width:600px){.rep{padding:22px 18px;margin:16px auto 40px;border-radius:10px}.rm{grid-template-columns:1fr}.rm div{border-right:0!important;border-bottom:1px solid var(--line)!important}.rm div:last-child{border-bottom:0!important}.rkpi{grid-template-columns:1fr 1fr}.rep ol{padding-left:2.1em}}

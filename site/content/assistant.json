@@ -1,16 +1,112 @@
 {
  "text": {
-  "en": {"h": "Or just ask the assistant", "tag": "In the next version", "p": "Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted."},
-  "ru": {"h": "Или просто спросите помощника", "tag": "В следующей версии", "p": "Опишите задачу своими словами. Помощник смотрит ваши настройки только после вашего разрешения, показывает каждое изменение до того, как его сделать, и сохраняет копию перед удалением."},
-  "zh": {"h": "或者直接问助手", "tag": "下一个版本提供", "p": "用自己的话说出需求。助手只有在你同意后才查看设置，每项改动先给你看再执行，删除之前先保存一份副本。"}
+  "en": {
+   "h": "Or just ask the assistant",
+   "tag": "New in 2.27",
+   "p": "Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted."
+  },
+  "ru": {
+   "h": "Или просто спросите помощника",
+   "tag": "Новое в версии 2.27",
+   "p": "Опишите задачу своими словами. Помощник смотрит ваши настройки только после вашего разрешения, показывает каждое изменение до того, как его сделать, и сохраняет копию перед удалением."
+  },
+  "zh": {
+   "h": "或者直接问助手",
+   "tag": "2.27 新功能",
+   "p": "用自己的话说出需求。助手只有在你同意后才查看设置，每项改动先给你看再执行，删除之前先保存一份副本。"
+  }
  },
  "shots": [
-  {"f":"ai-start","t":["Start","Начало","开始"],"c":["Type a question or tap one of the ready prompts.","Напишите вопрос или нажмите одну из готовых подсказок.","输入问题，或点一个现成的提示。"]},
-  {"f":"ai-checkup","t":["Settings checkup","Проверка настроек","设置检查"],"c":["It reads the settings and lists what is fine and what is worth fixing, most important first.","Помощник читает настройки и перечисляет, что в порядке и что стоит поправить, начиная с важного.","助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。"]},
-  {"f":"ai-changes","t":["Changes on a card","Изменения на карточке","改动卡片"],"c":["Nothing changes until you press Apply: every step is listed, and a copy of the settings is saved first.","Ничего не меняется, пока вы не нажмёте Apply: каждый шаг перечислен, а копия настроек сохраняется заранее.","在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。"]},
-  {"f":"ai-country","t":["One app, one country","Приложение через страну","应用走指定国家"],"c":["“Make Telegram always go through the Netherlands”: the assistant checks the server and proposes a direction and a rule.","«Пусть Telegram всегда идёт через Нидерланды»: помощник проверяет сервер и предлагает направление и правило.","“让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。"]},
-  {"f":"ai-verify","t":["It checks its work","Проверяет за собой","自己复查"],"c":["After applying, it opens the service through the new route and reports what changed and what to keep in mind.","После изменений помощник открывает сервис по новому маршруту и сообщает, что изменилось и что стоит учесть.","应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。"]},
-  {"f":"ai-delete","t":["Careful with deletion","Осторожно с удалением","谨慎删除"],"c":["Deleting comes on a red card that says what will be lost, with a copy saved before it.","Удаление приходит на красной карточке: написано, что будет потеряно, и перед ним сохраняется копия.","删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。"]},
-  {"f":"ai-rules","t":["Rules in plain words","Правила простыми словами","用大白话讲规则"],"c":["Ask what your rules do and get them explained from top to bottom.","Спросите, что делают ваши правила, и получите объяснение сверху вниз.","问一句“我的规则在做什么”，就能得到自上而下的解释。"]}
+  {
+   "f": "ai-start",
+   "t": [
+    "Start",
+    "Начало",
+    "开始"
+   ],
+   "c": [
+    "Type a question or tap one of the ready prompts.",
+    "Напишите вопрос или нажмите одну из готовых подсказок.",
+    "输入问题，或点一个现成的提示。"
+   ]
+  },
+  {
+   "f": "ai-checkup",
+   "t": [
+    "Settings checkup",
+    "Проверка настроек",
+    "设置检查"
+   ],
+   "c": [
+    "It reads the settings and lists what is fine and what is worth fixing, most important first.",
+    "Помощник читает настройки и перечисляет, что в порядке и что стоит поправить, начиная с важного.",
+    "助手读取设置，列出哪些没问题、哪些值得改，重要的排在前面。"
+   ]
+  },
+  {
+   "f": "ai-changes",
+   "t": [
+    "Changes on a card",
+    "Изменения на карточке",
+    "改动卡片"
+   ],
+   "c": [
+    "Nothing changes until you press Apply: every step is listed, and a copy of the settings is saved first.",
+    "Ничего не меняется, пока вы не нажмёте Apply: каждый шаг перечислен, а копия настроек сохраняется заранее.",
+    "在你点 Apply 之前什么都不会改：每一步都列出来，并先保存一份设置副本。"
+   ]
+  },
+  {
+   "f": "ai-country",
+   "t": [
+    "One app, one country",
+    "Приложение через страну",
+    "应用走指定国家"
+   ],
+   "c": [
+    "“Make Telegram always go through the Netherlands”: the assistant checks the server and proposes a direction and a rule.",
+    "«Пусть Telegram всегда идёт через Нидерланды»: помощник проверяет сервер и предлагает направление и правило.",
+    "“让 Telegram 始终走荷兰”：助手检查服务器，提出一个方向和一条规则。"
+   ]
+  },
+  {
+   "f": "ai-verify",
+   "t": [
+    "It checks its work",
+    "Проверяет за собой",
+    "自己复查"
+   ],
+   "c": [
+    "After applying, it opens the service through the new route and reports what changed and what to keep in mind.",
+    "После изменений помощник открывает сервис по новому маршруту и сообщает, что изменилось и что стоит учесть.",
+    "应用之后，助手通过新路线打开服务，并说明改了什么、需要注意什么。"
+   ]
+  },
+  {
+   "f": "ai-delete",
+   "t": [
+    "Careful with deletion",
+    "Осторожно с удалением",
+    "谨慎删除"
+   ],
+   "c": [
+    "Deleting comes on a red card that says what will be lost, with a copy saved before it.",
+    "Удаление приходит на красной карточке: написано, что будет потеряно, и перед ним сохраняется копия.",
+    "删除操作显示在红色卡片上，写明会失去什么，并在此之前保存副本。"
+   ]
+  },
+  {
+   "f": "ai-rules",
+   "t": [
+    "Rules in plain words",
+    "Правила простыми словами",
+    "用大白话讲规则"
+   ],
+   "c": [
+    "Ask what your rules do and get them explained from top to bottom.",
+    "Спросите, что делают ваши правила, и получите объяснение сверху вниз.",
+    "问一句“我的规则在做什么”，就能得到自上而下的解释。"
+   ]
+  }
  ]
 }

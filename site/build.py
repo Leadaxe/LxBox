@@ -198,7 +198,74 @@ def figs(items, k, up):
 
 def assistant(k, up):
     t = AI['text'][k]
-    return f'<section class="ai" id="assistant"><div class="w"><p class="tag">{e(t["tag"])}</p><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><div class="shots" tabindex="0">\n{figs(AI["shots"], k, up)}</div></div></section>\n'
+    more = '<p class="ew"><a href="ai-agent-first-day/">Отчёт о первом дне работы помощника: 126 обращений за сутки</a></p>' if k == 'ru' else ''
+    return f'<section class="ai" id="assistant"><div class="w"><p class="tag">{e(t["tag"])}</p><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><div class="shots" tabindex="0">\n{figs(AI["shots"], k, up)}</div>{more}</div></section>\n'
+
+def report():
+    """Отчёт о первом дне помощника: одна русская страница, данные в content/first-day.json."""
+    d = json.loads((pathlib.Path(__file__).resolve().parent / 'content/first-day.json').read_text(encoding='utf-8')); t = L['ru']
+    path = 'ru/' + d['slug'] + '/'; url = BASE + path; up = '../../'; n = 0; secs = ''
+    for i, p in enumerate(d['parts']):
+        lis = ''.join(f'<li>{x}</li>\n' for x in p['items'])
+        secs += f'<details{" open" if not i else ""}><summary><b>{e(p["name"])}</b> <span>{e(p["sub"])}</span> <em>{n + 1}–{n + len(p["items"])}</em></summary>\n' + (f'<p class="rn">{p["intro"]}</p>\n' if p['intro'] else '') + f'<ol start="{n + 1}">\n{lis}</ol>\n' + (f'<p class="rn">{p["outro"]}</p>\n' if p['outro'] else '') + '</details>\n'
+        n += len(p['items'])
+    meta = ''.join(f'<div><dt>{e(a)}</dt><dd>{e(v)}</dd></div>' for a, v in d['meta'])
+    kpi = ''.join(f'<li><b>{e(a)}</b> {e(v)}</li>' for a, v in d['kpi'])
+    summ = ''.join(f'<tr><th scope="row">{e(a)}</th><td>{e(v)}</td></tr>' for a, v in d['sum'])
+    cta = ''.join('<li><a' + ('' if i else ' class="p"') + f' href="{u}">{e(a)}</a></li>' for i, (a, u) in enumerate(d['cta']))
+    ld = {'@context': 'https://schema.org', '@type': 'Article', 'headline': d['h1'], 'description': d['desc'], 'inLanguage': 'ru', 'datePublished': d['date'], 'url': url, 'author': {'@type': 'Organization', 'name': 'L×Box'}}
+    css = _css('report.css')
+    links = ''.join(f'<li><a href="{u}">{e(a)}</a></li>' for a, u in t['links'])
+    s = f"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(d['title'])}</title>
+<meta name="description" content="{e(d['desc'])}">
+<link rel="canonical" href="{url}">
+<link rel="alternate" hreflang="ru" href="{url}">
+<link rel="alternate" hreflang="x-default" href="{url}">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="L×Box">
+<meta property="og:title" content="{e(d['title'])}">
+<meta property="og:description" content="{e(d['desc'])}">
+<meta property="og:url" content="{url}">
+<meta property="og:locale" content="ru_RU">
+<meta property="article:published_time" content="{d['date']}">
+<meta property="og:image" content="{BASE}assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="180x180" href="{up}assets/icon-180.png">
+<script type="application/ld+json">
+{json.dumps(ld, ensure_ascii=False, indent=1)}
+</script>
+<style>{CSS}
+{css}</style>
+{HEAD_JS(up)}
+</head>
+<body>
+<header class="site-head"><div class="w"><a class="brand" href="../"><img src="{up}assets/icon-180.png" width="36" height="36" alt="">L×Box</a><nav aria-label="Язык"><a href="{up}" hreflang="en" lang="en">English</a><a href="../" hreflang="ru" lang="ru" aria-current="page">Русский</a></nav></div></header>
+<main class="w">
+<div class="rep">
+<p class="rk">Служебный документ · смена № 1</p>
+<h1>{e(d['h1'])}</h1>
+<p class="rb">{e(d['by'])}</p>
+<dl class="rm">{meta}</dl>
+<p class="rl">{e(d['lead'])}</p>
+<ul class="rkpi">{kpi}</ul>
+<p class="ro">{e(d['open'])}</p>
+{secs}<h2>{e(d['sum_h'])}</h2>
+<table class="rs"><tbody>{summ}</tbody></table>
+<p class="rn">{e(d['note'])}</p>
+<div class="rc"><h2>{e(d['cta_h'])}</h2><p>{e(d['cta_p'])}</p><ul class="get">{cta}</ul></div>
+</div>
+</main>
+<footer class="site-foot"><div class="w"><ul>{links}</ul><p class="s">{e(t['terms'])}</p></div></footer>
+</body>
+</html>
+"""
+    (OUT / path).mkdir(parents=True, exist_ok=True); (OUT / path / 'index.html').write_text(s, encoding='utf-8')
+    return f'  <url>\n    <loc>{url}</loc>\n    <xhtml:link rel="alternate" hreflang="ru" href="{url}"/>\n    <xhtml:link rel="alternate" hreflang="x-default" href="{url}"/>\n  </url>\n'
 
 def picker(k):
     if k not in PICK['text']: return ''
@@ -377,6 +444,7 @@ for k, _ in NAMES:
     alts = ''.join(f'    <xhtml:link rel="alternate" hreflang="{L[c]["lang"]}" href="{BASE}{L[c]["path"]}"/>\n' for c, _ in NAMES)
     urls += f'  <url>\n    <loc>{BASE}{L[k]["path"]}</loc>\n{alts}    <xhtml:link rel="alternate" hreflang="x-default" href="{BASE}"/>\n  </url>\n'
 A, extra = articles.build(globals()); urls += extra
+urls += report()
 print('статей:', len(A), '(en и ru)')
 (OUT / 'sitemap.xml').write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n{urls}</urlset>\n', encoding='utf-8')
 (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {BASE}sitemap.xml\n')
