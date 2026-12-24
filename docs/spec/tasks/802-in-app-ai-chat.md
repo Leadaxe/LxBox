@@ -1074,12 +1074,13 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
-## Copy a server by one call (owner, 2026-12-24)
+## Copy a server or a folder by one call (owner, 2026-12-24)
 
 «в интерфейсе есть дублицирование. нам нужно такое в апи?» — «да». `POST /nodes/{tag}/copy` is
 Duplicate of the server menu: the next row, disabled, «X #2» or the given name. Before it a copy took
 a link with the open key through the conversation with the model. A frequent need: a WARP both
 directly and at the exit of a chain, where a server loses its direct path.
+«там можно копировать и папки»: `POST /folders/{id}/copy`, the same with a folder.
 
 ## A lost request and a refusal by country (2026-12-24)
 
@@ -1095,9 +1096,11 @@ break of the relay.
   больше обратно он не переводит. новая попытка только новый разговор»): once an answer came by the
   relay, the conversation stays on it to its end, after a restart of the app too; the direct path is
   not asked, not by the check before an undo either. A new conversation tries the direct path again.
+  Only an answer to a step of the conversation moves it: not the activation, not a check.
 - The relay broke in such a conversation: it is asked again in 2 and in 5 s, then «no connection»
   with Retry. It is silent for 60 s: the step goes by it once more.
-- The direct path refuses by country and the relay did not answer — the refusal at once.
+- The direct path refuses by country: the relay is asked again in 2 and in 5 s too, then the refusal
+  is shown. One break of the relay is not a refusal (AI PM, the same in the launcher).
 - The log has the path and the time of every answer.
 
 ## One call to test servers (owner, 2026-12-24)

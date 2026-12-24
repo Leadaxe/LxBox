@@ -215,6 +215,19 @@ void main() {
     expect([m['kind'], m['entry_id'], m['member'], m['tag']],
         ['FolderServers', fid, 1, '$beta #2']);
     expect([for (final x in folder().members) x.enabled], [true, false]);
+
+    // Папка целиком.
+    final fr = await foldersHandler(req('POST', '/folders/$fid/copy'), ctx());
+    expect((fr as JsonResponse).status, 201);
+    final f = asMap(fr);
+    expect([f['from'], f['enabled'], (f['members'] as List).length],
+        [fid, false, 2]);
+    expect(jsonEncode(f), isNot(contains('u2')));
+    final copied = controller.entries.firstWhere((e) => e.id == f['id']);
+    expect([copied.name, copied.list.tagPrefix], ['F #2', '#2']);
+    final own = asMap(await foldersHandler(
+        req('POST', '/folders/$fid/copy', body: {'name': 'G'}), ctx()));
+    expect(controller.entries.firstWhere((e) => e.id == own['id']).name, 'G');
   });
 
   Map<String, dynamic> outboundByTag(Map<String, dynamic> cfg, String tag) {

@@ -255,10 +255,37 @@ void main() {
       });
     });
 
-    test('ни разу не отвечал — отказ по стране сразу', () async {
-      answers = [null];
+    test('новый разговор: один обрыв ретранслятора — ещё не отказ', () async {
+      answers = [null, ok];
+      final x = c();
+      expect((await x.chat(at, token, '{}'))!.errorCode, isNull);
+      expect([path, x.onRelay], [['chat', 'relay', 'relay'], true]);
+    });
+
+    test('ретранслятор не ответил ни разу — отказ по стране после повторов',
+        () async {
+      answers = [null, null, null];
       expect((await c().chat(at, token, '{}'))!.errorCode, 'region_unsupported');
-      expect(path, ['chat', 'relay']);
+      expect(path, ['chat', 'relay', 'relay', 'relay']);
+    });
+
+    test('отметку ставит только шаг разговора: не включение и не проверка',
+        () async {
+      answers = [
+        {'v': 1, 'ok': true},
+        ok, ok, //
+      ];
+      final x = c();
+      await x.activate(at, code: 'A', token: token, app: {});
+      expect(x.onRelay, isFalse);
+      await x.chat(at, token, '{}', talk: false);
+      expect(x.onRelay, isFalse);
+      await x.chat(at, token, '{}');
+      expect(x.onRelay, isTrue);
+      path.clear();
+      answers = [ok];
+      await x.chat(at, token, '{}', talk: false);
+      expect(path, ['chat', 'relay']); // проверка снова с прямого
     });
   });
 

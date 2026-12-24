@@ -1927,6 +1927,7 @@ class AiChatController extends ChangeNotifier {
                 'model_results': results,
               }),
         patient: patient || results != null,
+        talk: !checking,
         current: current,
       );
       if (r == null || !current()) return r;
@@ -1978,13 +1979,14 @@ class AiChatController extends ChangeNotifier {
   Future<AiChatReply?> _deliver(
     String body, {
     required bool patient,
+    required bool talk,
     required bool Function() current,
   }) async {
     final clock = Stopwatch()..start();
     Duration left() => _client.stepLimit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,
-          limit: left(), repeated: patient);
+          limit: left(), repeated: patient, talk: talk);
       if (r != null ||
           !patient ||
           i >= retryDelays.length ||
