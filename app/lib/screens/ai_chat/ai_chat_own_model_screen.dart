@@ -86,7 +86,8 @@ class AiChatOwnModelScreen extends StatefulWidget {
   State<AiChatOwnModelScreen> createState() => _AiChatOwnModelScreenState();
 }
 
-class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
+class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
+    with WidgetsBindingObserver {
   late final AiOwnModel? _saved = widget.chat.ownModel;
   late final _draft = _saved ?? widget.chat.ownDraft;
 
@@ -152,11 +153,27 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
       _urlFocus.hasFocus ? _keep() : _settle();
     });
     _lifecycle = AppLifecycleListener(onHide: _keep);
+    WidgetsBinding.instance.addObserver(this);
     _askList();
+  }
+
+  /// Высота клавиатуры.
+  double _keyboard = 0;
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) return;
+    final view = View.of(context);
+    final now = view.viewInsets.bottom / view.devicePixelRatio;
+    // Клавиатуру спрятали — ввод кончен: подсказки не остаются над экраном.
+    if (_keyboard > 0 && now == 0) FocusManager.instance.primaryFocus?.unfocus();
+    if ((_keyboard > 0) != (now > 0)) setState(() {});
+    _keyboard = now;
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     // Уход с экрана любым путём. Не сразу: чат под ним сейчас не перерисовать.
     scheduleMicrotask(_keeping());
     widget.chat.cancelCheck();
@@ -410,7 +427,9 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen> {
       body: SingleChildScrollView(
         controller: _scroll,
         padding:
-            const EdgeInsets.fromLTRB(20, 12, 20, 24).withSafeBottom(context),
+            // Над клавиатурой есть куда прокрутить и последнее поле моделей.
+            EdgeInsets.fromLTRB(20, 12, 20, _keyboard > 0 ? 200 : 24)
+                .withSafeBottom(context),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           DropdownButtonFormField<String>(
             key: ValueKey(_service.id),

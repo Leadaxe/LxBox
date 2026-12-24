@@ -577,6 +577,14 @@ void main() {
     await quiet(tester);
     expect([chat.ownModel!.provider.title, chat.ownModel!.queue],
         ['one.example', ['alpha']]);
+    // Клавиатуру спрятали — подсказки закрылись.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 800);
+    await tester.enterText(model, 'bet');
+    await tester.pumpAndSettle();
+    expect(find.text('beta'), findsOneWidget);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    expect(find.text('beta'), findsNothing);
     // Имя не из списка и негодное.
     await tester.enterText(model, 'my/own:1');
     await tester.testTextInput.receiveAction(TextInputAction.done);
