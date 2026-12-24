@@ -138,7 +138,7 @@ Use of L×Box is allowed only in strict compliance with the laws of the country 
 
 ### AI assistant
 
-Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted.
+Describe what you want in plain words. The assistant reads the settings and logs, finds the cause and makes the changes; each one is shown on a card and can be undone. With your own model it asks before every change, and before deleting data it always asks. You decide in the chat settings what it does without asking.
 
 <p align="center">
 <img src="docs/screenshots/ai_checkup.jpg" width="240" alt="L×Box AI assistant — a checkup of the settings with what is worth fixing first"/>

@@ -3734,7 +3734,7 @@ There are two ways to connect the chat:
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change; the gear in the chat sets what it does without asking. It always asks before
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. It always asks before
 deleting data.
 
 | Button | What it does |

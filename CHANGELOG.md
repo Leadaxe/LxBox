@@ -39,25 +39,26 @@
 - **AI chat: an assistant that sets up the app with you.** Menu → AI chat.
   Describe the problem in your own words: the assistant reads the settings and
   logs, finds what is wrong and fixes it. Two ways to connect: a promo code or
-  your own Google Gemini key — BYOK, Bring Your Own Key. The requests are
-  prepared by the L×Box chat server; the key stays on the phone and is sent only
-  to Google. (RU: AI-чат: помощник, который настраивает
+  your own key of Google or of any service with an OpenAI-compatible API —
+  BYOK, Bring Your Own Key. The requests are prepared by the L×Box chat server;
+  the key stays on the phone and is sent only to the service you chose. (RU: AI-чат: помощник, который настраивает
   приложение вместе с вами. Меню → AI chat. Опишите проблему своими словами:
   он прочитает настройки и журналы, найдёт причину и исправит. Подключить можно
-  промокодом или своим ключом Google Gemini — BYOK, Bring Your Own Key, «свой
-  ключ». Запросы готовит сервер чата L×Box; ключ остаётся на телефоне и уходит
-  только в Google.)
+  промокодом или своим ключом Google или любого сервиса с API, совместимым с
+  OpenAI, — BYOK, Bring Your Own Key, «свой ключ». Запросы готовит сервер чата
+  L×Box; ключ остаётся на телефоне и уходит только в выбранный сервис.)
 
 - **The AI chat shows every action and lets you take it back.** Deletions are
   asked about separately, with your own key every change is. Undo these takes
   back the last card of changes, Undo all returns the settings to how they were
-  before the first change, and the assistant learns of it at once. Stop stops the assistant at
-  once, a flag under an answer reports a wrong one. What is sent and how long
+  before the first change, and the assistant learns of it at once. Stop lets the action in
+  progress finish and starts no more, a flag under an answer reports a wrong one. What is sent and how long
   it is kept is in the AI policy, linked from the chat settings. (RU: AI-чат
   показывает каждое действие и даёт его отменить. Об удалении спрашивает
   отдельно, а со своим ключом — о каждом изменении. Undo these отменяет последнюю
   карточку изменений, Undo all возвращает настройки к состоянию до первого
-  изменения, и помощник сразу об этом узнаёт. Stop сразу останавливает помощника, флажок
+  изменения, и помощник сразу об этом узнаёт. Stop даёт закончиться
+  начатому действию, новые не начинаются, флажок
   под ответом — жалоба на неверный. Что отправляется и сколько хранится — в
   политике работы с ИИ, ссылка в настройках чата.)
 
@@ -252,13 +253,10 @@
 
 ### Changed
 
-- **The AI chat waits for a subscription to load before it applies the change.**
-  It could restart the VPN before the new servers came and say that everything
-  was applied. For the Debug API: `wait=true` at `POST /subs/{id}/refresh` and
-  `POST /action/refresh-subs`; `force` is now read from the JSON body too. (RU:
-  AI-чат ждёт загрузки подписки, прежде чем применять изменения. Раньше он мог
-  перезапустить VPN до прихода новых серверов и сказать, что всё применено. Для
-  Debug API: `wait=true` у `POST /subs/{id}/refresh` и `POST
+- **Debug API: a subscription update can answer after the loading.**
+  `wait=true` at `POST /subs/{id}/refresh` and `POST /action/refresh-subs`;
+  `force` is now read from the JSON body too. (RU: Debug API: обновление
+  подписки может отвечать после загрузки. `wait=true` у `POST /subs/{id}/refresh` и `POST
   /action/refresh-subs`; `force` теперь читается и из JSON-тела.)
 
 - **The hung-stop snapshot in the debug report is dated.** Its first line now
