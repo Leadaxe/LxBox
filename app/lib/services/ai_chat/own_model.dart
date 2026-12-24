@@ -329,12 +329,17 @@ class AiModelCaller {
   }
 
   /// Поможет ли другая модель: лимит, перегрузка, нет такой, не тот запрос.
-  /// Негодный ключ не примет ни одна.
+  /// Негодный ключ не примет ни одна, а из страны, где API недоступен, не
+  /// ответит ни одна.
   static bool _another(int status, String body) =>
       status == 429 ||
       status == 404 ||
       status >= 500 ||
-      status == 400 && !_aboutKey.hasMatch(body);
+      status == 400 && !_aboutKey.hasMatch(body) && !_aboutPlace.hasMatch(body);
+
+  /// Google: `status` отказа по стране — и всего API, и бесплатного лимита.
+  static final _aboutPlace =
+      RegExp('FAILED_PRECONDITION|location is not supported');
 
   /// Те же признаки, что у сервера чата.
   static final _aboutKey = RegExp(

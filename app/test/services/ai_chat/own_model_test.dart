@@ -602,6 +602,9 @@ void main() {
         (400, '[{"error":{"message":"Please pass a valid API key."}}]'),
         (400, '{"error":{"message":"Invalid Auth key."}}'),
         (400, '{"error":{"details":[{"reason":"API_KEY_INVALID"}]}}'),
+        // Страна не поддерживается: другая модель ответит тем же.
+        (400, '[{"error":{"code":400,"message":"User location is not '
+            'supported for the API use.","status":"FAILED_PRECONDITION"}}]'),
       ]) {
         final r = await ask((_) => said(status, body));
         expect([tried, r['status']], [['a'], status]);
