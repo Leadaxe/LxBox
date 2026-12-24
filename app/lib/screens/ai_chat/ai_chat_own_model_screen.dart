@@ -873,19 +873,18 @@ class _ModelFieldState extends State<_ModelField> {
                     itemBuilder: (context, i) {
                       final o = options.elementAt(i);
                       final listed = widget.options.contains(o);
-                      final notes = [
-                        if (o.tools == false)
-                          getLocalText.s("Cannot call functions"),
-                        if (o.small) getLocalText.s("Small context window"),
-                      ];
+                      final note = o.tools == false
+                          ? getLocalText.s("Cannot call functions")
+                          : o.small
+                              ? getLocalText.s("Small context window")
+                              : null;
                       return ListTile(
                         dense: true,
                         leading: listed ? null : const Icon(Icons.add, size: 20),
                         title: Text(listed
                             ? o.name
                             : getLocalText.s("Add “%s”", o.name)),
-                        subtitle:
-                            notes.isEmpty ? null : Text(notes.join(' · ')),
+                        subtitle: note == null ? null : Text(note),
                         onTap: () => onSelected(o),
                       );
                     },
