@@ -2461,6 +2461,45 @@ void main() {
       expect(system.log, isEmpty);
     });
 
+    group('причина отката: адрес подписки не уходит', () {
+      const secret = 'https://panel.example.org/sub/S3cr3tT0ken9';
+      void clean(int i, String field) {
+        final e = (sent[i]['events'] as List).cast<Map>().last;
+        expect('${e[field]}', startsWith('failed: '));
+        expect('${e[field]}', contains('${sent[i]['delimiter']}'));
+        expect(jsonEncode(sent[i]), isNot(contains('S3cr3tT0ken9')));
+      }
+
+      for (final last in [false, true]) {
+        test(last ? '«Откатить эти»' : '«Откатить всё»', () async {
+          await activated();
+          replies = [change(), change('b2'), says('ok')];
+          await chat.send('do');
+          system.vpnNote = 'failed: $secret';
+          await undone(last ? chat.undoLast : chat.undoAll);
+          clean(sent.length - 1, 'error');
+        });
+      }
+
+      for (final thrown in [false, true]) {
+        test('само приложение${thrown ? ', не удалось' : ''}', () async {
+          await activated();
+          link = (n) => n == 1 || system.log.contains('restore ai_step');
+          if (thrown) {
+            system.failRestore = 'failed: $secret';
+          } else {
+            system.vpnNote = 'failed: $secret';
+          }
+          replies = [
+            change(),
+            if (!thrown) says('ok') else for (var i = 0; i < 6; i++) null, //
+          ];
+          await chat.send('do');
+          clean(1, 'rollback_error');
+        });
+      }
+    });
+
     group('«Откатить всё»', () {
       test('возвращает к первому изменению; помощник узнаёт со словами',
           () async {

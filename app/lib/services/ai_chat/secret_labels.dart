@@ -278,10 +278,12 @@ class AiSecretLabels {
   }
 
   /// Текст с метками. [message] — текст написал человек: веб-ссылка с путём
-  /// или параметрами в нём может быть подпиской и тоже прячется.
-  String maskText(String text, {bool message = false}) => text.isEmpty
+  /// или параметрами в нём может быть подпиской и тоже прячется. [links] — то
+  /// же для текста, который написал не человек.
+  String maskText(String text, {bool message = false, bool links = false}) =>
+      text.isEmpty
       ? text
-      : _render(text, _spans(text, message),
+      : _render(text, _spans(text, message || links),
           message ? AiSecretOrigin.message : AiSecretOrigin.other, '');
 
   String _render(
