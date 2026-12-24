@@ -6675,6 +6675,36 @@
   "asleep": {
     "value": "спит"
   },
+  "Tunnel": {
+    "value": "Туннель"
+  },
+  "Connected · %s": {
+    "value": "Подключено · %s"
+  },
+  "Not connected, retrying": {
+    "value": "Не подключено, повторяем попытки"
+  },
+  "Asleep": {
+    "value": "Спит"
+  },
+  "Wakes up on the next request": {
+    "value": "Проснётся при следующем запросе"
+  },
+  "since %s": {
+    "value": "с %s"
+  },
+  "Last error, %s: %s": {
+    "value": "Последняя ошибка, %s: %s"
+  },
+  "Earlier error, %s: %s": {
+    "value": "Прошлая ошибка, %s: %s"
+  },
+  "HTTP/3 failed %s: %s": {
+    "value": "HTTP/3 не сработал %s: %s"
+  },
+  "Opened through %s": {
+    "value": "Открыт через %s"
+  },
   "turned off manually": {
     "value": "выключен вручную"
   },

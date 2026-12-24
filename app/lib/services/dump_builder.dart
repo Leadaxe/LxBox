@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../models/codec/source_record.dart';
@@ -10,12 +12,14 @@ import 'app_log.dart';
 import 'debug/debug_registry.dart';
 import 'exit_info_reader.dart';
 import 'logcat_reader.dart';
+import 'masque_tunnel_status.dart' show kMasqueClientType;
 import 'oom_reports.dart';
 import 'settings_storage.dart';
 import 'stderr_reader.dart';
 import 'version_info.dart';
 import 'warp/warp_reg_diagnostics.dart';
 import '../vpn/box_vpn_client.dart';
+import '../vpn/cc_channel.dart';
 
 /// Собирает единый файл-дамп для репорта: конфиг + логи + подписки +
 /// переменные — всё в одном JSON-файле. Пишет в temp, возвращает path
@@ -94,6 +98,7 @@ class DumpBuilder {
     // сторож StopTrace). `goroutines_stack` выше снимается только при
     // поднятом туннеле, а этот — в момент зависания, туннель уже гаснет.
     final stopStuck = await _stopStuckGoroutines();
+    final masqueStatus = await masqueStatusSection();
 
     final dump = <String, dynamic>{
       'generated_at': now.toIso8601String(),
@@ -118,6 +123,7 @@ class DumpBuilder {
       'logcat_tail': logcatTail,
       'goroutines_stack': goroutinesStack,  // §207 — null если туннель не активен
       'stop_stuck_goroutines': stopStuck,  // §668 — null если зависаний не было
+      'masque_status': masqueStatus,  // null — VPN выключен
       // 015-WARP P23 — последняя попытка регистрации WARP: стадии по хостам,
       // способ второго круга. null — в этой сессии не регистрировались.
       'warp_last_registration': WarpRegDiagnostics.last.value?.toJson(),
@@ -130,6 +136,38 @@ class DumpBuilder {
     await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert(dump));
     return file.path;
+  }
+
+  /// Туннели узлов WARP по MASQUE: ответ ядра по каждому `masque-client`, у
+  /// узла с отказом — `error` с кодом. `null` — VPN выключен. На всё вместе
+  /// [limit]: не ответивший к сроку узел получает `error: timeout`. Не
+  /// получен сам список узлов — одна запись с `error` без тега. Не бросает.
+  static Future<List<Map<String, Object?>>?> masqueStatusSection({
+    Duration limit = const Duration(seconds: 3),
+  }) async {
+    final spent = Stopwatch()..start();
+    Future<T> inTime<T>(Future<T> f) => f.timeout(limit - spent.elapsed);
+    String code(Object e) => switch (e) {
+      TimeoutException() => 'timeout',
+      PlatformException(:final code) => code,
+      _ => CcStatusError.error,
+    };
+    try {
+      if (!(await inTime(BoxVpnClient().getVpnStatus())).isUp) return null;
+      final cc = CcChannel.instance;
+      final nodes = await inTime(cc.getOutbounds());
+      if (nodes == null) return [{'error': CcStatusError.unavailable}];
+      return await Future.wait([
+        for (final n in nodes)
+          if (n.type == kMasqueClientType)
+            inTime(cc.getMasqueStatus(n.tag)).then<Map<String, Object?>>(
+              (s) => {'tag': n.tag, ...s.toJson()},
+              onError: (Object e) => {'tag': n.tag, 'error': code(e)},
+            ),
+      ]);
+    } catch (e) {
+      return [{'error': code(e)}];
+    }
   }
 
   /// §316 — архивные краш-репорты ядра с содержимым. Текущий репорт сюда

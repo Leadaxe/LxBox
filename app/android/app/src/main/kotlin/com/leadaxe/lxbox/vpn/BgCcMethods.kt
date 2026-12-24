@@ -317,6 +317,12 @@ internal object BgCcMethods {
             if (err != null) throw BgError(err.toString(), r["message"]?.toString())
             r
         }
+        "ccGetMasqueStatus" -> {
+            val r: Map<String, Any> = ensure()?.getMasqueStatus(a.str("tag")) ?: noClientError()
+            val err = r["error"]
+            if (err != null) throw BgError(err.toString(), r["message"]?.toString())
+            r
+        }
         // §263 (ядро SPEC 172, lx.45) — сброс DNS-кэша работающего ядра без
         // reload. Нет клиента (туннель не `Started`) — `not_running`; отказ
         // ядра — BgError с кодом, текст ядра окно не показывает.

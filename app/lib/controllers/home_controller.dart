@@ -17,6 +17,7 @@ import '../services/config_dirty_check.dart';
 import '../services/config_staleness.dart';
 import '../services/error_format.dart';
 import '../services/file_import.dart';
+import '../services/masque_tunnel_status.dart' show kMasqueClientType;
 import '../services/probe/probe_lifecycle.dart';
 import '../services/rule_display_names.dart';
 import '../services/rule_hits.dart' show RuleOriginsStore;
@@ -440,6 +441,7 @@ class HomeController extends ChangeNotifier
     _disposed = true; // §141 P1.9a — до super.dispose, гейтит async-колбэки
     _stopHeartbeat();
     _autoPingTimer?.cancel();
+    _cancelAutoPingRetry();
     _transientTimeoutTimer?.cancel();
     _autoApplyRetry?.cancel(); // §667
     unawaited(_startVerdicts.close());
@@ -1900,6 +1902,7 @@ class HomeController extends ChangeNotifier
   @override
   String? _invalidateRunningConfig() {
     _runningConfigEpoch++;
+    _cancelAutoPingRetry(); // повтор — про узлы прежнего конфига
     return null;
   }
 

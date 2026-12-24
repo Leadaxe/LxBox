@@ -10,6 +10,7 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
+import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../tag_resolver.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -56,9 +57,12 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
 }
 
 /// `GET /nodes/status?tag=<tag>` — состояние WG/AWG-узла в работающем ядре, как в
-/// секции пиров на экране узла. Спящий узел не будится.
+/// секции пиров на экране узла. Спящий узел не будится. Узел `masque-client`
+/// (тип — по работающему конфигу) отвечает состоянием туннеля.
 Future<DebugResponse> _status(DebugRequest req) async {
   final tag = req.requiredQuery('tag');
+  final running = await CcChannel.instance.getOutboundConfig(tag);
+  if (running?.effective['type'] == kMasqueClientType) return _masqueStatus(tag);
   final CcWireGuardStatus s;
   try {
     s = await CcChannel.instance.getWireGuardStatus(tag);
@@ -83,6 +87,30 @@ Future<DebugResponse> _status(DebugRequest req) async {
           'session_tx': p.sessionTxBytes,
         },
     ],
+  });
+}
+
+Future<DebugResponse> _masqueStatus(String tag) async {
+  final CcMasqueStatus s;
+  try {
+    s = await CcChannel.instance.getMasqueStatus(tag);
+  } on PlatformException catch (e) {
+    throw Conflict(e.message ?? e.code);
+  }
+  final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  int? ago(int unix) => unix == 0 ? null : now - unix;
+  String? text(String v) => v.isEmpty ? null : v;
+  return JsonResponse({
+    'tag': tag,
+    'type': kMasqueClientType,
+    'state': s.state,
+    'transport': text(s.transport),
+    'connected_s_ago': ago(s.connectedSinceUnix),
+    'last_error': text(s.lastError),
+    'last_error_s_ago': ago(s.lastErrorUnix),
+    'http3_error': text(s.http3Error),
+    'http3_error_s_ago': ago(s.http3ErrorUnix),
+    'handshake_detour': text(s.handshakeDetour),
   });
 }
 

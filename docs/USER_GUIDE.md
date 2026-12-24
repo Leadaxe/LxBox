@@ -2413,7 +2413,9 @@ author's messages on the home screen: they come from a copy inside the app.
 home screen 5 seconds after connecting: during this pause the core brings up
 the exits. The ping repeats after the core reloads with a new node set. Each
 node is checked once: a direction with 200 nodes means 200 checks on every
-connect. Turn the option off if you want pings only on the button.
+connect. WARP (MASQUE), OpenVPN, OpenConnect, IKEv2 and SSTP servers that did
+not answer are checked once more in 10 seconds: they need time to connect.
+Turn the option off if you want pings only on the button.
 
 **Haptic feedback** vibrates when you tap the connect button and when you
 pick a node. A manual subscription refresh gives different vibrations for

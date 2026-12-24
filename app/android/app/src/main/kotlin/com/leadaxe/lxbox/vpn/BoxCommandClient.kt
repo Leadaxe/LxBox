@@ -1337,6 +1337,31 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
     }
 
+    /// Ядро SPEC 203 (v1.15.0-lx.1-rc.10) — состояние туннеля `masque-client`
+    /// по тегу. Только чтение: туннель не открывается и не будится. No-throw,
+    /// отказ — как у [getWireGuardStatus]. `*_unix` — Unix-секунды, 0 = не было.
+    fun getMasqueStatus(tag: String): Map<String, Any> {
+        val client = ensurePingClient() ?: return mapOf(
+            "error" to "error", "message" to "no command client")
+        return runCatching {
+            val st = client.getMasqueStatus(tag)
+            mapOf<String, Any>(
+                "state" to st.state,
+                "transport" to st.transport,
+                "connected_since_unix" to st.connectedSinceUnix,
+                "last_error" to st.lastError,
+                "last_error_unix" to st.lastErrorUnix,
+                "http3_error" to st.http3Error,
+                "http3_error_unix" to st.http3ErrorUnix,
+            )
+        }.getOrElse {
+            val msg = it.message ?: it.toString()
+            val code = wgStatusErrorCode(msg)
+            Log.w(TAG, "getMasqueStatus failed: $code")
+            mapOf("error" to code, "message" to msg)
+        }
+    }
+
     /// §263 (ядро SPEC 172, lx.45) — сбросить DNS-кэш работающего ядра: кэш
     /// ответов в памяти и в cache-файле, кэш платформы, обратное отображение.
     /// FakeIP не трогается, туннель не перезапускается. No-throw: успех →

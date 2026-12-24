@@ -124,12 +124,13 @@ abstract final class CcEndpointState {
   static bool isNotBuilt(String s) => s == neverBuilt || s == tornDown;
 }
 
-/// §613 — коды отказа `getWireGuardStatus` ([PlatformException.code]).
+/// §613 — коды отказа `getWireGuardStatus` и `getMasqueStatus`
+/// ([PlatformException.code]).
 abstract final class CcStatusError {
   /// Тега нет в работающем конфиге.
   static const notFound = 'not_found';
 
-  /// Узел не WG/AWG.
+  /// Узел другого типа.
   static const invalidArgument = 'invalid_argument';
 
   /// Сервис или узел не запущен.
@@ -137,7 +138,7 @@ abstract final class CcStatusError {
 
   static const unavailable = 'unavailable';
 
-  /// Ядро без `with_lx_command` или старше lx.12: статуса пиров нет.
+  /// Ядро без `with_lx_command` или без такого вызова.
   static const unimplemented = 'unimplemented';
 
   /// Прочее: нет клиента, транспорт.
@@ -206,4 +207,75 @@ class CcWireGuardPeer {
         sessionRxBytes: CcTailscalePeer._int(m['session_rx_bytes']),
         sessionTxBytes: CcTailscalePeer._int(m['session_tx_bytes']),
       );
+}
+
+/// Состояния туннеля `masque-client` (ядро SPEC 203 §3). Строки ядра.
+abstract final class CcMasqueState {
+  /// Идёт попытка или ядро только что запущено.
+  static const connecting = 'connecting';
+
+  /// Туннель открыт. Что по нему идёт трафик, это не обещает.
+  static const up = 'up';
+
+  /// Последняя попытка не удалась, следующая ждёт паузы.
+  static const down = 'down';
+
+  /// Приостановлен, пока не нужен; откроется следующим обращением.
+  static const asleep = 'asleep';
+}
+
+/// Ответ `GetMasqueStatus` (ядро SPEC 203). `*Unix` — Unix-секунды, 0 — не
+/// было. Успешная попытка ошибок не стирает. Незнакомое [state] хранится как
+/// пришло.
+class CcMasqueStatus {
+  const CcMasqueStatus({
+    this.state = '',
+    this.transport = '',
+    this.connectedSinceUnix = 0,
+    this.lastError = '',
+    this.lastErrorUnix = 0,
+    this.http3Error = '',
+    this.http3ErrorUnix = 0,
+    this.handshakeDetour = '',
+  });
+
+  final String state;
+
+  /// `h3` / `h2` / `h1`; пусто, если [state] не `up`.
+  final String transport;
+  final int connectedSinceUnix;
+
+  /// Последняя неудачная попытка или обрыв открытого туннеля.
+  final String lastError;
+  final int lastErrorUnix;
+
+  /// Почему HTTP/3 в последний раз уступил HTTP/2.
+  final String http3Error;
+  final int http3ErrorUnix;
+
+  /// Узел, через который открыт туннель. Пусто и у ядра без этого поля.
+  final String handshakeDetour;
+
+  factory CcMasqueStatus.fromMap(Map<String, dynamic> m) => CcMasqueStatus(
+        state: '${m['state'] ?? ''}',
+        transport: '${m['transport'] ?? ''}',
+        connectedSinceUnix: _int(m['connected_since_unix']),
+        lastError: '${m['last_error'] ?? ''}',
+        lastErrorUnix: _int(m['last_error_unix']),
+        http3Error: '${m['http3_error'] ?? ''}',
+        http3ErrorUnix: _int(m['http3_error_unix']),
+        handshakeDetour: '${m['handshake_detour'] ?? ''}',
+      );
+
+  /// Поля ответа ядра как есть, для отладочного отчёта.
+  Map<String, Object?> toJson() => {
+        'state': state,
+        'transport': transport,
+        'connected_since_unix': connectedSinceUnix,
+        'last_error': lastError,
+        'last_error_unix': lastErrorUnix,
+        'http3_error': http3Error,
+        'http3_error_unix': http3ErrorUnix,
+        'handshake_detour': handshakeDetour,
+      };
 }

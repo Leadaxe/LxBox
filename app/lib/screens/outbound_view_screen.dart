@@ -19,6 +19,7 @@ import '../services/chains/chain_takeover.dart'
 import '../services/chains/chain_trouble_state.dart' show chainBodiesOfParsed;
 import '../services/runtime_chain.dart';
 import '../models/server_list.dart' show NodeRecordFlag;
+import '../services/masque_tunnel_status.dart' show kMasqueClientType;
 import '../services/settings_storage.dart';
 import '../services/taildrop_tags_sync.dart' show taildropRecordForTag;
 import '../vpn/cc_channel.dart';
@@ -30,6 +31,7 @@ import '../widgets/path_mtu_island.dart';
 import '../widgets/pool_view_dialog.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/tailscale_network_tab.dart';
+import '../widgets/masque_tunnel_section.dart';
 import '../widgets/wg_peers_section.dart';
 import 'home/node_actions.dart' show toggleEndpoint;
 import 'node_settings/exit_node_store.dart';
@@ -742,6 +744,14 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       _kvRow(context, getLocalText.s("Type"), kindLine),
       if (server.isNotEmpty)
         _kvRow(context, getLocalText.s("Server"), addressText(server, port)),
+      if (node.type == kMasqueClientType)
+        ListenableBuilder(
+          listenable: widget.homeController,
+          builder: (context, _) => MasqueTunnelSection(
+            tag: widget.tag,
+            tunnelUp: widget.homeController.state.tunnelUp,
+          ),
+        ),
       if (_isGroupNode)
         _kvRow(
             context,

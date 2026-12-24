@@ -6378,6 +6378,36 @@
   "asleep": {
     "value": "休眠"
   },
+  "Tunnel": {
+    "value": "隧道"
+  },
+  "Connected · %s": {
+    "value": "已连接 · %s"
+  },
+  "Not connected, retrying": {
+    "value": "未连接，正在重试"
+  },
+  "Asleep": {
+    "value": "休眠"
+  },
+  "Wakes up on the next request": {
+    "value": "下次请求时唤醒"
+  },
+  "since %s": {
+    "value": "自 %s 起"
+  },
+  "Last error, %s: %s": {
+    "value": "最近错误，%s：%s"
+  },
+  "Earlier error, %s: %s": {
+    "value": "之前的错误，%s：%s"
+  },
+  "HTTP/3 failed %s: %s": {
+    "value": "HTTP/3 失败，%s：%s"
+  },
+  "Opened through %s": {
+    "value": "通过 %s 打开"
+  },
   "turned off manually": {
     "value": "已手动关闭"
   },

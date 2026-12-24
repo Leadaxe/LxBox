@@ -141,6 +141,31 @@ void main() {
     final r = await call('GET', '/nodes/status', query: {'tag': 'wg'});
     final peer = (r['peers'] as List).single as Map;
     expect([r['state'], peer['last_handshake_s_ago'], peer['tx']], ['up', null, 5]);
+    expect(r.keys, ['tag', 'state', 'idle_s', 'peers']);
+  });
+
+  test('nodes/status: узел WARP — состояние туннеля, пустое — null', () async {
+    answers['ccGetOutboundConfig'] =
+        '{"tag":"warp","effective":{"type":"masque-client","tag":"warp"}}';
+    answers['ccGetMasqueStatus'] = {
+      'state': 'down',
+      'last_error': 'i/o timeout',
+      'last_error_unix': DateTime.now().millisecondsSinceEpoch ~/ 1000 - 60,
+    };
+    final r = await call('GET', '/nodes/status', query: {'tag': 'warp'});
+    expect(r.remove('last_error_s_ago'), inInclusiveRange(60, 65));
+    expect(r, {
+      'tag': 'warp',
+      'type': 'masque-client',
+      'state': 'down',
+      'transport': null,
+      'connected_s_ago': null,
+      'last_error': 'i/o timeout',
+      'http3_error': null,
+      'http3_error_s_ago': null,
+      'handshake_detour': null,
+    });
+    expect(calls.map((c) => c.method), isNot(contains('ccGetWireGuardStatus')));
   });
 
   test('stun: адрес, вид NAT и вывод', () async {
