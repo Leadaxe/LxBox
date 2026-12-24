@@ -25,6 +25,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_body.dart';
 import 'load_wait.dart';
 import 'subs.dart' show subLoadResult;
 import 'vpn_wait.dart';
@@ -665,12 +666,13 @@ Future<DebugResponse> _rebuildConfig(DebugContext ctx) async {
 }
 
 Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
-  final body = loadBody(req, const {'force', 'wait'});
+  final (:body, :ignored) = looseBody(req, const {'force', 'wait'});
   final force = loadForceOf(req, body);
   final wait = loadWaitOf(req, body);
   if (wait == null) {
     await automation.actionRefreshSubs(force, ctx);
-    return _ok('refresh-subs', {'force': force});
+    return _ok('refresh-subs',
+        {'force': force, if (ignored.isNotEmpty) 'ignored': ignored});
   }
   final updater = ctx.autoUpdater;
   if (updater == null) throw const Conflict('auto updater not ready');
@@ -698,6 +700,7 @@ Future<DebugResponse> _refreshSubs(DebugRequest req, DebugContext ctx) async {
   ];
   return _ok('refresh-subs', {
     'force': force,
+    if (ignored.isNotEmpty) 'ignored': ignored,
     'loaded': [for (final e in done) subLoadResult(e)],
     'changed': updater.lastPass.changed,
     'failed': updater.lastPass.failed,

@@ -141,11 +141,20 @@ void main() {
       ('/subs/$id/refresh', {'force': true}),
       ('/action/refresh-subs', {'wait': 'soon'}),
       ('/action/refresh-subs', {'force': 'maybe'}),
-      ('/action/refresh-subs', {'forse': true}),
     ]) {
       await expectLater(call(path, body: body), throwsA(isA<BadRequest>()),
           reason: '$path $body');
     }
+  });
+
+  test('проход по всем: лишнее в теле не мешает, но названо', () async {
+    expect(await call('/action/refresh-subs', body: {'force': false, 'x': 1}), {
+      'ok': true, 'action': 'refresh-subs', 'force': false, 'ignored': ['x'], //
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    final r = await call('/action/refresh-subs',
+        query: {'wait': 'true'}, body: ['force']);
+    expect(r['ignored'], ['the body: not a JSON object']);
   });
 
   test('предел запроса растёт на время ожидания', () {

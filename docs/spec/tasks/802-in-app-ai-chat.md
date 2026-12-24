@@ -1013,7 +1013,8 @@ loaded, the VPN restarted with the previous servers, and the assistant said «ap
 - Not loaded → 502, not in time → 504 `still_loading`. Both are errors on purpose: a batch
   stops at them, so the rebuild and the restart that follow are not done over old servers.
 - `force` and `wait` are read from the query and from the JSON body: in the body `force` used
-  to be lost. An unknown field of the body → 400.
+  to be lost. An unknown field of the body: 400 at `/subs/{id}/refresh`, as at all `/subs`
+  calls; at `/action/refresh-subs`, whose body was not read before, it is named in `ignored`.
 - `POST /subs/{id}/refresh` does not rebuild the config, also when the subscription is set to
   do it on update; `/action/refresh-subs` does, by that setting. The config is marked as
   outdated and is rebuilt on the way back to the home screen or at Start, without a banner.

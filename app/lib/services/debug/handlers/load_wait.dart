@@ -49,13 +49,10 @@ Duration loadWaitBudget(DebugRequest req) {
     return Duration.zero;
   }
   try {
-    return loadWaitOf(req, loadBody(req, const {'force', 'wait'})) ??
+    return loadWaitOf(req, looseBody(req, const {'wait'}).body) ??
         Duration.zero;
   } on DebugError {
     return Duration.zero;
   }
 }
 
-/// Тело этих вызовов: кроме [known], ничего. Пустое — тоже тело.
-Map<String, dynamic> loadBody(DebugRequest req, Set<String> known) =>
-    strictBody(req, known);

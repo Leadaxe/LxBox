@@ -733,7 +733,7 @@ Future<DebugResponse> _refresh(
   if (entry.list is! SubscriptionServers) {
     throw const Conflict('refresh requires SubscriptionServers (UserServer has no URL)');
   }
-  final wait = loadWaitOf(req, loadBody(req, const {'wait'}));
+  final wait = loadWaitOf(req, strictBody(req, const {'wait'}));
   if (wait == null) {
     // Fire-and-forget: долгий HTTP fetch, не держим TCP-коннект открытым.
     unawaited(sub.refreshEntry(entry));
