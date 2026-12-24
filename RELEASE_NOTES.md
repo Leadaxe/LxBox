@@ -213,8 +213,8 @@ Google Gemini или любым сервисом с API формата OpenAI, �
   30. The core opens the tunnel again in about 30 seconds. The WARP server
   address must be `162.159.198.2` or `162.159.199.2`.
 - **Handshake detour may need more than one attempt through some servers.** The
-  core repeats by itself. If WARP stays off, the reason is shown; pick another
-  server.
+  core repeats by itself: in a test the slowest opening took 17 seconds. If WARP
+  stays off, the reason is shown; pick another server.
 - With Handshake detour the tunnel opens in about 1 second instead of 0.3, and
   in about 3 seconds, at worst 10, where large packets do not pass, for
   example under another VPN.
@@ -424,8 +424,8 @@ Google Gemini или любым сервисом с API формата OpenAI, �
   открывает туннель заново примерно через 30 секунд. Адрес сервера WARP нужен
   `162.159.198.2` или `162.159.199.2`.
 - **Через некоторые серверы Handshake detour открывается не с первой попытки.**
-  Ядро повторяет само. Если WARP остаётся выключенным, причина показана;
-  выберите другой сервер.
+  Ядро повторяет само: в проверке самое долгое открытие заняло 17 секунд. Если
+  WARP остаётся выключенным, причина показана; выберите другой сервер.
 - С Handshake detour туннель открывается около 1 секунды вместо 0,3, а там, где
   не проходят большие пакеты, например под другим VPN, — около 3 секунд, в
   худшем случае 10.
