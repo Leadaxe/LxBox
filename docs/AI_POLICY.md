@@ -54,8 +54,7 @@ What to know about Google's terms:
 * on the free quota Google uses requests and answers to improve its products,
   and people at Google may read them. Google itself asks not to send personal or
   confidential data there. On the paid quota requests are not used to improve
-  products;
-* Google does not answer in every country.
+  products.
 
 Google may change its terms; the current text is
 [on its site](https://ai.google.dev/gemini-api/terms).
