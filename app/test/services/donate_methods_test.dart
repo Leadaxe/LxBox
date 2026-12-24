@@ -98,7 +98,7 @@ void main() {
 
     test('файл приложения: ru — сначала они, en и zh — только прежние',
         () async {
-      const roubles = ['sbp-ru', 'telegram-ru'];
+      const roubles = ['sbp-ru', 'sbp-ru-1500', 'telegram-ru'];
       final en = await ids('en');
       expect(en, isNotEmpty);
       expect(en, isNot(anyElement(isIn(roubles))));
@@ -106,9 +106,10 @@ void main() {
       expect(await ids('ru'), [...roubles, ...en]);
       expect(await ids('zh'), en);
       LocaleController.I.setting = 'ru';
-      final m = (await DonateMethods.I.load()).take(2).toList();
+      final m = (await DonateMethods.I.load()).take(3).toList();
       expect([for (final x in m) (x.title, x.url, x.kind)], [
-        ('Оплата СБП из РФ', 'https://pay.banka.bot/dNFHBF7', 'link'),
+        ('Оплата СБП из РФ · 500 ₽', 'https://pay.banka.bot/dNFHBF7', 'link'),
+        ('Оплата СБП из РФ · 1500 ₽', 'https://pay.banka.bot/dTN1JKM', 'link'),
         ('Через бота в Telegram', 'https://t.me/singbox_launcher/340/7882', 'link'),
       ]);
       // Вышедшие версии читают только `methods`.

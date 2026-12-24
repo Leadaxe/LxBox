@@ -4,8 +4,14 @@
     {
       "id": "sbp-ru",
       "kind": "link",
-      "title": "Оплата СБП из РФ",
+      "title": "Оплата СБП из РФ · 500 ₽",
       "url": "https://pay.banka.bot/dNFHBF7"
+    },
+    {
+      "id": "sbp-ru-1500",
+      "kind": "link",
+      "title": "Оплата СБП из РФ · 1500 ₽",
+      "url": "https://pay.banka.bot/dTN1JKM"
     },
     {
       "id": "telegram-ru",

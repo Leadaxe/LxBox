@@ -11,7 +11,7 @@ L×Box бесплатный, без рекламы, без подписок и �
 
 **Рублями:**
 
-- **[Оплата СБП из РФ](https://pay.banka.bot/dNFHBF7)**
+- **Оплата СБП из РФ: [500 ₽](https://pay.banka.bot/dNFHBF7) · [1500 ₽](https://pay.banka.bot/dTN1JKM)**
 - **[Через бота в Telegram](https://t.me/singbox_launcher/340/7882)**
 
 ---
