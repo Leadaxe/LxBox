@@ -10,6 +10,15 @@ paid features and none are planned.
 
 ---
 
+## GitHub Sponsors
+
+Card payment, monthly or one-time:
+**[github.com/sponsors/Leadaxe](https://github.com/sponsors/Leadaxe)**
+
+GitHub takes no fee from personal sponsorships.
+
+---
+
 ## Cryptocurrency
 
 ### USDT · TRON (TRC20) — preferred

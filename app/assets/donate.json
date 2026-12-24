@@ -2,6 +2,13 @@
   "$schema_comment": "§362/§423 — способы поддержки проекта: единственный источник донат-попапа (About → Поддержать проект). Этот файл бандлится в APK и он же раздаётся через raw.githubusercontent.com — приложение читает его только по клику пользователя (About → Support), кэширует последний удачный ответ, правка адресов НЕ требует релиза. Порядок массива = порядок в попапе. kind: crypto — строка с адресом, копированием и кнопкой оплаты (url — deeplink кошелька); link — просто кнопка-ссылка. note — необязательная поясняющая строка. title/note не переводятся: это названия сетей и брендов. Веб-версия страницы — docs/DONATE.md / docs/DONATE.ru.md, держать в соответствии.",
   "methods": [
     {
+      "id": "github-sponsors",
+      "kind": "link",
+      "title": "GitHub Sponsors",
+      "note": "Card payment, monthly or one-time",
+      "url": "https://github.com/sponsors/Leadaxe"
+    },
+    {
       "id": "usdt-trc20",
       "kind": "crypto",
       "title": "USDT · TRON (TRC20)",
