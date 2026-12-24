@@ -301,6 +301,8 @@ void main() {
       'https://github.com/who/repo/blob/main/a.md?plain=1#L10',
       'https://who.github.io/subs/list.json',
       'https://ru.wikipedia.org/wiki/VPN?action=raw',
+      'https://www.wikipedia.org/a',
+      'https://github.com#text',
       'https://t.me/singbox_launcher/4317',
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       'http://m.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -341,6 +343,22 @@ void main() {
       expect(labels.restoreBody(sent),
           'https://who.github.io/conv?url=$inner&x=1');
     }
+    // Имя и сам параметр в %-коде, пароль во вложенной, ключ перед ней.
+    for (final tail in [
+      '%74oken=S3CR',
+      'u=a%3Ftoken%3DS3CR',
+      'u=https://me:S3CR@github.com/a',
+      'key=S3CR,https://sub.example/S3CR',
+      'token=%ZZS3CR',
+    ]) {
+      sent = labels.maskText('$raw?$tail&x=1', message: true);
+      expect(sent, allOf(startsWith('$raw?'), endsWith('&x=1')), reason: tail);
+      expect(sent, isNot(contains('S3CR')), reason: tail);
+      expect(labels.restoreBody(sent), '$raw?$tail&x=1');
+    }
+    // Ссылка без пути, с якорем: разбор не падает.
+    expect(labels.maskText('https://p.example.com#a/b', message: true),
+        'https://p.example.com#a/b');
     const open = 'https://who.github.io/conv?url=https://github.com/a/b';
     expect(labels.maskText(open, message: true), open);
     sent = labels.maskText('https://me:pa55word@github.com/a/b', message: true);

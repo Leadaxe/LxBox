@@ -1,3 +1,5 @@
+import 'dart:math';
+
 /// Маскирует URL подписки до `scheme://host/***`.
 ///
 /// Провайдер-credentials обычно живут в path/token части URL
@@ -41,10 +43,22 @@ const _publicZones = ['.github.io', '.wikipedia.org'];
 
 /// Параметр, которым открывают закрытое: `?token=` у raw.githubusercontent.com,
 /// `secret`, `pass` в ссылке Telegram на прокси.
-final _linkKeyRe = RegExp(
-    r'[?&#;][^=&#;\s]*(?:token|key|secret|pass|pwd|sig|auth|session|code)'
-    r'[^=&#;\s]*=([^&#;\s]+)',
+final _keyNameRe = RegExp(
+    'token|key|secret|pass|pwd|sig|auth|session|code',
     caseSensitive: false);
+final _paramRe = RegExp(r'[?&#;]([^=&#;\s]*)=([^&#;\s]+)');
+
+/// Текст без %-кодирования; испорченное — `null`.
+String? _decoded(String s) {
+  try {
+    return Uri.decodeComponent(s);
+  } on ArgumentError {
+    return null;
+  }
+}
+
+bool _hasKey(String s) =>
+    _paramRe.allMatches(s).any((m) => _keyNameRe.hasMatch(m[1]!));
 
 /// Ссылка внутри ссылки (`?url=https://…`), и закодированная тоже.
 final _innerLinkRe =
@@ -58,30 +72,47 @@ List<({int start, int end})>? publicLinkKeys(String url) {
   if (u == null) return null;
   final web = u.scheme == 'https' || u.scheme == 'http';
   if (!web && u.scheme != 'tg') return null;
-  final host = u.host.toLowerCase().replaceFirst(RegExp(r'^(?:www|m)\.'), '');
+  final full = u.host.toLowerCase();
+  final host = full.replaceFirst(RegExp(r'^(?:www|m)\.'), '');
   if (web &&
       !_publicHosts.contains(host) &&
-      !_publicZones.any(host.endsWith)) {
+      !_publicZones.any(full.endsWith)) {
     return null;
   }
   final out = <({int start, int end})>[];
-  for (final m in _innerLinkRe.allMatches(url, url.indexOf('://') + 3)) {
-    String inner;
-    try {
-      inner = Uri.decodeComponent(m[0]!);
-    } on ArgumentError {
-      inner = '';
-    }
-    if (publicLinkKeys(inner)?.isEmpty ?? false) continue;
-    out.add((start: m.start, end: m.end));
+  // Пересеклись — одно место: в `?key=k,https://…` ключ и до ссылки.
+  void add(int start, int end) {
+    out.removeWhere((k) {
+      if (start >= k.end || end <= k.start) return false;
+      start = min(start, k.start);
+      end = max(end, k.end);
+      return true;
+    });
+    out.add((start: start, end: end));
   }
-  for (final m in _linkKeyRe.allMatches(url)) {
-    final from = m.end - m[1]!.length;
-    if (out.any((k) => from < k.end && m.end > k.start)) continue;
-    out.add((start: from, end: m.end));
+
+  for (final m in _innerLinkRe.allMatches(url, url.indexOf('://') + 3)) {
+    final inner = _decoded(m[0]!);
+    if (inner == null ||
+        _userInfoRe.hasMatch(inner) ||
+        (publicLinkKeys(inner)?.isNotEmpty ?? true)) {
+      add(m.start, m.end);
+    }
+  }
+  for (final m in _paramRe.allMatches(url)) {
+    final name = _decoded(m[1]!), value = _decoded(m[2]!);
+    if (name == null ||
+        value == null ||
+        _keyNameRe.hasMatch(name) ||
+        // Закодированный параметр внутри значения.
+        value != m[2] && _hasKey(value)) {
+      add(m.end - m[2]!.length, m.end);
+    }
   }
   return out..sort((a, b) => a.start - b.start);
 }
+
+final _userInfoRe = RegExp(r'://[^/?#\s@]+@');
 
 /// Адрес подписки для ответов API: ссылка на открытый сайт — целиком, кроме
 /// пароля и ключей в параметрах; остальные — [maskSubscriptionUrl].
@@ -92,7 +123,7 @@ String shownSubscriptionUrl(String raw) {
   for (final k in keys.reversed) {
     out = out.replaceRange(k.start, k.end, '***');
   }
-  return out.replaceFirst(RegExp(r'://[^/?#\s@]+@'), '://***@');
+  return out.replaceFirst(_userInfoRe, '://***@');
 }
 
 /// §638 — скрыть сетевые адреса в произвольном тексте ошибки (IPv4, IPv6,
