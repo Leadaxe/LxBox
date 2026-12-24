@@ -190,8 +190,9 @@ off.
   preview. Save checks only the path syntax and Value; matches are checked by
   the next build.
 - No grouping of mixins and no shared toggle.
-- The launcher's backup schema does not declare the `mixins` section yet; the
-  launcher warns about an unknown field when importing such a backup.
+- The launcher newer than 2.4.12 carries mixins through an LX Backup in both
+  directions; 2.4.12 and older warn about an unknown field and do not import
+  them.
 - Debug API endpoints (list, create, `PATCH`, delete, reorder, preview of one
   mixin) — [Debug API reference](../../../../api/debug-api-reference.md#mixins-crud--mixins).
 
