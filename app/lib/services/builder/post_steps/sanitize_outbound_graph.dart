@@ -385,8 +385,8 @@ bool _sanitizeEntryRefs(
       dropHandshake(e, 'it is not in the final config');
       return true;
     }
-    if (_leadsNowhere(helper, byTag, {blockTag, directTag}, <String>{})) {
-      dropHandshake(e, 'it has no servers left, only direct or block');
+    if (_hasServiceExit(helper, byTag, {blockTag, directTag})) {
+      dropHandshake(e, 'it can lead directly or to a block, not only to servers');
       return true;
     }
   }
@@ -551,23 +551,22 @@ bool _sanitizeEntryRefs(
   return changed;
 }
 
-/// Помощник [tag] ведёт только в `direct`/`block` ([service]): сам такой или
-/// группа, где вглубь ничего другого нет.
-bool _leadsNowhere(
+/// Может ли помощник [tag] выйти напрямую или в блок: сам такой выход или
+/// группа, где вглубь есть ХОТЯ БЫ ОДИН. Селектор на старте вправе встать на
+/// `direct`, и WARP открылся бы со своей страной.
+bool _hasServiceExit(
   String tag,
   Map<String, Map<String, dynamic>> byTag,
-  Set<String> service,
-  Set<String> visiting,
-) {
+  Set<String> service, [
+  Set<String>? visited,
+]) {
   if (service.contains(tag)) return true;
   final e = byTag[tag];
-  if (e == null || !_isGroup(e)) return false;
-  final members = _membersOf(e);
-  if (members.isEmpty || !visiting.add(tag)) return false;
-  final all =
-      members.every((m) => _leadsNowhere(m, byTag, service, visiting));
-  visiting.remove(tag);
-  return all;
+  if (e == null) return false;
+  if (e['type'] == 'direct' || e['type'] == 'block') return true;
+  final seen = visited ?? <String>{};
+  if (!_isGroup(e) || !seen.add(tag)) return false;
+  return _membersOf(e).any((m) => _hasServiceExit(m, byTag, service, seen));
 }
 
 /// §393 A4 правило 4 — ведёт ли собственный `detour` узла [node] в группу

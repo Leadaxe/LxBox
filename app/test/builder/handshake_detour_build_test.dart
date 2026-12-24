@@ -442,6 +442,20 @@ void main() {
           ]),
       unavailable
     ),
+    'Направление с сервером и direct': (
+      () => _build([
+            _server(_vless('de')),
+            _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2')),
+          ], directions: const [
+            Direction(tag: 'vpn-1', label: 'VPN'),
+            Direction(
+                tag: 'vpn-2',
+                label: 'A',
+                nodeFilter: 'de',
+                includeDirect: true),
+          ]),
+      unavailable
+    ),
     'группа, где остались одни заглушки': (
       () => _build([
             _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-3')),
@@ -632,6 +646,51 @@ void main() {
       };
       final f = checkChainTakeover(chainBodiesOf(config), ['c']).single;
       expect(f.fault, ChainTakeoverFault.detourRing);
+    });
+  });
+
+  group('санитайзер: прямой или блокирующий выход у помощника', () {
+    const direct = kDirectOutboundTag;
+    const block = kBlockOutboundTag;
+    // Состав помощника `h` и вложенной `in` → остаётся ли узел.
+    final cases = <String, (List<String>, List<String>, bool)>{
+      'direct первым': ([direct, 'de'], const [], false),
+      'direct вторым': (['de', direct], const [], false),
+      'direct во вложенной группе': (['de', 'in'], ['us', direct], false),
+      'block в составе': (['de', block], const [], false),
+      'только серверы': (['de', 'us'], const [], true),
+      'только серверы, с вложенной': (['de', 'in'], ['us', 'de'], true),
+    };
+    cases.forEach((name, c) {
+      test(name, () {
+        final (own, inner, stays) = c;
+        final config = <String, dynamic>{
+          'outbounds': [
+            {'type': 'direct', 'tag': direct},
+            {'type': 'block', 'tag': block},
+            {'type': 'vless', 'tag': 'de'},
+            {'type': 'vless', 'tag': 'us'},
+            if (inner.isNotEmpty)
+              {'type': 'selector', 'tag': 'in', 'outbounds': inner},
+            {'type': 'selector', 'tag': 'h', 'outbounds': own},
+          ],
+          'endpoints': [
+            {'type': 'masque-client', 'tag': 'warp', 'handshake_detour': 'h'},
+          ],
+        };
+        final drops = <String>[];
+        sanitizeOutboundGraph(config,
+            onHandshakeUnavailable: (node, target, _) =>
+                drops.add('$node $target'));
+        final left = config['endpoints'] as List;
+        if (stays) {
+          expect(left.single['handshake_detour'], 'h');
+          expect(drops, isEmpty);
+        } else {
+          expect(left, isEmpty);
+          expect(drops, ['warp h']);
+        }
+      });
     });
   });
 
