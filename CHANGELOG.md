@@ -19,6 +19,11 @@
   сказать, почему подписка пустая. Пароли и ключи в параметрах вырезаются
   по-прежнему, ссылки остальных подписок скрыты, как раньше.)
 
+- **Support the project: payment in roubles.** With the Russian interface the
+  dialog starts with SBP and the Telegram bot; in other languages nothing
+  changes. (RU: Поддержать проект: оплата рублями. При русском интерфейсе первыми
+  идут СБП и бот в Telegram, при остальных языках всё как было.)
+
 - **The app log tells what became of each request of the AI chat.** Received,
   waits for the card, interrupted and why, the results are delivered; without
   the contents. A file of the chat that could not be read is reported too: the

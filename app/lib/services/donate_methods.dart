@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
 import 'app_log.dart';
+import 'l10n/locale_controller.dart';
 import 'settings_storage.dart';
 import 'subscription/user_agent.dart';
 
@@ -28,6 +29,7 @@ class DonateMethod {
     required this.url,
     this.address,
     this.note,
+    this.noteRu,
   });
 
   final String id;
@@ -46,6 +48,12 @@ class DonateMethod {
 
   /// Необязательная поясняющая строка.
   final String? note;
+
+  /// Она же для русского интерфейса (`note_ru`); нет — показывается [note].
+  final String? noteRu;
+
+  String? noteFor(String tag) =>
+      tag == 'ru' && (noteRu?.isNotEmpty ?? false) ? noteRu : note;
 
   bool get isCrypto => kind == 'crypto';
 
@@ -66,9 +74,13 @@ class DonateMethod {
       url: url,
       address: address,
       note: raw['note'] as String?,
+      noteRu: switch (raw['note_ru']) { final String s => s, _ => null },
     );
   }
 }
+
+/// Способы для всех и те, что добавляются при русском интерфейсе.
+typedef _Methods = ({List<DonateMethod> all, List<DonateMethod> ru});
 
 class DonateMethods {
   DonateMethods._();
@@ -87,10 +99,19 @@ class DonateMethods {
   @visibleForTesting
   http.Client? httpClientForTesting;
 
-  List<DonateMethod>? _cache;
+  _Methods? _cache;
 
-  /// Порядок как в файле. Повторный вызов отдаёт кэш процесса.
+  /// Порядок как в файле; при русском интерфейсе первыми идут рублёвые способы
+  /// (`methods_ru`, решение владельца 24.12.2026). Решает только язык, страну
+  /// приложение не определяет. Повторный вызов отдаёт кэш процесса.
   Future<List<DonateMethod>> load() async {
+    final m = await _load();
+    return LocaleController.I.effectiveTag == 'ru'
+        ? [...m.ru, ...m.all]
+        : m.all;
+  }
+
+  Future<_Methods> _load() async {
     final cached = _cache;
     if (cached != null) return cached;
     // §221 — закрываем самосозданный клиент (owned), иначе течёт на каждый показ.
@@ -102,7 +123,7 @@ class DonateMethods {
           .timeout(_httpTimeout);
       if (resp.statusCode == 200) {
         final parsed = _parse(resp.body);
-        if (parsed.isNotEmpty) {
+        if (parsed.all.isNotEmpty) {
           await SettingsStorage.setVar(_cacheKey, resp.body);
           return _cache = parsed;
         }
@@ -115,7 +136,7 @@ class DonateMethods {
     final cachedRaw = await SettingsStorage.getVar(_cacheKey, '');
     if (cachedRaw.isNotEmpty) {
       final parsed = _parse(cachedRaw);
-      if (parsed.isNotEmpty) return _cache = parsed;
+      if (parsed.all.isNotEmpty) return _cache = parsed;
     }
     // Первый запуск без сети — bundled-копия (адреса на момент сборки: хуже
     // свежих, но лучше пустого попапа).
@@ -123,18 +144,25 @@ class DonateMethods {
       return _cache = _parse(await rootBundle.loadString(_asset));
     } catch (e) {
       AppLog.I.debug('DonateMethods: bundled asset failed ($e)');
-      return _cache = const [];
+      return _cache = _none;
     }
   }
 
-  static List<DonateMethod> _parse(String body) {
+  static const _Methods _none = (all: [], ru: []);
+
+  /// `methods_ru` — отдельным ключом: вышедшие версии показывают всё из
+  /// `methods`, а этого ключа не знают.
+  static _Methods _parse(String body) {
     try {
       final raw = jsonDecode(body);
-      final list = (raw is Map ? raw['methods'] : null);
-      if (list is! List) return const [];
-      return [for (final m in list) ?DonateMethod.fromJson(m)];
+      if (raw is! Map) return _none;
+      List<DonateMethod> of(String key) => [
+            if (raw[key] case final List<Object?> l)
+              for (final m in l) ?DonateMethod.fromJson(m),
+          ];
+      return (all: of('methods'), ru: of('methods_ru'));
     } catch (_) {
-      return const [];
+      return _none;
     }
   }
 
