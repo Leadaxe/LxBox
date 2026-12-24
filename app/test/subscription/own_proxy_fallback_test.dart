@@ -67,6 +67,8 @@ void main() {
       ));
       req.response
         ..statusCode = proxyCode
+        ..headers.set('subscription-userinfo',
+            'upload=1; download=2; total=10; expire=1893456000')
         ..write(body);
       await req.response.close();
     });
@@ -113,6 +115,10 @@ void main() {
     final url = await deadUrl();
     final r = await fetchRaw(src(url));
     expect(r.body, body);
+    // Остаток трафика и срок — как при прямом скачивании.
+    expect(r.meta?.downloadBytes, 2);
+    expect(r.meta?.totalBytes, 10);
+    expect(r.meta?.expireTimestamp, 1893456000);
     expect(viaProxy, [
       (uri: 'GET $url', auth: 'user:p@s%s:x', ua: 'UA/1', hwid: 'hwid-1')
     ]);
