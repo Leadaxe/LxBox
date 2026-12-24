@@ -158,7 +158,7 @@
   секунд: ERR оставался на сервере, который уже работал. Автопинг больше не
   останавливает пинг, который вы запустили сами.)
 
-- **Core sing-box-lx `v1.15.0-lx.1-rc.9`
+- **Core sing-box-lx `v1.15.0-lx.1-rc.10`
   ([task 817](docs/spec/tasks/817-strict-core-options.md)).** A site blocked by
   its domain no longer opens on the browser's second try over QUIC. An app that
   uses IPv6 through a server without IPv6 gets a refusal at once and goes to
@@ -168,8 +168,11 @@
   packets. A delay check trusts a root certificate set in the config. A WARP
   WireGuard server no longer hangs until the app is restarted after a network
   change. A WireGuard or AmneziaWG server that does not answer goes silent when
-  there is no traffic and does not drain the battery. (RU: Ядро
-  sing-box-lx `v1.15.0-lx.1-rc.9`. Сайт, запрещённый по домену, больше не
+  there is no traffic and does not drain the battery. A site opened right after
+  the start of the VPN through WARP MASQUE, OpenVPN, OpenConnect, IKEv2 or SSTP
+  waits for the server to connect instead of showing an error. WARP MASQUE comes
+  up faster where QUIC is cut or loses packets. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.10`. Сайт, запрещённый по домену, больше не
   открывается со второй попытки браузера по QUIC. Приложение, которое идёт по
   IPv6 через сервер без IPv6, сразу получает отказ и переходит на IPv4;
   выключатель — в правиле Traffic Processing. WARP больше не молчит 15–20 секунд
@@ -177,7 +180,10 @@
   UDP-пакеты. Проверка задержки доверяет корневому сертификату из конфига. Узел
   WARP WireGuard больше не зависает до перезапуска приложения после смены сети.
   Узел WireGuard или AmneziaWG, который не отвечает, замолкает, когда трафика
-  нет, и не расходует батарею.)
+  нет, и не расходует батарею. Сайт, открытый сразу после старта VPN через WARP
+  MASQUE, OpenVPN, OpenConnect, IKEv2 или SSTP, ждёт подключения сервера, а не
+  показывает ошибку. WARP MASQUE поднимается быстрее там, где QUIC режут или
+  теряются пакеты.)
 
 - **A node the core refuses no longer blocks a restart of the VPN**
   ([task 818](docs/spec/tasks/818-check-config-before-reload.md)). When an
