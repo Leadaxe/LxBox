@@ -11,6 +11,15 @@ L×Box бесплатный, без рекламы, без подписок и �
 
 ---
 
+## GitHub Sponsors
+
+Оплата картой, ежемесячно или разово:
+**[github.com/sponsors/Leadaxe](https://github.com/sponsors/Leadaxe)**
+
+С личных спонсоров GitHub комиссию не берёт.
+
+---
+
 ## Криптовалюта
 
 ### USDT · TRON (TRC20) — предпочтительно
