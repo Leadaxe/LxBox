@@ -25,7 +25,7 @@ subscription screen.
 
 | Parameter | Where | Values | Default |
 |---|---|---|---|
-| Ping URL & timeout… | long-press on the test button; "Shared with the home screen ping" | URL (empty = core default), ms | global; timeout 3000 ms |
+| Ping URL & timeout… | long-press on the test button; "Shared with the home screen ping" | URL (empty = default), ms | global; timeout 3000 ms |
 | Ping color thresholds… | same place | "Green up to", "Yellow up to", "Orange up to", ms; above — red | 250 / 500 / 700 |
 | Disable slower than… | the "Test actions" menu | ms | the orange threshold |
 

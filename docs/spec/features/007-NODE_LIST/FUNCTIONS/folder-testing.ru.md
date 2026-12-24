@@ -24,7 +24,7 @@
 
 | Параметр | Где | Значения | Дефолт |
 |---|---|---|---|
-| Ping URL & timeout… | long-press кнопки теста; «Shared with the home screen ping» | URL (пусто = умолчание ядра), мс | глобальные; timeout 3000 мс |
+| Ping URL & timeout… | long-press кнопки теста; «Shared with the home screen ping» | URL (пусто = по умолчанию), мс | глобальные; timeout 3000 мс |
 | Ping color thresholds… | там же | «Green up to», «Yellow up to», «Orange up to», мс; выше — красный | 250 / 500 / 700 |
 | Disable slower than… | меню «Test actions» | мс | оранжевый порог |
 

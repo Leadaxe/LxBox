@@ -570,7 +570,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
               autocorrect: false,
               decoration: InputDecoration(
                 labelText: getLocalText.s("Test URL"),
-                hintText: getLocalText.s("empty = core default"),
+                hintText: getLocalText.s("empty = default"),
                 border: const OutlineInputBorder(),
                 isDense: true,
               ),

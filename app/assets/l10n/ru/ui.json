@@ -6156,8 +6156,8 @@
   "empty = all servers": {
     "value": "пусто = все серверы"
   },
-  "empty = core default": {
-    "value": "пусто = значение ядра по умолчанию"
+  "empty = default": {
+    "value": "пусто = по умолчанию"
   },
   "empty = no prefix": {
     "value": "пусто = без префикса"
