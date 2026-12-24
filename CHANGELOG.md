@@ -610,6 +610,13 @@
 
 ### Fixed
 
+- **No needless «Config changed — restart VPN to apply».** After two restarts of
+  the VPN within a few seconds the app no longer knew which config the core was
+  running, and any saved change asked for a restart until the next one. (RU:
+  Лишней подсказки «Config changed — restart VPN to apply» больше нет. После двух
+  перезапусков VPN с разницей в несколько секунд приложение не знало, на каком
+  конфиге работает ядро, и любое сохранение просило перезапуск.)
+
 - **Replace existing no longer leaves the main direction without servers.** When
   the chosen outbound is the main direction and this choice would send every
   server in it through itself, the app refuses with the same message as when you
