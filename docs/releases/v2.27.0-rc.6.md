@@ -90,8 +90,9 @@ WARP по MASQUE с Handshake detour, обновление поверх преж
   - Every action is shown on a card: what was called and what came of it. With
     your own key the assistant asks before every change until you allow
     otherwise in the chat settings. It always asks before deleting data.
-  - **Undo all** returns the settings to how they were before its first
-    change; the card says in advance if something cannot be brought back. The
+  - **Undo these** takes back the last card only, **Undo all** returns the
+    settings to how they were before its first change, and the assistant is told
+    at once; the card says in advance if something cannot be brought back. The
     **Stop** button lets the action in progress finish and starts no more.
   - The requests are prepared by the L×Box chat server, so the conversation
     goes through it. The key stays on the phone and is sent only to Google.
@@ -246,6 +247,9 @@ WARP по MASQUE с Handshake detour, обновление поверх преж
   sometimes comes up without traffic: in a test with 20% loss, 3 starts out of
   30. The core opens the tunnel again in about 30 seconds. Handshake detour
   was checked with the server address `162.159.198.2:443`.
+- **Handshake detour does not work through every server.** Through two servers
+  out of three tried WARP did not connect: another server answered instead of
+  it. WARP then stays off with the reason shown; pick another server.
 - With Handshake detour the tunnel opens in about 1 second instead of 0.3, and
   in about 3 seconds, at worst 10, where large packets do not pass, for
   example under another VPN.
@@ -281,7 +285,9 @@ WARP по MASQUE с Handshake detour, обновление поверх преж
   - Каждое действие видно карточкой: что вызвано и что получилось. Со своим
     ключом помощница спрашивает перед каждым изменением, пока вы не разрешите
     иное в настройках чата. Перед удалением данных спрашивает всегда.
-  - **Undo all** возвращает настройки к состоянию до её первого изменения; если
+  - **Undo these** отменяет только последнюю карточку, **Undo all** возвращает
+    настройки к состоянию до её первого изменения; помощница сразу узнаёт об
+    откате; если
     что-то вернуть нельзя, карточка говорит об этом заранее. Кнопка **Stop**
     даёт закончиться начатому действию, новые не начинаются.
   - Запросы готовит сервер чата L×Box, поэтому разговор идёт через него. Ключ
@@ -436,6 +442,9 @@ WARP по MASQUE с Handshake detour, обновление поверх преж
   поднимается без трафика: в проверке при потере 20 % — 3 старта из 30. Ядро
   открывает туннель заново примерно через 30 секунд. Handshake detour проверен
   с адресом сервера `162.159.198.2:443`.
+- **Handshake detour работает не через каждый сервер.** Через два сервера из
+  трёх WARP не подключился: вместо него ответил посторонний сервер. WARP тогда
+  остаётся выключенным, причина показана; выберите другой сервер.
 - С Handshake detour туннель открывается около 1 секунды вместо 0,3, а там, где
   не проходят большие пакеты, например под другим VPN, — около 3 секунд, в
   худшем случае 10.
