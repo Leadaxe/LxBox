@@ -10,16 +10,20 @@ import '../subscription/user_agent.dart';
 import 'ai_level.dart';
 import 'model_path.dart';
 
-/// Поставщик моделей с API формата OpenAI.
+/// Сервис с API формата OpenAI: заготовка из [kAiProviders] или она же с
+/// правками человека.
 final class AiProvider {
   const AiProvider({
     required this.id,
     required this.name,
     required this.baseUrl,
     required this.groups,
-    required this.keyPage,
-    required this.limitsPage,
-    required this.keySteps,
+    this.keyPage = '',
+    this.limitsPage = '',
+    this.keySteps = _noSteps,
+    this.keyNote = _noText,
+    this.keyButton = _noText,
+    this.custom = false,
   });
 
   final String id;
@@ -29,9 +33,64 @@ final class AiProvider {
   /// берут никогда: туда уходит ключ человека.
   final String baseUrl;
 
-  /// Проверенные нами модели по силе, в каждой группе — в порядке очереди.
-  /// Новая модель — новая строка здесь, и больше нигде.
+  /// Модели по силе, в каждой группе — в порядке очереди. У заготовки —
+  /// проверенные нами: новая модель — новая строка там, и больше нигде.
   final Map<AiLevel, List<String>> groups;
+
+  /// «Свой адрес»: его, как и модели, вписывает человек.
+  final bool custom;
+
+  /// Как назвать сервис в чате: у своего адреса имени нет, есть хост.
+  String get title {
+    if (!custom) return name;
+    final u = Uri.tryParse(baseUrl);
+    if (u == null || u.host.isEmpty) return name;
+    return u.hasPort ? '${u.host}:${u.port}' : u.host;
+  }
+
+  /// Чей это ключ: схема, хост и порт. Ключ с другого места сюда не уходит.
+  String get place => custom ? '$id ${aiOrigin(baseUrl)}' : id;
+
+  /// Свой адрес внутри заготовки.
+  AiProvider at(String url) => custom ? _edited(baseUrl: url) : this;
+
+  AiProvider withModels(Map<AiLevel, List<String>> g) => _edited(groups: {
+        for (final l in AiLevel.values)
+          if (g[l] case final List<String> m when m.isNotEmpty) l: [...m],
+      });
+
+  /// Одна модель — для «Проверить».
+  AiProvider only(String model) => _edited(groups: {
+        AiLevel.low: [model],
+      });
+
+  AiProvider _edited({String? baseUrl, Map<AiLevel, List<String>>? groups}) =>
+      AiProvider(
+        id: id,
+        name: name,
+        baseUrl: baseUrl ?? this.baseUrl,
+        groups: groups ?? this.groups,
+        keyPage: keyPage,
+        limitsPage: limitsPage,
+        keySteps: keySteps,
+        keyNote: keyNote,
+        keyButton: keyButton,
+        custom: custom,
+      );
+
+  /// Заготовка, из которой сделан сервис.
+  AiProvider get preset =>
+      aiProviders.firstWhere((p) => p.id == id, orElse: () => this);
+
+  /// Те же модели в том же порядке.
+  bool sameModels(AiProvider b) => AiLevel.values.every((l) {
+        final x = modelsOf(l), y = b.modelsOf(l);
+        return x.length == y.length &&
+            x.indexed.every((e) => e.$2 == y[e.$1]);
+      });
+
+  bool same(AiProvider b) =>
+      id == b.id && baseUrl == b.baseUrl && sameModels(b);
 
   List<String> modelsOf(AiLevel l) => groups[l] ?? const [];
 
@@ -43,13 +102,15 @@ final class AiProvider {
 
   /// Выбранная группа или, если в ней пусто, ближайшая ниже.
   AiLevel nearest(AiLevel l) =>
-      levels.lastWhere((x) => x.index <= l.index, orElse: () => levels.first);
+      levels.lastWhere((x) => x.index <= l.index,
+          orElse: () => levels.isEmpty ? l : levels.first);
 
-  /// Кого спрашивать по очереди: с выбранной группы и вниз до конца.
-  List<String> queueFrom(AiLevel l) => [
+  /// Кого спрашивать по очереди: с выбранной группы и вниз до конца. Одну и ту
+  /// же модель дважды не спрашивают.
+  List<String> queueFrom(AiLevel l) => {
         for (final x in levels.reversed)
           if (x.index <= nearest(l).index) ...modelsOf(x),
-      ];
+      }.toList();
 
   /// Сила модели, выбранной по имени прежней сборкой; незнакомая — Low.
   AiLevel levelOf(Object? model) => AiLevel.values.firstWhere(
@@ -62,7 +123,46 @@ final class AiProvider {
   /// Страница, где видны лимиты ключа.
   final String limitsPage;
   final List<String> Function() keySteps;
+
+  /// Приписка под шагами и надпись на кнопке страницы ключа.
+  final String Function() keyNote;
+  final String Function() keyButton;
 }
+
+List<String> _noSteps() => const [];
+String _noText() => '';
+
+/// Схема, хост и порт адреса; пусто — адрес не введён или не годится.
+String aiOrigin(String url) {
+  final u = Uri.tryParse(url);
+  return u == null || !u.isScheme('http') && !u.isScheme('https') || u.host.isEmpty
+      ? ''
+      : u.origin;
+}
+
+/// Введённый адрес API: без пробелов, косых черт на конце и хвостов, с
+/// которыми его копируют из документации. `null` — это не адрес.
+String? aiCleanUrl(String raw) {
+  var s = raw.replaceAll(RegExp('[\u200B-\u200D\u2060\uFEFF]'), '').trim();
+  if (s.isEmpty || s.contains(RegExp(r'\s'))) return null;
+  if (!s.contains('://')) {
+    // Без схемы одно слово — это не адрес, а недописанное.
+    if (!s.contains(RegExp('[.:]'))) return null;
+    s = 'https://$s';
+  }
+  final u = Uri.tryParse(s);
+  if (u == null || aiOrigin(s).isEmpty || u.userInfo.isNotEmpty) return null;
+  var path = u.path;
+  for (var was = ''; was != path;) {
+    was = path;
+    path = path.replaceFirst(RegExp(r'(/+|/chat/completions|/models)$'), '');
+  }
+  return '${u.origin}$path';
+}
+
+/// Имя модели, которое примет сервер чата.
+bool aiModelNameOk(String name) =>
+    RegExp(r'^[A-Za-z0-9_.:/@~+-]{1,120}$').hasMatch(name);
 
 List<String> _googleSteps() => [
       getLocalText.s("Open Google AI Studio with the button below. You need a Google account."),
@@ -71,7 +171,11 @@ List<String> _googleSteps() => [
       getLocalText.s("Tap “Check connection”."),
     ];
 
-/// Все поставщики; новый — это ещё одна запись.
+String _googleNote() =>
+    getLocalText.s("You do not need to set up payment (Set up billing).");
+String _googleButton() => getLocalText.s("Open Google AI Studio");
+
+/// Все сервисы; новый — это ещё одна запись.
 const kAiProviders = [
   AiProvider(
     id: 'google',
@@ -84,6 +188,15 @@ const kAiProviders = [
     keyPage: 'https://aistudio.google.com/apikey',
     limitsPage: 'https://aistudio.google.com/rate-limit',
     keySteps: _googleSteps,
+    keyNote: _googleNote,
+    keyButton: _googleButton,
+  ),
+  AiProvider(
+    id: 'custom',
+    name: '',
+    baseUrl: '',
+    groups: {},
+    custom: true,
   ),
 ];
 
@@ -128,12 +241,48 @@ final class AiOwnModel {
   AiOwnModel withLevel(AiLevel l) =>
       AiOwnModel(provider: provider, key: key, level: l, on: on);
 
+  AiOwnModel withProvider(AiProvider p) =>
+      AiOwnModel(provider: p, key: key, level: level, on: on);
+
+  /// Есть всё, чтобы спрашивать: адрес, ключ и хотя бы одна модель Low.
+  bool get complete =>
+      key.isNotEmpty &&
+      aiOrigin(provider.baseUrl).isNotEmpty &&
+      provider.modelsOf(AiLevel.low).isNotEmpty;
+
+  /// Человек ещё ничего не ввёл.
+  bool get blank => key.isEmpty && provider.same(provider.preset);
+
   /// Ключ копируют с пробелами и переводами строк.
   static String cleanKey(String raw) =>
       raw.replaceAll(RegExp('[\\s\u200B-\u200D\u2060\uFEFF]'), '');
 
-  Map<String, Object?> toJson() =>
-      {'provider': provider.id, 'key': key, 'level': level.name, 'on': on};
+  Map<String, Object?> toJson() => {
+        'provider': provider.id,
+        if (provider.custom) 'url': provider.baseUrl,
+        // Нетронутые модели не пишутся: новая версия даст свои.
+        if (!provider.sameModels(provider.preset))
+          'models': {
+            for (final l in provider.levels) l.name: provider.modelsOf(l),
+          },
+        'key': key,
+        'level': level.name,
+        'on': on,
+      };
+
+  static AiProvider _provider(AiProvider p, Map<Object?, Object?> j) {
+    final url = j['url'], models = j['models'];
+    return (url is String ? p.at(url) : p).withModels(models is Map
+        ? {
+            for (final l in AiLevel.values)
+              if (models[l.name] case final List<Object?> m)
+                l: [
+                  for (final x in m)
+                    if (x is String && aiModelNameOk(x)) x,
+                ],
+          }
+        : p.groups);
+  }
 
   /// [draft] — черновик: ключ в нём ещё не введён.
   static AiOwnModel? fromJson(Object? j, {bool draft = false}) {
@@ -142,13 +291,14 @@ final class AiOwnModel {
     if (key is! String || key.isEmpty && !draft) return null;
     for (final p in aiProviders) {
       if (p.id == j['provider']) {
-        return AiOwnModel(
-            provider: p,
+        final own = AiOwnModel(
+            provider: _provider(p, j),
             key: key,
             level: j['level'] == null
                 ? p.levelOf(j['model'])
                 : AiLevel.parse(j['level']),
             on: j['on'] == true);
+        return draft || own.complete ? own : null;
       }
     }
     return null;
@@ -261,6 +411,53 @@ class AiModelCaller {
   Duration? get lastTook => _lastTook;
   Duration? _lastTook;
 
+  /// Чем сервис объяснил последний отказ 401 или 403: тело такого ответа серверу
+  /// чата не уходит, слова видит только человек. Ключ в них скрыт.
+  String get lastWords => _lastWords;
+  String _lastWords = '';
+
+  static String _wordsOf(AiOwnModel own, http.Response r) {
+    final text = own
+        .hideKey(utf8.decode(r.bodyBytes, allowMalformed: true), parts: true);
+    Object? j;
+    try {
+      j = jsonDecode(text);
+    } on FormatException {
+      return ''; // страница прокси
+    }
+    if (j is List && j.isNotEmpty) j = j.first;
+    final e = j is Map ? j['error'] ?? j : null;
+    final m = e is Map ? e['message'] : e;
+    if (m is! String) return '';
+    final s = m.trim();
+    return s.length > 300 ? '${s.substring(0, 300)}…' : s;
+  }
+
+  /// Тело запроса для [model]. Глубина раздумий и подпись мыслей у вызовов
+  /// (`extra_content`) — только для Gemini: без подписи он отказывает, а чужой
+  /// сервис может отказать на самих полях.
+  static Map<Object?, Object?> _bodyFor(Object? body, String model) {
+    final out = <Object?, Object?>{if (body is Map) ...body, 'model': model};
+    if (model.startsWith('gemini-')) return out;
+    out.remove('reasoning_effort');
+    if (out['messages'] case final List messages) {
+      out['messages'] = [
+        for (final m in messages)
+          if (m is Map && m['tool_calls'] is List)
+            {
+              ...m,
+              'tool_calls': [
+                for (final c in m['tool_calls'] as List)
+                  c is Map ? ({...c}..remove('extra_content')) : c,
+              ],
+            }
+          else
+            m,
+      ];
+    }
+    return out;
+  }
+
   /// Соединения не было вовсе. Поддельный клиент тестов о соединении не
   /// говорит — там хватает вида ошибки.
   static bool _notConnected(http.Client client, Object e) =>
@@ -304,7 +501,7 @@ class AiModelCaller {
           own,
           {
             ...request,
-            'body': {if (body is Map) ...body, 'model': models[i]},
+            'body': _bodyFor(body, models[i]),
           },
           models[i],
           retry,
@@ -331,8 +528,10 @@ class AiModelCaller {
   /// Поможет ли другая модель: лимит, перегрузка, нет такой, не тот запрос.
   /// Негодный ключ не примет ни одна, а из страны, где API недоступен, не
   /// ответит ни одна.
-  static bool _another(int status, String body) =>
+  /// У своего адреса 402 и 403 бывают и об одной модели: её нет в тарифе.
+  static bool _another(int status, String body, bool custom) =>
       status == 429 ||
+      custom && (status == 402 || status == 403) ||
       status == 404 ||
       status >= 500 ||
       status == 400 && !_aboutKey.hasMatch(body) && !_aboutPlace.hasMatch(body);
@@ -375,6 +574,7 @@ class AiModelCaller {
     final clock = Stopwatch()..start();
     _lostPath = null;
     _lastTook = null;
+    _lastWords = '';
     for (var i = 0;; i++) {
       final client = _newClient();
       _open.add(client);
@@ -394,6 +594,9 @@ class AiModelCaller {
         AppLog.I.info('[ai-chat] model $model → ${r.statusCode}, '
             '${clock.elapsedMilliseconds} ms');
         final answer = _body(own, r);
+        if (r.statusCode == 401 || r.statusCode == 403) {
+          _lastWords = _wordsOf(own, r);
+        }
         used(_tokensOf(answer));
         return (
           answer: <String, Object?>{
@@ -402,7 +605,9 @@ class AiModelCaller {
             'body': answer,
           },
           next: _another(
-              r.statusCode, utf8.decode(r.bodyBytes, allowMalformed: true)),
+              r.statusCode,
+              utf8.decode(r.bodyBytes, allowMalformed: true),
+              own.provider.custom),
         );
       } catch (e) {
         if (!_notConnected(client, e)) used(0);
@@ -443,4 +648,100 @@ class AiModelCaller {
       return null;
     }
   }
+}
+
+/// Модель из списка сервиса. [tools] — умеет ли вызывать функции; `null` —
+/// сервис об этом не говорит. [small] — окно меньше, чем нужно чату.
+typedef AiListedModel = ({String name, bool? tools, bool small});
+
+/// Столько токенов занимает длинный разговор с запасом.
+const kAiModelWindow = 128000;
+
+/// Ответ на запрос списка. [url] — адрес, по которому он нашёлся: бывает, что
+/// в адресе не хватает `/v1`. [refused] — ключ не принят.
+typedef AiModelList = ({List<AiListedModel> models, String url, bool refused});
+
+/// `GET {адрес}/models` с ключом человека. Только на его адрес: за
+/// перенаправлением не идёт.
+Future<AiModelList> aiListModels(
+  AiOwnModel own, {
+  http.Client Function()? client,
+  Duration limit = const Duration(seconds: 20),
+}) async {
+  final base = own.provider.baseUrl;
+  final origin = aiOrigin(base);
+  final none = (models: const <AiListedModel>[], url: base, refused: false);
+  final refused = (models: const <AiListedModel>[], url: base, refused: true);
+  var guessed = none;
+  if (origin.isEmpty || own.key.isEmpty) return none;
+  final c = (client ?? _ModelClient.new)();
+  final clock = Stopwatch()..start();
+  try {
+    for (final url in {
+      base,
+      if (own.provider.custom) ...['$origin/v1', '$origin/v1beta/openai'],
+    }) {
+      final get = http.Request(
+          'GET', Uri.parse('${url.replaceFirst(RegExp(r'/+$'), '')}/models'))
+        ..followRedirects = false
+        ..headers['user-agent'] = resolveAppUserAgent()
+        ..headers['authorization'] = 'Bearer ${own.key}';
+      final r = await () async {
+        return http.Response.fromStream(await c.send(get));
+      }()
+          .timeout(limit - clock.elapsed);
+      AppLog.I.info('[ai-chat] list of models → ${r.statusCode}, '
+          '${clock.elapsedMilliseconds} ms');
+      // Google на негодный ключ отвечает 400.
+      final key = r.statusCode == 401 ||
+          r.statusCode == 403 ||
+          r.statusCode == 400 &&
+              AiModelCaller._aboutKey
+                  .hasMatch(utf8.decode(r.bodyBytes, allowMalformed: true));
+      if (key && url == base) return refused;
+      // Угаданный путь мог оказаться другим API: родной Google на /v1 отвечает
+      // 401 и на верный ключ. Ищем дальше.
+      if (key) guessed = refused;
+      if (r.statusCode == 200) {
+        final models = _listed(r);
+        if (models.isNotEmpty) {
+          return (models: models, url: url, refused: false);
+        }
+      }
+      if (url == base && r.statusCode != 404) return none;
+    }
+    return guessed;
+  } catch (e) {
+    // Только вид сбоя: в тексте бывает адрес.
+    AppLog.I.warning('[ai-chat] list of models: no answer (${e.runtimeType})');
+  } finally {
+    c.close();
+  }
+  return none;
+}
+
+List<AiListedModel> _listed(http.Response r) {
+  final Object? j;
+  try {
+    j = jsonDecode(utf8.decode(r.bodyBytes));
+  } on FormatException {
+    return const []; // страница сайта вместо API
+  }
+  final data = j is Map ? j['data'] : null;
+  final out = <String, AiListedModel>{};
+  for (final m in data is List ? data : const <Object?>[]) {
+    if (m is! Map) continue;
+    final id = m['id'];
+    if (id is! String) continue;
+    final name = id.replaceFirst(RegExp('^models/'), '');
+    if (!aiModelNameOk(name)) continue;
+    final can = m['supported_parameters'];
+    final window = m['context_length'];
+    out[name] = (
+      name: name,
+      tools: can is List ? can.contains('tools') : null,
+      small: window is num && window < kAiModelWindow,
+    );
+  }
+  return out.values.toList();
 }

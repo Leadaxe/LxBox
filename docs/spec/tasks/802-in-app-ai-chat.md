@@ -778,6 +778,27 @@ api ключ и указать поставщика»; «пока работае
   models, page for the key, page of the limits, steps of the instruction). There is one, Google. The
   address never comes from the server; a path with `..`, a scheme or a host is
   not executed, redirects are not followed: the key goes to one place.
+- **Any service** (owner, 2026-12-24: «просто произвольный URL и ключ, и все»; mockup
+  approved: «мне все нравится… Давай, делай»). *Service* is Google, filled in, or *Custom
+  address*. The person edits the queue of models of every level; Low needs at least one,
+  an empty level is not offered. The level itself is chosen only in the chat, by the piece.
+  - The key belongs to a place: scheme, host and port. Another place → the field is empty;
+    back → the key is there. Up to 10 places are kept in `own_services` of the chat file,
+    erased with the chat. Redirects are not followed.
+  - An `http://` address is allowed, also of the home network; the screen warns that the key
+    goes unencrypted (owner, 2026-12-24: «да так нормально»).
+  - `GET {address}/models` with the key, when the address and the key are entered (for
+    Google, when *Models* is opened). 404 → `/v1` and `/v1beta/openai` of the same host; the
+    one that answered is put into the field. `supported_parameters` without `tools` and
+    `context_length` under 128000 are marked in the list.
+  - *Check connection* asks every model, one by one, each in its own conversation of the
+    chat server; stops at 401, at no connection and at a refusal of the chat server.
+  - Not Google: 402 and 403 are a refusal of one model, the next one is asked. The words
+    of a 401 or 403 are shown by the app, the key hidden; the server does not get them.
+  - Models of Google that the person did not change are not written to the file: a new
+    version brings its own. Changed → *Restore defaults*.
+  - A return to an earlier version keeps Google; a custom address is not understood there,
+    the own model has to be connected again.
 - Models are a list of names tested by us, without limits («нет, пусть идут
   смотрят лимиты в своих кабинетах не надо писать ограничения»). Instead of the
   chess piece the header shows a letter G; a tap opens the list. *Intelligence* in
@@ -1000,6 +1021,28 @@ Two buttons of undoing (owner, 2026-12-24: «Должно быть две кно
 API: `POST /snapshots {"name"}`, `GET /snapshots`, `POST /snapshots/{name}/restore`,
 `DELETE /snapshots/{name}`; `ai_step`, `ai_start` and `ai_last` belong to the app,
 through the API they are listed and restored only.
+
+## Loading of subscriptions: `wait` (AI PM, 2026-12-24)
+
+A person on rc.6: the assistant added an import rule, called `POST /subs/{id}/refresh`, then
+at once `rebuild-config` and `reload-vpn`. The answer had come before the subscription was
+loaded, the VPN restarted with the previous servers, and the assistant said «applied».
+
+- `POST /subs/{id}/refresh` and `POST /action/refresh-subs` take `wait`: `true` (45 s) or
+  1..60 seconds. The answer comes after loading and parsing, with the result. Without `wait`
+  nothing changed. The limit of a request grows by the same time.
+- Not loaded → 502, not in time → 504 `still_loading`. Both are errors on purpose: a batch
+  stops at them, so the rebuild and the restart that follow are not done over old servers.
+- Parameters of every `/action/*` are read from the query and from the JSON body: in the body
+  they used to be lost without a word, `force` here and `wait` at `reload-vpn`. Known are the
+  ones named in the help; anything else in the body is named in `ignored` of the answer. At
+  `/subs/{id}/refresh` an unknown field is 400, as at all `/subs` calls.
+- The same at every `DELETE`, but an unknown field is 400 and nothing is deleted:
+  `keep_servers` in the body used to be lost, and a folder went away with its servers.
+- `POST /subs/{id}/refresh` does not rebuild the config, also when the subscription is set to
+  do it on update; `/action/refresh-subs` does, by that setting. The config is marked as
+  outdated and is rebuilt on the way back to the home screen or at Start, without a banner.
+  After `rebuild-config` with the VPN on the banner «Config changed» is shown.
 
 ## The Debug API follows the screens (owner, 2026-12-23)
 

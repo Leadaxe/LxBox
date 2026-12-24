@@ -8,7 +8,31 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The AI chat works with any service that has an OpenAI-compatible API.** Own
+  model → Service: Google, filled in as before, or Custom address, where you enter
+  the address, the key and the models. The app asks the service for its list of
+  models, or you type the names. Every level is a queue: a model that refuses
+  gives way to the next one. Check connection goes through all of them. The key
+  belongs to its address and is not sent to another. (RU: AI-чат работает с любым
+  сервисом, у которого API совместим с OpenAI. Own model → Service: Google,
+  заполненный как раньше, или Custom address, где вы вписываете адрес, ключ и
+  модели. Список моделей приложение запрашивает у сервиса, или имена вписываются
+  руками. Каждый уровень — очередь: отказала одна модель, пробуется следующая.
+  Check connection проверяет все. Ключ относится к своему адресу и на другой не
+  уходит.)
+
 ### Changed
+
+- **The AI chat waits for a subscription to load before it applies the change.**
+  It could restart the VPN before the new servers came and say that everything
+  was applied. For the Debug API: `wait=true` at `POST /subs/{id}/refresh` and
+  `POST /action/refresh-subs`; `force` is now read from the JSON body too. (RU:
+  AI-чат ждёт загрузки подписки, прежде чем применять изменения. Раньше он мог
+  перезапустить VPN до прихода новых серверов и сказать, что всё применено. Для
+  Debug API: `wait=true` у `POST /subs/{id}/refresh` и `POST
+  /action/refresh-subs`; `force` теперь читается и из JSON-тела.)
 
 - **The hung-stop snapshot in the debug report is dated.** Its first line now
   says when it was written and which app and core versions wrote it. The file
@@ -695,6 +719,15 @@
   десктопном лаунчере этого пока нет.)
 
 ### Fixed
+
+- **Deleting a folder through the AI chat or the Debug API keeps its servers when
+  asked to.** `keep_servers` written in the JSON body was lost, and the folder
+  went away with its servers. Parameters of every deletion are now read from the
+  body too; one the app does not know refuses the deletion, and nothing is
+  deleted. (RU: Удаление папки через AI-чат или Debug API сохраняет серверы,
+  если об этом просили. `keep_servers` в JSON-теле терялся, и папка удалялась
+  вместе с серверами. Теперь параметры всех удалений читаются и из тела;
+  незнакомый параметр — отказ, ничего не удаляется.)
 
 - **No needless «Config changed — restart VPN to apply».** After two restarts of
   the VPN within a few seconds the app no longer knew which config the core was

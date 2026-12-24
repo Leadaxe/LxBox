@@ -76,6 +76,21 @@ final class AiChatReply {
   /// `false` — ответа не было: нет связи.
   final bool ok;
 
+  /// Та же ошибка со словами сервиса.
+  AiChatReply withDetail(String detail) => detail.isEmpty
+      ? this
+      : AiChatReply(
+          items: items,
+          done: done,
+          errorCode: errorCode,
+          errorMessage: errorMessage,
+          error: {...error, 'detail': detail},
+          usedPct: usedPct,
+          model: model,
+          modelRequests: modelRequests,
+          check: check,
+          ok: ok);
+
   DateTime? get retryAt {
     final v = error['retry_at'];
     return v is num

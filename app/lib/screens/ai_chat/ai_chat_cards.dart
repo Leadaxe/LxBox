@@ -954,7 +954,9 @@ class AiNoticeCard extends StatelessWidget {
                 onPressed: () => _undoAll(context, chat),
                 child: Text(getLocalText.s("Undo all")),
               ),
-            if (e.modelLimit && chat.ownOn) ...[
+            if (e.modelLimit &&
+                chat.ownOn &&
+                chat.ownModel!.provider.limitsPage.isNotEmpty) ...[
               TextButton(
                 style: link,
                 onPressed: () => ul.UrlLauncher.open(
@@ -982,7 +984,7 @@ class AiNoticeCard extends StatelessWidget {
   }
 
   String get _provider =>
-      (chat.ownModel?.provider ?? aiProviders.first).name;
+      (chat.ownModel?.provider ?? aiProviders.first).title;
 
   /// Промокод открывает обычный режим: вопрос уходит уже в нём.
   Future<void> _enterPromo(BuildContext context) async {

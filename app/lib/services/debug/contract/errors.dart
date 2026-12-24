@@ -111,6 +111,12 @@ class NotImplemented extends DebugError {
       : super(status: 501, code: 'not_implemented');
 }
 
+/// 504 — вызов с `wait` не дождался загрузки подписок: она идёт дальше.
+class StillLoading extends DebugError {
+  const StillLoading(super.message)
+      : super(status: 504, code: 'still_loading');
+}
+
 /// 504 — вызов с `wait` не дождался подключения VPN. Сверх обычного тела:
 /// `state` — состояние VPN, `reason` — причина, если известна, `waited_ms`.
 class NotConnected extends DebugError {

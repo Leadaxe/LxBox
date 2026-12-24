@@ -317,9 +317,9 @@ renames a node; the build then fails with `no match`.
   and Value; matches are checked by the next build. The Debug API preview
   answers 409 in the same state.
 - **Grouping.** Mixins cannot be grouped and have no shared toggle.
-- **Desktop launcher.** The launcher's backup schema does not declare the
-  `mixins` section yet; the launcher warns about an unknown field when
-  importing such a backup.
+- **Desktop launcher.** Versions newer than 2.4.12 carry mixins through an
+  LX Backup in both directions. 2.4.12 and older warn about an unknown field
+  and do not import them.
 
 ---
 

@@ -312,6 +312,7 @@ void main() {
     chat = create();
   });
   tearDown(() {
+    aiProviders = kAiProviders;
     chat.dispose();
     DebugRegistry.I.home?.dispose();
     DebugRegistry.I.sub?.dispose();

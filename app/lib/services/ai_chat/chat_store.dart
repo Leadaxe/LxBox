@@ -89,6 +89,7 @@ class AiChatDeviceState {
     this.ownOnly = false,
     this.own,
     this.ownDraft,
+    this.services = const [],
     this.usage = const AiModelUsage(),
   });
 
@@ -123,6 +124,21 @@ class AiChatDeviceState {
   /// Введено на экране «Своя модель», но ещё не подключено.
   final AiOwnModel? ownDraft;
 
+  /// Другие сервисы, которые человек вводил: у каждого свои ключ и модели.
+  /// Стираются вместе с чатом.
+  final List<AiOwnModel> services;
+
+  /// Запомнить [m] вместо прежней записи о том же месте; пустое не хранится.
+  List<AiOwnModel> servicesWith(AiOwnModel? m) => m == null
+      ? services
+      : [
+          if (!m.blank) m.turned(on: false),
+          for (final s in services)
+            if (s.provider.place != m.provider.place) s,
+        ].take(kServices).toList();
+
+  static const kServices = 10;
+
   /// Сколько запросов и токенов ушло своей модели.
   final AiModelUsage usage;
 
@@ -142,6 +158,7 @@ class AiChatDeviceState {
     bool? ownOnly,
     AiOwnModel? own,
     AiOwnModel? ownDraft,
+    List<AiOwnModel>? services,
     AiModelUsage? usage,
   }) =>
       AiChatDeviceState(
@@ -160,6 +177,7 @@ class AiChatDeviceState {
         ownDraft: own != null || this.own != null
             ? null
             : ownDraft ?? this.ownDraft,
+        services: services ?? this.services,
         usage: usage ?? this.usage,
       );
 
@@ -174,6 +192,10 @@ class AiChatDeviceState {
         usedPct: usedPct,
         level: level,
         recent: recent,
+        services: [
+          for (final s in services)
+            if (s.provider.place != own?.provider.place) s,
+        ],
         usage: usage,
       );
 
@@ -190,6 +212,8 @@ class AiChatDeviceState {
         if (ownOnly) 'own_only': true,
         'own_model': ?own?.toJson(),
         'own_draft': ?ownDraft?.toJson(),
+        if (services.isNotEmpty)
+          'own_services': [for (final s in services) s.toJson()],
         if (usage.day.isNotEmpty) 'own_usage': usage.toJson(),
       };
 
@@ -209,6 +233,11 @@ class AiChatDeviceState {
       ownOnly: j['own_only'] == true,
       own: AiOwnModel.fromJson(j['own_model']),
       ownDraft: AiOwnModel.fromJson(j['own_draft'], draft: true),
+      services: [
+        if (j['own_services'] case final List l)
+          for (final x in l)
+            ?AiOwnModel.fromJson(x, draft: true),
+      ],
       usage: AiModelUsage.fromJson(j['own_usage']),
       recent: [
         if (j['recent'] case final List l)

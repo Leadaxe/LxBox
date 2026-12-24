@@ -47,7 +47,9 @@ void main() {
                 provider: 'Google',
                 failure: (r) => r.reply.errorMessage))));
     await check.run(
-        askModel: promo ? null : () async => model, modelUrl: 'google');
+        askModel: promo ? null : (_) async => model,
+        names: ['m'],
+        modelUrl: 'google');
     await tester.pumpAndSettle();
     return [
       for (final t in tester.widgetList<Text>(find.byType(Text))) t.data!,

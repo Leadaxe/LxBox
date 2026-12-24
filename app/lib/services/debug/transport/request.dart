@@ -52,6 +52,14 @@ class DebugRequest {
   /// Query-param или null.
   String? q(String name) => query[name];
 
+  /// Тот же запрос с другими параметрами адреса.
+  DebugRequest withQuery(Map<String, String> query) => DebugRequest(
+      method: method,
+      uri: uri.replace(queryParameters: query),
+      headers: _headers,
+      body: body,
+      receivedAt: receivedAt);
+
   /// Обязательный query-param. [BadRequest] если отсутствует / пустой.
   String requiredQuery(String name) {
     final v = query[name];
