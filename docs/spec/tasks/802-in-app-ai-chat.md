@@ -989,9 +989,10 @@ Two buttons of undoing (owner, 2026-12-24: «Должно быть две кно
   `ai_last`, taken before that card, one for the whole card; the earlier cards stay,
   and the last of them then has *Undo all* only. With one card both give the same.
 - What the person changed after the card is undone too; the dialog says so.
-- After either button the app sends `undone_all` at once, in a step of its own, and the
-  assistant answers; with *Undo these* it has `scope: "last"`. No connection → with the
-  next step.
+- After either button the app sends `undone_all` at once, in a step of its own; with
+  *Undo these* it has `scope: "last"`. The server keeps it and answers with no items: the
+  assistant speaks of it in its next answer only (owner, 2026-12-24, passed on by the
+  server session). No connection → with the next step.
 - Could not return → the notice «The changes could not be undone.», its «Try again»
   repeats the same button, not the other one.
 - `ai_last` lives as long as `ai_start` at most.

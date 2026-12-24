@@ -2465,7 +2465,10 @@ void main() {
       test('возвращает к первому изменению; помощник узнаёт со словами',
           () async {
         await activated();
-        replies = [change(), change('b2'), says('ok')];
+        replies = [
+          change(), change('b2'), says('ok'), //
+          {'items': <Object?>[], 'done': true},
+        ];
         await chat.send('do');
         final [first, second] = chat.entries.whereType<AiRunEntry>().toList();
         expect([chat.offersUndo(first), chat.offersUndo(second)],
@@ -2477,8 +2480,10 @@ void main() {
         expect([first.undone, second.undone, chat.offersUndo(second)],
             [true, true, false]);
         expect((chat.entries.last as AiUndoneEntry).all, isTrue);
-        // Помощник узнаёт сразу и отвечает.
+        // Помощник узнаёт сразу; ответа на это не ждут, в чате ничего.
         await until(() => !chat.busy && sent.length == 4);
+        expect(chat.entries.last, isA<AiUndoneEntry>());
+        expect(chat.canWrite, isTrue);
         expect(sent.last['events'], [
           {'type': 'undone_all', 'runs': ['b1', 'b2']},
         ]);
