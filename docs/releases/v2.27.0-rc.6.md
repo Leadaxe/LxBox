@@ -8,7 +8,8 @@ What is new since [v2.27.0-rc.5](https://github.com/Leadaxe/LxBox/releases/tag/v
   the assistant reads the settings and logs, finds the cause and changes the
   settings. It works with your own Google Gemini key — BYOK, Bring Your Own
   Key — and needs no promo code. Every action is on a card, deletions are
-  always asked about, **Undo all** takes the changes back.
+  always asked about, **Undo all** returns the settings to how they were before
+  its first change.
 - **WARP over MASQUE: Handshake detour.** The tunnel opens through another
   server, then the traffic goes directly; the exit country is that server's.
 - **WARP over MASQUE: the tunnel state on the server screen**, with the reason
@@ -22,8 +23,8 @@ What is new since [v2.27.0-rc.5](https://github.com/Leadaxe/LxBox/releases/tag/v
   Direction, Directions first in the list on Home.
 - **Core sing-box-lx `v1.15.0-lx.1-rc.10`** (rc.5 had rc.8): WARP over
   WireGuard no longer hangs after a network change until the app is restarted,
-  and a site opened right after the VPN starts waits for the tunnel instead of
-  failing.
+  and through OpenVPN a site opened right after the VPN starts waits for the
+  tunnel instead of failing.
 
 The lists below cover everything since v2.26.6. What came in v2.26.5 and
 v2.26.6 is in their notes:
@@ -44,7 +45,8 @@ pre-release.
   прочитает настройки и журналы, найдёт причину и поменяет настройки. Работает
   со своим ключом Google Gemini — это BYOK, Bring Your Own Key, «свой ключ», —
   промокод не нужен. Каждое действие видно карточкой, об удалении она всегда
-  спрашивает, **Undo all** возвращает всё как было.
+  спрашивает, **Undo all** возвращает настройки к состоянию до её первого
+  изменения.
 - **WARP по MASQUE: Handshake detour.** Туннель открывается через другой
   сервер, потом трафик идёт напрямую; страна выхода — того сервера.
 - **WARP по MASQUE: состояние туннеля на экране сервера**, с причиной, если
@@ -59,7 +61,8 @@ pre-release.
   Направления, Направления первыми в списке на главном.
 - **Ядро sing-box-lx `v1.15.0-lx.1-rc.10`** (в rc.5 было rc.8): WARP через
   WireGuard больше не зависает после смены сети до перезапуска приложения, а
-  сайт, открытый сразу после включения VPN, ждёт туннель, а не выдаёт ошибку.
+  через OpenVPN сайт, открытый сразу после включения VPN, ждёт туннель, а не
+  выдаёт ошибку.
 
 Списки ниже — всё после v2.26.6. Что вошло в v2.26.5 и v2.26.6, написано в их
 заметках: [v2.26.5](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.5),
@@ -139,15 +142,13 @@ pre-release.
   leaves the previous core in memory. New in `rc.9` and `rc.10`:
   - WARP over WireGuard no longer hangs after a network change until the app
     is restarted.
-  - WARP over MASQUE, OpenVPN, OpenConnect, IKEv2 and SSTP: a connection made
-    while the tunnel is coming up waits for it, up to 15 seconds, instead of
-    being refused at once.
-  - WARP over MASQUE: if HTTP/3 has not answered in 3 seconds, HTTP/2 starts
-    next to it and the first to answer is used. After a network change HTTP/3
-    is tried first again. Pages over IPv6 no longer hang where large packets
-    do not pass.
-  - An auto group checks such a server again in 5, 15 and 30 seconds if it was
+  - OpenVPN, OpenConnect, IKEv2 and SSTP: a connection made while the tunnel is
+    coming up waits for it, up to 15 seconds, instead of being refused at once.
+    An auto group checks such a server again in 5, 15 and 30 seconds if it was
     not ready, instead of leaving it without a result until the next check.
+  - WARP over MASQUE: if HTTP/3 has not answered in 3 seconds, HTTP/2 starts
+    next to it and the first to answer is used; before, HTTP/3 was given up.
+    Pages over IPv6 no longer hang where large packets do not pass.
   - A WireGuard or AmneziaWG server that does not answer goes silent when
     there is no traffic and no longer drains the battery.
   - Hysteria 2 through another tunnel no longer stays silent when its packets
@@ -330,14 +331,13 @@ pre-release.
   оставляют прежнее ядро в памяти. Новое в `rc.9` и `rc.10`:
   - WARP через WireGuard больше не зависает после смены сети до перезапуска
     приложения.
-  - WARP по MASQUE, OpenVPN, OpenConnect, IKEv2 и SSTP: соединение, открытое,
-    пока туннель поднимается, ждёт его до 15 секунд, а не получает сразу отказ.
+  - OpenVPN, OpenConnect, IKEv2 и SSTP: соединение, открытое, пока туннель
+    поднимается, ждёт его до 15 секунд, а не получает сразу отказ. Автогруппа
+    перепроверяет такой сервер через 5, 15 и 30 секунд, если он был не готов, а
+    не оставляет его без результата до следующей проверки.
   - WARP по MASQUE: если HTTP/3 не ответил за 3 секунды, рядом запускается
-    HTTP/2, и работает тот, кто ответил первым. После смены сети снова сначала
-    пробуется HTTP/3. Страницы по IPv6 больше не виснут там, где не проходят
-    большие пакеты.
-  - Автогруппа перепроверяет такой сервер через 5, 15 и 30 секунд, если он был
-    не готов, а не оставляет его без результата до следующей проверки.
+    HTTP/2, и работает тот, кто ответил первым; раньше HTTP/3 на этом бросали.
+    Страницы по IPv6 больше не виснут там, где не проходят большие пакеты.
   - Сервер WireGuard или AmneziaWG, который не отвечает, замолкает, когда
     трафика нет, и больше не расходует батарею.
   - Hysteria 2 через другой туннель больше не молчит, когда её пакеты в этот
