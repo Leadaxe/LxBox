@@ -43,11 +43,16 @@ DebugRequest deleteParams(DebugRequest req) {
       helpOf(req.method, req.path)?['body'] != null) {
     return req;
   }
-  final body = strictBody(req, helpParamsOf(req.method, req.path));
-  for (final e in body.entries) {
-    if (e.value is Map || e.value is List) {
-      throw BadRequest('field "${e.key}" must be a string, a number or a bool');
+  final Map<String, dynamic> body;
+  try {
+    body = strictBody(req, helpParamsOf(req.method, req.path));
+    for (final e in body.entries) {
+      if (e.value is Map || e.value is List) {
+        throw BadRequest('field "${e.key}" must be a string, a number or a bool');
+      }
     }
+  } on BadRequest catch (e) {
+    throw BadRequest('nothing was deleted: ${e.message}');
   }
   return body.isEmpty
       ? req

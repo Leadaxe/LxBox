@@ -699,6 +699,15 @@
 
 ### Fixed
 
+- **Deleting a folder through the AI chat or the Debug API keeps its servers when
+  asked to.** `keep_servers` written in the JSON body was lost, and the folder
+  went away with its servers. Parameters of every deletion are now read from the
+  body too; one the app does not know refuses the deletion, and nothing is
+  deleted. (RU: Удаление папки через AI-чат или Debug API сохраняет серверы,
+  если об этом просили. `keep_servers` в JSON-теле терялся, и папка удалялась
+  вместе с серверами. Теперь параметры всех удалений читаются и из тела;
+  незнакомый параметр — отказ, ничего не удаляется.)
+
 - **No needless «Config changed — restart VPN to apply».** After two restarts of
   the VPN within a few seconds the app no longer knew which config the core was
   running, and any saved change asked for a restart until the next one. (RU:

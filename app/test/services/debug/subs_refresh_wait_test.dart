@@ -216,7 +216,12 @@ void main() {
       ('/folders/x', {'keep_servers': [true]}),
       ('/workspaces/x', {'force': true}),
     ]) {
-      expect(() => del(path, body), throwsA(isA<BadRequest>()), reason: path);
+      expect(
+          () => del(path, body),
+          throwsA(isA<BadRequest>().having((e) => e.message, 'message',
+              allOf(startsWith('nothing was deleted: '),
+                  contains((body as Map).keys.single as String)))),
+          reason: path);
     }
     // Своё тело читает сам вызов.
     expect(del('/wifi_history', {'ssid': 'a'}).query, isEmpty);
