@@ -10,6 +10,7 @@ import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/models/validation.dart';
+import 'package:lxbox/widgets/handshake_detour_section.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show kCoreBuildTags;
@@ -658,6 +659,9 @@ void main() {
       'direct вторым': (['de', direct], const [], false),
       'direct во вложенной группе': (['de', 'in'], ['us', direct], false),
       'block в составе': (['de', block], const [], false),
+      // Выход узнаётся по типу: тег у него может быть любым.
+      'свой direct с другим тегом': (['de', 'home'], const [], false),
+      'цепочка кончается direct': (['de', 'c'], const [], false),
       'только серверы': (['de', 'us'], const [], true),
       'только серверы, с вложенной': (['de', 'in'], ['us', 'de'], true),
     };
@@ -670,6 +674,8 @@ void main() {
             {'type': 'block', 'tag': block},
             {'type': 'vless', 'tag': 'de'},
             {'type': 'vless', 'tag': 'us'},
+            {'type': 'direct', 'tag': 'home'},
+            {'type': 'chain', 'tag': 'c', 'outbounds': ['us', 'home']},
             if (inner.isNotEmpty)
               {'type': 'selector', 'tag': 'in', 'outbounds': inner},
             {'type': 'selector', 'tag': 'h', 'outbounds': own},
@@ -692,6 +698,64 @@ void main() {
         }
       });
     });
+  });
+
+  test('санитайзер: цепочка помощником не бывает, сама она остаётся', () {
+    final config = <String, dynamic>{
+      'outbounds': [
+        {'type': 'vless', 'tag': 'de'},
+        {'type': 'vless', 'tag': 'us'},
+        {'type': 'chain', 'tag': 'c', 'outbounds': ['de', 'us']},
+      ],
+      'endpoints': [
+        {'type': 'masque-client', 'tag': 'warp', 'handshake_detour': 'c'},
+      ],
+    };
+    sanitizeOutboundGraph(config);
+    expect(config['endpoints'], isEmpty);
+    expect(config['outbounds'], hasLength(3));
+  });
+
+  test('двойник -auto Направления из одних серверов — законный помощник',
+      () async {
+    final r = await _build([
+      _server(_vless('de')),
+      _server(_vless('us')),
+      _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2-auto')),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'VPN'),
+      Direction(
+          tag: 'vpn-2',
+          label: 'A',
+          nodeFilter: 'de|us',
+          includeDirect: true,
+          auto: DirectionAuto()),
+    ]);
+    expect(_tag(r, 'warp')!['handshake_detour'], 'vpn-2-auto');
+    expect(r.validation.issues, isEmpty);
+  });
+
+  test('экран: Направление с Direct и цепочка — помощник не годится', () {
+    bool missing(String tag, List<Direction> directions) =>
+        handshakeHelperMissing(NodeLink(tag: tag),
+            holder: const [NodeLink(tag: 'warp')],
+            lists: [
+              _server(_vless('de')),
+              _server(_warpUri('warp'), helper: NodeLink(tag: tag)),
+            ],
+            directions: directions,
+            chains: const [SourceChain(tag: 'chain', hops: [])]);
+    const plain = Direction(tag: 'vpn-2', label: 'A', nodeFilter: 'de');
+    const direct = Direction(
+        tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true);
+    const over = Direction(
+        tag: 'vpn-3', label: 'B', nodeFilter: 'de', include: ['vpn-2']);
+    expect(missing('vpn-2', const [plain]), isFalse);
+    expect(missing('vpn-2', const [direct]), isTrue);
+    expect(missing('vpn-3', const [plain, over]), isFalse);
+    expect(missing('vpn-3', const [direct, over]), isTrue);
+    expect(missing('de', const [direct]), isFalse);
+    expect(missing('chain', const [plain]), isTrue);
   });
 
   test('санитайзер: WARP выходит из группы, через которую ходит помощник', () {

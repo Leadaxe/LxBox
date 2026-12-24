@@ -226,8 +226,14 @@ void main() {
       Map<String, dynamic> body() =>
           c.entries.first.list.nodes.first.emit(TemplateVars.empty).map;
       final before = body();
+      await tester.ensureVisible(find.byKey(fix));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(fix));
-      await settle(tester, () => find.text('$_good:443').evaluate().isNotEmpty);
+      await settle(tester, () => find.byKey(address).evaluate().isEmpty);
+      // Строка Server — вверху списка, он прокручен к «Fix».
+      await tester.drag(find.byKey(tile), const Offset(0, 900));
+      await tester.pumpAndSettle();
+      expect(find.text('$_good:443'), findsOneWidget);
 
       expect(find.byKey(address), findsNothing);
       expect(body(), {...before, 'server': _good});

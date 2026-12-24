@@ -84,6 +84,8 @@ void main() {
         (keys as Map).forEach((k, v) {
           // Группу из ссылок L×Box пишет своим видом — состав тот же.
           if (k == 'type' && v == 'selector') return;
+          // `default` есть только у селектора, а она у L×Box автовыбор.
+          if (k == 'default' && got!['type'] == 'urltest') return;
           expect(got![k], v, reason: '$tag: $k');
         });
       });

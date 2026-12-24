@@ -385,6 +385,10 @@ bool _sanitizeEntryRefs(
       dropHandshake(e, 'it is not in the final config');
       return true;
     }
+    if (_isChain(byTag[helper]!)) {
+      dropHandshake(e, 'a chain cannot be a handshake detour');
+      return true;
+    }
     if (_hasServiceExit(helper, byTag, {blockTag, directTag})) {
       dropHandshake(e, 'it can lead directly or to a block, not only to servers');
       return true;
@@ -565,7 +569,13 @@ bool _hasServiceExit(
   if (e == null) return false;
   if (e['type'] == 'direct' || e['type'] == 'block') return true;
   final seen = visited ?? <String>{};
-  if (!_isGroup(e) || !seen.add(tag)) return false;
+  if (!seen.add(tag)) return false;
+  // Цепочка в составе группы выходит своей последней позицией.
+  if (_isChain(e)) {
+    final hops = _membersOf(e);
+    return hops.isNotEmpty && _hasServiceExit(hops.last, byTag, service, seen);
+  }
+  if (!_isGroup(e)) return false;
   return _membersOf(e).any((m) => _hasServiceExit(m, byTag, service, seen));
 }
 
