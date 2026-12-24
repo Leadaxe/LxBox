@@ -208,7 +208,10 @@ class ProbeController {
       return switch (r.status) {
         ProbeStatus.ok => r.delayMs,
         // §336 — группа = «не тестировалась», корзина pending, не err.
-        ProbeStatus.pending || ProbeStatus.group => 1 << 30,
+        ProbeStatus.pending ||
+        ProbeStatus.group ||
+        ProbeStatus.needsVpn =>
+          1 << 30,
         ProbeStatus.failed ||
         ProbeStatus.broken ||
         ProbeStatus.invalid =>

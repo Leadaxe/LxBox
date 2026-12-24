@@ -28,6 +28,9 @@ part of '../post_steps.dart';
 ///     Текст warning'а разный по виновнику: цели не было изначально (битая
 ///     подписка) либо цель опустела и снята каскадом правила 2 здесь же —
 ///     во втором случае «referenced missing X» было бы ложью;
+///     `handshake_detour` (помощник WARP) — наоборот: цели нет или она ведёт
+///     только в `direct`/`block` → УЗЕЛ удаляется, ключ не снимается: без
+///     него узел вышел бы со своей страной ([onHandshakeUnavailable]);
 ///  2. группа (`selector`/`urltest`): участники-призраки исключаются из
 ///     состава; пустеющая группа — Направление уходит в block-fallback
 ///     (как `emptyFallback` в `_buildDirectionGroups`), прочая группа
@@ -45,7 +48,8 @@ part of '../post_steps.dart';
 ///     селекторе Направления, и в его `-auto`-двойнике (§377);
 ///  5. кольцо по любым рёбрам (detour → member → …) разрывается по ребру,
 ///     замкнувшему цикл: `detour` → снят, `member` → исключён из состава
-///     (эталон `breakDependencyCycle`). §254-fatal валидатора остаётся
+///     (эталон `breakDependencyCycle`), `handshake_detour` → удалён узел.
+///     §254-fatal валидатора остаётся
 ///     ПОСЛЕДНИМ рубежом на неразруленное — санитайзер чинит ДО него.
 ///
 /// Композиция правил 4 и 2 переворачивает политику узла: сохранённый detour
@@ -115,6 +119,8 @@ List<String> sanitizeOutboundGraph(
   void Function(String node, String group)? onDetourThroughGroup,
   void Function(String node, String target)? onDetourUnavailable,
   void Function(String direction, String line)? onBlockedDirectionLine,
+  void Function(String node, String target, String reason)?
+      onHandshakeUnavailable,
 }) {
   final outbounds = (config['outbounds'] as List<dynamic>? ?? const [])
       .whereType<Map<String, dynamic>>()
@@ -177,6 +183,23 @@ List<String> sanitizeOutboundGraph(
     warnings.add('Outbound "${_tagOf(e)}" removed from the config: $why');
   }
 
+  void dropHandshake(Map<String, dynamic> e, String why) {
+    if (!dropped.add(e)) return;
+    final tag = _tagOf(e);
+    final target = handshakeDetourOf(e)!;
+    droppedTags.add(tag);
+    if (onHandshakeUnavailable != null) {
+      onHandshakeUnavailable(tag, target, why);
+      return;
+    }
+    warnings.add(handshakeDropLine((
+      node: tag,
+      target: target,
+      code: kHandshakeDetourUnavailableCode,
+      reason: why,
+    )));
+  }
+
   final limit = entries.length * 4 + 8;
   for (var iter = 0; iter < limit; iter++) {
     var changed = false;
@@ -188,6 +211,7 @@ List<String> sanitizeOutboundGraph(
         byTag: byTag,
         dropped: dropped,
         drop: dropEntry,
+        dropHandshake: dropHandshake,
         warnings: warnings,
         danglingDetourOwners: danglingDetourOwners,
         sanitizedDetourOwners: sanitizedDetourOwners,
@@ -218,6 +242,7 @@ List<String> sanitizeOutboundGraph(
       byTag: byTag,
       dropped: dropped,
       warnings: warnings,
+      dropHandshake: dropHandshake,
     )) {
       changed = true;
     }
@@ -319,7 +344,9 @@ bool _isChain(Map<String, dynamic> e) => e['type'] == kChainOutboundType;
 /// разрывать кольцо: `detour` снимается ключом, `member` исключается из
 /// состава, а `chainHop` вынуждает дропнуть цепочку целиком — снять позицию
 /// нельзя, маршрут без хопа это другой маршрут (§393 C4).
-enum _EdgeKind { detour, member, chainHop }
+///
+/// `handshake` — помощник WARP: ключ не снимается, удаляется сам узел.
+enum _EdgeKind { detour, member, chainHop, handshake }
 
 List<String> _membersOf(Map<String, dynamic> e) =>
     (e['outbounds'] as List<dynamic>? ?? const []).whereType<String>().toList();
@@ -335,6 +362,7 @@ bool _sanitizeEntryRefs(
   required Map<String, Map<String, dynamic>> byTag,
   required Set<Map<String, dynamic>> dropped,
   required void Function(Map<String, dynamic>, String) drop,
+  required void Function(Map<String, dynamic>, String) dropHandshake,
   required List<String> warnings,
   required Map<String, List<String>> danglingDetourOwners,
   required Map<String, List<String>> sanitizedDetourOwners,
@@ -349,6 +377,19 @@ bool _sanitizeEntryRefs(
 }) {
   var changed = false;
   final tag = _tagOf(e);
+
+  // Правило 1 для помощника WARP: недоступен — узла нет.
+  final helper = handshakeDetourOf(e);
+  if (helper != null) {
+    if (!alive(helper)) {
+      dropHandshake(e, 'it is not in the final config');
+      return true;
+    }
+    if (_leadsNowhere(helper, byTag, {blockTag, directTag}, <String>{})) {
+      dropHandshake(e, 'it has no servers left, only direct or block');
+      return true;
+    }
+  }
 
   // Правило 1 — висячий detour: ключ снят, узел ходит напрямую (§172).
   final detour = e['detour'];
@@ -510,6 +551,25 @@ bool _sanitizeEntryRefs(
   return changed;
 }
 
+/// Помощник [tag] ведёт только в `direct`/`block` ([service]): сам такой или
+/// группа, где вглубь ничего другого нет.
+bool _leadsNowhere(
+  String tag,
+  Map<String, Map<String, dynamic>> byTag,
+  Set<String> service,
+  Set<String> visiting,
+) {
+  if (service.contains(tag)) return true;
+  final e = byTag[tag];
+  if (e == null || !_isGroup(e)) return false;
+  final members = _membersOf(e);
+  if (members.isEmpty || !visiting.add(tag)) return false;
+  final all =
+      members.every((m) => _leadsNowhere(m, byTag, service, visiting));
+  visiting.remove(tag);
+  return all;
+}
+
 /// §393 A4 правило 4 — ведёт ли собственный `detour` узла [node] в группу
 /// [target], считая по СТРУКТУРНЫМ рёбрам: сама цель detour'а и, если она
 /// группа, её состав вглубь (вложенные группы, auto-двойники).
@@ -524,8 +584,9 @@ bool _detourReaches(
   Map<String, Map<String, dynamic>> byTag,
   bool Function(String) alive,
 ) {
-  final d = node['detour'];
-  if (d is! String || d.isEmpty) return false;
+  final own = node['detour'];
+  final d = own is String && own.isNotEmpty ? own : handshakeDetourOf(node);
+  if (d == null) return false;
   final seen = <String>{};
   final queue = <String>[d];
   while (queue.isNotEmpty) {
@@ -637,6 +698,7 @@ bool _breakDependencyCycle(
   required Map<String, Map<String, dynamic>> byTag,
   required Set<Map<String, dynamic>> dropped,
   required List<String> warnings,
+  required void Function(Map<String, dynamic>, String) dropHandshake,
 }) {
   // Граф: только живые записи с непустым тегом. Магические теги (`block`,
   // `direct-out`) записей не имеют → рёбер не порождают и в граф не входят.
@@ -644,6 +706,7 @@ bool _breakDependencyCycle(
   final detourEdge = <String, String>{};
   final memberEdges = <String, List<String>>{};
   final chainOwners = <String>{};
+  final handshakeOwners = <String>{};
   for (final e in entries) {
     if (dropped.contains(e)) continue;
     final tag = _tagOf(e);
@@ -652,6 +715,10 @@ bool _breakDependencyCycle(
     final d = e['detour'];
     if (d is String && d.isNotEmpty && byTag[d] != null && !dropped.contains(byTag[d]!)) {
       detourEdge[tag] = d;
+    } else if (handshakeDetourOf(e) case final h?
+        when byTag[h] != null && !dropped.contains(byTag[h]!)) {
+      detourEdge[tag] = h;
+      handshakeOwners.add(tag);
     }
     // Состав группы и позиции цепочки — рёбра одного графа: ядро на кольце
     // из любых из них отвергает конфиг целиком. Разводятся они только на
@@ -679,7 +746,13 @@ bool _breakDependencyCycle(
     if (!cyclic.contains(tag)) continue;
     final d = detourEdge[tag];
     if (d != null && cyclic.contains(d)) {
-      candidates.add((from: tag, ref: d, kind: _EdgeKind.detour));
+      candidates.add((
+        from: tag,
+        ref: d,
+        kind: handshakeOwners.contains(tag)
+            ? _EdgeKind.handshake
+            : _EdgeKind.detour,
+      ));
     }
     final kind =
         chainOwners.contains(tag) ? _EdgeKind.chainHop : _EdgeKind.member;
@@ -699,6 +772,15 @@ bool _breakDependencyCycle(
   var bestScore = -1;
   for (final c in candidates) {
     final score = cyclic.length - cyclicWithout(c).length;
+    // Кольцо через помощника WARP рвётся на нём: прочие узлы кольца своих
+    // путей не меняют.
+    final helper = c.kind == _EdgeKind.handshake && score > 0;
+    if (helper && best.kind != _EdgeKind.handshake) {
+      bestScore = score;
+      best = c;
+      continue;
+    }
+    if (!helper && best.kind == _EdgeKind.handshake && bestScore > 0) continue;
     if (score > bestScore) {
       bestScore = score;
       best = c;
@@ -713,6 +795,8 @@ bool _breakDependencyCycle(
           'Dependency cycle through detour "${best.from}" → "${best.ref}" — '
           'detour removed (the node dials directly).');
       from.remove('detour');
+    case _EdgeKind.handshake:
+      dropHandshake(from, 'it leads back to this server');
     case _EdgeKind.member:
       warnings.add(
           'Dependency cycle: "${best.ref}" excluded from group "${best.from}".');
@@ -749,11 +833,15 @@ Set<String> _cyclicGraphNodes(
         for (final m in memberEdges[u] ?? const <String>[])
           if (!(cut != null &&
               cut.kind != _EdgeKind.detour &&
+              cut.kind != _EdgeKind.handshake &&
               cut.from == u &&
               cut.ref == m))
             m,
         if (detourEdge[u] != null &&
-            !(cut != null && cut.kind == _EdgeKind.detour && cut.from == u))
+            !(cut != null &&
+                (cut.kind == _EdgeKind.detour ||
+                    cut.kind == _EdgeKind.handshake) &&
+                cut.from == u))
           detourEdge[u]!,
       ];
 

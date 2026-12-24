@@ -48,6 +48,10 @@ class ProbeBadge extends StatelessWidget {
           getLocalText.s("auto"),
           theme.colorScheme.onSurfaceVariant
         ),
+      ProbeStatus.needsVpn => (
+          '—', // l10n-exempt: нет замера, как на Home
+          theme.colorScheme.onSurfaceVariant
+        ),
     };
     return GestureDetector(
       onTap: onTap,

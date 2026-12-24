@@ -22,6 +22,7 @@ import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
 import '../../models/singbox_entry.dart';
+import 'handshake_detour.dart';
 
 /// Исход разрешения одной ссылки: финальный тег или причина отказа (тексты
 /// лаунчера, `core/config/emission_warning.go`).
@@ -219,7 +220,20 @@ final class DeferredDetour {
     required this.carrier,
     required this.entries,
     required this.node,
+    this.handshake = false,
+    this.refusal,
+    this.sourceId = '',
   });
+
+  /// Ссылка — помощник WARP (`handshake_detour`), а не `detour`: её цель
+  /// недоступна — носитель выпадает, напрямую он не ходит.
+  final bool handshake;
+
+  /// Помощник с этим узлом несовместим: узел выпадает, ссылка не резолвится.
+  final HandshakeRefusal? refusal;
+
+  /// `id` источника узла (для [handshake]: адрес кода отчёта).
+  final String sourceId;
 
   /// Entry, чей `detour` получит финальный тег: сам узел или последнее звено
   /// его родной цепочки (APPEND, §073).
@@ -243,7 +257,11 @@ final class DeferredDetourReport {
     required this.droppedNodes,
     required this.warnings,
     this.unavailable = const [],
+    this.handshakeDrops = const [],
   });
+
+  /// Узлы WARP, выпавшие из-за помощника (их строк в [warnings] нет).
+  final List<HandshakeDrop> handshakeDrops;
 
   /// §739 (контракт 1.1.171) — пары «финальный тег носителя, тег цели как он
   /// записан в ссылке»: цель недоступна, detour снят, носитель ОСТАЛСЯ в
@@ -272,6 +290,11 @@ final class DeferredDetourReport {
 /// 4. носитель, чья цель выпала по п. 2–3, — тот же случай п. 1: цель
 ///    недоступна, detour снят, носитель остаётся.
 ///
+/// Помощник WARP ([DeferredDetour.handshake]) идёт теми же рёбрами: кольцо
+/// считается по обоим видам ссылок сразу (A → detour на WARP, у WARP помощник
+/// A). Отличие одно: во всех случаях, где detour снимается (п. 1, 4), узел с
+/// помощником выпадает, и выпадение идёт дальше по таким же узлам.
+///
 /// Выпавшие теги помечаются в [targets]: позиции цепочек на них не
 /// разрешатся.
 DeferredDetourReport resolveDeferredDetours(
@@ -295,11 +318,21 @@ DeferredDetourReport resolveDeferredDetours(
   }
 
   for (final p in pending) {
+    if (p.refusal != null) {
+      reason[p] = p.refusal!.reason;
+      continue;
+    }
     final r = targets.resolve(p.link);
     if (!r.ok) {
-      unavailable.add(p);
+      if (p.handshake) {
+        reason[p] = r.reason;
+      } else {
+        unavailable.add(p);
+      }
     } else if (ownerOf[r.tag] == p) {
-      reason[p] = 'the detour points at the node itself';
+      reason[p] = p.handshake
+          ? 'it is the server itself'
+          : 'the detour points at the node itself';
     } else {
       target[p] = r.tag!;
     }
@@ -315,7 +348,9 @@ DeferredDetourReport resolveDeferredDetours(
       final next = t == null ? null : ownerOf[t];
       if (next == null) break;
       if (next == p) {
-        reason[p] = 'the detour loops back to this node';
+        reason[p] = p.handshake
+            ? 'it leads back to this server'
+            : 'the detour loops back to this node';
         break;
       }
       if (!seen.add(next)) break;
@@ -330,10 +365,21 @@ DeferredDetourReport resolveDeferredDetours(
   };
   // §739 — цель выпала (сама на себя / кольцо): носитель не выпадает следом,
   // а остаётся без detour. Каскада нет: оставшийся носитель — живая цель.
-  for (final p in pending) {
-    if (reason.containsKey(p) || unavailable.contains(p)) continue;
-    final t = target[p];
-    if (t != null && droppedTags.contains(t)) unavailable.add(p);
+  // Носитель с помощником — выпадает следом, поэтому до неподвижной точки.
+  for (var changed = true; changed;) {
+    changed = false;
+    for (final p in pending) {
+      if (reason.containsKey(p) || unavailable.contains(p)) continue;
+      final t = target[p];
+      if (t == null || !droppedTags.contains(t)) continue;
+      if (p.handshake) {
+        reason[p] = 'node "$t" was skipped by this build';
+        droppedTags.addAll([for (final e in p.entries) e.tag]);
+        changed = true;
+      } else {
+        unavailable.add(p);
+      }
+    }
   }
 
   // §377 — одна строка на ссылку и причину, а не на узел: папка генератора
@@ -342,6 +388,7 @@ DeferredDetourReport resolveDeferredDetours(
   final droppedEntries = Set<SingboxEntry>.identity();
   final droppedNodes = Set<NodeSpec>.identity();
   final unavailablePairs = <(String, String)>[];
+  final handshakeDrops = <HandshakeDrop>[];
   for (final p in pending) {
     if (unavailable.contains(p)) {
       p.holder.map.remove('detour');
@@ -350,11 +397,20 @@ DeferredDetourReport resolveDeferredDetours(
     }
     final why = reason[p];
     if (why == null) {
-      p.holder.map['detour'] = target[p];
+      p.holder.map[p.handshake ? kHandshakeDetourKey : 'detour'] = target[p];
       continue;
     }
     droppedEntries.addAll(p.entries);
     droppedNodes.add(p.node);
+    if (p.handshake) {
+      handshakeDrops.add((
+        node: p.carrier.tag,
+        target: p.link.tag,
+        code: p.refusal?.code ?? kHandshakeDetourUnavailableCode,
+        reason: why,
+      ));
+      continue;
+    }
     final carriers =
         carriersByCause.putIfAbsent((targets.describe(p.link), why), () => []);
     if (!carriers.contains(p.carrier.tag)) carriers.add(p.carrier.tag);
@@ -368,6 +424,7 @@ DeferredDetourReport resolveDeferredDetours(
         _unresolvedDetourLine(e.value, e.key.$1, e.key.$2),
     ],
     unavailable: unavailablePairs,
+    handshakeDrops: handshakeDrops,
   );
 }
 

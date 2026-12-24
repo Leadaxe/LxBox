@@ -381,6 +381,9 @@ List<Map<String, dynamic>> _pairFolderChainLinks(
   Map<String, dynamic> record(Map<String, dynamic> r) {
     final out = {...r};
     if (out['detour'] != null) out['detour'] = link(out['detour']);
+    if (out['handshake_detour'] != null) {
+      out['handshake_detour'] = link(out['handshake_detour']);
+    }
     if (out['hops'] case final List hops) out['hops'] = [for (final h in hops) link(h)];
     if (out['group'] case final Map g) {
       final group = {...g.cast<String, dynamic>()};

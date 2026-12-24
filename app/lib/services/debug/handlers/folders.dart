@@ -556,6 +556,7 @@ Map<String, Object?> _probeDetourWire(ProbeDetourRoute r) => switch (r.kind) {
           'detour_via': r.targetLabel,
         },
       ProbeDetourKind.unapplied => const {'detour': 'unapplied'},
+      ProbeDetourKind.needsVpn => const {},
     };
 
 String _probeStatusWire(ProbeStatus s) => switch (s) {
@@ -565,4 +566,5 @@ String _probeStatusWire(ProbeStatus s) => switch (s) {
       ProbeStatus.broken => 'broken',
       ProbeStatus.invalid => 'invalid',
       ProbeStatus.group => 'group', // §336
+      ProbeStatus.needsVpn => 'needs_vpn',
     };

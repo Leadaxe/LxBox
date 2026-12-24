@@ -615,6 +615,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         case ProbeStatus.invalid:
           broken++;
         case ProbeStatus.pending:
+        case ProbeStatus.needsVpn:
         case ProbeStatus.group: // §336 — не тестируется, в сводке не считаем
           break;
       }
@@ -696,7 +697,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   /// «Test actions»; семантика и мотивация — как в подписке).
   bool get _hasProbeVerdict =>
       _probe.values.any((r) => r.status != ProbeStatus.pending &&
-          r.status != ProbeStatus.group);
+          r.status != ProbeStatus.group &&
+          r.status != ProbeStatus.needsVpn);
 
   /// §284/§296 — индексы членов, не прошедших последний тест (общий хелпер).
   Set<int> _unreachableIndexes() =>

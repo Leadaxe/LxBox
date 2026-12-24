@@ -38,6 +38,7 @@ import 'if_engine.dart';
 import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
 import '../rule_target_servers.dart' show folderTargetTags;
+import 'handshake_detour.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
@@ -546,6 +547,18 @@ Future<BuildResult?> _buildConfig({
   ];
   linkTargets.addRootNames(enabledGroupTags);
   final detourReport = resolveDeferredDetours(ctx.deferredDetours, linkTargets);
+  // Помощники WARP: тег узла → помощник, `id` источника. По ним до конца
+  // сборки проверяется, что узел без `handshake_detour` в конфиг не ушёл.
+  final handshakeSource = {
+    for (final d in ctx.deferredDetours)
+      if (d.handshake) d.carrier.tag: d.sourceId,
+  };
+  final handshakeCarriers = {
+    for (final d in ctx.deferredDetours)
+      if (d.handshake && !detourReport.droppedEntries.contains(d.carrier))
+        d.carrier.tag: handshakeDetourOf(d.carrier.map) ?? d.link.tag,
+  };
+  final handshakeDrops = [...detourReport.handshakeDrops];
   ctx.dropEntries(detourReport);
 
   // §460 — гард реестра контракта: тела всех записей узлов чистятся по схеме
@@ -562,6 +575,25 @@ Future<BuildResult?> _buildConfig({
     cache: buildRegistryGateCache,
   );
   ctx.dropRegistryEntries(registryReport.dropped);
+  // Реестр, который ключа не знает, снимает его как чужой: узел без ключа
+  // дальше не идёт.
+  if (handshakeCarriers.isNotEmpty) {
+    final lost = [
+      for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
+        if (handshakeCarriers.containsKey(e.tag) &&
+            handshakeDetourOf(e.map) == null)
+          e,
+    ];
+    ctx.dropRegistryEntries(lost);
+    for (final e in lost) {
+      handshakeDrops.add((
+        node: e.tag,
+        target: handshakeCarriers[e.tag]!,
+        code: kHandshakeDetourUnavailableCode,
+        reason: 'this app version cannot pass it to the core',
+      ));
+    }
+  }
 
   // Фича 565 фаза B (§74 п.2–4) — свёртки источников в группы: члены — узлы,
   // пережившие отбраковки выше; группа без членов не пишется.
@@ -686,7 +718,10 @@ Future<BuildResult?> _buildConfig({
   final chainHops = chainHopsByTag(chainResolution.nodes);
   final detourEdges = <String, List<String>>{
     for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
-      if (e.map['detour'] case final String d when d.isNotEmpty) e.tag: [d],
+      if (e.map['detour'] case final String d when d.isNotEmpty)
+        e.tag: [d]
+      else if (handshakeDetourOf(e.map) case final d?)
+        e.tag: [d],
   };
   final templateTags = <String>{
     for (final raw in (config['outbounds'] as List<dynamic>? ?? const []))
@@ -1231,6 +1266,8 @@ Future<BuildResult?> _buildConfig({
         .add(d.warning);
   }
 
+  handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
+
   // §393 A4 — ФИНАЛЬНЫЙ граф-санитайзер. Последняя точка, где виден весь
   // outbound-граф целиком: все heal'ы выше уже отработали и могли сделать
   // висячими новые ссылки (снятый REALITY ноду не дропает, но §302-патч или
@@ -1262,6 +1299,12 @@ Future<BuildResult?> _buildConfig({
         detourUnavailable.add((node, target)),
     onBlockedDirectionLine: (dir, line) =>
         blockedDirectionLines.add((dir, line)),
+    onHandshakeUnavailable: (node, target, reason) => handshakeDrops.add((
+      node: node,
+      target: target,
+      code: kHandshakeDetourUnavailableCode,
+      reason: reason,
+    )),
   ));
   // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
   // (её единственный член — двойник `-auto`, который не написан, и т. п.):
@@ -1401,6 +1444,11 @@ Future<BuildResult?> _buildConfig({
       emptiedDirectionRiders(entriesByTag, emptiedDirections.keys.toSet());
   final riderSet = riders.toSet();
   for (final (node, group) in merged) {
+    // Узел WARP, выпавший из-за помощника, назван своим кодом.
+    if (handshakeCarriers.containsKey(node) &&
+        !entriesByTag.containsKey(node)) {
+      continue;
+    }
     final dir = emptiedOf(group);
     final code = dir == null ? null : emptiedDirections[dir];
     if (code != null && riderSet.contains((node, dir!))) {
@@ -1477,6 +1525,20 @@ Future<BuildResult?> _buildConfig({
   for (final (w, _) in addressed) {
     buildCodes.add(w);
     emitWarnings.add(_buildCodeLine(w));
+  }
+  // Узлы WARP, оставленные вне конфига из-за помощника: запись на узел.
+  for (final d in handshakeDrops) {
+    final w = RegistryWarning(
+      code: d.code,
+      params: {'node': d.node, 'target': d.target, 'reason': d.reason},
+      ownerTag: d.node,
+    );
+    buildCodes.add(w);
+    emitWarnings.add(handshakeDropLine(d));
+    registryReport.warningsByEmittedTag.putIfAbsent(d.node, () => []).add(w);
+    if (handshakeSource[d.node] case final id?) {
+      sourceBuildCodes.putIfAbsent(id, () => []).add(w);
+    }
   }
   // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
   // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и

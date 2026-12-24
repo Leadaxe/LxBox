@@ -415,6 +415,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         case ProbeStatus.invalid:
           broken++;
         case ProbeStatus.pending:
+        case ProbeStatus.needsVpn:
         case ProbeStatus.group: // §336 — не тестируется, не считаем
           break;
       }
@@ -448,7 +449,8 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// первый ещё не тестировался, второй не тестируется вовсе, §336).
   bool get _hasProbeVerdict =>
       _probe.values.any((r) => r.status != ProbeStatus.pending &&
-          r.status != ProbeStatus.group);
+          r.status != ProbeStatus.group &&
+          r.status != ProbeStatus.needsVpn);
 
   /// §388 — у подписки есть usable ENABLE-правило фильтров: следующий refresh
   /// снимет ручные отметки §283 (§332 — правило источник истины), поэтому

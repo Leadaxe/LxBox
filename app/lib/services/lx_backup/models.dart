@@ -137,6 +137,7 @@ class LxServer {
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
     this.detour,
+    this.handshakeDetour,
     this.position = 0,
     this.autoGroup,
     this.detourPolicy,
@@ -173,6 +174,9 @@ class LxServer {
   /// `overrideDetour` одиночного сервера и `detour` члена папки. Тег конфига
   /// из ссылки получает слияние ([mergeBackupServers]).
   final NodeLink? detour;
+
+  /// Помощник WARP MASQUE (`handshake_detour`), как [detour].
+  final NodeLink? handshakeDetour;
 
   /// URI-строка или текст WG-INI.
   final String uri;

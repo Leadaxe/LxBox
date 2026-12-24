@@ -26,6 +26,7 @@ import 'core_chain_capability.dart'
     show coreSupportsDnsGroupHosts, kDnsGroupHostsMinCoreVersion;
 import 'detour_yields.dart' show yieldToBuildDetour;
 import 'domain_resolver_ref.dart';
+import 'handshake_detour.dart';
 import 'if_engine.dart' show Dropped, walk;
 import 'preset_expand.dart';
 import '../../models/rule_tree.dart';

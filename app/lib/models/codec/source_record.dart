@@ -113,6 +113,7 @@ Map<String, dynamic> _serverToRecord(UserServer u) {
     if (u.warnings.isNotEmpty) 'warnings': storedWarningsToJson(u.warnings),
     if (u.rawBody.isNotEmpty) 'origin': _originToRecord(u.rawBody, u.dialect),
     ..._detourLinkToRecord(u.detourPolicy),
+    ..._handshakeDetourToRecord(u.handshakeDetour),
     // §578/§656 — пишется только `true` и только новые ключи.
     ..._recordFlagsToRecord(u.skipTailscalePresets, u.allowLocal, u.allowLan,
         u.allowGateway, u.ownRoutes, u.disableTaildropCommands,
@@ -159,6 +160,7 @@ Map<String, dynamic> _memberToRecord(FolderMember m, String folderId) {
     if (m.warnings.isNotEmpty) 'warnings': storedWarningsToJson(m.warnings),
     if (m.raw.isNotEmpty) 'origin': _originToRecord(m.raw, m.dialect),
     if (m.detour.isNotEmpty) 'detour': nodeLinkToRecord(m.detour),
+    ..._handshakeDetourToRecord(m.handshakeDetour),
     if (node == null) 'reason': kMemberUnparsedReason,
     // §578/§656 — пишется только `true` и только новые ключи.
     ..._recordFlagsToRecord(m.skipTailscalePresets, m.allowLocal, m.allowLan,
@@ -210,6 +212,10 @@ Map<String, dynamic> _detourLinkToRecord(DetourPolicy p) => {
       if (p.overrideDetour.isNotEmpty)
         'detour': nodeLinkToRecord(p.overrideDetour),
     };
+
+/// Помощник WARP MASQUE сервера и члена папки — ссылка записи.
+Map<String, dynamic> _handshakeDetourToRecord(NodeLink l) =>
+    {if (l.isNotEmpty) 'handshake_detour': nodeLinkToRecord(l)};
 
 /// Флаги политики detour без ссылки; при умолчаниях поля нет.
 Map<String, dynamic> _detourPolicyToRecord(DetourPolicy p) => {
@@ -295,6 +301,7 @@ const Set<String> _subscriptionKeys = {
 
 const Set<String> _serverKeys = {
   'kind', 'id', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour',
+  'handshake_detour',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
   'allow_lan', 'allow_gateway', 'own_routes', 'disable_taildrop_commands',
   'disable_taildrop_autosave',
@@ -311,6 +318,7 @@ const Set<String> _folderKeys = {
 
 const Set<String> _memberKeys = {
   'kind', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour', 'reason',
+  'handshake_detour',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
   'allow_lan', 'allow_gateway', 'own_routes', 'disable_taildrop_commands',
   'disable_taildrop_autosave',
@@ -459,6 +467,8 @@ UserServer _serverFromRecord(
     disableTaildropCommands: _bool(j['disable_taildrop_commands'], false),
     disableTaildropAutosave: _bool(j['disable_taildrop_autosave'], false),
     stateDirId: stateDirIdOf(j['state_dir_id']),
+    handshakeDetour:
+        nodeLinkFromRecord(j['handshake_detour']) ?? NodeLink.none,
     // Список растущий: контроллер дописывает узлы на месте (как fromJson).
     nodes: [...nodes],
   );
@@ -555,6 +565,8 @@ FolderMember? _memberFromRecord(
     disableTaildropCommands: _bool(j['disable_taildrop_commands'], false),
     disableTaildropAutosave: _bool(j['disable_taildrop_autosave'], false),
     stateDirId: stateDirIdOf(j['state_dir_id']),
+    handshakeDetour:
+        nodeLinkFromRecord(j['handshake_detour']) ?? NodeLink.none,
     tls: TlsPolicy.fromJson(j['tls']),
   );
   return member;

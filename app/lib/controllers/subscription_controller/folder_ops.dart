@@ -242,7 +242,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   static FolderMember _followLinks(
       FolderMember m, NodeLink Function(NodeLink link) follow) {
     final g = m.node;
-    if (g is! AutoSelectSpec) return m.copyWith(detour: follow(m.detour));
+    if (g is! AutoSelectSpec) {
+      return m.copyWith(
+          detour: follow(m.detour),
+          handshakeDetour: follow(m.handshakeDetour));
+    }
     final membership = g.membership;
     if (membership is! ExplicitMembers) return m;
     return FolderMember.auto(
@@ -453,6 +457,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         disableTaildropCommands: m.disableTaildropCommands, // §707 итер. 9
         disableTaildropAutosave: m.disableTaildropAutosave,
         stateDirId: m.stateDirId, // §707 1.1.160 — тот же узел, имя то же
+        handshakeDetour: m.handshakeDetour,
         tls: m.tls, // §636 — узловая политика едет с узлом
         nodes: [if (m.node != null) m.node!],
       );
@@ -902,6 +907,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
               enabled: m.enabled,
               warnings: m.warnings,
               detour: remap(m.detour),
+              handshakeDetour: remap(m.handshakeDetour),
               nameHint: m.nameHint,
               skipTailscalePresets: m.skipTailscalePresets,
               allowLocal: m.allowLocal,
@@ -1302,7 +1308,12 @@ mixin _FolderOpsMixin on ChangeNotifier {
     // Прежний тег носит ещё и тёзка — ссылки остаются за ним.
     if (containerRawTagSet(edited).contains(was.tag)) return edited;
     return edited.copyWith(members: [
-      for (final m in members) m.detour == was ? m.copyWith(detour: now) : m,
+      for (final m in members)
+        m.detour == was || m.handshakeDetour == was
+            ? m.copyWith(
+                detour: m.detour == was ? now : null,
+                handshakeDetour: m.handshakeDetour == was ? now : null)
+            : m,
     ]);
   }
 
@@ -1558,7 +1569,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
       if (target != null) {
         int? edgeOf(int k) {
           if (k == memberIndex) return target; // новое ребро
-          final j = intra(folder.members[k].detour);
+          final m = folder.members[k];
+          final j = intra(m.detour) ??
+              (m.node != null && takesHandshakeDetour(m.node!)
+                  ? intra(m.handshakeDetour)
+                  : null);
           return (j != null && j != k) ? j : null;
         }
 
@@ -1770,6 +1785,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                 dialect: server.dialect, // §722
                 enabled: server.enabled,
                 detour: personalDetour,
+                handshakeDetour: server.handshakeDetour,
                 // §578/§656 — поля записи едут с узлом.
                 skipTailscalePresets: server.skipTailscalePresets,
                 allowLocal: server.allowLocal,
@@ -1789,6 +1805,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                   nameHint: memberNameHintFor(n),
                   enabled: server.enabled,
                   detour: personalDetour,
+                  handshakeDetour: server.handshakeDetour,
                   // §578/§656 — поля записи едут с узлами.
                   skipTailscalePresets: server.skipTailscalePresets,
                   allowLocal: server.allowLocal,

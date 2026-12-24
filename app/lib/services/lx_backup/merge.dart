@@ -398,6 +398,9 @@ BackupServerMerge mergeBackupServers(
         .add((at: i, member: -1, link: sourceDetours[l.id], count: false));
   }
 
+  // Помощники WARP новых узлов файла: ссылки ждут карты адресов, как detour.
+  final pendingHandshakes = <({int at, int member, NodeLink link})>[];
+
   final singleBodies = <String, int>{};
   for (var i = 0; i < merged.length; i++) {
     final l = merged[i];
@@ -528,6 +531,9 @@ BackupServerMerge mergeBackupServers(
           landings: memberLandings, stateDirs: stateDirs, fresh: fresh);
       landed.add((srv: srv, at: at, member: touched.last.member));
       if ((merged[at] as FolderServers).members.length > count) {
+        if (srv.handshakeDetour case final link?) {
+          pendingHandshakes.add((at: at, member: count, link: link));
+        }
         pendingLinks
             .add((at: at, member: count, link: srv.detour, count: false));
       }
@@ -602,6 +608,10 @@ BackupServerMerge mergeBackupServers(
         link: srv.detour,
         count: false,
       ));
+      if (srv.handshakeDetour case final link?) {
+        pendingHandshakes
+            .add((at: merged.length - 1, member: -1, link: link));
+      }
       singleBodies[key] = merged.length - 1;
       landRoot(srv, merged.length - 1);
       fresh.add((list: merged.length - 1, member: -1));
@@ -678,6 +688,19 @@ BackupServerMerge mergeBackupServers(
           ..[p.member] = l.members[p.member].copyWith(detour: link),
       );
     }
+  }
+
+  for (final p in pendingHandshakes) {
+    final link = linkOf(p.link, at: p.at);
+    merged[p.at] = switch (merged[p.at]) {
+      final UserServer u => u.copyWith(handshakeDetour: link),
+      final FolderServers f => f.copyWith(
+          members: f.members.toList()
+            ..[p.member] =
+                f.members[p.member].copyWith(handshakeDetour: link),
+        ),
+      final SubscriptionServers s => s,
+    };
   }
 
   // Новые источники стоят в хвосте списка (подписки — первыми, их завело

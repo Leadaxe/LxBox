@@ -10,6 +10,7 @@ import '../models/protocol_names.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import '../models/source_replace.dart';
+import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
 import '../services/builder/server_list_build.dart' show FolderDetourPlan;
 import '../services/link_groups/link_group_graph.dart';
@@ -299,12 +300,17 @@ NodeLink _effectiveDetour(DetourPolicy p) {
 /// источники и члены в конфиг не идут — путь через них обрывается (цель
 /// недоступна, `detour_unavailable`), кольца нет. Направления, группы и
 /// свёртки — терминальные хопы (их выбор динамический).
+///
+/// Помощник WARP (`handshakeDetour`) — такое же ребро: кольцо через него
+/// сборка тоже роняет.
 bool Function(NodeLink candidate) detourNodeLoopCheck({
   required List<NodeLink> holder,
   required List<ServerList> lists,
 }) {
   if (holder.isEmpty) return (_) => false;
   final next = <NodeLink, NodeLink>{};
+  NodeLink orHelper(NodeLink detour, NodeSpec node, NodeLink helper) =>
+      detour.isEmpty && takesHandshakeDetour(node) ? helper : detour;
   final subs = <String, SubscriptionServers>{};
   for (final l in lists) {
     if (!l.enabled) continue;
@@ -314,19 +320,25 @@ bool Function(NodeLink candidate) detourNodeLoopCheck({
           final a = nodeAddressIn(l, n);
           if (a == null) continue;
           next.putIfAbsent(
-              a, () => _effectiveDetour(l.detourPolicy.forNode(n)));
+              a,
+              () => orHelper(_effectiveDetour(l.detourPolicy.forNode(n)), n,
+                  l.handshakeDetour));
         }
       case FolderServers():
         final plan = FolderDetourPlan(l);
         final raw = containerRawTags(l);
         final nodes = l.nodes;
+        final helpers = l.nodeHandshakeDetours;
         for (var i = 0; i < nodes.length; i++) {
           final a = nodeAddressIn(l, nodes[i], raw: raw);
           if (a == null) continue;
           next.putIfAbsent(
               a,
-              () => _effectiveDetour(
-                  plan.policyFor(i, l.detourPolicy).forNode(nodes[i])));
+              () => orHelper(
+                  _effectiveDetour(
+                      plan.policyFor(i, l.detourPolicy).forNode(nodes[i])),
+                  nodes[i],
+                  helpers[i]));
         }
       case SubscriptionServers():
         // Узлы подписки целью пикера не бывают, а их тысячи: карту по ним

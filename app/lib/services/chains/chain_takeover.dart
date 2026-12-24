@@ -19,7 +19,9 @@
 ///   (один узел или Направление на позиции 0 обеих) — не конфликт;
 /// - **фиксированный локальный порт** у узла позиции ≥ 1 (ALGORITHM К5):
 ///   ядро такой узел не загрузит. Порт не снимается — цепочка выпадает, как
-///   у лаунчера (`chain_hop_local_port`, контракт 1.1.184).
+///   у лаунчера (`chain_hop_local_port`, контракт 1.1.184);
+/// - **помощник WARP** (`handshake_detour`) у узла позиции ≥ 1: ядро такому
+///   узлу `detour` не ставит, путь до него шёл бы мимо позиций ниже.
 ///
 /// Достижимость — по всем членам групп любой вложенности; `direct` и `block`
 /// не считаются (как в ядре, `protocol/chain/rewrite.go`). Чистая функция над картой тел: её зовут сборка
@@ -35,6 +37,16 @@ const Map<String, List<String>> kChainHopLocalPortFields = {
   'tailscale': ['listen_port', 'relay_server_port'],
   'openconnect': ['dtls_local_port'],
 };
+
+/// Через кого узел идёт сам (`detour`) и через кого открывается (помощник
+/// WARP, `handshake_detour`).
+({String? detour, String? handshake}) _nextHops(Map<String, dynamic> body) {
+  final d = body['detour'], h = body['handshake_detour'];
+  return (
+    detour: d is String ? d : null,
+    handshake: h is String && h.isNotEmpty ? h : null,
+  );
+}
 
 /// Значение, которое ядро считает незаданным (как `chainZeroJSON` лаунчера).
 bool _unset(Object? v) =>
@@ -71,6 +83,10 @@ enum ChainTakeoverFault {
 
   /// Позиция повторяется.
   duplicate,
+
+  /// Узел WARP с помощником ([tag]; [via] — тег позиции) на позиции ≥ 1:
+  /// `detour` ему ядро не ставит, и он пошёл бы мимо позиций ниже.
+  handshakeDetour,
 }
 
 /// Отказ одной цепочки. Позиции — с 0.
@@ -164,6 +180,11 @@ class ChainTakeoverFailure {
           ChainTakeoverFault.hopTagTaken =>
             'the tag "$tag" is taken by a node or group; the core needs it '
                 'for the chain\'s hop — rename that node.',
+          ChainTakeoverFault.handshakeDetour =>
+            '"$tag"${via == tag ? '' : ' inside "$via"'} at position $p has a '
+                'handshake detour, so it would bypass the positions before it '
+                '— put it at the entry, or use a copy without the handshake '
+                'detour.',
           ChainTakeoverFault.duplicate =>
             '"$tag" is used more than once — one node or group has one path.',
         };
@@ -386,6 +407,12 @@ List<String> chainTagsOf(ChainBodies bodies) => [
     collect(p, <String>{});
     for (final leaf in leaves) {
       final b = bodies[leaf]!.body;
+      if (_nextHops(b).handshake != null) {
+        return (
+          failure: fail(ChainTakeoverFault.handshakeDetour, i, leaf, via: p),
+          reached: none
+        );
+      }
       final fields = [
         for (final f in kChainHopLocalPortFields[b['type']] ?? const <String>[])
           if (!_unset(b[f])) f,
@@ -481,9 +508,8 @@ List<String> chainTagsOf(ChainBodies bodies) => [
           e.key,
     ];
     for (final leaf in entryLeaves) {
-      final start = bodies[leaf]?.body['detour'];
-      if (start is! String) continue;
-      final queue = [start];
+      final start = _nextHops(bodies[leaf]?.body ?? const {});
+      final queue = [?start.detour, ?start.handshake];
       final visited = <String>{};
       while (queue.isNotEmpty) {
         final t = queue.removeLast();
@@ -501,8 +527,8 @@ List<String> chainTagsOf(ChainBodies bodies) => [
             queue.add('$m');
           }
         }
-        final d = b['detour'];
-        if (d is String) queue.add(d);
+        final next = _nextHops(b);
+        queue.addAll([?next.detour, ?next.handshake]);
       }
     }
   }
