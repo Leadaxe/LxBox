@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
 import '../models/direction.dart';
 import '../models/link_group.dart';
 import '../models/node_link.dart';
@@ -26,8 +27,9 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
         getLocalText.s("Works only with Cloudflare WARP"),
     };
 
-/// Помощника [link] на сборке не будет: он удалён, выключен или ведёт обратно
-/// к узлу [holder]. Узел тогда остаётся вне VPN.
+/// Помощник [link] сборке не годится: он удалён, выключен, ведёт обратно к узлу
+/// [holder], это цепочка или в его составе есть прямой либо блокирующий выход.
+/// Узел тогда остаётся вне VPN.
 bool handshakeHelperMissing(
   NodeLink link, {
   required List<NodeLink> holder,
@@ -37,15 +39,13 @@ bool handshakeHelperMissing(
   List<SourceChain> chains = const [],
 }) {
   if (link.isEmpty) return false;
-  final off = {
-    for (final l in lists)
-      if (l is FolderServers && !l.enabled) l.id,
-  };
-  final live = {
-    for (final c in chains)
-      if (c.enabled && !off.contains(c.folderId)) c.tag,
-  };
-  if (link.isRoot && live.contains(link.tag)) return false;
+  if (chains.any((c) => c.tag == link.tag && c.folderId == link.folderId)) {
+    return true;
+  }
+  if (link.isRoot &&
+      _hasServiceExit(link.tag, directions, linkGroups, <String>{})) {
+    return true;
+  }
   final pool = computeNodeLinkPool(
     lists,
     directions: [
@@ -65,6 +65,24 @@ bool handshakeHelperMissing(
           directions: directions,
           linkGroups: linkGroups,
           chains: chains);
+}
+
+/// То же правило, что у сборки (`sanitizeOutboundGraph`), по настройкам: в
+/// составе [tag] вглубь есть Direct или Block.
+bool _hasServiceExit(String tag, List<Direction> directions,
+    List<LinkGroup> linkGroups, Set<String> seen) {
+  if (tag == kDirectOutboundTag || tag == kBlockOutboundTag) return true;
+  if (!seen.add(tag)) return false;
+  bool deeper(String t) => _hasServiceExit(t, directions, linkGroups, seen);
+  for (final d in directions) {
+    if (d.tag != tag) continue;
+    return d.includeDirect || d.includeBlock || d.include.any(deeper);
+  }
+  for (final g in linkGroups) {
+    if (g.tag != tag) continue;
+    return g.members.any((m) => m.link.isRoot && deeper(m.link.tag));
+  }
+  return false;
 }
 
 /// Строка Handshake detour экрана узла WARP и пояснение под ней.
