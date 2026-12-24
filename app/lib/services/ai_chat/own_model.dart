@@ -355,13 +355,10 @@ final class AiOwnModel {
 /// Путь к модели через собственный прокси приложения; `null` — обычным
 /// трафиком. В режиме Proxy туннеля нет, и запрос приложения шёл бы мимо VPN,
 /// хотя человек включил его и ради модели. Прокси только SOCKS клиент не умеет,
-/// адрес самого телефона (модель на нём же) через сервер не открыть.
+/// модель на самом телефоне или в домашней сети ([_atHome]) через сервер не
+/// открыть.
 Future<UsagePath?> aiModelProxy(Uri url) async {
-  final host = url.host.toLowerCase();
-  if (host == 'localhost' ||
-      (InternetAddress.tryParse(host)?.isLoopback ?? false)) {
-    return null;
-  }
+  if (_atHome(url.host)) return null;
   try {
     final path =
         await aiOwnProxyPath().timeout(const Duration(seconds: 3));
@@ -370,6 +367,26 @@ Future<UsagePath?> aiModelProxy(Uri url) async {
     AppLog.I.warning('[ai-chat] path to the model: ${e.runtimeType}');
     return null;
   }
+}
+
+/// Адрес самого телефона или домашней сети: частный, link-local, имя без точки
+/// или `.local`.
+bool _atHome(String host) {
+  final name = host.toLowerCase();
+  final ip = InternetAddress.tryParse(name);
+  if (ip == null) return !name.contains('.') || name.endsWith('.local');
+  if (ip.isLoopback || ip.isLinkLocal) return true;
+  final b = ip.rawAddress;
+  if (b.length == 16) {
+    // IPv4 внутри IPv6 (::ffff:192.168.1.5).
+    final mapped = b.take(10).every((x) => x == 0) && b[10] == 255 && b[11] == 255;
+    return mapped
+        ? _atHome(b.skip(12).join('.'))
+        : b[0] & 0xfe == 0xfc; // fc00::/7
+  }
+  return b[0] == 10 ||
+      b[0] == 172 && b[1] & 0xf0 == 16 ||
+      b[0] == 192 && b[1] == 168;
 }
 
 /// Путь, как у статистики и загрузки подписок. Подмена — для тестов.

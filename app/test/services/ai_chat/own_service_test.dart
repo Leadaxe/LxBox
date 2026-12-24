@@ -125,7 +125,7 @@ void main() {
       expect(got, isEmpty);
     });
 
-    test('напрямую: модель на самом телефоне, туннель, нет пути, сбой поиска',
+    test('напрямую: модель на телефоне и в домашней сети, туннель, нет пути, сбой поиска',
         () async {
       answer = (r) => reply(r, 200, {
             'data': [
@@ -136,8 +136,21 @@ void main() {
       expect(got.single, startsWith('GET /v1/models'));
 
       final far = Uri.parse('https://a.example/v1');
-      for (final own in ['http://localhost:1/v1', 'http://[::1]:1/v1']) {
-        expect(await aiModelProxy(Uri.parse(own)), isNull, reason: own);
+      for (final own in [
+        'localhost', '[::1]', '127.0.0.2', //
+        '192.168.1.5', '10.0.0.7', '172.16.0.1', '172.31.255.1',
+        '169.254.3.4', '[fd12::5]', '[fe80::1]', '[::ffff:192.168.1.5]',
+        'ollama', 'nas.local',
+      ]) {
+        expect(await aiModelProxy(Uri.parse('http://$own:1/v1')), isNull,
+            reason: own);
+      }
+      for (final out in [
+        '172.32.0.1', '172.15.0.1', '192.169.0.1', '11.0.0.1', '8.8.8.8', //
+        '[2001:4860::1]', '[::ffff:8.8.8.8]', 'local.example',
+      ]) {
+        expect(await aiModelProxy(Uri.parse('http://$out:1/v1')), isNotNull,
+            reason: out);
       }
       expect(await aiModelProxy(far), isNotNull);
       aiOwnProxyPath = () async => const UsagePath.plain();

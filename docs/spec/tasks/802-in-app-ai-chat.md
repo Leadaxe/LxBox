@@ -645,7 +645,8 @@ on 29 servers, and the card named it after the first of them.
 - Proxy mode (no TUN): requests to the own model go through the app's own local proxy, like the
   download of subscriptions, with its login and password; no way through it — no connection, not
   a request past the VPN. Directly as before: a SOCKS-only proxy, a model on the phone itself
-  (loopback), VPN off. Requests to the chat server stay direct, as before: they have a backup
+  or in the home network (loopback, private and link-local addresses, a name without a dot or
+  `.local`), VPN off. Requests to the chat server stay direct, as before: they have a backup
   address of their own.
 - No connection to the provider: on the card in the chat a full sentence with the path and a
   button (the Direction, the rules, the VPN settings); on the check a short advice with the

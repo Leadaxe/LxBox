@@ -8,19 +8,6 @@
 
 ## [Unreleased]
 
-### Fixed
-
-- **AI chat, own model: in the Proxy mode the requests go through the VPN.** The
-  list of models, Check connection and the conversation went to the service
-  directly, past the VPN, and it could refuse by region. Now they go through the
-  app's own local proxy, with its login and password. A SOCKS-only proxy is not
-  supported: the requests go directly, as before. (RU: AI-чат, своя модель: в
-  режиме Proxy запросы идут через VPN. Список моделей, Check connection и
-  разговор уходили к сервису напрямую, мимо VPN, и он мог отказать по региону.
-  Теперь они идут через собственный локальный прокси приложения, с его логином и
-  паролем. Прокси только SOCKS не поддерживается: запросы идут напрямую, как
-  раньше.)
-
 ## [2.27.0] — 2026-12-24
 
 ### Added
@@ -707,6 +694,18 @@
   без него. Уже добавленные серверы сохраняют свои имена.)
 
 ### Fixed
+
+- **AI chat, own model: in the Proxy mode the requests go through the VPN.** The
+  list of models, Check connection and the conversation went to the service
+  directly, past the VPN, and it could refuse by region. Now they go through the
+  app's own local proxy, with its login and password. A SOCKS-only proxy is not
+  supported: the requests go directly, as before; so do those
+  to a model on the phone itself or in the home network. (RU: AI-чат, своя модель: в
+  режиме Proxy запросы идут через VPN. Список моделей, Check connection и
+  разговор уходили к сервису напрямую, мимо VPN, и он мог отказать по региону.
+  Теперь они идут через собственный локальный прокси приложения, с его логином и
+  паролем. Прокси только SOCKS не поддерживается: запросы идут напрямую, как
+  раньше; так же — к модели на самом телефоне или в домашней сети.)
 
 - **A renamed subscription or folder group keeps its place in directions**
   ([#264](https://github.com/Leadaxe/LxBox/issues/264),
