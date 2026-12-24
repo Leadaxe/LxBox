@@ -1972,17 +1972,21 @@ class AiChatController extends ChangeNotifier {
           '"own_model":${jsonEncode(own.forServer)}}';
 
   /// Один запрос серверу. [patient] — в нём ответы телефона или модели:
-  /// потерять их жалко, обрыв повторяется сам.
+  /// потерять их жалко, обрыв повторяется сам. Срок у всех попыток общий.
   Future<AiChatReply?> _deliver(
     String body, {
     required bool patient,
     required bool Function() current,
   }) async {
+    final clock = Stopwatch()..start();
+    Duration left() => _client.stepLimit - clock.elapsed;
     for (var i = 0;; i++) {
-      final r = await _client.chat(_address, _device.token ?? '', body);
+      final r = await _client.chat(_address, _device.token ?? '', body,
+          limit: left(), repeated: patient);
       if (r != null ||
           !patient ||
           i >= retryDelays.length ||
+          left() <= retryDelays[i] ||
           !current()) {
         return r;
       }

@@ -1074,6 +1074,21 @@ nothing leaves before the person activates a code or writes in the chat.
   the owner can issue and revoke codes.
 - The chat turns usage statistics on; the box is ticked and cannot be unticked.
 
+## A lost request and a refusal by country (2026-12-24)
+
+An answer took six minutes, 153 s of it the app waited for a request that, by the time and the code,
+never reached the server. Another conversation was cut by «not supported in your country» after one
+break of the relay.
+
+- No answer to a step in 60 s (the owner: «принято»): the same step goes by the other path too, the
+  first one is not dropped. The earlier answer wins, a refusal of the model included; the other
+  request is closed. The server counts a repeat of a step once. The end of a step is at 150 s, whatever path is
+  silent, the app's own retries in the middle of a batch included.
+- The direct path refuses by country, the relay has already answered in this conversation and broke:
+  it is asked again in 2 and in 5 s, then «no connection» with Retry. A relay that never answered —
+  the refusal at once.
+- The log has the path and the time of every answer.
+
 ## One call to test servers (owner, 2026-12-24)
 
 Asked to compare all servers, the assistant made 80 tests one by one and read the whole state.

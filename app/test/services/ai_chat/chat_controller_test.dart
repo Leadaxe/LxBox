@@ -126,6 +126,8 @@ void main() {
   DebugResponse? Function(String call)? apiReply; // вместо обычного ответа
   Map<String, Object?>? item; // ответ любого GET вместо обычного
 
+  var stepLimit = const Duration(seconds: 150);
+
   AiChatController create() {
     final own = store;
     return AiChatController(
@@ -140,6 +142,7 @@ void main() {
         vpnGrace: Duration(milliseconds: 2),
       ),
       client: AiChatClient(
+        stepLimit: stepLimit,
         client: () => MockClient((req) async {
           if (req.url.path == '/health') {
             return link(++pings)
@@ -445,6 +448,26 @@ void main() {
         expect([
           for (final e in chat.entries.whereType<AiAnswerEntry>()) e.text,
         ], ['Looking', 'Done']);
+      });
+
+      test('сервер замолчал посреди шага: срок один на все повторы', () async {
+        stepLimit = const Duration(milliseconds: 300);
+        addTearDown(() => stepLimit = const Duration(seconds: 150));
+        chat = create();
+        await activated();
+        replies = [works('Reading'), says('late'), says('late')];
+        final silence = Completer<void>();
+        onChat = (n) async {
+          if (n > 1) await silence.future;
+        };
+        final clock = Stopwatch()..start();
+        await chat.send('x');
+        expect(clock.elapsedMilliseconds, inInclusiveRange(290, 590));
+        expect(sent, hasLength(2));
+        expect(chat.entries.whereType<AiNoticeEntry>().last.kind,
+            AiNoticeKind.offline);
+        onChat = null;
+        silence.complete();
       });
 
       test('сообщение вместо continue', () async {
