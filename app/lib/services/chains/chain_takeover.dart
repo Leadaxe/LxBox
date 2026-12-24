@@ -537,7 +537,10 @@ List<String> chainTagsOf(ChainBodies bodies) => [
 
 /// Сборка: цепочки с кольцом или конфликтом сняты из `outbounds` (ссылки на
 /// них дочищает граф-санитайзер). Возвращает строки для `emitWarnings`.
-List<String> applyChainTakeover(Map<String, dynamic> config) {
+List<String> applyChainTakeover(
+  Map<String, dynamic> config, {
+  void Function(ChainTakeoverFailure f)? onFailure,
+}) {
   final bodies = chainBodiesOf(config);
   final chains = [
     for (final e in bodies.entries)
@@ -546,6 +549,7 @@ List<String> applyChainTakeover(Map<String, dynamic> config) {
   if (chains.isEmpty) return const [];
   final failures = checkChainTakeover(bodies, chains);
   if (failures.isEmpty) return const [];
+  if (onFailure != null) failures.forEach(onFailure);
   final dropped = {for (final f in failures) f.chain};
   final list = config['outbounds'];
   if (list is List) {

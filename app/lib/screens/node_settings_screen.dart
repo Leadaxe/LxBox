@@ -1371,7 +1371,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   ),
                 ),
         ),
-        if (_node case final node? when takesHandshakeDetour(node))
+        // У узла, который перестал быть WARP, строка остаётся, пока помощник
+        // выбран: иначе его не снять, а узел из-за него вне конфига.
+        if (_node case final node?
+            when takesHandshakeDetour(node) || _handshake.isNotEmpty)
           _buildHandshake(node),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),
@@ -1387,10 +1390,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Обычный detour с помощником WARP несовместим: пока помощник выбран, а
   /// detour — нет, строка detour приглушена.
   bool get _detourBlocked =>
-      _handshake.isNotEmpty &&
-      _detour.isEmpty &&
-      _node != null &&
-      takesHandshakeDetour(_node!);
+      _handshake.isNotEmpty && _detour.isEmpty;
 
   Widget _buildHandshake(NodeSpec node) {
     final host = _betterHost(node);

@@ -42,7 +42,8 @@ import 'handshake_detour.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
-import '../chains/chain_takeover.dart' show applyChainTakeover;
+import '../chains/chain_takeover.dart'
+    show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
 import 'registry_gate.dart';
@@ -1282,8 +1283,19 @@ Future<BuildResult?> _buildConfig({
   // порт у такого узла — ошибка загрузки. Цепочка с кольцом, конфликтом или
   // портом выпадает (ссылки на неё дочищает санитайзер ниже), порт не
   // снимается — как у лаунчера.
-  emitWarnings.addAll(applyChainTakeover(config));
   final graphCodes = <RegistryWarning>[];
+  emitWarnings.addAll(applyChainTakeover(config, onFailure: (f) {
+    if (f.fault != ChainTakeoverFault.handshakeDetour) return;
+    buildCodes.add(RegistryWarning(
+      code: kChainHopHandshakeDetourCode,
+      params: {
+        'chain': f.chain,
+        'node': f.tag,
+        'position': '${f.position + 1}',
+      },
+      ownerTag: f.chain,
+    ));
+  }));
   final detourThroughGroup = <(String, String)>[];
   final detourUnavailable = <(String, String)>[...detourReport.unavailable];
   // Служебные строки санитайзера о Направлении в block: в журнал идут ниже,
@@ -1431,6 +1443,7 @@ Future<BuildResult?> _buildConfig({
   final entriesByTag = configEntriesByTag(config);
   final detourRemovedNodes = {for (final (node, _) in detourUnavailable) node};
   final throughGroup = <(String, String)>[];
+  final membersDropped = <RegistryWarning>[];
   final throughEmptied = <String, List<(String, String)>>{};
   final merged = mergeDirectionTwinGroups(detourThroughGroup, directions);
   String? emptiedOf(String group) => emptiedDirections.containsKey(group)
@@ -1447,6 +1460,17 @@ Future<BuildResult?> _buildConfig({
     // Узел WARP, выпавший из-за помощника, назван своим кодом.
     if (handshakeCarriers.containsKey(node) &&
         !entriesByTag.containsKey(node)) {
+      continue;
+    }
+    // Группа из явного состава: узел WARP вынут как её член — своим кодом
+    // группы (контракт 1.1.262), не кодом Направления.
+    if (handshakeCarriers.containsKey(node) &&
+        ctx.groupByEmittedTag.containsKey(group)) {
+      membersDropped.add(RegistryWarning(
+        code: kGroupMemberDroppedCode,
+        params: {'tag': group, 'member': node},
+        ownerTag: group,
+      ));
       continue;
     }
     final dir = emptiedOf(group);
@@ -1520,6 +1544,7 @@ Future<BuildResult?> _buildConfig({
     // `group_cycle_through_direction`: адресат — группа или Направление.
     for (final w in linkBuild.codes) (w, [w.ownerTag]),
     for (final w in graphCodes) (w, [w.ownerTag]),
+    for (final w in membersDropped) (w, [w.ownerTag]),
     ...detourCodes,
   ];
   for (final (w, _) in addressed) {
@@ -1528,11 +1553,7 @@ Future<BuildResult?> _buildConfig({
   }
   // Узлы WARP, оставленные вне конфига из-за помощника: запись на узел.
   for (final d in handshakeDrops) {
-    final w = RegistryWarning(
-      code: d.code,
-      params: {'node': d.node, 'target': d.target, 'reason': d.reason},
-      ownerTag: d.node,
-    );
+    final w = handshakeDropCode(d);
     buildCodes.add(w);
     emitWarnings.add(handshakeDropLine(d));
     registryReport.warningsByEmittedTag.putIfAbsent(d.node, () => []).add(w);

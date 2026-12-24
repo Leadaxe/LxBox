@@ -328,6 +328,8 @@ final class _Generator {
       if (rivals.isEmpty) continue;
       // `detour` тело не несёт вовсе — конфликт с ним не мешает.
       if (rivals.every((r) => _kBuildManaged.contains(r))) continue;
+      // Само поле пишет сборка: пару судит она же.
+      if (_kBuildManaged.contains(key)) continue;
       out.add(key);
     }
     return out;
@@ -779,7 +781,7 @@ final class _Generator {
 }
 
 /// Ключи, которые проставляет приложение, а не автор тела.
-const _kBuildManaged = {'tag', 'detour', 'domain_resolver'};
+const _kBuildManaged = {'tag', 'detour', 'handshake_detour', 'domain_resolver'};
 
 /// Поля TLS, которые конфликтуют с тем, что базовое тело кладёт всегда
 /// (`certificate`, `reality.enabled`). Каждому нужно СВОЁ тело, иначе они

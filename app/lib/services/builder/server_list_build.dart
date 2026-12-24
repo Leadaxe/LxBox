@@ -233,6 +233,7 @@ extension ServerListBuild on ServerList {
         entries: [...raw.all],
         sourceId: id,
         coreVersion: ctx.coreVersion,
+        shared: this is UserServer && nodes.any(takesHandshakeDetour),
         hasDetour: (policy.useDetourServers &&
                 (link.isNotEmpty || detours.isNotEmpty)) ||
             replaceMode,
@@ -425,8 +426,12 @@ DeferredDetour? _handshakeOf(
   required String sourceId,
   required String coreVersion,
   required bool hasDetour,
+  required bool shared,
 }) {
-  final own = takesHandshakeDetour(server) && helper.isNotEmpty;
+  // Помощник у узла другого протокола: ключ ему не вписать, а настройка есть —
+  // узел выпадает. Сервер из нескольких узлов судит по каждому WARP ([shared]).
+  final own =
+      helper.isNotEmpty && (takesHandshakeDetour(server) || !shared);
   String? foreign = own ? null : sourceHandshakeDetourOf(server);
   // Звенья родной цепочки, снятые политикой, в конфиг не идут.
   var hop = entries.length > 1 ? server.chained : null;

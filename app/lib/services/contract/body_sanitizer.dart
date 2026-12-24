@@ -264,7 +264,7 @@ List<RegistryWarning> yieldToManaged(
         continue;
       }
       for (final c in e.value.conflicts) {
-        if (c['with'] != managed) continue;
+        if (c['with'] != managed || c['action'] == 'drop_node') continue;
         final when = c['when'];
         if (when != null && !_Ctx.conditionOnFinalBody(when, body)) continue;
         final unless = c['unless_set'];
@@ -291,6 +291,35 @@ List<RegistryWarning> yieldToManaged(
 
   walk(schema.fields, body, '');
   return out;
+}
+
+/// Контракт 1.1.262 (`ManagedConflict`) — связь `conflicts` с
+/// `action: drop_node` у поля [field], которое пишет сборка, действующая при
+/// теле [body]: такая пара снимает узел. [body] — со всеми ссылками, которые
+/// сборка впишет (сам [field], `detour`). `null` — пары нет.
+Map<String, dynamic>? managedConflictOf(
+    Map<String, dynamic> body, String field) {
+  final f =
+      ContractRegistry.I.schemaFor('${body['type'] ?? ''}')?.fields[field];
+  if (f == null || !f.managed || !_Ctx._meaningful(body[field])) return null;
+  for (final c in f.conflicts) {
+    if (c['action'] != 'drop_node') continue;
+    final with0 = c['with'];
+    if (with0 is! String || !_Ctx._meaningful(_Ctx.finalAt(body, with0))) {
+      continue;
+    }
+    if (c['when'] != null && !_Ctx.conditionOnFinalBody(c['when'], body)) {
+      continue;
+    }
+    final unless = c['unless_set'];
+    if (unless is List &&
+        unless.any((u) =>
+            u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+      continue;
+    }
+    return c;
+  }
+  return null;
 }
 
 /// Контракт 1.1.63 — годится ли узел ВЫХОДОМ (кандидатом в пул
@@ -822,6 +851,7 @@ final class _Ctx {
         continue;
       }
       final path = _join(prefix, key);
+      if (_droppedOnInput(src, key, f, path)) return out;
       final codesBefore = warnings.length;
       final res = _sanitizeValue(src[key], f, path);
       if (dropNode) return out;
@@ -1906,6 +1936,8 @@ final class _Ctx {
       if (notIn is List) {
         return !present || !notIn.any((e) => '$e' == '$got');
       }
+      final pattern = want['matches'];
+      if (pattern is String) return present && _matches(pattern, got);
       _logUnknownExpression('when', want.keys.join(','));
       return false;
     }
@@ -2087,6 +2119,34 @@ final class _Ctx {
     }
   }
 
+  /// Контракт 1.1.262 — `on_input` поля, которое пишет сборка (`managed`): оно
+  /// пришло в теле узла со входа. `drop_node` — снимается УЗЕЛ: без этого поля
+  /// он работал бы не так, как записано (`handshake_detour` — вышел бы со своей
+  /// страной), а значение — тег чужого списка. Вход — разбор
+  /// ([applyCoreGates] ложно): на сборке ключ вписан ею самой.
+  bool _droppedOnInput(
+      Map<String, dynamic> src, String key, FieldSchema f, String path) {
+    if (applyCoreGates || !f.managed) return false;
+    final rule = f.raw['on_input'];
+    final v = src[key];
+    if (rule is! Map || rule['action'] != 'drop_node' || !_meaningful(v)) {
+      return false;
+    }
+    String name() {
+      for (final k in const ['tag', 'server']) {
+        final s = root[k];
+        if (s is String && s.trim().isNotEmpty) return s.trim();
+      }
+      return scheme;
+    }
+
+    warn(rule['code'] as String? ?? _kDefaultInvalidCode,
+        path: path, params: {'tag': name(), 'target': '$v'});
+    dropNode = true;
+    explicitDropNode = true;
+    return true;
+  }
+
   /// `conflicts` и `requires` — после того, как состав объекта известен.
   void _applyRelations(
     Map<String, Object?> kept,
@@ -2118,6 +2178,8 @@ final class _Ctx {
       for (final rel in f.conflicts) {
         final with0 = rel['with'] as String?;
         if (with0 == null) continue;
+        // Пару с `action: drop_node` судит сборка ([managedConflictOf]).
+        if (rel['action'] == 'drop_node') continue;
         if (!_conditionHolds(rel['when'], kept)) continue;
         // Контракт 1.1.64 — сосед без точки, которого нет в своём объекте,
         // — поле корня (`tls.fragment` ↔ `vhttp` у masque); у схемы без
@@ -2322,6 +2384,8 @@ final class _Ctx {
           if (present && notIn.any((x) => '$x' == '$got')) return false;
         } else if (want.containsKey('type_of')) {
           if (!_typeOf(got, '${want['type_of']}')) return false;
+        } else if (want['matches'] case final String pattern) {
+          if (!present || !_matches(pattern, got)) return false;
         } else {
           return false;
         }
@@ -2340,6 +2404,16 @@ final class _Ctx {
       }
     }
     return false;
+  }
+
+  /// Контракт 1.1.262 — оператор `matches`: выражение ищется в значении.
+  /// Негодное выражение ложно: опечатка реестра узлы не роняет.
+  static bool _matches(String pattern, Object? got) {
+    try {
+      return RegExp(pattern).hasMatch('$got');
+    } on FormatException {
+      return false;
+    }
   }
 
   static bool _typeOf(Object? v, String t) => switch (t) {

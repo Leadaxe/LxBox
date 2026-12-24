@@ -17,8 +17,11 @@ import 'dart:convert';
 import 'dart:io' show InternetAddress, InternetAddressType;
 
 import '../../models/node_spec.dart';
-import '../contract/body_sanitizer.dart' show coreAtLeast;
+import '../../models/node_warning.dart' show RegistryWarning;
+import '../contract/body_sanitizer.dart' show coreAtLeast, managedConflictOf;
 import '../contract/registry.dart';
+import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag;
+import '../l10n/locale_controller.dart';
 
 const String kHandshakeDetourKey = 'handshake_detour';
 
@@ -27,6 +30,13 @@ const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
 
 /// Ключ несовместим с самим узлом: свой detour, HTTP/2, адрес IPv6, профиль.
 const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
+
+/// Ядро ключа не знает.
+const String kHandshakeDetourCoreUnsupportedCode =
+    'handshake_detour_core_unsupported';
+
+/// Цепочка выпала: WARP с помощником стоит в ней не первым.
+const String kChainHopHandshakeDetourCode = 'chain_hop_handshake_detour';
 
 /// Первая версия ядра с ключом. Действует, пока реестр контракта о ключе не
 /// знает: дальше порог (`min_core`) судит он.
@@ -67,13 +77,25 @@ String? sourceHandshakeDetourOf(NodeSpec node) {
 /// Отказ узлу с помощником: код и причина (EN).
 typedef HandshakeRefusal = ({String code, String reason});
 
-/// Несовместимое с помощником в самом узле. Одно правило на сборку, экран узла
-/// и Debug API; [reason] — причина для отчёта сборки (EN).
+FieldSchema? _registryField(Map<String, dynamic> body) =>
+    ContractRegistry.I.isLoaded
+        ? ContractRegistry.I
+            .schemaFor('${body['type']}')
+            ?.fields[kHandshakeDetourKey]
+        : null;
+
+/// Несовместимое с помощником в самом узле. Одно правило на сборку и экран
+/// узла; [reason] — причина для отчёта сборки (EN).
+///
+/// Пары — данные реестра (`conflicts` поля `handshake_detour`); своё правило
+/// ниже действует, пока реестр поля не знает, и для тела новой формы
+/// (`masque-client`), которого в нём нет.
 enum HandshakeConflict {
   detour('the server also has a detour'),
   profile('it works only with Cloudflare WARP'),
   http2('it works only over HTTP/3'),
-  ipv6('it needs an IPv4 server address');
+  ipv6('it needs an IPv4 server address'),
+  protocol('the protocol of the node does not support it');
 
   const HandshakeConflict(this.reason);
   final String reason;
@@ -90,6 +112,20 @@ HandshakeConflict? handshakeConflictOf(
   required bool hasDetour,
 }) {
   if (hasDetour) return HandshakeConflict.detour;
+  if (!isMasqueBody(body)) return HandshakeConflict.protocol;
+  final known = _registryField(body);
+  if (known != null) {
+    final c = managedConflictOf(
+        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey);
+    return c == null
+        ? null
+        : switch (c['with']) {
+            'detour' => HandshakeConflict.detour,
+            'vhttp' => HandshakeConflict.http2,
+            'server' => HandshakeConflict.ipv6,
+            _ => HandshakeConflict.profile,
+          };
+  }
   final old = body['type'] == _oldType;
   final profile = body['profile'];
   final cloudflare = profile == 'cloudflare' ||
@@ -123,14 +159,14 @@ HandshakeRefusal? handshakeRefusal(
   if (conflict != null) {
     return (code: kHandshakeDetourConflictCode, reason: conflict.reason);
   }
-  final registryJudges = ContractRegistry.I.isLoaded &&
-      ContractRegistry.I
-          .describesRootField('${body['type']}', kHandshakeDetourKey);
-  if (!registryJudges && !coreAtLeast(coreVersion, kHandshakeDetourMinCore)) {
+  final field = _registryField(body);
+  final minCore = field?.minCore ?? kHandshakeDetourMinCore;
+  if (!coreAtLeast(coreVersion, minCore)) {
     return (
-      code: kHandshakeDetourUnavailableCode,
+      code: field?.onCoreUnsupported?.code ??
+          kHandshakeDetourCoreUnsupportedCode,
       reason: 'core ${coreVersion.trim()} does not support it '
-          '(needs $kHandshakeDetourMinCore or newer)',
+          '(needs $minCore or newer)',
     );
   }
   return null;
@@ -145,10 +181,38 @@ typedef HandshakeDrop = ({
   String reason,
 });
 
+/// Код отчёта об [d]. Причину несовместимой пары на языке интерфейса даёт
+/// реестр (`reason_ru`), в параметре она на английском.
+RegistryWarning handshakeDropCode(HandshakeDrop d) {
+  String? shown;
+  if (d.code == kHandshakeDetourConflictCode &&
+      registryLangForTag(LocaleController.I.effectiveTag) == RegistryLang.ru) {
+    final field = ContractRegistry.I.isLoaded
+        ? ContractRegistry.I.schemaFor(_oldType)?.fields[kHandshakeDetourKey]
+        : null;
+    for (final c in field?.conflicts ?? const <Map<String, dynamic>>[]) {
+      final by = switch (c['with']) {
+        'detour' => HandshakeConflict.detour,
+        'vhttp' => HandshakeConflict.http2,
+        'server' => HandshakeConflict.ipv6,
+        'profile' => HandshakeConflict.profile,
+        _ => null,
+      };
+      if (by?.reason == d.reason) shown = c['reason_ru'] as String?;
+    }
+  }
+  return RegistryWarning(
+    code: d.code,
+    params: {'tag': d.node, 'target': d.target, 'reason': d.reason},
+    displayParams: {'reason': ?shown},
+    ownerTag: d.node,
+  );
+}
+
 /// Строка отчёта сборки об [d].
 String handshakeDropLine(HandshakeDrop d) =>
     'WARP server "${d.node}" is left out of the config: its handshake detour '
-    '"${d.target}" ${d.code == kHandshakeDetourConflictCode ? 'cannot be used' : 'is not available'}'
+    '"${d.target}" ${d.code == kHandshakeDetourUnavailableCode ? 'is not available' : 'cannot be used'}'
     ' — ${d.reason}. Without it the server would exit in its own country. '
     '[${d.code}]';
 
@@ -174,9 +238,11 @@ List<HandshakeDrop> dropLostHandshakes(
       out.add((
         node: '${e['tag']}',
         target: target,
-        code: kHandshakeDetourUnavailableCode,
+        code: kept
+            ? kHandshakeDetourCoreUnsupportedCode
+            : kHandshakeDetourUnavailableCode,
         reason: kept
-            ? 'the core version is unknown'
+            ? 'the version of the core is unknown'
             : 'the key did not reach the config',
       ));
       return true;

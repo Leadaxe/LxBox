@@ -18,7 +18,7 @@ Future<void> loadHandshakeRegistry() async {
     'min_core': '1.15.0-lx.1-rc.10',
     'on_core_unsupported': {
       'action': 'drop_node',
-      'code': 'handshake_detour_unavailable',
+      'code': 'handshake_detour_core_unsupported',
     },
   };
   (body['order'] as List).add('handshake_detour');

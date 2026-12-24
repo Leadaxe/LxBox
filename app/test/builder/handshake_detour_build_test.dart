@@ -53,7 +53,7 @@ UserServer _server(
 }) {
   final nodes = parseAll(decode(raw), own: true);
   return UserServer(
-    id: id ?? 'id-${nodes.first.tag}',
+    id: id ?? 'id-${nodes.firstOrNull?.tag ?? raw.hashCode}',
     name: '',
     enabled: enabled,
     tagPrefix: '',
@@ -209,6 +209,22 @@ void main() {
       expect(r.validation.issues, isEmpty);
     });
 
+    test('Направление, через которое ходит помощник, не берёт в состав WARP',
+        () async {
+      final r = await _build([
+        _server(_vless('de'), detour: const NodeLink(tag: 'vpn-2')),
+        _server(_warpUri('warp'), helper: _de),
+        _server(_vless('us')),
+      ], directions: const [
+        Direction(tag: 'vpn-1', label: 'VPN', nodeFilter: 'us'),
+        Direction(tag: 'vpn-2', label: 'W'),
+      ]);
+      expect(_tag(r, 'warp')!['handshake_detour'], 'de');
+      expect(_tag(r, 'de')!['detour'], 'vpn-2');
+      expect(_tag(r, 'vpn-2')!['outbounds'], ['us']);
+      expect(r.validation.issues, isEmpty);
+    });
+
     test('цепочка: на первой позиции можно', () async {
       final r = await _build([
         _server(_vless('de')),
@@ -222,14 +238,6 @@ void main() {
       expect(_tag(r, 'warp')!['handshake_detour'], 'de');
     });
 
-    test('ключ на узле другого протокола не действует', () async {
-      final r = await _build([
-        _server(_vless('de')),
-        _server(_vless('us'), helper: const NodeLink(tag: 'gone')),
-      ]);
-      expect(_tag(r, 'us'), isNotNull);
-      expect(jsonEncode(r.config), isNot(contains('handshake_detour')));
-    });
   });
 
   test('без ключа конфиг тот же: WARP и обычный detour', () async {
@@ -312,17 +320,6 @@ void main() {
       () => _build([
             _server(_warpUri('warp'), helper: const NodeLink(tag: 'warp2')),
             _server(_warpUri('warp2'), helper: const NodeLink(tag: 'gone')),
-          ]),
-      unavailable
-    ),
-    'кольцо через Направление': (
-      () => _build([
-            _server(_vless('de'), detour: const NodeLink(tag: 'vpn-2')),
-            warp,
-            _server(_vless('us')),
-          ], directions: const [
-            Direction(tag: 'vpn-1', label: 'VPN', nodeFilter: 'us'),
-            Direction(tag: 'vpn-2', label: 'W', nodeFilter: 'warp'),
           ]),
       unavailable
     ),
@@ -438,6 +435,34 @@ void main() {
           ]),
       conflict
     ),
+    'помощник — block': (
+      () => _build([
+            _server(_warpUri('warp'),
+                helper: const NodeLink(tag: kBlockOutboundTag)),
+          ]),
+      unavailable
+    ),
+    'группа, где остались одни заглушки': (
+      () => _build([
+            _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-3')),
+          ], directions: const [
+            Direction(tag: 'vpn-1', label: 'VPN'),
+            Direction(tag: 'vpn-2', label: 'A', nodeFilter: 'nothing'),
+            Direction(
+                tag: 'vpn-3',
+                label: 'B',
+                nodeFilter: 'nothing',
+                include: ['vpn-2']),
+          ]),
+      unavailable
+    ),
+    'узел другого протокола': (
+      () => _build([
+            helperServer,
+            _server(_vless('warp'), helper: _de),
+          ]),
+      conflict
+    ),
     'профиль не cloudflare': (
       () => _build([
             helperServer,
@@ -476,12 +501,15 @@ void main() {
         '1.14.10-lx.59',
         '1.15.0-lx.1-rc.6',
         '1.15.0-lx.1-rc.9',
+        '1.15.0-lx.1-rc.9-55-g3b33ace3b',
         '',
       ]) {
         final r = await _build([helperServer, warp], core: core);
         expect(_tag(r, 'warp'), isNull, reason: core);
         _noBareWarp(r, core);
         expect(jsonEncode(r.config), isNot(contains('handshake_detour')));
+        expect(r.buildCodes.map((w) => w.code), [kHandshakeDetourCoreUnsupportedCode],
+            reason: core);
         expect(r.emitWarnings.join('\n'), contains('warp'));
         expect(r.nodeBuildWarningsByEmittedTag['warp'], isNotEmpty);
       }
@@ -494,6 +522,10 @@ void main() {
       expect(coreAtLeast('1.15.0-lx.1-rc.9', '1.15.0-lx.1-rc.11'), isFalse);
       expect(coreAtLeast('1.15.0-lx.1-rc.10', '1.15.0-lx.1-rc.11'), isFalse);
       expect(coreAtLeast('1.15.0-lx.1', '1.15.0-lx.1-rc.11'), isTrue);
+      expect(coreAtLeast('1.15.0-lx.1-rc.9-55-g3b33ace3b', '1.15.0-lx.1-rc.9'),
+          isTrue);
+      expect(coreAtLeast('1.15.0-lx.1-rc.9-55-g3b33ace3b', '1.15.0-lx.1-rc.10'),
+          isFalse);
     });
 
     test('реестр ключа не знает — узла нет, а не узел без ключа', () async {
@@ -556,12 +588,6 @@ void main() {
         }
       }
     });
-
-    test('ссылка записи главнее ключа тела', () async {
-      final text = jsonEncode({...body('masque'), 'handshake_detour': 'x'});
-      final r = await _build([helperServer, _server(text, helper: _de)]);
-      expect(_tag(r, 'warp')!['handshake_detour'], 'de');
-    });
   });
 
   group('цепочки', () {
@@ -587,6 +613,10 @@ void main() {
                 l.startsWith('Hop chain "chain" was dropped') &&
                 l.contains('handshake detour')),
             hasLength(1));
+        final code = r.buildCodes
+            .singleWhere((w) => w.code == kChainHopHandshakeDetourCode);
+        expect(code.params,
+            {'chain': 'chain', 'node': 'warp', 'position': '2'});
       }
     });
 
@@ -605,7 +635,7 @@ void main() {
     });
   });
 
-  test('санитайзер: кольцо через помощника рвётся на узле WARP', () {
+  test('санитайзер: WARP выходит из группы, через которую ходит помощник', () {
     // de идёт через группу, в которой WARP; у WARP помощник de.
     final config = <String, dynamic>{
       'outbounds': [
@@ -618,11 +648,11 @@ void main() {
       ],
     };
     final lines = sanitizeOutboundGraph(config);
-    expect(config['endpoints'], isEmpty);
+    expect((config['endpoints'] as List).single['handshake_detour'], 'a-de');
     final out = (config['outbounds'] as List).cast<Map<String, dynamic>>();
     expect(out[0]['detour'], 'grp');
     expect(out[1]['outbounds'], ['us']);
-    expect(lines.where((l) => l.contains('leads back')), hasLength(1));
+    expect(lines.where((l) => l.contains('"warp"')), hasLength(1));
   });
 
   test('валидатор — последний рубеж: висячая ссылка и кольцо', () {

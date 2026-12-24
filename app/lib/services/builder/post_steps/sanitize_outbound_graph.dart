@@ -585,7 +585,9 @@ bool _detourReaches(
   bool Function(String) alive,
 ) {
   final own = node['detour'];
-  final d = own is String && own.isNotEmpty ? own : handshakeDetourOf(node);
+  final d = own is String && own.isNotEmpty
+      ? own
+      : _throughHelper(node, byTag, alive);
   if (d == null) return false;
   final seen = <String>{};
   final queue = <String>[d];
@@ -598,6 +600,28 @@ bool _detourReaches(
     queue.addAll(_membersOf(e));
   }
   return false;
+}
+
+/// Куда ведёт помощник WARP [node]: сам помощник, а если это узел со своим
+/// переходом — то, через что ходит он (контракт 1.1.262). Направление, через
+/// которое ходит помощник, не берёт в состав ни его, ни сам WARP: иначе
+/// кольцо уронило бы узел.
+String? _throughHelper(
+  Map<String, dynamic> node,
+  Map<String, Map<String, dynamic>> byTag,
+  bool Function(String) alive,
+) {
+  var d = handshakeDetourOf(node);
+  final seen = <String>{};
+  while (d != null && alive(d) && seen.add(d)) {
+    final e = byTag[d]!;
+    if (_isGroup(e) || _isChain(e)) break;
+    final own = e['detour'];
+    final next = own is String && own.isNotEmpty ? own : handshakeDetourOf(e);
+    if (next == null) break;
+    d = next;
+  }
+  return d;
 }
 
 /// §393 C4 правило 7 — порт `pruneChainLeavesUnderGroups` эталона.
