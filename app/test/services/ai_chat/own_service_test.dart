@@ -33,6 +33,7 @@ void main() {
   }
 
   setUp(() async {
+    aiProviders = kAiProviders;
     got = [];
     answer = (r) => reply(r, 404);
     server = await listen((r) {
