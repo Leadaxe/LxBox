@@ -53,14 +53,24 @@ void main() {
     expect(shown(tester, find.byType(BlockHint)), isNot(contains('more')));
   });
 
-  testWidgets('TalkBack читает свёрнутое пояснение целиком', (tester) async {
-    final handle = tester.ensureSemantics();
-    await host(tester, [const BlockRow(title: 'Restart', subtitle: long)]);
-    final node = tester.getSemantics(find.byType(BlockHint));
-    expect(node.label, long);
-    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    handle.dispose();
-  });
+  for (final (name, row) in [
+    ('обычная', const BlockRow(title: 'Restart', subtitle: long)),
+    (
+      'с переключателем',
+      BlockSwitchRow(
+          title: 'Restart', subtitle: long, value: true, onChanged: (_) {})
+    ),
+  ]) {
+    testWidgets('TalkBack читает свёрнутое пояснение целиком: $name',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      await host(tester, [row]);
+      final node = tester.getSemantics(find.bySemanticsLabel(long));
+      expect(node.label, long);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      handle.dispose();
+    });
+  }
 
   testWidgets('строка и переключатель меняют значение; «ещё» — нет',
       (tester) async {
