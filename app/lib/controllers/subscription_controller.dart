@@ -3520,7 +3520,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       );
     } catch (e) {
       timing = null;
-      AppLog.I.error('Fetch failed for $shortUrl: $e');
+      if (trigger != UpdateTrigger.manual && isNoConnection(e)) {
+        AppLog.I.warning('No connection: $shortUrl was not downloaded. '
+            'The app will try again');
+        AppLog.I.debug('Fetch failed for $shortUrl: $e');
+      } else {
+        AppLog.I.error('Fetch failed for $shortUrl: $e');
+      }
       entry.certCheckFailed = '$e'.contains('CERTIFICATE_VERIFY_FAILED');
       entry.status = entry.nodeCount > 0
           ? SubStatusUpdateFailed(entry.nodeCount, reason: humanizeError(e))

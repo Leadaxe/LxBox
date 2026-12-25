@@ -39,6 +39,15 @@
 
 ### Changed
 
+- **The app log no longer shows harmless delays as errors.** Requests the VPN
+  service answered late, as after the phone starts, are one plain line. A list
+  not downloaded for lack of a connection is a warning: the app tries again. Red
+  is left for what you notice yourself. (RU: Журнал приложения больше не
+  показывает безобидные задержки ошибками. Запросы, на которые служба VPN
+  ответила поздно, например после включения телефона, — одна обычная строка.
+  Список, не скачанный без связи, — предупреждение: приложение попробует снова.
+  Красным осталось то, что вы заметите и сами.)
+
 - **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
   without a field for words. (RU: AI-чат: оценка разговора одним нажатием.
   «Хорошо» или «Плохо» отправляется сразу, без поля для слов.)

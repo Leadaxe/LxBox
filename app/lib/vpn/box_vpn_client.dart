@@ -12,6 +12,7 @@ import '../services/app_log.dart';
 import '../services/l10n/app_language_reconcile.dart'
     show AppLanguageNativeState;
 import 'platform_channels.dart';
+import 'slow_calls_log.dart';
 
 // Method-name + timeout константы вынесены `part`'ами (та же библиотека, тот же
 // приватный доступ к `_Methods` / `_Timeouts` из [BoxVpnClient]).
@@ -1395,9 +1396,18 @@ class BoxVpnClient {
   // Internal — invoke helper (timeout + error logging)
   // ---------------------------------------------------------------------------
 
+  /// Действия человека: он сам видит, что VPN не включился или не остановился.
+  static const _userActions = {
+    _Methods.startVPN,
+    _Methods.startVpnHeadless,
+    _Methods.stopVPN,
+    _Methods.forceStopVPN,
+    _Methods.reloadVPN,
+  };
+
   /// Обёртка для `MethodChannel.invokeMethod` с явным timeout'ом и логированием.
-  /// На таймауте → возвращает [onTimeoutValue], логирует `AppLog.error` с
-  /// именем method'а. На любое другое исключение → пробрасывает (caller
+  /// На таймауте → возвращает [onTimeoutValue]; ошибкой в журнал идут только
+  /// [_userActions], прочее — [SlowCallsLog]. На любое другое исключение → пробрасывает (caller
   /// решает что делать; `Future.error` нормально доходит до `try/catch`).
   Future<T?> _invoke<T>(
     String method, {
@@ -1410,9 +1420,13 @@ class BoxVpnClient {
           .invokeMethod<T>(method, args)
           .timeout(timeout);
     } on TimeoutException {
-      AppLog.I.error(
-        'BoxVpnClient: $method timed out after ${timeout.inSeconds}s',
-      );
+      if (_userActions.contains(method)) {
+        AppLog.I.error(
+          'BoxVpnClient: $method timed out after ${timeout.inSeconds}s',
+        );
+      } else {
+        SlowCallsLog.I.add(method, timeout);
+      }
       return onTimeoutValue;
     }
   }
