@@ -110,7 +110,7 @@ void main() {
       final paths = <String>[];
       final caller = AiModelCaller(
           retryDelays: const [],
-          findPath: (u) async {
+          findPath: (u, _) async {
             paths.add(u);
             return const AiModelPath(AiPathKind.exit, exit: 'NL');
           });

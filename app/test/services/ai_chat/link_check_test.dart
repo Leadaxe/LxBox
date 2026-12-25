@@ -80,7 +80,7 @@ void main() {
       answer = (reply: good, took: const Duration(seconds: 1), lostPath: null);
       check = AiLinkCheck(
         probeServer: () async => server,
-        findPath: (url) => (paths[url] = Completer()).future,
+        findPath: (url, _) => (paths[url] = Completer()).future,
       );
       addTearDown(check.dispose);
     });

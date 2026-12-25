@@ -660,6 +660,12 @@ on 29 servers, and the card named it after the first of them.
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button
   stands in the chat settings, with the line of the server only.
+  The server in a path (here and in “No connection…”) is the one the request itself went
+  through: the core's connection of the app to that host during the request, closed ones too.
+  A pool gives each connection its own server, so a separate check would name another one.
+  Not found: only the Direction is named. Of several connections (a site has several
+  addresses) it is the one that brought data. A lost request through a group names no server:
+  the core tries the next one in the same connection and keeps only the last.
 - The server answered only by the backup address — it is said. Paths: the exit, *Direct*,
   «without VPN», «past the VPN» (Proxy mode, L×Box excluded), «path unknown».
 - Proxy mode (no TUN): requests to the own model go through the app's own local proxy, like the

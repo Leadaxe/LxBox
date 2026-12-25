@@ -437,7 +437,7 @@ class _ModelClient extends http.BaseClient {
 class AiModelCaller {
   AiModelCaller({
     http.Client Function()? client,
-    Future<AiModelPath> Function(String url)? findPath,
+    AiFindPath? findPath,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -461,10 +461,10 @@ class AiModelCaller {
     return of('prompt_tokens') + of('completion_tokens');
   }
 
-  final Future<AiModelPath> Function(String url) findPath;
+  final AiFindPath findPath;
 
   /// Каким путём приложение идёт к серверу чата: он не через свой прокси.
-  final Future<AiModelPath> Function(String url) findServerPath;
+  final AiFindPath findServerPath;
 
   /// До поставщика не дошёл последний запрос: каким путём он шёл. `null` —
   /// соединение было, и дело в самой модели.
@@ -640,6 +640,7 @@ class AiModelCaller {
     _lastTook = null;
     _lastWords = '';
     for (var i = 0;; i++) {
+      final from = DateTime.now();
       final client = _newClient();
       _open.add(client);
       try {
@@ -677,7 +678,9 @@ class AiModelCaller {
         if (!_notConnected(client, e)) used(0);
         // Путь — сразу: позже могут выбрать другой сервер. Ждать его незачем.
         _lostPath = generation == _generation && _notConnected(client, e)
-            ? _lostPath ?? findPath(own.provider.baseUrl)
+            ? _lostPath ??
+                findPath(
+                    own.provider.baseUrl, (from: from, to: DateTime.now(), lost: true))
             : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
         AppLog.I.warning('[ai-chat] model $model: '

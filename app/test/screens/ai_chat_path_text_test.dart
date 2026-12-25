@@ -38,7 +38,7 @@ void main() {
 
   Future<List<String>> shown(WidgetTester tester, {bool promo = false}) async {
     final check = AiLinkCheck(
-        probeServer: () async => server, findPath: (u) async => paths[u]!);
+        probeServer: () async => server, findPath: (u, _) async => paths[u]!);
     addTearDown(check.dispose);
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
