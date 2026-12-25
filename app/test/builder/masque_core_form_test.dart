@@ -8,6 +8,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_dialect.dart';
@@ -179,6 +180,61 @@ void main() {
         expect(e['type'], 'masque-client');
         expect(e['tag'], 'w');
         expect(e['address'], contains('172.16.0.2/32'));
+      });
+    }
+  });
+
+  group('поля ядра 1.14 на ядре 1.15 (контракт 1.1.269)', () {
+    Future<BuildResult> build(ServerList source, String core) => buildConfig(
+          lists: [source],
+          template: _template(),
+          settings: BuildSettings(
+            directions: const [Direction(tag: 'vpn-1', label: 'VPN')],
+            coreVersion: core,
+          ),
+        );
+    const core = '1.15.0-lx.1-rc.11';
+    final sources = <String, ServerList Function(Map<String, dynamic>)>{
+      'свой сервер': (b) => _own(jsonEncode(b)),
+      'член папки': (b) => _folder([jsonEncode(b)]),
+      'подписка': (b) => _subscription(jsonEncode({
+            'outbounds': [b],
+          })),
+    };
+    for (final MapEntry(key: name, value: source) in sources.entries) {
+      test('$name: sni и skip_cert_verify — в блок tls, без ложных кодов',
+          () async {
+        final body = {
+          ..._json('w'),
+          'sni': 'cover.example',
+          'skip_cert_verify': true,
+        };
+        final r = await build(source(body), core);
+        expect(_list(r.config, 'endpoints').single['tls'],
+            {'server_name': 'cover.example', 'insecure': true});
+        final codes = [
+          for (final n in source(body).nodes)
+            for (final w in n.warnings.whereType<RegistryWarning>()) w.code,
+        ];
+        expect(codes, ['tls_insecure']);
+        // Ядру 1.14 — как написано.
+        final old = await build(source(body), '1.14.11-lx.61');
+        final o = _list(old.config, 'outbounds')
+            .singleWhere((o) => o['type'] == 'masque');
+        expect((o['sni'], o['skip_cert_verify']), ('cover.example', true));
+      });
+
+      test('$name: поле без замены снято с предупреждением, сервер в конфиге',
+          () async {
+        final r = await build(
+            source({..._json('w'), 'network_list': 'tcp'}), core);
+        final e = _list(r.config, 'endpoints').single;
+        expect(e.containsKey('network_list'), isFalse);
+        final w = r.nodeBuildWarningsByEmittedTag['w']!
+            .whereType<RegistryWarning>()
+            .single;
+        expect((w.code, w.path), ('masque_field_not_carried', 'network_list'));
+        expect(w.message(), contains('network_list'));
       });
     }
   });
