@@ -1,4 +1,5 @@
 import '../../vpn/box_vpn_client.dart';
+import '../../vpn/cc_channel.dart';
 import '../../vpn/platform_channels.dart';
 import '../app_log.dart';
 import '../settings_storage.dart';
@@ -26,6 +27,30 @@ enum AiPathKind {
   unknown,
 }
 
+/// Когда шёл запрос: по этому времени ядро находит его соединение.
+typedef AiSentTime = ({DateTime from, DateTime to});
+
+typedef AiFindPath = Future<AiModelPath> Function(String url, AiSentTime sent);
+
+/// Соединения ядра, закрытые за последние минуты тоже; подмена — для тестов.
+Future<List<CcConnection>> Function() aiCoreConnections = _coreConnections;
+
+/// Первый снимок у нового подписчика бывает прошлым — берётся последний за
+/// короткое время.
+Future<List<CcConnection>> _coreConnections() async {
+  final cc = CcChannel.instance;
+  var last = const <CcConnection>[];
+  await cc.acquireProfiler();
+  final sub = cc.connections.listen((c) => last = c, onError: (_) {});
+  try {
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+  } finally {
+    await sub.cancel();
+    await cc.releaseProfiler();
+  }
+  return last;
+}
+
 final class AiModelPath {
   const AiModelPath(this.kind,
       {this.direction = '', this.directionName = '', this.exit = ''});
@@ -36,7 +61,7 @@ final class AiModelPath {
   final String direction;
   final String directionName;
 
-  /// Сервер, выбранный в направлении.
+  /// Сервер, через который шёл запрос; пусто — ядро его соединения не назвало.
   final String exit;
 
   Map<String, Object?> toJson() => {
@@ -56,24 +81,52 @@ final class AiModelPath {
         exit: of('exit'));
   }
 
-  /// Проверка пути — та же, что у `/assistant/check-url`: сервер и направление
-  /// берутся в момент вызова, поэтому звать её надо сразу после обрыва.
-  static Future<AiModelPath> find(String url) => _next(url, false);
+  /// Проверка пути — та же, что у `/assistant/check-url`: направление берётся в
+  /// момент вызова, поэтому звать её надо сразу после обрыва. Сервер — у
+  /// соединения самого запроса: проверка идёт своим, и пул выбрал бы ей другой.
+  static Future<AiModelPath> find(String url, AiSentTime sent) =>
+      _next(url, sent, false);
 
   /// То же для запроса к своей модели: в режиме Proxy он идёт через свой прокси
   /// ([aiModelProxy]).
-  static Future<AiModelPath> ofModel(String url) => _next(url, true);
+  static Future<AiModelPath> ofModel(String url, AiSentTime sent) =>
+      _next(url, sent, true);
 
-  static Future<AiModelPath> _next(String url, bool model) {
+  static Future<AiModelPath> _next(String url, AiSentTime sent, bool model) {
     // Проверка в приложении одна: вторая разом получила бы «занято».
-    final r = _queue.then((_) => _find(url, model));
+    final r = _queue.then((_) => _find(url, sent, model));
     _queue = r;
     return r;
   }
 
   static Future<void> _queue = Future.value();
 
-  static Future<AiModelPath> _find(String url, bool model) async {
+  /// Сервер последнего соединения приложения с этим адресом за время запроса.
+  static Future<String> _serverOf(String url, AiSentTime sent) async {
+    final host = Uri.parse(url).host.toLowerCase();
+    final from = sent.from.millisecondsSinceEpoch;
+    final to = sent.to.millisecondsSinceEpoch;
+    CcConnection? found;
+    final List<CcConnection> all;
+    try {
+      all = await aiCoreConnections();
+    } catch (e) {
+      AppLog.I.warning('[ai-chat] model path, server: ${e.runtimeType}');
+      return '';
+    }
+    for (final c in all) {
+      final own = c.packageName.isEmpty ||
+          c.packageName == PlatformChannels.packageName;
+      final same = c.domain.toLowerCase() == host ||
+          c.destination.toLowerCase().startsWith('$host:');
+      if (!own || !same || c.createdAt < from || c.createdAt > to) continue;
+      if (found == null || c.createdAt >= found.createdAt) found = c;
+    }
+    return found?.outbound ?? '';
+  }
+
+  static Future<AiModelPath> _find(
+      String url, AiSentTime sent, bool model) async {
     try {
       final client = BoxVpnClient.I;
       if (!(await client.getVpnStatus()).isUp) {
@@ -105,11 +158,11 @@ final class AiModelPath {
       }
       if (route['direct'] == true) return const AiModelPath(AiPathKind.direct);
       final tag = '${route['direction'] ?? ''}';
-      final exit = '${route['exit'] ?? ''}';
       if (tag.isEmpty) return const AiModelPath(AiPathKind.unknown);
       final d = (await SettingsStorage.getDirections())
           .where((d) => d.tag == tag)
           .firstOrNull;
+      final exit = await _serverOf(url, sent);
       // Правило может вести и прямо на сервер: направления тогда нет.
       return d == null
           ? AiModelPath(AiPathKind.exit, exit: exit.isEmpty ? tag : exit)

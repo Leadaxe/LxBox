@@ -11,6 +11,8 @@ import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/usage_stats/usage_sender.dart' show UsagePath;
 import 'package:lxbox/services/ai_chat/own_model.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
+import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../../storage_migration/golden_harness.dart';
 
@@ -36,7 +38,7 @@ void main() {
       looked = 0;
       caller = AiModelCaller(
         retryDelays: const [Duration(milliseconds: 1), Duration(milliseconds: 1)],
-        findPath: (_) async {
+        findPath: (_, _) async {
           looked++;
           return const AiModelPath(AiPathKind.vpnOff);
         },
@@ -163,10 +165,75 @@ void main() {
           'findings': findings,
         };
 
-    Future<AiModelPath> find() => AiModelPath.find('https://google.example/');
+    // Запрос шёл с 1000 по 2000.
+    final sent = (
+      from: DateTime.fromMillisecondsSinceEpoch(1000),
+      to: DateTime.fromMillisecondsSinceEpoch(2000),
+    );
+    late List<CcConnection> live;
+    late int listed;
+    setUp(() {
+      live = [];
+      listed = 0;
+      final was = aiCoreConnections;
+      addTearDown(() => aiCoreConnections = was);
+      aiCoreConnections = () async {
+        listed++;
+        return live;
+      };
+    });
+    CcConnection conn(String server, int at,
+            {String domain = 'google.example',
+            String destination = '8.8.8.8:443',
+            String app = PlatformChannels.packageName,
+            int closed = 0}) =>
+        CcConnection(
+            id: '$server$at',
+            network: 'tcp',
+            domain: domain,
+            destination: destination,
+            rule: '',
+            uplink: 0,
+            downlink: 0,
+            outbound: server,
+            chains: [server, 'vpn-4-auto', 'vpn-4'],
+            packageName: app,
+            createdAt: at,
+            closedAt: closed);
+
+    Future<AiModelPath> find() =>
+        AiModelPath.find('https://google.example/', sent);
+
+    test('пул: сервер — того запроса, а не проверки пути', () async {
+      check = () => route(direction: 'vpn-4', exit: 'Пул выбрал другой');
+      live = [
+        conn('Прошлый запрос', 999),
+        conn('Первая попытка', 1100, closed: 1200),
+        conn('Свой', 1500, closed: 1600), // уже закрыто
+        conn('Чужое приложение', 1700, app: 'com.other'),
+        conn('Другой адрес', 1800, domain: 'x.example'),
+        conn('Следующий запрос', 2001),
+      ];
+      final p = await find();
+      expect([p.kind, p.direction, p.exit], [AiPathKind.exit, 'vpn-4', 'Свой']);
+      // Имя адреса бывает только в назначении.
+      live = [conn('Свой', 1500, domain: '', destination: 'google.example:443')];
+      expect((await find()).exit, 'Свой');
+    });
+
+    test('соединение не нашлось — одно направление', () async {
+      check = () => route(direction: 'vpn-4', exit: 'Пул выбрал другой');
+      live = [conn('Прошлый запрос', 999)];
+      final p = await find();
+      expect([p.kind, p.direction, p.exit], [AiPathKind.exit, 'vpn-4', '']);
+      aiCoreConnections = () async => throw StateError('x');
+      final q = await find();
+      expect([q.kind, q.direction, q.exit], [AiPathKind.exit, 'vpn-4', '']);
+    });
 
     test('направление и сервер в нём', () async {
       check = () => route(direction: 'vpn-4', exit: 'Нидерланды');
+      live = [conn('Нидерланды', 1500)];
       final p = await find();
       expect([p.kind, p.direction, p.exit], [AiPathKind.exit, 'vpn-4', 'Нидерланды']);
       expect(p.directionName, contains('AI NL'));
@@ -192,6 +259,7 @@ void main() {
       vpn = 'Stopped';
       expect((await find()).kind, AiPathKind.vpnOff);
       expect(asked, isEmpty);
+      expect(listed, 0);
     });
 
     test('режим Proxy: трафик приложения в VPN не попадает', () async {
@@ -203,13 +271,15 @@ void main() {
       final was = aiOwnProxyPath;
       addTearDown(() => aiOwnProxyPath = was);
       Future<AiModelPath> model() =>
-          AiModelPath.ofModel('https://google.example/');
+          AiModelPath.ofModel('https://google.example/', sent);
       aiOwnProxyPath = () async => null;
       expect((await model()).kind, AiPathKind.outside);
       // Через свой прокси — путь настоящий, список приложений ни при чём.
       aiOwnProxyPath = () async => const UsagePath.localProxy('127.0.0.1:2080');
       check = () => route(
           direction: 'vpn-4', exit: 'NL', findings: ['excluded_from_vpn']);
+      // У соединения через прокси приложение не известно.
+      live = [conn('NL', 1500, app: '')];
       final p = await model();
       expect([p.kind, p.direction, p.exit], [AiPathKind.exit, 'vpn-4', 'NL']);
       expect((await find()).kind, AiPathKind.outside);

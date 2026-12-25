@@ -236,7 +236,7 @@ void main() {
         ),
         models: () => AiModelCaller(
           retryDelays: const [Duration.zero, Duration.zero],
-          findPath: (_) => path.future,
+          findPath: (_, _) => path.future,
           client: () => MockClient((r) async {
             asked.add(
                 (url: r.url, auth: r.headers['authorization'], body: r.body));
@@ -549,7 +549,7 @@ void main() {
           AiModelCaller(
             retryDelays: const [Duration.zero],
             silence: const Duration(milliseconds: 30),
-            findPath: (_) async => const AiModelPath(AiPathKind.vpnOff),
+            findPath: (_, _) async => const AiModelPath(AiPathKind.vpnOff),
             client: () => MockClient((r) async {
               final body = jsonDecode(r.body) as Map;
               expect(body['q'], 1); // меняется только имя

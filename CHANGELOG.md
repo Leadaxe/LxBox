@@ -50,6 +50,14 @@
   А если скрыть ключи не получится, ссылка скрывается целиком, и разговор
   продолжается.)
 
+- **Own model: the server named in a lost connection and in Check connection.**
+  When a Direction spreads connections over several servers, another server could
+  be named. Now it is the one that very request went through; if it is not known,
+  only the Direction is named. (RU: Своя модель: сервер в сообщении об обрыве
+  связи и в «Проверить связь». Если Направление раздаёт соединения по нескольким
+  серверам, мог быть назван не тот. Теперь это сервер, через который шёл сам
+  запрос; если он не известен, названо только Направление.)
+
 - **Own model: the model field on a narrow screen.** The hint is not cut with
   large text, and a search left in the field no longer looks like an added
   model. (RU: Своя модель: поле модели на узком экране. Подсказка не обрезается
