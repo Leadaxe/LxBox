@@ -1064,7 +1064,7 @@ One link is one node. A blob holding several `[Interface]` blocks is not an erro
 
 - WireGuard is placed in the `endpoints` array in the sing-box config, not `outbounds`.
 - The `address` field is split by comma into an array of CIDR strings.
-- `allowed_ips` defaults to `0.0.0.0/0, ::/0` (route all traffic).
+- `allowed_ips` defaults to `0.0.0.0/0, ::/0` (route all traffic). The key is deprecated in core 1.15: with one peer and exactly these two networks the build does not write it for a core since `v1.15.0-lx.1-rc.12` (the first peer then gets all addresses); the stored node, the link and the `.conf` keep it.
 - `persistent_keepalive_interval` is only set when `keepalive` is present.
 
 ### Reference

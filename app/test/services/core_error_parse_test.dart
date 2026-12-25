@@ -56,6 +56,24 @@ void main() {
       expect(r.reason, 'bad key');
     });
 
+    test('ядро rc.13: ошибки полей AmneziaWG называют узел', () {
+      // Дословно `sing-box check` ядра v1.15.0-lx.1-rc.13.
+      for (final reason in [
+        'amneziawg: h1 and h2 must not overlap',
+        'amneziawg: parse i1: tag <q>: unknown tag',
+        'amneziawg: parse i1: tag <b>: empty argument',
+        "amneziawg: parse i2: tag <b>: encoding/hex: invalid byte: U+007A 'z'",
+        'amneziawg: s1 (70000) must be <= 65379',
+      ]) {
+        final r = _parse(
+            'start or reload service: initialize endpoint[0] '
+            'wireguard[My ]: AWG]: $reason',
+            {'My ]: AWG', 'de'});
+        expect(r?.tag, 'My ]: AWG', reason: reason);
+        expect(r?.reason, reason);
+      }
+    });
+
     test('форма без тега (ядро < lx.7) — узел не назван', () {
       expect(
         _parse('initialize outbound[26]: unknown uTLS fingerprint', {'A', 'B'}),
@@ -349,6 +367,55 @@ void main() {
         }),
         isNull,
       );
+    });
+  });
+
+  // Контракт 1.1.272, PARSING_PRINCIPLES §9.1 — третья форма.
+  group('форма endpoint[<тег>]', () {
+    CoreRejection? parse(String line, List<String> tags) => parseCoreRejection(
+          line,
+          CoreConfigTags(
+            all: {...tags, 'de'},
+            endpoints: [for (final t in tags) CoreConfigEntry(t, 'masque-client')],
+          ),
+        );
+
+    test('WARP без ключа: узел, тип, причина; обёртки ядра', () {
+      for (final wrap in [
+        '',
+        'FATAL[0000] ',
+        'create service: ',
+        'start or reload service: create service: ',
+      ]) {
+        final r = parse(
+            '${wrap}endpoint[w]: profile cloudflare requires private_key', ['w']);
+        expect((r?.kind, r?.type, r?.tag), ('endpoint', 'masque-client', 'w'));
+        expect(r?.reason, 'profile cloudflare requires private_key');
+      }
+    });
+
+    test('`]: ` в теге — длинный кандидат из конфига', () {
+      final r = parse('endpoint[A]: B]: no key', ['A]: B']);
+      expect((r?.tag, r?.reason), ('A]: B', 'no key'));
+      // Таблица §9.2 дословно: внутри тега — начало другой формы.
+      final d = parse('FATAL[0000] endpoint[outbounds[0]: b]: bad', ['outbounds[0]: b']);
+      expect((d?.tag, d?.reason), ('outbounds[0]: b', 'bad'));
+    });
+
+    test('чужое не считается', () {
+      for (final line in [
+        // Тега в конфиге нет.
+        'endpoint[other]: no key',
+        // Форма ядер до lx.7: в скобках индекс, узел не назван.
+        'initialize endpoint[26]: missing allowed ips',
+        // Не в начале отказа.
+        'FATAL[0000] chain x: endpoint[w]: y: bad',
+        'Сбой запуска: endpoint[w]: no key',
+        'services[0].endpoint[26]: bad',
+        'my_endpoint[26]: bad',
+      ]) {
+        expect(parse(line, ['w', '26']), isNull, reason: line);
+      }
     });
   });
 

@@ -2334,6 +2334,18 @@
   "Needs an IPv4 server address": {
     "value": "需要 IPv4 服务器地址"
   },
+  "With an IPv6 server address, this server also needs its own IPv6 address": {
+    "value": "使用 IPv6 服务器地址时，此服务器自身也需要 IPv6 地址"
+  },
+  "The WARP address is IPv6, so the jump server has to support IPv6 too": {
+    "value": "WARP 地址为 IPv6，因此跳板服务器也必须支持 IPv6"
+  },
+  "WARP stopped answering when the tunnel moved from the jump server to the direct line": {
+    "value": "隧道从跳板服务器切换到直连线路后，WARP 停止响应"
+  },
+  "No IP address found for the name of the WARP server": {
+    "value": "未找到 WARP 服务器名称对应的 IP 地址"
+  },
   "Works only with Cloudflare WARP": {
     "value": "仅支持 Cloudflare WARP"
   },
@@ -7131,12 +7143,6 @@
   },
   "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
     "value": "内核：lx.wg.idle.build_max。超出上限时，空闲最久的端点会被拆除。"
-  },
-  "Core: lx.wg.buffers.read_datagram_count. No effect on core 1.15.": {
-    "value": "内核：lx.wg.buffers.read_datagram_count。在 1.15 内核上无效。"
-  },
-  "Core: lx.wg.buffers.send_by_mtu. On writes send_by_mtu: true; Off leaves the core's default, its shared buffer.": {
-    "value": "内核：lx.wg.buffers.send_by_mtu。开启时写入 send_by_mtu: true；关闭时保留内核默认值，即共享缓冲区。"
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "内核：lx.wg.connected_socket。隧道套接字连接到服务器；发送失败或路由变化会断开连接，更换了地址的服务器要到下一次握手重试后才能被听到。"

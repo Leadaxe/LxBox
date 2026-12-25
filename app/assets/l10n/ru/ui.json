@@ -2571,6 +2571,18 @@
   "Needs an IPv4 server address": {
     "value": "Нужен адрес сервера IPv4"
   },
+  "With an IPv6 server address, this server also needs its own IPv6 address": {
+    "value": "С адресом сервера IPv6 этому серверу нужен и собственный адрес IPv6"
+  },
+  "The WARP address is IPv6, so the jump server has to support IPv6 too": {
+    "value": "Адрес WARP — IPv6, поэтому IPv6 нужен и jump-серверу"
+  },
+  "WARP stopped answering when the tunnel moved from the jump server to the direct line": {
+    "value": "WARP перестал отвечать, когда туннель перешёл с jump-сервера на прямую линию"
+  },
+  "No IP address found for the name of the WARP server": {
+    "value": "Для имени сервера WARP не нашлось IP-адреса"
+  },
   "Works only with Cloudflare WARP": {
     "value": "Работает только с Cloudflare WARP"
   },
@@ -7434,12 +7446,6 @@
   },
   "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
     "value": "Ядро: lx.wg.idle.build_max. Сверх лимита разбирается эндпоинт, простаивающий дольше всех."
-  },
-  "Core: lx.wg.buffers.read_datagram_count. No effect on core 1.15.": {
-    "value": "Ядро: lx.wg.buffers.read_datagram_count. На ядре 1.15 не действует."
-  },
-  "Core: lx.wg.buffers.send_by_mtu. On writes send_by_mtu: true; Off leaves the core's default, its shared buffer.": {
-    "value": "Ядро: lx.wg.buffers.send_by_mtu. Вкл. пишет send_by_mtu: true; выкл. оставляет умолчание ядра — общий буфер."
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "Ядро: lx.wg.connected_socket. Сокет туннеля подключается к серверу; неудачная отправка или смена маршрута его отключает, а сервер, сменивший адрес, слышен только после следующего повтора рукопожатия."
