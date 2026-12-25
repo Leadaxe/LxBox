@@ -18,6 +18,7 @@ class FakeCore implements CoreRejectHost {
     this.prompt = CoreRejectPrompt.keepChecking,
     this.rebuildFails = false,
     this.decodeForm = false,
+    this.endpointForm = false,
   });
 
   /// Все теги конфига в порядке сборки.
@@ -37,6 +38,9 @@ class FakeCore implements CoreRejectHost {
   /// тега в строке нет, `i` — позиция в ОТПРАВЛЕННОМ конфиге (выключенные
   /// узлы в него не попадают, индексы сдвигаются).
   final bool decodeForm;
+
+  /// Отказ до инициализации: `endpoint[<тег>]: <текст>`.
+  final bool endpointForm;
 
   final disabledTags = <String>[];
   final reasons = <String, String>{};
@@ -58,6 +62,7 @@ class FakeCore implements CoreRejectHost {
         return 'start or reload service: decode config: '
             'outbounds[${_live.indexOf(t)}].network: $r';
       }
+      if (endpointForm) return 'start or reload service: endpoint[$t]: $r';
       return 'initialize outbound[${tags.indexOf(t)}] vless[$t]: $r';
     }
     return null;
@@ -80,6 +85,15 @@ class FakeCore implements CoreRejectHost {
         configTags: CoreConfigTags(
           all: _live.toSet(),
           outbounds: [for (final t in _live) CoreConfigEntry(t, 'masque')],
+        ),
+      );
+    }
+    if (endpointForm) {
+      return RebuiltConfig.withConfigTags(
+        configJson: '{}',
+        configTags: CoreConfigTags(
+          all: _live.toSet(),
+          endpoints: [for (final t in _live) CoreConfigEntry(t, 'masque-client')],
         ),
       );
     }
@@ -117,6 +131,21 @@ class FakeCore implements CoreRejectHost {
 
 void main() {
   group('818 — перезапуск', reloadRefusalTests);
+  // Норма разбора приходит с контрактом 1.1.271.
+  test('WARP без ключа в JSON, вписанном руками: выключен один узел, VPN встаёт',
+      skip: 'ждёт контракта 1.1.271', () async {
+    final core = FakeCore(
+      tags: ['de', 'My WARP', 'wg'],
+      bad: {'My WARP': 'profile cloudflare requires private_key'},
+      endpointForm: true,
+    );
+    final run = await CoreRejectGuard(core).run();
+    expect(run.outcome, CoreRejectOutcome.startedWithDisabled);
+    expect(core.disabledTags, ['My WARP']);
+    expect(core.reasons['My WARP'], 'profile cloudflare requires private_key');
+    expect((core.realStarts, core.checks), (2, 1));
+  });
+
   group('§653 — отказ на декодировании, индекс → тег', () {
     test(
       'сигнальный старт: outbounds[1] → выключен узел [1], reason по §9.4',

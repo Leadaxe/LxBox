@@ -19,6 +19,9 @@ CoreConfigTags _ordered() => CoreConfigTags.fromConfigJson(
   all: const {'direct-out', '🇩🇪 Frankfurt', 'proxy-out', 'm1', 'wg home'},
 );
 
+/// Норма разбора приходит с контрактом 1.1.271 (PARSING_PRINCIPLES §9).
+const _kEndpointForm = 'ждёт контракта 1.1.271';
+
 void main() {
   group('PARSING_PRINCIPLES §9.2 — таблица примеров дословно', () {
     test('эмодзи в теге, `: ` в тексте', () {
@@ -367,6 +370,45 @@ void main() {
         }),
         isNull,
       );
+    });
+  });
+
+  // Отказы, которые ядро пишет до инициализации: `endpoint[<тег>]: <текст>`.
+  group('форма endpoint[<тег>]', skip: _kEndpointForm, () {
+    CoreRejection? parse(String line, List<String> tags) => parseCoreRejection(
+          line,
+          CoreConfigTags(
+            all: {...tags, 'de'},
+            endpoints: [for (final t in tags) CoreConfigEntry(t, 'masque-client')],
+          ),
+        );
+
+    test('WARP без ключа: узел, тип, причина; обёртки Go и Kotlin', () {
+      for (final wrap in ['', 'start or reload service: ', 'Сбой запуска: ']) {
+        final r = parse(
+            '${wrap}endpoint[w]: profile cloudflare requires private_key', ['w']);
+        expect((r?.kind, r?.type, r?.tag), ('endpoint', 'masque-client', 'w'));
+        expect(r?.reason, 'profile cloudflare requires private_key');
+      }
+    });
+
+    test('`]: ` в теге — длинный кандидат из конфига', () {
+      final r = parse('endpoint[A]: B]: no key', ['A]: B']);
+      expect((r?.tag, r?.reason), ('A]: B', 'no key'));
+    });
+
+    test('чужое не считается', () {
+      for (final line in [
+        // Тега в конфиге нет.
+        'endpoint[other]: no key',
+        // Форма ядер до lx.7: в скобках индекс, узел не назван.
+        'initialize endpoint[26]: missing allowed ips',
+        // Часть чужого пути.
+        'services[0].endpoint[26]: bad',
+        'my_endpoint[26]: bad',
+      ]) {
+        expect(parse(line, ['w', '26']), isNull, reason: line);
+      }
     });
   });
 
