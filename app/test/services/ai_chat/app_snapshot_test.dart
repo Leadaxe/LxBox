@@ -69,6 +69,18 @@ void main() {
     expect(text, isNot(contains('example.com/s1')));
   });
 
+  test('снятые настройки буферов WireGuard: в хранилище есть, помощница не видит',
+      () async {
+    await SettingsStorage.setVar('wg_read_datagram_count', '2');
+    await SettingsStorage.setVar('wg_connected_socket', 'true');
+    final c = await config(1);
+    expect(c['vars'], containsPair('wg_connected_socket', 'true'));
+    expect(c['vars'], isNot(contains('wg_read_datagram_count')));
+    expect(await SettingsStorage.getAllVars(),
+        isNot(contains('wg_read_datagram_count')));
+    expect(await SettingsStorage.getVar('wg_read_datagram_count', ''), '2');
+  });
+
   test('больше 50 — коротко, но каждый сервер', () async {
     final servers = (await config(1230))['servers'] as Map;
     expect([servers['total'], servers['listed'], servers['full']],

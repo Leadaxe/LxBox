@@ -22,6 +22,8 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
       HandshakeConflict.http2 => getLocalText.s("Works only over HTTP/3"),
       HandshakeConflict.ipv6 =>
         getLocalText.s("Needs an IPv4 server address"),
+      HandshakeConflict.ownIpv6 => getLocalText.s(
+          "With an IPv6 server address, this server also needs its own IPv6 address"),
       HandshakeConflict.profile || HandshakeConflict.protocol =>
         getLocalText.s("Works only with Cloudflare WARP"),
     };

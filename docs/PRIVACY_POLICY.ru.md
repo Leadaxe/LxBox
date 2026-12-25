@@ -1,7 +1,7 @@
 # Политика конфиденциальности
 
 **Приложение:** L×Box (`com.leadaxe.lxbox`)
-**Дата обновления:** 25 декабря 2026
+**Дата обновления:** 26 декабря 2026
 
 > English version: [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
 

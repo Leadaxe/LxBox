@@ -148,7 +148,8 @@ MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
     if (s.lastError.isNotEmpty) ...[
       line(
         MasqueTunnelLineKind.lastError,
-        getLocalText.s("Last error, %s: %s", age(s.lastErrorUnix), s.lastError),
+        getLocalText.s("Last error, %s: %s", age(s.lastErrorUnix),
+            masqueErrorText(s.lastError)),
       ),
       if (s.http3Error.isNotEmpty) _http3Line(s, age(s.http3ErrorUnix)),
     ],
@@ -206,13 +207,30 @@ MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
             getLocalText.s(
               "Earlier error, %s: %s",
               age(s.lastErrorUnix),
-              s.lastError,
+              masqueErrorText(s.lastError),
             ),
           ),
       ],
     ),
     _ => MasqueTunnelView(MasqueTunnelDot.grey, s.state),
   };
+}
+
+/// Отказы открытия через jump-сервер (ядро rc.13) — понятной фразой, текст ядра
+/// в скобках: в нём имя сервера и причина. Прочие ошибки — как есть.
+String masqueErrorText(String error) {
+  final plain = switch (error) {
+    final e when e.contains('the jump server has to support IPv6') =>
+      getLocalText.s(
+          "The WARP address is IPv6, so the jump server has to support IPv6 too"),
+    final e when e.contains('the server went silent after the first answer') =>
+      getLocalText.s(
+          "WARP stopped answering when the tunnel moved from the jump server to the direct line"),
+    final e when e.contains('the server has no IPv4 or IPv6 address') =>
+      getLocalText.s("No IP address found for the name of the WARP server"),
+    _ => null,
+  };
+  return plain == null ? error : '$plain ($error)';
 }
 
 MasqueTunnelLine _http3Line(CcMasqueStatus s, String age) => (

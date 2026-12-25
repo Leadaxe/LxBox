@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import '../services/builder/core_chain_capability.dart' show CoreVersionCache;
 import '../services/builder/handshake_detour.dart';
 import '../services/node_link_address.dart';
 import '../models/source_chain.dart';
@@ -581,6 +582,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     final c = handshakeConflictOf(
       node.emit(TemplateVars.empty).map,
       hasDetour: _underDetour || node.chained != null,
+      coreVersion: CoreVersionCache.known,
     );
     return c == null ? null : handshakeConflictText(c, folder: folderDetour);
   }

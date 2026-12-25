@@ -407,6 +407,9 @@ jobs:
       - name: Fetch sing-box-lx core (libbox.aar)
         if: steps.changed.outputs.run == 'true'
         working-directory: .
+        env:
+          # Пробное ядро (app/android/libbox.run) скачивается через gh.
+          GH_TOKEN: ${{ github.token }}
         run: ./scripts/fetch-libbox.sh
 
       - name: Flutter version pin
@@ -483,23 +486,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$CORE_RUN" ]; then
-            # Страница выпуска ядра ещё не вышла (ждёт сборок macOS), а AAR уже
-            # собран тем же прогоном: берём его из артефакта и сверяем с суммой.
-            # Файл app/android/libbox.run: «<версия> <номер прогона> <sha256>».
-            VER="$(tr -d '[:space:]' < app/android/libbox.version)"
-            URL="https://github.com/Leadaxe/sing-box-lx/releases/download/$VER/SHA256SUMS"
-            if [ -f app/android/libbox.run ] && ! curl -fsSL -o /dev/null "$URL"; then
-              read -r RUN_VER RUN_ID RUN_SHA < app/android/libbox.run
-              [ "$RUN_VER" = "$VER" ] || { echo "::error::libbox.run is for $RUN_VER, the pin is $VER"; exit 1; }
-              TMP="$(mktemp -d)"
-              gh run download "$RUN_ID" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
-              echo "$RUN_SHA  $TMP/libbox-${VER#v}.aar" | sha256sum -c -
-              mkdir -p app/android/app/libs
-              cp "$TMP/libbox-${VER#v}.aar" app/android/app/libs/libbox.aar
-              printf '%s' "$VER" > app/android/app/libs/.libbox.version
-              echo "::notice::core $VER from sing-box-lx run $RUN_ID"
-              exit 0
-            fi
             ./scripts/fetch-libbox.sh
             exit 0
           fi
@@ -507,8 +493,9 @@ jobs:
             echo "::error::core_run is for build-fast only"; exit 1
           fi
           TMP="$(mktemp -d)"
-          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
-          AAR="$(ls "$TMP"/libbox-*.aar | grep -v '/libbox-legacy-' | head -1)"
+          # A release run keeps the AAR in dist-android, a trial one in android-aar-*.
+          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -p 'dist-android' -p 'android-aar-*' -D "$TMP"
+          AAR="$(find "$TMP" -name 'libbox*.aar' ! -name 'libbox-legacy*' | head -1)"
           test -n "$AAR"
           mkdir -p app/android/app/libs
           cp "$AAR" app/android/app/libs/libbox.aar

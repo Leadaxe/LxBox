@@ -140,6 +140,10 @@ void _noBareWarp(BuildResult r, String reason) {
   }
 }
 
+/// Свой адрес IPv6 узла в туннеле.
+String _withOwnIpv6(String uri) =>
+    uri.replaceFirst('%2F32', '%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128');
+
 void main() {
   setUp(() async {
     unloadEngineSections();
@@ -511,6 +515,36 @@ void main() {
   });
 
   group('сторож: ядро и реестр', () {
+    test('сервер IPv6: с rc.13 в конфиге, без своего IPv6 и раньше — нет',
+        () async {
+      final v6 = _warpUri('warp', host: '[2001:db8::2]');
+      final lists = [
+        helperServer,
+        _server(_withOwnIpv6(v6), helper: _de),
+      ];
+      for (final core in ['1.15.0-lx.1-rc.13', '1.15.0-lx.1']) {
+        final r = await _build(lists, core: core);
+        final warp = _tag(r, 'warp')!;
+        expect(warp['handshake_detour'], 'de', reason: core);
+        expect(warp['server'], '2001:db8::2');
+        expect(warp['address'], contains('2001:db8:1::2/128'));
+        expect(r.buildCodes, isEmpty);
+      }
+      for (final (l, core, reason) in [
+        (lists, '1.15.0-lx.1-rc.12', HandshakeConflict.ipv6),
+        (
+          [helperServer, _server(v6, helper: _de)],
+          '1.15.0-lx.1-rc.13',
+          HandshakeConflict.ownIpv6
+        ),
+      ]) {
+        final r = await _build(l, core: core);
+        expect(_tag(r, 'warp'), isNull, reason: core);
+        expect(r.buildCodes.single.code, kHandshakeDetourConflictCode);
+        expect(r.buildCodes.single.params['reason'], reason.reason);
+      }
+    });
+
     test('старое ядро любой линии и неизвестная версия — узла нет', () async {
       for (final core in [
         '1.14.10-lx.59',

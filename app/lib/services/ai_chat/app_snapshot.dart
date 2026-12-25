@@ -107,7 +107,9 @@ class AiAppSnapshot {
           e.key: switch (e.key) {
             'vars' when e.value is Map => {
                 for (final v in (e.value as Map).entries)
-                  if (!_kSkippedVars.contains(v.key)) '${v.key}': v.value,
+                  if (!_kSkippedVars.contains(v.key) &&
+                      !SettingsStorage.retiredVarKeys.contains(v.key))
+                    '${v.key}': v.value,
               },
             'sources' when e.value is List => [
                 for (final s in _sorted(e.value as List))
