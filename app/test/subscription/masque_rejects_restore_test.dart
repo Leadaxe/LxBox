@@ -7,7 +7,6 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/controllers/subscription_controller/core_reject_ops.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/core_reject_verdict.dart';
-import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/background_update/background_update_bridge.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart';
@@ -15,13 +14,12 @@ import 'package:lxbox/services/core_reject/core_reject_state.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
 import 'package:lxbox/services/settings_storage.dart';
-import 'package:lxbox/services/subscription/http_cache.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../parser/engine_test_setup.dart';
 
 // Серверы WARP по MASQUE, которые 2.27.0 выключила по ошибке («unknown outbound
-// type: masque»), включаются один раз при первом открытии окна; прочие
+// type: masque»), и чужие с той же причиной включаются один раз при первом открытии окна; прочие
 // выключенные не трогаются. Ключи и адреса выдуманы.
 
 const _reason = 'unknown outbound type: masque';
@@ -78,7 +76,7 @@ final _subBody = jsonEncode({
   ],
 });
 
-/// s1 выключен дефектом, s2 — человеком, plain — отказом на чужом узле.
+/// s1 и plain выключены дефектом, s2 — человеком, s3 — другим отказом.
 SubscriptionServers _sub({bool enabled = true, bool withNodes = false}) =>
     SubscriptionServers(
       id: 'sub',
@@ -89,10 +87,11 @@ SubscriptionServers _sub({bool enabled = true, bool withNodes = false}) =>
       url: _url,
       nodes: withNodes ? parseAll(decode(_subBody)) : const [],
       disabledHashes: {
-        for (final t in ['s1', 's2', 'plain']) t: DateTime.utc(2026, 12, 25),
+        for (final t in ['s1', 's2', 's3', 'plain']) t: DateTime.utc(2026, 12, 25),
       },
       nodeWarnings: {
         's1': [StoredWarning.coreRejected(_reason)],
+        's3': [StoredWarning.coreRejected('bad key')],
         'plain': [StoredWarning.coreRejected(_reason)],
       },
     );
@@ -108,17 +107,17 @@ void main() {
             .map((m) => m.enabled)
             .toList();
 
-    test('папка: только MASQUE с этой причиной', () {
+    test('папка: любой тип с этой причиной', () {
       final raw = jsonEncode(_masque('w'));
       expect(
         run([
           _m(raw, reason: _reason),
           _m(raw), // выключил человек
           _m(raw, reason: 'profile cloudflare requires public_key'),
-          _m(_vless('v'), reason: _reason), // не MASQUE
+          _m(_vless('v'), reason: _reason), // ядро назвало чужой узел
           _m(raw, reason: 'unknown outbound type: masque-client'),
         ]),
-        [true, false, false, false, false],
+        [true, false, false, true, false],
       );
     });
 
@@ -141,36 +140,18 @@ void main() {
           restoreMasqueRejectsIn(_own(_vless('v'), reason: _reason))
               .list
               .enabled,
-          isFalse);
+          isTrue);
     });
 
-    test('подписка: по узлу, без узлов решать рано', () {
-      final r = restoreMasqueRejectsIn(_sub(withNodes: true));
-      final s = r.list as SubscriptionServers;
-      expect(s.disabledHashes.keys, ['s2', 'plain']);
-      expect(s.nodeWarnings.keys, ['plain']);
-      expect(r.undecided, isFalse);
-      expect(restoreMasqueRejectsIn(_sub()).undecided, isTrue);
-    });
-
-    test('узел через своё звено MASQUE', () {
-      final raw = jsonEncode({
-        'outbounds': [
-          {
-            'type': 'socks',
-            'tag': 'over',
-            'server': 'h.example',
-            'server_port': 1080,
-            'detour': 'hop',
-          },
-          _masque('hop'),
-        ],
-      });
-      final node = parseAll(decode(raw), own: true)
-          .firstWhere((n) => n.chained is MasqueSpec);
-      final r = restoreMasqueRejectsIn(
-          _own(raw, reason: _reason).copyWith(nodes: [node]));
-      expect(r.list.enabled, isTrue);
+    test('подписка: с узлами и пока они не загружены', () {
+      for (final withNodes in [true, false]) {
+        final r = restoreMasqueRejectsIn(_sub(withNodes: withNodes));
+        final s = r.list as SubscriptionServers;
+        expect(s.disabledHashes.keys, ['s2', 's3']);
+        expect(s.nodeWarnings.keys, ['s3']);
+        expect(r.refs.map((x) => (x.sourceId, x.nodeKey)),
+            [('sub', 's1'), ('sub', 'plain')]);
+      }
     });
   });
 
@@ -261,23 +242,14 @@ void main() {
       expect(enabled(c), [false]);
     });
 
-    test('выключенная подписка разбирается из кэша; сама остаётся выключена',
-        () async {
+    test('выключенная подписка сама остаётся выключенной', () async {
       await store([_sub(enabled: false)]);
-      await HttpCache.save(_url, _subBody, const {});
       final c = await open();
       await c.restoreMasqueRejects();
       final s = c.entries.single.list as SubscriptionServers;
       expect(s.enabled, isFalse);
-      expect(s.disabledHashes.keys, ['s2', 'plain']);
+      expect(s.disabledHashes.keys, ['s2', 's3']);
       expect(await SettingsStorage.getMasqueRejectsRestored(), isTrue);
-    });
-
-    test('узлов подписки нет — отметка не ставится', () async {
-      await store([_sub()]);
-      final c = await open();
-      await c.restoreMasqueRejects();
-      expect(await SettingsStorage.getMasqueRejectsRestored(), isFalse);
     });
 
     test('замена настроек снимком: отметка устройства остаётся и чужой не '

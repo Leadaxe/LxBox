@@ -56,9 +56,9 @@
   stay off. A server pasted as `masque-client` JSON is accepted too. (RU: Серверы
   WARP по MASQUE больше не выключаются с ошибкой «unknown outbound type: masque».
   Так бывало, когда приложение пересобирало конфиг при закрытом окне: при
-  обновлении подписки или старте с плитки. Выключенные так серверы после обновления снова включены, а
-  выключенные вами остаются выключенными. Принимается и сервер, вставленный как
-  JSON с типом `masque-client`.)
+  обновлении подписки или старте с плитки. Выключенные так серверы после
+  обновления снова включены, а выключенные вами остаются выключенными.
+  Принимается и сервер, вставленный как JSON с типом `masque-client`.)
 
 - **A folder takes a server of a type the app does not know.** Such sing-box
   JSON, `masque-client` included, used to be accepted only as a separate server;

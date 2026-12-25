@@ -461,61 +461,76 @@ final _masqueTypeReject = RegExp(r'unknown outbound type: masque(?![\w-])');
 
 bool isMasqueTypeReject(String reason) => _masqueTypeReject.hasMatch(reason);
 
-/// Включить узлы MASQUE источника [list], выключенные этим дефектом
-/// ([isMasqueTypeReject]); узел — сам MASQUE либо идёт через своё звено MASQUE:
-/// ядро называет звено, выключается узел. Выключенный человеком вердикта не
-/// имеет (ручное включение его стирает) и сюда не попадает.
-///
-/// [refs] — включённые узлы. [undecided] — вердикт есть, а узлы подписки не
-/// загружены: тип неизвестен, решать рано.
-({ServerList list, List<CoreRejectNodeRef> refs, bool undecided})
-    restoreMasqueRejectsIn(ServerList list) {
-  bool hit(List<StoredWarning>? ws) =>
-      ws != null &&
-      ws.any((w) => w.isCoreRejected && isMasqueTypeReject(w.reason));
-  bool masque(NodeSpec n) {
-    for (NodeSpec? s = n; s != null; s = s.chained) {
-      if (s is MasqueSpec) return true;
+/// Включить узлы источника [list], выключенные этим дефектом
+/// ([isMasqueTypeReject]). Тип узла не важен: ядро назвало позицию в конфиге,
+/// и по пересобранному конфигу она могла указать на чужой узел — у него эта
+/// причина ложная всегда. Выключенный человеком вердикта не имеет (ручное
+/// включение его стирает) и сюда не попадает. [refs] — включённые узлы.
+({ServerList list, List<CoreRejectNodeRef> refs}) restoreMasqueRejectsIn(
+    ServerList list) {
+  final refs = <CoreRejectNodeRef>[];
+  // Вердикт дефекта среди [ws]; ключ узла — его же, у старой записи [key].
+  bool hit(List<StoredWarning> ws, String? Function() key) {
+    for (final w in ws) {
+      if (!w.isCoreRejected || !isMasqueTypeReject(w.reason)) continue;
+      final k = key();
+      final ref = w.coreRejectRef ??
+          (k == null ? null : CoreRejectNodeRef(sourceId: list.id, nodeKey: k));
+      if (ref != null) refs.add(ref);
+      return true;
     }
     return false;
   }
 
-  final nodes = <NodeSpec>[];
-  var undecided = false;
   switch (list) {
     case SubscriptionServers():
+      // По хранимым картам: узлы подписки могут быть ещё не загружены.
       final ids = {
         for (final e in list.nodeWarnings.entries)
-          if (hit(e.value) && list.disabledHashes.containsKey(e.key)) e.key,
+          if (list.disabledHashes.containsKey(e.key) &&
+              hit(e.value, () => e.key))
+            e.key,
       };
-      if (ids.isEmpty) break;
-      undecided = list.nodes.isEmpty;
-      final byNode = sourceNodeIdentities(list.nodes);
-      nodes.addAll([
-        for (final e in byNode.entries)
-          if (ids.contains(e.value) && masque(e.key)) e.key,
-      ]);
+      if (ids.isEmpty) return (list: list, refs: refs);
+      var next = list.copyWith(
+          disabledHashes: Map<String, DateTime>.from(list.disabledHashes)
+            ..removeWhere((k, _) => ids.contains(k)));
+      for (final id in ids) {
+        next = clearSubscriptionVerdict(next, id);
+      }
+      for (final e in sourceNodeIdentities(list.nodes).entries) {
+        if (ids.contains(e.value)) unstampCoreRejected(e.key);
+      }
+      return (list: next, refs: refs);
     case FolderServers():
-      nodes.addAll([
-        for (final m in list.members)
-          if (!m.enabled && hit(m.warnings))
-            if (m.node case final n? when masque(n)) n,
-      ]);
+      final members = [...list.members];
+      var changed = false;
+      for (var i = 0; i < members.length; i++) {
+        final m = members[i];
+        final n = m.node;
+        if (m.enabled ||
+            !hit(m.warnings, () => n == null ? null : nodeKeyFor(list, n))) {
+          continue;
+        }
+        members[i] = m.copyWith(enabled: true, warnings: dropVerdict(m.warnings));
+        if (n != null) unstampCoreRejected(n);
+        changed = true;
+      }
+      return (
+        list: changed ? list.copyWith(members: members) : list,
+        refs: refs
+      );
     case UserServer():
-      if (list.enabled || !hit(list.warnings)) break;
-      if (list.nodes.where(masque).firstOrNull case final n?) nodes.add(n);
+      if (list.enabled ||
+          !hit(list.warnings, () => list.nodes.firstOrNull?.tag)) {
+        return (list: list, refs: refs);
+      }
+      list.nodes.forEach(unstampCoreRejected);
+      return (
+        list: list.copyWith(enabled: true, warnings: dropVerdict(list.warnings)),
+        refs: refs
+      );
   }
-  final refs = <CoreRejectNodeRef>[];
-  var next = list;
-  for (final n in nodes) {
-    final ref = nodeRefFor(list, n);
-    final r = revertVerdict(next, n);
-    if (!r.changed) continue;
-    next = r.list;
-    unstampCoreRejected(n);
-    if (ref != null) refs.add(ref);
-  }
-  return (list: next, refs: refs, undecided: undecided);
 }
 
 /// GC оверлея `warnings` вместе с `disabledHashes` (спека 478 §3b).
