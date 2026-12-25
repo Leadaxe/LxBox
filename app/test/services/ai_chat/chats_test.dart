@@ -490,6 +490,48 @@ void main() {
       await b.calm();
     });
 
+    // Сборка владельца до выпуска, своя модель; вторая — ещё старше: ключ
+    // модели она писала и в разговор.
+    for (final (name, hasKey) in [
+      ('rc5_dev232', false),
+      ('rc5_own_key', true),
+    ]) {
+      test('$name: разговор цел, прежний файл лежит до следующего запуска',
+          () async {
+        const key = 'AIzaSyTEST-abcdefghijklmnop_1234567890';
+        await place(name);
+        final was = old().readAsStringSync();
+        expect(was.contains(key), hasKey);
+        await b.chat.load();
+        expect([b.chat.entries.length, b.chat.readOnly, b.chat.canUndo],
+            [7, null, true]);
+        expect([b.chat.ownOn, b.chat.usedInConversation.requests], [true, 4]);
+        await b.chat.saved;
+        expect(old('.old').readAsStringSync(), was);
+        final id = b.chat.chatId!;
+        expect(b.store.chatFile(id).readAsStringSync(), isNot(contains(key)));
+
+        // Новый файл испортился: разговор — из прежнего, и он снова лежит.
+        b.store.chatFile(id).writeAsStringSync('');
+        await b.restart();
+        expect([b.chat.entries.length, old('.old').existsSync()], [7, true]);
+
+        b.replies['?'] = [Bench.says('gone'), Bench.says('undone')];
+        await b.chat.approveRun(b.cards.last);
+        expect(b.answers.last, 'gone');
+        await b.chat.undoAll();
+        await b.calm();
+        expect(b.phone.rules, isEmpty);
+        await b.restart();
+        expect(old('.old').existsSync(), isFalse);
+        expect([
+          for (final f in b.dir.listSync(recursive: true).whereType<File>())
+            if (f.path.endsWith('.json') && f.readAsStringSync().contains(key))
+              f.uri.pathSegments.last,
+        ], ['state.json']);
+      });
+    }
+
     test('откат после переноса возвращает настройки', () async {
       await place('v2_27_0_card');
       await b.chat.load();

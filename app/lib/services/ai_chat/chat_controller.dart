@@ -698,11 +698,6 @@ class AiTalk {
     } else if (_labels.hadOwnKey || j['used'] == null) {
       _keep();
     }
-    // Прежние сборки писали сюда ключ своей модели: новый файл уже прочитан,
-    // старый с ключом до следующего запуска не держим.
-    if (_labels.hadOwnKey) {
-      _all._onDisk('old file not erased', (s) => s.dropOld(key));
-    }
   }
 
 

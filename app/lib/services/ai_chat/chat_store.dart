@@ -684,12 +684,6 @@ class AiChatStore {
 
   Future<void> writeChat(String key, String json) => _put(_chat(key), json);
 
-  /// Прежний файл перенесённого разговора больше не нужен.
-  Future<void> dropOld(String key) async {
-    final f = _spare.remove(key);
-    if (f != null && await f.exists()) await f.delete();
-  }
-
   Future<void> eraseChat(String key) async {
     for (final f in [_chat(key), ?_spare.remove(key)]) {
       if (await f.exists()) await f.delete();

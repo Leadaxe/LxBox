@@ -1071,7 +1071,8 @@ void main() {
       expect(chat.entries, isNotEmpty);
     });
 
-    test('файл прежней сборки: ключ уходит при первой загрузке, метки те же',
+    test('файл прежней сборки: ключ уходит при первой загрузке, метки те же; '
+        'сам он — на следующем запуске',
         () async {
       for (final kept in [true, false]) {
         await store.eraseChats();
@@ -1104,8 +1105,12 @@ void main() {
         chat = create();
         await chat.load();
         expect(chat.entries, hasLength(1));
-        expect(await holders(), [if (kept) ...both]);
+        expect(await holders(),
+            unorderedEquals(['conversation.json.old', if (kept) ...both]));
         expect(chat.debugRestore(label), 'server-password-1');
+        await restart();
+        expect(chat.entries, hasLength(1));
+        expect(await holders(), [if (kept) ...both]);
       }
     });
 
