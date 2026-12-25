@@ -5409,6 +5409,9 @@
   "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
     "value": "时间取自 time.cloudflare.com、time.google.com 和 pool.ntp.org；若均无响应，则取自 Cloudflare、Google 和 Yandex 的网站。"
   },
+  "Rule not checked": {
+    "value": "规则未检查"
+  },
   "Speed Test": {
     "value": "测速"
   },

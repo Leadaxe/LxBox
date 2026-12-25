@@ -30,16 +30,17 @@ Map<String, dynamic> toolsConfig(String raw) {
   }
 }
 
-/// В каких наборах лежит [target]: ответ ядра, а не умеет — файлы наборов.
+/// В каких наборах лежит [target]. Сверяются файлы: только они говорят, имя
+/// совпало или адрес и нет ли у набора других условий; `MatchRoute` ядра
+/// отвечает за набор, который целиком не прочесть.
 Future<RuleSetSearchResult> findRuleSets(
     NetTarget target, Map<String, dynamic> config) async {
-  if (await toolsVpnUp()) {
-    if (await MatchRoute.ruleSets(target) case final got?) return got;
-  }
+  final up = await toolsVpnUp();
   return searchRuleSets(
     target,
     await collectRuleSets(config: config),
     resolve: (d) => resolveRealAddresses(d, fakeIpRanges(config)),
+    askCore: up ? MatchRoute.ruleSets : null,
   );
 }
 
@@ -67,7 +68,8 @@ Future<({String outcome, RouteCheck route})> findRoute(
       ),
     );
   }
-  if (await MatchRoute.route(url, app: app, udp: udp) case final got?) {
+  if (await MatchRoute.route(url, app: app, udp: udp, config: config)
+      case final got?) {
     return (outcome: got.error.isEmpty ? 'ok' : 'failed', route: got);
   }
   final cc = CcChannel.instance;

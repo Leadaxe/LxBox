@@ -32,6 +32,10 @@ class RuleSetSource {
   final String? inline;
   final DateTime? updatedAt;
   final List<RuleSetOwner> rules = [];
+
+  /// Тег в конфиге, если набор там есть и его использует хоть одно правило:
+  /// остальные ядро выгружает и о них не говорит.
+  String? liveTag;
 }
 
 enum RuleSetSkipReason {
@@ -74,6 +78,7 @@ Future<RuleSetSearchResult> searchRuleSets(
   List<RuleSetSource> sources, {
   required Future<List<InternetAddress>> Function(String domain) resolve,
   RuleSetReader read = _readByCore,
+  Future<Set<String>?> Function(NetTarget target)? askCore,
 }) async {
   var ips = const <InternetAddress>[];
   var dnsError = '';
@@ -92,6 +97,20 @@ Future<RuleSetSearchResult> searchRuleSets(
     target,
     for (final a in ips) NetTarget(a.address, ip: a),
   ];
+  final live = <String, Set<String>?>{};
+  // Набор прочитан не целиком: лежит ли в нём адрес, знает ядро.
+  Future<(bool known, NetTarget? hit)> byCore(RuleSetSource s) async {
+    final tag = s.liveTag;
+    if (askCore == null || tag == null) return (false, null);
+    for (final t in targets) {
+      if (!live.containsKey(t.value)) live[t.value] = await askCore(t);
+      final tags = live[t.value];
+      if (tags == null) return (false, null);
+      if (tags.contains(tag)) return (true, t);
+    }
+    return (true, null);
+  }
+
   final matches = <RuleSetHit>[];
   final skipped = <({RuleSetSource set, RuleSetSkipReason reason})>[];
   var checked = 0;
@@ -122,7 +141,16 @@ Future<RuleSetSearchResult> searchRuleSets(
     final conditional = at < 0;
     if (at < 0) {
       if (verdicts.contains(RuleSetVerdict.tooLarge)) {
-        skip(RuleSetSkipReason.tooLarge);
+        final (known, hit) = await byCore(s);
+        if (!known) {
+          skip(RuleSetSkipReason.tooLarge);
+          continue;
+        }
+        checked++;
+        if (hit != null) {
+          matches.add(
+              (set: s, ip: hit.isIp ? hit.value : null, conditional: false));
+        }
         continue;
       }
       at = verdicts.indexOf(RuleSetVerdict.conditional);
@@ -190,20 +218,28 @@ Future<List<RuleSetSource>> collectRuleSets({
     }
   }
 
-  final known = {for (final s in byFile.values) ?s.path};
+  final byPath = {
+    for (final s in byFile.values)
+      if (s.path case final path?) path: s,
+  };
   final out = [...byFile.values];
   final route = config['route'];
   final sets = route is Map ? route['rule_set'] : null;
   for (final rs in sets is List ? sets : const []) {
     if (rs is! Map || rs['tag'] is! String) continue;
+    final tag = rs['tag'] as String;
     final path = rs['path'];
-    if (path is String && known.contains(path)) continue;
     final inline = rs['rules'];
-    out.add(RuleSetSource(
-      '${rs['tag']}',
-      path: path is String && File(path).existsSync() ? path : null,
-      inline: inline is List ? jsonEncode({'rules': inline}) : null,
-    )..rules.addAll(_ownersInConfig(route as Map, '${rs['tag']}')));
+    final owners = _ownersInConfig(route as Map, tag);
+    final known = byPath[path];
+    final source = known ??
+        (RuleSetSource(
+          tag,
+          path: path is String && File(path).existsSync() ? path : null,
+          inline: inline is List ? jsonEncode({'rules': inline}) : null,
+        )..rules.addAll(owners));
+    if (owners.isNotEmpty) source.liveTag = tag;
+    if (known == null) out.add(source);
   }
   return out;
 }

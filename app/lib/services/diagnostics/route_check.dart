@@ -146,14 +146,7 @@ RouteCheck routeCheckOfTrace(
         '';
   }
   final exit = path.lastOrNull?.tag ?? '';
-  if (exit.isNotEmpty) {
-    // Первым с конца — сам сервер, дальше его цепочка.
-    for (final hop in runtimeChainOf(exit, config, directions: const [])
-        .reversed
-        .where((h) => h.tag != exit)) {
-      path.add((tag: hop.tag, type: hop.type));
-    }
-  }
+  _addDetours(path, config);
   final toServer = !blocked && !direct && exit != outbound;
   return RouteCheck(
     dnsServer: dnsServer,
@@ -174,5 +167,66 @@ RouteCheck routeCheckOfTrace(
       for (final f in trace.result?.findings ?? const <TestFinding>[]) f.code,
     ],
     error: route.result == StageResult.failed && !blocked ? route.error : error,
+  );
+}
+
+/// За сервером — его цепочка: первым с конца идёт он сам.
+void _addDetours(List<PathHop> path, ParsedConfig config) {
+  final exit = path.lastOrNull?.tag;
+  if (exit == null) return;
+  for (final hop in runtimeChainOf(exit, config, directions: const [])
+      .reversed
+      .where((h) => h.tag != exit)) {
+    path.add((tag: hop.tag, type: hop.type));
+  }
+}
+
+/// Начало находки «правило решить не удалось»; дальше — правило и причина.
+const kNotEvaluated = 'rule_not_evaluated: ';
+
+/// Ответ `MatchRoute` ядра → тот же маршрут, что из стадий теста.
+RouteCheck routeCheckOfMatch(Map<String, dynamic> m,
+    {required ParsedConfig config}) {
+  List<String> strings(String k) =>
+      [for (final x in m[k] as List? ?? const []) '$x'];
+  String text(String k) => '${m[k] ?? ''}';
+  final index = (m['rule_index'] as num?)?.toInt() ?? 0;
+  final rule = text('rule');
+  final error = text('error');
+  if (rule.isEmpty && error.isNotEmpty) return RouteCheck(error: error);
+  final action = text('action');
+  final outbound = text('outbound');
+  final blocked = action.startsWith('reject');
+  final direct = !blocked &&
+      (config[outbound]?.type == 'direct' || outbound == kDirectOutboundTag);
+  final chain = strings('chain');
+  final path = <PathHop>[
+    if (!blocked)
+      for (final t in chain.isEmpty && outbound.isNotEmpty ? [outbound] : chain)
+        (tag: t, type: config[t]?.type ?? ''),
+  ];
+  final exit = path.lastOrNull?.tag ?? '';
+  _addDetours(path, config);
+  String? some(String k) => text(k).isEmpty ? null : text(k);
+  return RouteCheck(
+    dnsServer: some('dns_server'),
+    dnsRule: some('dns_rule'),
+    addresses: strings('addresses'),
+    dnsError: text('dns_error'),
+    // -1 — ни одно правило не сработало, действует final.
+    ruleIndex: index < 0 ? null : index,
+    ruleText: index < 0 ? null : rule,
+    action: action.isEmpty ? 'route' : action,
+    isFinal: index < 0,
+    direction: blocked || direct ? '' : outbound,
+    exit: !blocked && !direct && exit != outbound ? exit : '',
+    direct: direct,
+    blocked: blocked,
+    path: path,
+    findings: [
+      for (final x in m['not_evaluated'] as List? ?? const [])
+        if (x is Map) '$kNotEvaluated${x['rule']}: ${x['reason']}',
+    ],
+    error: error,
   );
 }

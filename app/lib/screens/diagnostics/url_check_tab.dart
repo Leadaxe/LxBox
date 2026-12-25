@@ -654,7 +654,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
                       : getLocalText.s("%s answered", r.dnsServer!),
         ),
         for (final code in r.findings)
-          if (findingText(code) case final text?) BlockRow(title: text),
+          if (code.startsWith(kNotEvaluated))
+            BlockRow(
+                title: getLocalText.s("Rule not checked"),
+                subtitle: code.substring(kNotEvaluated.length))
+          else if (findingText(code) case final text?)
+            BlockRow(title: text),
       ];
     }
     return [

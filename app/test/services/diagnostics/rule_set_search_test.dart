@@ -124,6 +124,19 @@ void main() {
     expect(r.dnsError, 'no DNS');
   });
 
+  test('большой набор досказывает ядро; без него — «не проверен»', () async {
+    RuleSetSource big() => RuleSetSource('big',
+        inline: '{"rules":[{"domain":["a.com"],"domain_total":900000}]}')
+      ..liveTag = 'Big';
+    Future<RuleSetSearchResult> run(Set<String>? tags) => searchRuleSets(
+        NetTarget.parse('youtube.com')!, [big()],
+        resolve: (_) async => const [], askCore: (_) async => tags);
+    expect((await run({'Big'})).matches.single.set.name, 'big');
+    final no = await run({'other'});
+    expect([no.matches, no.checked, no.skipped], [isEmpty, 1, isEmpty]);
+    expect((await run(null)).skipped.single.reason, RuleSetSkipReason.tooLarge);
+  });
+
   test('для IP DNS не спрашивается', () async {
     final r = await searchRuleSets(NetTarget.parse('142.250.0.1')!, sources,
         read: read, resolve: (_) => throw StateError('no'));

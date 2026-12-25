@@ -167,6 +167,28 @@ void main() {
     expect([b.blocked, b.action, b.path, b.error], [true, 'reject', isEmpty, '']);
   });
 
+  test('MatchRoute: правило, цепочка, что решить не удалось; -1 — final', () {
+    final r = routeCheckOfMatch({
+      'rule_index': 0, 'rule': 'rule_set=yt', 'action': 'route',
+      'outbound': 'main', 'chain': ['main', 'auto', 'de'],
+      'addresses': ['192.0.2.1'], 'dns_server': 'cf', 'dns_rule': 'final',
+      'not_evaluated': [
+        {'rule_index': 0, 'rule': 'ip_cidr=10.0.0.0/8', 'reason': 'no address'},
+      ],
+    }, config: config);
+    expect([r.ruleIndex, r.isFinal, r.direction, r.exit], [0, false, 'main', 'de']);
+    expect([for (final h in r.path) h.tag], ['main', 'auto', 'de', 'fi']);
+    expect(r.findings, ['rule_not_evaluated: ip_cidr=10.0.0.0/8: no address']);
+    final f = routeCheckOfMatch({
+      'rule_index': -1, 'rule': 'final', 'action': 'route',
+      'outbound': 'direct-out', 'chain': ['direct-out'],
+    }, config: config);
+    expect([f.ruleIndex, f.isFinal, f.direct, f.error], [null, true, true, '']);
+    final bad = routeCheckOfMatch(
+        {'rule_index': -1, 'rule': '', 'error': 'invalid target'}, config: config);
+    expect(bad.error, 'invalid target');
+  });
+
   test('напрямую без ядра: код ответа и шаг отказа', () async {
     final was = HttpOverrides.current;
     HttpOverrides.global = null;

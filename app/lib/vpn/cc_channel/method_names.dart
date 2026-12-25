@@ -51,7 +51,10 @@ class _CcMethods {
   static const ccStartTailscaleStatus = 'ccStartTailscaleStatus';
   static const ccStopConnectionTest = 'ccStopConnectionTest';
   static const ccStopStunTest = 'ccStopStunTest'; // §774
-  static const ccConnectionTestOnce = 'ccConnectionTestOnce'; // §779
+  static const ccConnectionTestOnce = 'ccConnectionTestOnce';
+
+  /// Задача 822 — `CommandClient.matchRoute` (ядро SPEC 139 §3.7).
+  static const ccMatchRoute = 'ccMatchRoute'; // §779
   static const ccNetworkQualityTest = 'ccNetworkQualityTest'; // §778
   static const ccStopNetworkQualityTest = 'ccStopNetworkQualityTest'; // §778
   static const ccStunTest = 'ccStunTest'; // §774

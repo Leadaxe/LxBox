@@ -873,6 +873,32 @@ class CcChannel {
     return trace;
   }
 
+  /// Задача 822 — какое правило работающее ядро применит к [target]; соединения
+  /// нет. Поля ответа — `MatchRouteResponse` ядра в snake_case. `null` — ядро
+  /// или мост этого вызова не знает.
+  Future<Map<String, dynamic>?> matchRoute(
+    String target, {
+    String packageName = '',
+    String network = '',
+    bool appDns = false,
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+          _CcMethods.ccMatchRoute, {
+        'target': target,
+        'package_name': packageName,
+        'network': network,
+        'app_dns': appDns,
+      });
+      final m = r == null ? null : _asMap(r);
+      return m == null || m['unsupported'] == true ? null : m;
+    } on MissingPluginException {
+      return null;
+    } on PlatformException catch (e) {
+      return {'error': e.message ?? e.code, 'rule_index': -1};
+    }
+  }
+
   /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
   /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
   /// [stunProgress]. Провал — [StunResult.error].

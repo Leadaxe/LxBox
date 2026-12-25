@@ -5694,6 +5694,9 @@
   "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
     "value": "Время спрашивается у time.cloudflare.com, time.google.com и pool.ntp.org, а если они молчат — у сайтов Cloudflare, Google и Яндекса."
   },
+  "Rule not checked": {
+    "value": "Правило не проверено"
+  },
   "Speed Test": {
     "value": "Тест скорости"
   },
