@@ -219,6 +219,9 @@ void main() {
     final items = s['items'] as List;
     expect(items, hasLength(1000));
     expect(jsonEncode(items.last), contains('192.0.2.1'));
+    // По этим полям сервер чата считает серверы, не читая тел.
+    expect((items.last as Map).keys,
+        containsAll(['tag', 'type', 'source', 'enabled', 'in_config']));
     expect(jsonEncode(s), isNot(contains('cHJpdmF0ZUtleUJhc2U2NA==')));
   });
 

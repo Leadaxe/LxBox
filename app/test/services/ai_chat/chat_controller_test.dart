@@ -2993,7 +2993,7 @@ void main() {
       replies = [
         {
           'items': [
-            {'type': 'request', 'what': ['config'], 'why': '', 'servers': 'full'},
+            {'type': 'request', 'what': ['config'], 'why': '', 'full': true},
           ],
           'done': false,
         },

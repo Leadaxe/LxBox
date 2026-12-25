@@ -2671,7 +2671,7 @@ class AiChatController extends ChangeNotifier {
     final free = _granted.containsAll(what);
     final entry = AiDataEntry(what, _labels.maskText('${item['why'] ?? ''}'),
         free ? AiCardState.running : AiCardState.waiting)
-      ..allServers = item['servers'] == 'full';
+      ..allServers = item['full'] == true;
     entries.add(entry);
     if (free) await _sendData(entry);
   }
