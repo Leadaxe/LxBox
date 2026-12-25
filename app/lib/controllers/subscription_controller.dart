@@ -1255,7 +1255,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint,
       UserSource origin = UserSource.paste,
       String subscriptionName = ''}) async {
-    final pasted = input.trim();
+    // Задача 821 — несколько обычных `http(s)://`, и все — прокси: список
+    // серверов, как несколько ссылок любой другой схемы.
+    final pasted = proxyListOfBareUrls(input) ?? input.trim();
     if (pasted.isEmpty) return;
     _usageOrigin(isSubscriptionUrl(pasted)
         ? UsageFirstServer.subscription

@@ -19,10 +19,12 @@
   в строке появляется «Добавить как HTTPS-прокси»; окно предупреждает о
   сертификате, не прошедшем проверку, и не отключает её без вас.)
 - **Subscriptions and lists with plain `http://` and `https://` proxies load.**
-  A line is a proxy when it has a port or a username and neither a path nor
-  parameters. (RU: Загружаются подписки и списки с обычными прокси `http://` и
+  A line is a proxy when it has a port or a username, no path and no parameters
+  other than a single `sni`. Several such lines pasted at once become servers
+  right away. (RU: Загружаются подписки и списки с обычными прокси `http://` и
   `https://`. Строка считается прокси, если в ней есть порт или логин и нет ни
-  пути, ни параметров.)
+  пути, ни параметров, кроме единственного `sni`. Несколько таких строк,
+  вставленных разом, сразу становятся серверами.)
 
 ### Fixed
 

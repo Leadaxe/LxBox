@@ -938,8 +938,10 @@ and **443** respectively.
 
 Inside a subscription body, a file or a list added to a folder, a bare
 `http://` / `https://` line is read as a proxy when it has an explicit port or a
-username and neither a path nor query parameters. With a path or parameters it is
-another protocol (TrustTunnel, naive) or a web page and does not become a proxy.
+username, no path and no query parameters other than a single `sni` (`https` only).
+With a path or other parameters it is another protocol (TrustTunnel, naive) or a web
+page and does not become a proxy. Two or more lines pasted at once become servers
+right away when every line is such a proxy; a single one is tried as a subscription first.
 
 ### Parsed Parameters
 

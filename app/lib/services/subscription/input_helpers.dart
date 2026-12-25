@@ -27,7 +27,7 @@ String proxyLinkWithoutCertCheck(String link) {
   final hash = link.indexOf('#');
   final base = hash < 0 ? link : link.substring(0, hash);
   final name = hash < 0 ? '' : link.substring(hash);
-  return '$base?allowInsecure=1$name';
+  return '$base${base.contains('?') ? '&' : '?'}allowInsecure=1$name';
 }
 
 /// Имя параметра кода отказа, в котором едет адрес подписки (контракт

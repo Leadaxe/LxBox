@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/protocol_names.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/proxy_hint.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_tile.dart';
 import 'package:lxbox/services/parser/bare_proxy_url.dart';
@@ -67,6 +68,9 @@ void main() {
       'https://alice@proxy.example.com': 'proxy-https://alice@proxy.example.com',
       'https://[2001:db8::1]:8443': 'proxy-https://[2001:db8::1]:8443',
       'http://203.0.113.10:3128': 'proxy-http://203.0.113.10:3128',
+      'https://a:b@203.0.113.11:443?sni=cdn.example#S':
+          'proxy-https://a:b@203.0.113.11:443?sni=cdn.example#S',
+      'https://203.0.113.11:443/?sni=': 'proxy-https://203.0.113.11:443',
     };
     yes.forEach((url, link) =>
         test(url, () => expect(proxyLinkOfBareUrl(url), link)));
@@ -79,6 +83,11 @@ void main() {
       'https://user:pass@example.com/path',
       'https://example.com:8443?token=abc',
       'https://example.com:8443/?token=abc',
+      'https://example.com?sni=cdn.example',
+      'https://example.com:8443?sni=a&sni=b',
+      'https://example.com:8443?sni=a&padding=true',
+      'https://example.com:8443/path?sni=a',
+      'http://example.com:8080?sni=a',
       'proxy-https://example.com:8443',
       'file:1234',
     ]) {
@@ -173,6 +182,47 @@ https://user:pass@naive.example:443?padding=true#N
       expect(node.tag, 'Мой прокси');
       expect(node.password, 'p@ss');
       expect(node.tls.insecure, isTrue);
+    });
+
+    test('sni переносится в сервер, и вместе со снятой проверкой', () async {
+      await seed([_sub('b', 'https://a:b@203.0.113.11:443?sni=cdn.example#S')]);
+      expect(
+          await ctrl.replaceSubscriptionWithProxy('b', skipCertCheck: true),
+          isTrue);
+      final node = ctrl.entries.single.list.nodes.single as HttpSpec;
+      expect(node.tls.serverName, 'cdn.example');
+      expect(node.tls.insecure, isTrue);
+      expect(node.tag, 'S');
+    });
+
+    test('несколько прокси разом — серверы, повтор схлопнут', () async {
+      const text = 'http://203.0.113.10:3128#A\r\n\n'
+          'https://a:b@203.0.113.11:8443?sni=cdn.example#B\n'
+          'http://203.0.113.10:3128#A\n';
+      expect(analyzeClipboard(text).type, 'direct');
+      expect(analyzeClipboard(text).title, '2 nodes');
+      await ctrl.addFromInput(text);
+      expect(ctrl.lastError, isNull);
+      final list = ctrl.entries.single.list as UserServer;
+      expect([for (final n in list.nodes) n.tag], ['A', 'B']);
+
+      // Из хранилища список читается теми же серверами.
+      final again = parseAll(decode(list.rawBody));
+      expect([for (final n in again) n.server],
+          ['203.0.113.10', '203.0.113.11']);
+    });
+
+    test('один прокси и смесь с другими строками — прежний путь', () async {
+      ctrl.httpClientForTesting =
+          MockClient((_) async => http.Response('nope', 404));
+      await ctrl.addFromInput('http://203.0.113.10:3128#A\n');
+      await ctrl.addFromInput('http://203.0.113.10:3128#A\n'
+          'https://one.example/sub/1');
+      await ctrl.addFromInput('http://203.0.113.10:3128#A\n'
+          'vless://u@h.example:443?security=tls#V');
+      expect([for (final e in ctrl.entries) e.list is SubscriptionServers],
+          [true, true, true, true, false]);
+      expect(ctrl.entries.last.displayName, 'V');
     });
 
     test('успела загрузиться — остаётся подпиской', () async {
