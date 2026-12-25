@@ -101,16 +101,6 @@ enum HandshakeConflict {
   final String reason;
 }
 
-/// Адреса WARP, на которых туннель с помощником не открывается никогда
-/// (замеры ядра 24.12.2026): временный туннель идёт к тому же серверу по
-/// HTTP/2, а они на HTTP/2 не отвечают. Сборка адрес не меняет, экран узла
-/// предлагает `recommended_host` из `warp_endpoints.json`.
-const Set<String> kHandshakeDetourDeadHosts = {
-  '162.159.198.1',
-  '162.159.199.1',
-  '162.159.192.1',
-};
-
 HandshakeConflict? handshakeConflictOf(
   Map<String, dynamic> body, {
   required bool hasDetour,

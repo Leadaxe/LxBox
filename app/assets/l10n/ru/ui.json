@@ -2568,12 +2568,6 @@
   "Works only with Cloudflare WARP": {
     "value": "Работает только с Cloudflare WARP"
   },
-  "This server address does not work with a handshake detour. Use %s.": {
-    "value": "Этот адрес сервера не работает с detour рукопожатия. Нужен %s."
-  },
-  "Fix": {
-    "value": "Исправить"
-  },
   "Has a handshake detour": {
     "value": "Задан detour рукопожатия"
   },
