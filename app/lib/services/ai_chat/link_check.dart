@@ -29,6 +29,8 @@ typedef AiModelProbe = ({
   AiChatReply reply,
   Duration? took,
   Future<AiModelPath>? lostPath,
+  // Отказ по стране, и сервис может спросить сервер L×Box.
+  bool askServer,
 });
 
 /// «Проверить»: сервер чата и своя модель, у каждого свой путь. Строки
@@ -92,6 +94,7 @@ class AiLinkCheck extends ChangeNotifier {
     List<String> names = const [],
     bool Function(AiModelProbe)? enough,
     String modelUrl = '',
+    bool serverAsks = false,
   }) async {
     if (_running) return;
     clear();
@@ -122,7 +125,11 @@ class AiLinkCheck extends ChangeNotifier {
         asking = null;
         _tell();
         if (model case final m?) {
-          _path(run, m.lostPath ?? findModelPath(modelUrl, asked),
+          _path(
+              run,
+              serverAsks
+                  ? Future.value(const AiModelPath(AiPathKind.server))
+                  : m.lostPath ?? findModelPath(modelUrl, asked),
               (p) => modelPath = p);
         }
       }

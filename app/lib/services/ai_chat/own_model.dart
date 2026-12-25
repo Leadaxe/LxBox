@@ -222,6 +222,7 @@ final class AiOwnModel {
     required this.key,
     this.level = AiLevel.low,
     this.on = true,
+    this.viaServer = false,
   });
 
   final AiProvider provider;
@@ -233,19 +234,60 @@ final class AiOwnModel {
   List<String> get queue => provider.queueFrom(level);
 
   /// Чем назваться серверу чата: на весь шаг одно и то же.
-  Map<String, Object?> get forServer => {'model': queue.first, 'auto': true};
+  /// С галкой — и всё, чтобы сервер спросил сам: ключ нужен в каждом запросе,
+  /// сервер его не помнит.
+  Map<String, Object?> get forServer => {
+        'model': queue.first,
+        'auto': true,
+        if (serverAsks) ...{
+          'via': 'server',
+          'service': serverService!.id,
+          'models': queue,
+          'key': key,
+        },
+      };
 
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
 
-  AiOwnModel turned({required bool on}) =>
-      AiOwnModel(provider: provider, key: key, level: level, on: on);
+  /// «Ходить через сервер L×Box»: сервис всегда спрашивает сервер, и ключ
+  /// проходит через него; телефон сам не пробует. Без этого ключ с телефона
+  /// уходит только сервису.
+  final bool viaServer;
+
+  /// Кого сервер умеет спрашивать: список в его коде, адрес в запросе он не
+  /// принимает. Вписанный адрес узнаётся точным совпадением, похожий — свой.
+  static const _serverAsks = {
+    'https://api.openai.com/v1': (id: 'openai', name: 'OpenAI'),
+    'https://openrouter.ai/api/v1': (id: 'openrouter', name: 'OpenRouter'),
+    'https://api.deepseek.com': (id: 'deepseek', name: 'DeepSeek'),
+    'https://api.deepseek.com/v1': (id: 'deepseek', name: 'DeepSeek'),
+  };
+
+  ({String id, String name})? get serverService => provider.id == 'google'
+      ? (id: 'google', name: provider.name)
+      : provider.custom
+          ? _serverAsks[aiCleanUrl(provider.baseUrl)]
+          : null;
+
+  bool get canViaServer => serverService != null;
+
+  /// Модель спрашивает сервер, а не телефон.
+  bool get serverAsks => viaServer && canViaServer;
+
+  AiOwnModel withVia(bool v) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: v);
+
+  AiOwnModel turned({required bool on}) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: viaServer);
 
   AiOwnModel withLevel(AiLevel l) =>
-      AiOwnModel(provider: provider, key: key, level: l, on: on);
+      AiOwnModel(
+          provider: provider, key: key, level: l, on: on, viaServer: viaServer);
 
   AiOwnModel withProvider(AiProvider p) =>
-      AiOwnModel(provider: p, key: key, level: level, on: on);
+      AiOwnModel(
+          provider: p, key: key, level: level, on: on, viaServer: viaServer);
 
   /// Есть всё, чтобы спрашивать: адрес, ключ и хотя бы одна модель Low.
   bool get complete =>
@@ -271,6 +313,7 @@ final class AiOwnModel {
         'key': key,
         'level': level.name,
         'on': on,
+        if (viaServer) 'via_server': true,
       };
 
   static AiProvider _provider(AiProvider p, Map<Object?, Object?> j) {
@@ -300,7 +343,8 @@ final class AiOwnModel {
             level: j['level'] == null
                 ? p.levelOf(j['model'])
                 : AiLevel.parse(j['level']),
-            on: j['on'] == true);
+            on: j['on'] == true,
+            viaServer: j['via_server'] == true);
         return draft || own.complete ? own : null;
       }
     }
@@ -471,6 +515,9 @@ class AiModelCaller {
   Future<AiModelPath>? get lostPath => _lostPath;
   Future<AiModelPath>? _lostPath;
 
+  /// Последний ответ поставщика — отказ по стране.
+  bool get placeRefused => _placePath != null;
+
   /// Последний ответ — отказ по стране: каким путём шёл запрос.
   Future<AiModelPath>? get placePath => _placePath;
   Future<AiModelPath>? _placePath;
@@ -613,6 +660,7 @@ class AiModelCaller {
   /// Google: `status` отказа по стране — и всего API, и бесплатного лимита.
   static final _aboutPlace =
       RegExp('FAILED_PRECONDITION|location is not supported'
+          // OpenAI и те, кто отвечает как он.
           '|unsupported_country_region_territory'
           '|country, region, or territory not supported',
           caseSensitive: false);

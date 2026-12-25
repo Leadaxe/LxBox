@@ -666,6 +666,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     //      (нужен для решения `configRaw.isEmpty`; раньше — delay 100ms).
     try {
       await Future.wait([_subController.rehydrationDone, _controllerInit]);
+      // До решения о пересборке: включённые серверы — в первый же конфиг.
+      await _subController.restoreMasqueRejects();
       // Статистика: проверка «пора ли» на событиях окна — после регидрации,
       // чтобы отчёт видел узлы подписок.
       UsageSender.I.attach();
@@ -778,7 +780,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // плашку, а обновление этим подключением не применено.
       if (mounted) {
         BackgroundUpdateBridge.applyPendingNotice(
-            onRefusal: _controller.showReloadRefusal);
+            onRefusal: _controller.showReloadRefusal,
+            restored: _subController.masqueRestored);
       }
       StartupTiming.I.bootstrapDone(
           note: rebuildMs == null ? 'no rebuild' : 'rebuild $rebuildMs ms');

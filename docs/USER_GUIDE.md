@@ -3731,6 +3731,8 @@ There are two ways to connect the chat:
   service with an OpenAI-compatible API. **Check connection** tells whether each model fits: it
   has to be able to call functions. The models are tried from top to bottom: if the
   first one does not answer, the request goes to the next.
+  If Google does not answer from your country, turn on **Go through the L×Box
+  server**: the server will ask it, and the key will pass through the server.
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every

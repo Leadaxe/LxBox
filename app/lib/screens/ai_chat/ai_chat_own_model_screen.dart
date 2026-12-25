@@ -14,6 +14,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/ui_helpers.dart';
+import 'ai_chat_ask_server.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_path_text.dart';
@@ -102,6 +103,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
   late String _keyPlace = _service.place;
 
   late final AiLevel _level = _draft?.level ?? AiLevel.low;
+  late bool _via = _draft?.viaServer ?? false;
+
+  /// «Не сейчас» под итогом проверки.
+  bool _viaDeclined = false;
   late final AppLifecycleListener _lifecycle;
   bool _showKey = false;
   bool _touched = false;
@@ -139,7 +144,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         key: p.place == _keyPlace || _keyWaits
             ? AiOwnModel.cleanKey(_key.text)
             : '',
-        level: _level);
+        level: _level,
+        viaServer: _via);
   }
 
   @override
@@ -238,6 +244,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
       _service = m?.provider ?? p;
       _url.text = _service.baseUrl;
       _key.text = m?.key ?? '';
+      _via = m?.viaServer ?? false;
       _keyPlace = _service.place;
       _modelsOpen = _service.custom;
       _list = null;
@@ -337,6 +344,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
     if (!own.complete) return;
     setState(() {
       _failed = null;
+      _viaDeclined = false;
       _modelsOpen = true; // итог — у каждой модели
     });
     await _check.run(
@@ -345,7 +353,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         }.toList(),
         askModel: (name) => widget.chat.probeOwn(own, name),
         enough: _enough,
-        modelUrl: own.provider.baseUrl);
+        modelUrl: own.provider.baseUrl,
+        serverAsks: own.serverAsks);
   }
 
   /// Сервис на экране — тот, что подключён.
@@ -512,10 +521,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API key"),
               border: const OutlineInputBorder(),
               // Свой адрес: «ключ остаётся на устройстве» было бы неправдой.
-              helperText: _service.custom
+              helperText: !own.canViaServer
                   ? getLocalText.s("The key does not go to our server. The conversation is kept there for 30 days.")
-                  : getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
-              helperMaxLines: 3,
+                  : getLocalText.s("The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days."),
+              helperMaxLines: 5,
               suffixIcon: IconButton(
                 tooltip: _showKey
                     ? getLocalText.s("Hide")
@@ -549,6 +558,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                 ),
               ),
           ],
+          if (own.canViaServer) _viaServer(small),
           if (!widget.chat.active) ...[
             const SizedBox(height: 8),
             const AiChatTerms(),
@@ -565,7 +575,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                           : getLocalText.s("Add at least one model to Low."),
                   style: small),
             ),
-          if (_askAnyway && _refused.isNotEmpty) _refusedBlock(theme),
+          if (_askAnyway && _refused.isNotEmpty) ...[
+            _refusedBlock(theme),
+            ?_serverQuestion(own),
+          ],
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -610,10 +623,53 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
             // Отказ одной модели уже назван у неё.
             failure: (r) => _enough(r) ? _reason(r.reply) : '',
           ),
+          if (!_askAnyway) ?_serverQuestion(own),
         ]),
       ),
     );
   }
+
+  /// Ни одна модель не подошла, и сервис отказал по стране.
+  bool get _askServer =>
+      !AiLinkCheck.fits(_check.model) &&
+      _check.models.values.any((r) => r.askServer);
+
+  /// Вопрос о сервере — под причиной отказа: итогом проверки или списком
+  /// неподошедших моделей. `null` — спрашивать не о чем.
+  Widget? _serverQuestion(AiOwnModel own) {
+    if (_check.running || _viaDeclined || !_askServer) return null;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 30, top: 12, bottom: 16),
+      child: AiAskServer(
+        name: own.serverService?.name ?? '',
+        onYes: _busy
+            ? null
+            : () {
+                final connect = _askAnyway;
+                _setVia(true);
+                unawaited(connect ? _connect() : _runCheck());
+              },
+        onNo: () => setState(() => _viaDeclined = true),
+      ),
+    );
+  }
+
+  void _setVia(bool v) {
+    _edited(() => _via = v);
+    _keep();
+  }
+
+  Widget _viaServer(TextStyle? small) => CheckboxListTile(
+        value: _via,
+        onChanged: _busy ? null : (v) => _setVia(v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+        title: Text(getLocalText.s("Go through the L×Box server")),
+        subtitle: Text(
+            getLocalText.s(
+                "Turn on if the service does not answer from your country. The key passes through the server."),
+            style: small),
+      );
 
   Widget _warning(ColorScheme cs, String text) => Padding(
         padding: const EdgeInsets.only(top: 12),

@@ -656,6 +656,16 @@ on 29 servers, and the card named it after the first of them.
 связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
 писать как идут». The look is by the mockups, approved by AI PM.
 
+- **Go through the L×Box server** (owner, 25.12.2026: «галка задает маршурт»). A permanent setting of *Own model*, off by default, only for services from
+  the server's list: Google, and OpenAI, OpenRouter, DeepSeek when the address typed by hand is
+  exactly theirs; never for another own address (owner: «любой урл не работает»). On: every request of a step carries
+  `own_model.via` with the key and the queue, the phone does not ask the service itself; a refusal
+  by country (`region_unsupported`, `region: true`) sends the same step by the relay, a
+  refusal there too is an error with *Try again*. Off: the key goes only to the service; a refusal
+  by country, in the chat or in *Check connection*, shows a question, its first button turns the
+  setting on and repeats the step. The key is added when a request is sent and is not in the
+  conversation file or the log. *Today: N requests* counts the
+  requests of the server too: `own_used` is the total of the step, the difference is added.
 - **Connect** asks every model that has not been checked yet (one request each). All fit: it
   connects at once. Otherwise «Did not pass the check:» lists them with reasons, with *Restore
   defaults*, and the button becomes *Connect anyway*: no ban. For Google without a list the text is
@@ -993,6 +1003,9 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
+- The app was closed during reads: when the person opens the chat screen they go on by
+  themselves, only if allowed without a question and the conversation is younger than 30 days,
+  with a line above. A change is never repeated, the model is told to read the state.
 - It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
   new conversation, for 24 hours at most. A new conversation does not know the runs
   of the old one, they are not reported. Turning the chat off removes it.

@@ -1,7 +1,7 @@
 # AI Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 
 > Русская версия: [AI_POLICY.ru.md](AI_POLICY.ru.md)
 
@@ -13,7 +13,8 @@
   (Bring Your Own Key).
 * Either way the conversation goes through the L×Box chat server. Your own key
   stays on the phone and is sent only to the service you chose: to Google or to
-  the address you entered yourself.
+  the address you entered yourself. If you turn on **Go through the L×Box
+  server**, the key passes through the L×Box server too.
 * The assistant changes settings within what you allowed. The changes can be
   brought back with **Undo all**.
 * AI makes mistakes. Check what matters and report wrong answers with the flag
@@ -39,15 +40,49 @@ rest of this page is about the AI chat only.
 | Who prepares the answer | An AI service on the developer's behalf | A model of the service you chose, under your key |
 | Whose terms | L×Box | The rules of the service you chose and this policy |
 | Limits and payment | The limit of the promo code | Your limit or bill at the service you chose |
-| Where the key is | There is no key | Only on the phone |
+| Where the key is | There is no key | On the phone; with **Go through the L×Box server** it passes through the L×Box server |
 | Through the L×Box chat server | Yes | Yes |
 
 ### Your own key (BYOK)
 
-The L×Box chat server prepares the request, and the app itself sends it to the
-service you chose, from the phone and under your key. The key does not get to the
-L×Box server, the log or the conversation file. Deleting the key, turning off
-the chat or uninstalling the app erases it.
+Who contacts the service you chose, the phone or the L×Box server, is decided by
+the **Go through the L×Box server** checkbox in the settings of your own model. It
+is off by default.
+
+**The checkbox is off.** The L×Box chat server prepares the request, and the app
+itself sends it to the service, from the phone and under your key. The key does
+not get to the L×Box server.
+
+```
+Phone ── message ────────────► L×Box server
+Phone ◄─ prepared request ──── L×Box server
+Phone ── request and key ────► Service
+Phone ◄─ model's reply ─────── Service
+Phone ── model's reply ──────► L×Box server
+Phone ◄─ assistant's answer ── L×Box server
+```
+
+**The checkbox is on.** The app passes the key to the L×Box server together with
+the message, and the server itself contacts the service. The checkbox is for when
+the service does not answer from your country.
+
+```
+Phone ── message and key ────► L×Box server
+           L×Box server ── request and key ─► Service
+           L×Box server ◄─ model's reply ──── Service
+Phone ◄─ assistant's answer ── L×Box server
+```
+
+The server contacts only the services on its fixed list. There is no such checkbox
+for an address you entered yourself, unless it is the address of a known service:
+OpenAI, OpenRouter or DeepSeek. Requests to other addresses always go from the
+phone.
+
+If the service refuses because of the country and the checkbox is off, the chat
+offers to turn it on. It is never turned on without your consent.
+
+The key does not get to the log or the conversation file. Deleting the key,
+turning off the chat or uninstalling the app erases it from the phone.
 
 The key of one service is not sent to the address of another. To show the list of
 models, the app asks the service for it with your key as soon as the address and
@@ -105,7 +140,8 @@ chat.
 * **An AI service** — with a promo code: it prepares the answer on the
   developer's behalf.
 * **Google or the owner of the address you entered** — with your own key: a request with your messages and the app data
-  the assistant took.
+  the assistant took. It is sent by the phone, or by the L×Box chat server when
+  **Go through the L×Box server** is on.
 * **A relay on Google** — when the chat server does not open directly or cannot
   take a request from this connection.
 * **GitHub** — when you open the chat, the app asks for the current address of

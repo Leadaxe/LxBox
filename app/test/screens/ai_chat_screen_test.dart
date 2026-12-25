@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/tunnel_status.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_own_model_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_icons.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
@@ -1577,5 +1578,28 @@ void main() {
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 50)));
     expect([chat.permissions.logs, chat.permissions.config], [false, true]);
+  });
+
+  testWidgets('галка «через сервер» — у Google, у своего адреса её нет',
+      (tester) async {
+    await start(tester,
+        permissions: const AiPermissions(),
+        own: AiOwnModel(
+            provider: aiProviders.first, key: 'k' * 20, viaServer: true));
+    tester.state<NavigatorState>(find.byType(Navigator).first).push(
+        MaterialPageRoute<void>(
+            builder: (_) => AiChatOwnModelScreen(chat: chat)));
+    await tester.pumpAndSettle();
+    final box = find.widgetWithText(
+        CheckboxListTile, 'Go through the L×Box server');
+    expect(tester.widget<CheckboxListTile>(box).value, isTrue);
+    aiProviders = [...aiProviders, kAiProviders.last];
+    tester
+        .widget<DropdownButtonFormField<String>>(
+            find.byType(DropdownButtonFormField<String>))
+        .onChanged!('custom');
+    await tester.pumpAndSettle();
+    expect(find.text('Custom address'), findsOneWidget);
+    expect(box, findsNothing);
   });
 }

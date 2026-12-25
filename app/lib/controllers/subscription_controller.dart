@@ -2682,6 +2682,41 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return false;
   }
 
+  /// Узлы, включённые [restoreMasqueRejects] в этом запуске: плашка прошлой
+  /// сборки о них уже неверна.
+  Set<CoreRejectNodeRef> get masqueRestored => _masqueRestored;
+  Set<CoreRejectNodeRef> _masqueRestored = const {};
+
+  /// Один раз на хранилище: включить серверы, которые выключил дефект 2.27.0
+  /// ([restoreMasqueRejectsIn]). Зовёт окно до решения о пересборке: включение
+  /// поднимает [configDirty], и серверы попадают в первый же конфиг. Не
+  /// бросает; сбой — повтор при следующем открытии окна.
+  Future<void> restoreMasqueRejects() async {
+    try {
+      if (stale || await SettingsStorage.getMasqueRejectsRestored()) return;
+      final refs = <CoreRejectNodeRef>{};
+      var changed = false;
+      for (final e in _entries) {
+        final r = restoreMasqueRejectsIn(e.list);
+        if (identical(r.list, e.list)) continue;
+        e._replaceList(r.list);
+        refs.addAll(r.refs);
+        changed = true;
+      }
+      if (changed) {
+        _masqueRestored = refs;
+        await _persist();
+        notifyListeners();
+        AppLog.I.info('${refs.length} server(s) switched off by the core\'s '
+            '"unknown outbound type: masque" are on again');
+      }
+      if (!stale) await SettingsStorage.markMasqueRejectsRestored();
+    } catch (e) {
+      AppLog.I.warning('servers switched off by "unknown outbound type: '
+          'masque" are not switched on: $e');
+    }
+  }
+
   Future<void> replaceList(int index, ServerList next) async {
     if (index < 0 || index >= _entries.length) return;
     final prev = _entries[index].list;

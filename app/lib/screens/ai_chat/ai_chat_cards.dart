@@ -14,6 +14,7 @@ import '../../services/format_utils.dart' show formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
+import 'ai_chat_ask_server.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_delete_loss.dart';
 import 'ai_chat_path_text.dart';
@@ -950,6 +951,15 @@ class AiNoticeCard extends StatelessWidget {
                           .bodySmall
                           ?.copyWith(color: cs.onSurfaceVariant)),
                 ),
+            // Один вопрос вместо прочих кнопок: они останутся после «Не сейчас».
+            if (e.askServer) ...[
+              const SizedBox(height: 12),
+              AiAskServer(
+                name: chat.ownModel?.serverService?.name ?? '',
+                onYes: chat.busy ? null : () => unawaited(chat.goViaServer(e)),
+                onNo: chat.busy ? null : () => chat.notViaServer(e),
+              ),
+            ],
             if (e.kind == AiNoticeKind.ownModel)
               if (e.retryAt case final at?) _RetryIn(at),
             if (e.noConnection)
@@ -959,7 +969,7 @@ class AiNoticeCard extends StatelessWidget {
                   onPressed: () => o.go(context),
                   child: Text(o.label),
                 ),
-            if (action != null)
+            if (action != null && !e.askServer)
               TextButton(
                 style: link.copyWith(
                     foregroundColor: red
@@ -985,7 +995,7 @@ class AiNoticeCard extends StatelessWidget {
                     "Your limits at %s", chat.ownModel!.provider.name)),
               ),
             ],
-            if (e.kind == AiNoticeKind.ownModel && chat.ownOn)
+            if (e.kind == AiNoticeKind.ownModel && chat.ownOn && !e.askServer)
               TextButton(
                 style: link,
                 onPressed: chat.busy

@@ -212,6 +212,9 @@ void main() {
   late Map<int, bool> cuts;
   late int chatCalls;
 
+  /// Ответ скрипта Google на запрос; нет — он не отвечает.
+  Map<String, Object?> Function(String body)? relayed;
+
   AiChatController create() => AiChatController(
         client: AiChatClient(
           client: () => MockClient((req) async {
@@ -222,6 +225,10 @@ void main() {
             if (req.method == 'GET') return http.Response('no', 404);
             server.raw.add(req.body);
             if (req.url.host == 'script.google.com') {
+              if (relayed case final f?) {
+                return http.Response.bytes(
+                    utf8.encode(jsonEncode({'status': 200, 'body': {'v': 1, ...f(req.body)}})), 200);
+              }
               return http.Response('{"status":0,"error":"x"}', 200);
             }
             final chatStep = req.url.path == '/v1/chat';
@@ -300,6 +307,7 @@ void main() {
     cuts = {};
     path = Completer();
     chatCalls = 0;
+    relayed = null;
     statistics = 0;
     system = _System();
     calls = [];
@@ -542,13 +550,14 @@ void main() {
         FutureOr<http.Response> Function(String model) reply,
         {AiModelQueue? queue,
         AiModelCaller? caller,
+        Duration silence = const Duration(milliseconds: 30),
         AiLevel level = AiLevel.high}) {
       tried = [];
       spent = [];
       final c = caller ??
           AiModelCaller(
             retryDelays: const [Duration.zero],
-            silence: const Duration(milliseconds: 30),
+            silence: silence,
             findPath: (_, _) async => const AiModelPath(AiPathKind.vpnOff),
             client: () => MockClient((r) async {
               final body = jsonDecode(r.body) as Map;
@@ -683,7 +692,9 @@ void main() {
     test('два запроса разом: отказавших соседу не спрашивают', () async {
       final queue = AiModelQueue();
       final slow = Completer<http.Response>();
-      final first = ask((_) => slow.future, queue: queue);
+      // Молчащим он стать не должен и на загруженной машине.
+      final first = ask((_) => slow.future,
+          queue: queue, silence: const Duration(seconds: 1));
       await pumpEventQueue();
       final names = tried;
       expect((await ask((_) => said(429), queue: queue))['status'], 429);
@@ -1645,6 +1656,305 @@ void main() {
     });
   });
 
+  group('отказ по стране: спросить сервер L×Box', () {
+    http.Response place(int n, http.Request r) => http.Response(
+        '[{"error":{"code":400,"message":"User location is not supported for '
+        'the API use.","status":"FAILED_PRECONDITION"}}]',
+        400);
+
+    test('вопрос; «Не сейчас» — обычный отказ; ключ серверу не ушёл', () async {
+      await activated();
+      provider = place;
+      await chat.send('hi');
+      expect([notice().kind, notice().askServer], [AiNoticeKind.ownModel, true]);
+      // Вопрос переживает перезапуск.
+      await chat.saved;
+      final again = create();
+      await again.open();
+      expect((again.entries.last as AiNoticeEntry).askServer, isTrue);
+      again.dispose();
+      chat.notViaServer(notice());
+      expect([notice().askServer, chat.ownModel!.viaServer], [false, false]);
+      for (final b in server.raw) {
+        expect(b, isNot(contains(_key)));
+      }
+    });
+
+    test('согласие включает галку, она хранится, шаг повторён', () async {
+      await activated();
+      provider = place;
+      await chat.send('hi');
+      final before = asked.length;
+      provider = (n, r) => http.Response('{"n":$n}', 200);
+      server.finals = [_says('done')];
+      await chat.goViaServer(notice());
+      await idle();
+      expect(chat.ownModel!.viaServer, isTrue);
+      expect(asked.length, greaterThan(before));
+      final saved = AiOwnModel.fromJson(
+          (jsonDecode(await store.file.readAsString()) as Map)['own_model'])!;
+      expect([saved.viaServer, saved.withLevel(AiLevel.medium).viaServer],
+          [true, true]);
+    });
+
+    /// Сервер, который спрашивает модель сам.
+    Future<void> via() async {
+      await activated();
+      await chat.keepOwn(own().withVia(true));
+      await idle();
+      expect(chat.ownModel!.serverAsks, isTrue);
+    }
+
+    test('с галкой спрашивает сервер: ключ и очередь в каждом запросе, '
+        'телефон к сервису не идёт', () async {
+      await via();
+      server = _ServerAsks([
+        {
+          'items': [{'type': 'status', 'text': 'Думаю'}],
+          'done': false,
+          'status': true,
+        },
+        _says('done', model: _low),
+      ]);
+      await chat.send('hi');
+      await idle();
+      expect([answer(), asked], ['done', isEmpty]);
+      expect(server.steps, hasLength(2)); // и в `continue`
+      for (final b in server.steps) {
+        expect(b['own_model'], {
+          'model': _low, 'auto': true, 'via': 'server', 'service': 'google', //
+          'models': [_low], 'key': _key,
+        });
+        expect(b['model_results'], isNull);
+      }
+      // Ключ — только в запросе: не в разговоре на диске и не в журнале.
+      await chat.saved;
+      for (final f in store.dir.listSync().whereType<File>()) {
+        if (f.path == store.file.path) continue;
+        expect(f.readAsStringSync(), isNot(contains(_key)), reason: f.path);
+      }
+      for (final e in AppLog.I.entries) {
+        expect(e.message, isNot(contains(_key)));
+      }
+    });
+
+    final refusal = {
+      'error': {
+        'code': 'region_unsupported',
+        'message': 'Google refused.',
+        'region': true,
+        'model_status': 400,
+        'detail': 'User location is not supported for the API use.',
+      },
+    };
+
+    test('серверу отказано по стране — тот же шаг через скрипт Google',
+        () async {
+      await via();
+      server = _ServerAsks([refusal]);
+      final sent = <Map>[];
+      relayed = (b) {
+        sent.add((jsonDecode(b) as Map)['body'] as Map);
+        return _says('done');
+      };
+      await chat.send('hi');
+      await idle();
+      expect(answer(), 'done');
+      final direct = server.steps.last;
+      expect([sent.single['seq'], sent.single['events'], sent.single['own_model']],
+          [direct['seq'], direct['events'], direct['own_model']]);
+      expect(asked, isEmpty);
+    });
+
+    test('отказ и там — ошибка с повтором, вопроса нет', () async {
+      await via();
+      server = _ServerAsks([refusal, refusal]);
+      relayed = (_) => refusal;
+      await chat.send('hi');
+      await idle();
+      expect([notice().kind, notice().message, notice().askServer, notice().detail],
+          [AiNoticeKind.ownModel, 'Google refused.', false,
+           'User location is not supported for the API use.']);
+      relayed = (_) => _says('done');
+      await chat.retry();
+      await idle();
+      expect(answer(), 'done');
+    });
+
+    test('согласие посреди шага: исходный шаг заново, без ответов модели',
+        () async {
+      await activated();
+      provider = place;
+      await chat.send('hi');
+      final first = server.steps.firstWhere((b) => b['model_results'] == null &&
+          '${b['events']}'.contains('hi'));
+      final asks = asked.length;
+      server = _ServerAsks([_says('done')]);
+      await chat.goViaServer(notice());
+      await idle();
+      final again = server.steps.single;
+      expect([answer(), asked.length], ['done', asks]);
+      expect([again['seq'], again['events'], again['model_results']],
+          [first['seq'], first['events'], null]);
+      expect((again['own_model'] as Map)['via'], 'server');
+    });
+
+    test('свой адрес и незнакомый серверу сервис: галка не действует, '
+        'ключ на сервер не уходит', () async {
+      await via();
+      // Галка была включена у Google, человек перешёл на свой адрес.
+      final mine = AiOwnModel(
+          provider: kAiProviders.last
+              .at('https://my.example.com/v1')
+              .withModels(const {AiLevel.low: ['m']}),
+          key: 'my-own-key-123456',
+          viaServer: true);
+      final other = AiOwnModel(
+          provider: AiProvider(
+              id: 'other',
+              name: 'Other',
+              baseUrl: 'https://other.example.com/v1',
+              groups: const {AiLevel.low: ['m']},
+              keyPage: '',
+              limitsPage: '',
+              keySteps: () => const []),
+          key: 'other-key-123456',
+          viaServer: true);
+      for (final m in [mine, other]) {
+        expect([m.canViaServer, m.serverAsks], [false, false]);
+        expect(m.forServer.keys, ['model', 'auto']);
+      }
+      await chat.keepOwn(mine);
+      expect(chat.ownModel!.provider.custom, isTrue);
+      server = _Server()..finals = [_says('done')];
+      asked.clear();
+      await chat.send('hi');
+      await idle();
+      expect(answer(), 'done');
+      expect(asked.first.url.host, 'my.example.com');
+      for (final b in server.raw) {
+        expect(b, isNot(contains(mine.key)));
+        expect(b, isNot(contains(_key)));
+        expect(b, isNot(contains('"via"')));
+      }
+      // Отказ по стране у своего адреса — без вопроса.
+      provider = place;
+      await chat.send('again');
+      expect(notice().askServer, isFalse);
+    });
+
+    test('вписанный адрес известного сервиса — только точное совпадение', () {
+      String? service(String url) => AiOwnModel(
+              provider: kAiProviders.last
+                  .at(aiCleanUrl(url) ?? url)
+                  .withModels(const {AiLevel.low: ['m']}),
+              key: _key,
+              viaServer: true)
+          .forServer['service'] as String?;
+      for (final (url, id) in [
+        ('https://api.openai.com/v1', 'openai'),
+        ('api.openai.com/v1/', 'openai'),
+        ('https://api.openai.com/v1/chat/completions', 'openai'),
+        ('https://openrouter.ai/api/v1', 'openrouter'),
+        ('https://api.deepseek.com', 'deepseek'),
+        ('https://api.deepseek.com/v1', 'deepseek'),
+      ]) {
+        expect(service(url), id, reason: url);
+      }
+      for (final url in [
+        'http://api.openai.com/v1',
+        'https://api.openai.com',
+        'https://api.openai.com/v2',
+        'https://api.openai.com:8443/v1',
+        'https://api.openai.com.example.com/v1',
+        'https://my.example.com/api.openai.com/v1',
+        'https://openrouter.ai/v1',
+        'https://deepseek.com',
+      ]) {
+        expect(service(url), isNull, reason: url);
+      }
+    });
+
+    test('отказ OpenAI по стране — вопрос, другую модель не спрашивают',
+        () async {
+      await activated();
+      await chat.keepOwn(AiOwnModel(
+          provider: kAiProviders.last
+              .at('https://api.openai.com/v1')
+              .withModels(const {AiLevel.low: ['m', 'n']}),
+          key: 'my-own-key-123456'));
+      asked.clear();
+      provider = (n, r) => http.Response(
+          // Только слова: код в их описании не назван.
+          '{"error":{"message":"Country, region, or territory not supported"}}',
+          403);
+      await chat.send('hi');
+      expect([notice().askServer, asked.length], [true, 1]);
+    });
+
+    test('счётчик: число сервера за шаг, повтор не удваивает', () async {
+      await via();
+      Map<String, Object?> used(int requests, int tokens, Map<String, Object?> r) => {
+            ...r,
+            'own_used': {
+              _low: {'requests': requests, 'tokens': tokens},
+              if (requests > 2) 'gemini-big': {'requests': 1, 'tokens': 0},
+            },
+          };
+      server = _ServerAsks([
+        used(2, 100, refusal), // прямо отказано
+        used(3, 150, refusal), // повтор того же шага
+        used(1, 40, _says('done')),
+      ]);
+      relayed = (_) => used(2, 100, refusal);
+      await chat.send('hi');
+      await idle();
+      expect(chat.usedToday, (requests: 2, tokens: 100));
+      relayed = (_) => used(3, 150, _says('done'));
+      await chat.retry();
+      await idle();
+      expect(answer(), 'done');
+      expect(chat.usedToday, (requests: 4, tokens: 150));
+      expect(chat.usedTodayByModel['gemini-big'], (requests: 1, tokens: 0));
+      expect(chat.usedInConversation, (requests: 4, tokens: 150));
+      // Следующий шаг считается заново.
+      relayed = (_) => used(1, 40, _says('more'));
+      await chat.send('again');
+      await idle();
+      expect(chat.usedToday, (requests: 5, tokens: 190));
+    });
+
+    test('проверка идёт тем же путём', () async {
+      await activated();
+      server = _ServerAsks([
+        {'check': {'ok': true, 'tools': true, 'model': _low}},
+      ]);
+      final r = await chat.probeOwn(own().withVia(true), _low);
+      expect([r.reply.check!['tools'], r.took, r.lostPath, asked],
+          [true, null, null, isEmpty]);
+      expect((server.steps.single['own_model'] as Map)['key'], _key);
+    });
+
+    test('другой отказ и свой адрес — без вопроса', () async {
+      await activated();
+      provider = (n, r) => http.Response('{"error":{"message":"busy"}}', 500);
+      await chat.send('hi');
+      expect(notice().askServer, isFalse);
+      expect(own().canViaServer, isTrue);
+      expect(
+          AiOwnModel(provider: kAiProviders.last, key: _key).canViaServer,
+          isFalse);
+    });
+
+    test('при проверке', () async {
+      await activated();
+      provider = place;
+      final r = await chat.probeOwn(own(), _low);
+      expect(r.askServer, isTrue);
+      expect((await chat.probeOwn(own().withVia(true), _low)).askServer, isFalse);
+    });
+  });
+
   test('отказ называет модель, а по стране — и путь; хранится', () async {
     await activated();
     provider = (n, r) => http.Response(
@@ -1684,6 +1994,18 @@ void main() {
         [_key, AiLevel.low, false, 'google']);
     expect(AiOwnModel.fromJson({'provider': 'z', 'key': 'k', 'model': 'm'}), isNull);
   });
+}
+
+/// Модель спрашивает сам сервер: только готовые ответы.
+class _ServerAsks extends _Server {
+  _ServerAsks(this.replies);
+  final List<Map<String, Object?>> replies;
+
+  @override
+  Map<String, Object?> handle(String path, Map<String, dynamic> body) {
+    got.add({'path': path, ...body});
+    return path == '/v1/chat' ? replies.removeAt(0) : {'ok': true};
+  }
 }
 
 /// Забывает шаг вместе с ответами модели.

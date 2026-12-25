@@ -9098,6 +9098,9 @@
   "Subscription “%s” and its 1 server": {
     "value": "Подписка «%s» и 1 её сервер"
   },
+  "Reading was interrupted when the app closed. It goes on now.": {
+    "value": "Чтение прервалось, когда приложение закрылось. Сейчас оно продолжено."
+  },
   "What will be lost": {
     "value": "Что будет потеряно"
   },
@@ -9651,8 +9654,26 @@
   "Open Google AI Studio": {
     "value": "Открыть Google AI Studio"
   },
-  "The key stays on this device. The conversation is kept on our server for 30 days.": {
-    "value": "Ключ остаётся на устройстве. Переписка хранится на нашем сервере 30 дней."
+  "%s does not answer from this country": {
+    "value": "%s не отвечает из этой страны"
+  },
+  "Requests can be sent through the L×Box server. Your key will pass through it.": {
+    "value": "Можно отправлять запросы через сервер L×Box. Ваш ключ будет проходить через него."
+  },
+  "through the L×Box server": {
+    "value": "через сервер L×Box"
+  },
+  "Through the L×Box server": {
+    "value": "Через сервер L×Box"
+  },
+  "Go through the L×Box server": {
+    "value": "Ходить через сервер L×Box"
+  },
+  "Turn on if the service does not answer from your country. The key passes through the server.": {
+    "value": "Включите, если сервис не отвечает из вашей страны. Ключ проходит через сервер."
+  },
+  "The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days.": {
+    "value": "Ключ остаётся на устройстве, если не включена галка «Ходить через сервер L×Box». Переписка хранится на нашем сервере 30 дней."
   },
   "Enter the key to connect the model.": {
     "value": "Чтобы подключить модель, введите ключ."

@@ -62,6 +62,9 @@ final class AiDataEntry extends AiChatEntry {
   final Set<AiDataKind> what;
   final String why;
   AiCardState state;
+
+  /// Прервано закрытием приложения, ждёт [AiChatController.resumeReads].
+  bool interrupted = false;
 }
 
 /// Пачка вызовов: изменения — карточкой, чтения — служебными строками.
@@ -81,6 +84,9 @@ final class AiRunEntry extends AiChatEntry {
 
   /// Прочитана с диска: ответы лежат отдельно, [AiAnswerFiles].
   bool fromDisk = false;
+
+  /// Чтения прерваны закрытием приложения, ждут [AiChatController.resumeReads].
+  bool interrupted = false;
 
   /// Пачка показана частями ([aiBatchParts]), карточка — одна из них, [id] у
   /// всех один. Сколько вызовов было до неё.
@@ -130,6 +136,9 @@ final class AiVpnBackEntry extends AiChatEntry {
 
 /// Человек остановил помощника.
 final class AiStoppedEntry extends AiChatEntry {}
+
+/// Чтения прервало закрытие приложения, дальше они пошли сами.
+final class AiResumedEntry extends AiChatEntry {}
 
 /// Подключили свою модель: изменения теперь только после вопроса.
 final class AiAsksFirstEntry extends AiChatEntry {}
@@ -234,6 +243,7 @@ final class AiNoticeEntry extends AiChatEntry {
       this.model = '',
       this.modelLimit = false,
       this.noConnection = false,
+      this.askServer = false,
       this.retryAt,
       this.limit});
   final AiNoticeKind kind;
@@ -250,6 +260,9 @@ final class AiNoticeEntry extends AiChatEntry {
 
   /// До поставщика модели запрос не дошёл: дело в связи, а не в модели.
   final bool noConnection;
+
+  /// Сервис отказал по стране: предложить спросить его через сервер L×Box.
+  bool askServer;
 
   /// Каким путём он шёл; узнаётся после показа, до этого — `null`.
   AiModelPath? path;
@@ -812,12 +825,36 @@ class AiChatController extends ChangeNotifier {
 
   /// Записи идут по одной: настройку меняют и посреди шага, который пишет сам.
   /// Своя модель спрошена ещё раз.
-  void _count(String model, int tokens, String? conversation) {
+  void _count(String model, int tokens, String? conversation,
+      {int requests = 1}) {
     if (_device.token == null) return; // чат уже выключен, расход стёрт
     unawaited(_save(_device.copyWith(
         usage: _device.usage.plus(model, tokens,
-            now: now(), from: conversation, current: _conversation))));
+            now: now(),
+            from: conversation,
+            current: _conversation,
+            requests: requests))));
     notifyListeners();
+  }
+
+  /// Что уже учтено из ответов сервера: разговор с номером шага → модель.
+  final Map<String, Map<String, AiUsed>> _counted = {};
+
+  /// Модель спрашивал сервер: он называет, сколько ушло на шаг всего, и повтор
+  /// шага несёт то же число — прибавляется разница.
+  void _countServer(String conversation, int seq, AiChatReply r) {
+    if (r.ownUsed.isEmpty) return;
+    // Прежние шаги не повторяются; рядом с разговором идёт «Проверить».
+    if (_counted.length > 20) _counted.remove(_counted.keys.first);
+    final counted = _counted.putIfAbsent('$conversation $seq', () => {});
+    for (final MapEntry(key: model, value: all) in r.ownUsed.entries) {
+      final was = counted[model] ?? kAiNothingUsed;
+      final requests = max(0, all.requests - was.requests);
+      final tokens = max(0, all.tokens - was.tokens);
+      if (requests == 0 && tokens == 0) continue;
+      counted[model] = all;
+      _count(model, tokens, conversation, requests: requests);
+    }
   }
 
   /// Расход своей модели: всех вместе и каждой за сегодня, и в этом разговоре.
@@ -988,6 +1025,7 @@ class AiChatController extends ChangeNotifier {
       a != null &&
       a.provider.same(b.provider) &&
       a.key == b.key &&
+      a.viaServer == b.viaServer &&
       a.level == b.level;
 
   /// Другая сила — со следующего сообщения: начатый ответ доделывают прежние
@@ -1085,10 +1123,37 @@ class AiChatController extends ChangeNotifier {
   Future<AiModelProbe> probeOwn(AiOwnModel own, String model) async {
     final r = await checkOwn(own.withProvider(own.provider.only(model)));
     return (
-      reply: r.withDetail(_wordsOf(r, _checks)),
-      took: _checks.lastTook,
-      lostPath: checkLostPath(r),
+      reply: own.serverAsks ? r : r.withDetail(_wordsOf(r, _checks)),
+      took: own.serverAsks ? null : _checks.lastTook,
+      lostPath: own.serverAsks ? null : checkLostPath(r),
+      askServer: _askServer(own, _checks, r),
     );
+  }
+
+  static bool _askServer(
+          AiOwnModel? own, AiModelCaller models, AiChatReply r) =>
+      own != null &&
+      own.canViaServer &&
+      !own.viaServer &&
+      (models.placeRefused || r.error['region'] == true);
+
+  /// Ответ на вопрос карточки [e]: сервис спрашивает сервер L×Box, тот же шаг
+  /// уходит ещё раз.
+  Future<void> goViaServer(AiNoticeEntry e) async {
+    final own = _device.own;
+    if (_busy || own == null) return;
+    e.askServer = false;
+    _device = _device.copyWith(own: own.withVia(true));
+    notifyListeners();
+    await _save(_device);
+    await retry();
+  }
+
+  /// «Не сейчас»: остаётся обычный отказ с «Повторить».
+  void notViaServer(AiNoticeEntry e) {
+    e.askServer = false;
+    _keep();
+    notifyListeners();
   }
 
   /// Путь, которым «Проверить» не дошла до поставщика; `null` — дошла.
@@ -1444,6 +1509,7 @@ class AiChatController extends ChangeNotifier {
             'note': e.note,
           },
         AiStoppedEntry() => {'t': 'stopped'},
+        AiResumedEntry() => {'t': 'resumed'},
         AiAsksFirstEntry() => {'t': 'asks_first'},
         AiVpnBackEntry() => {'t': 'vpn_back', 'error': ?e.error},
         AiSavedEntry() => {
@@ -1464,6 +1530,7 @@ class AiChatController extends ChangeNotifier {
             if (e.model.isNotEmpty) 'model': e.model,
             if (e.modelLimit) 'limit': true,
             if (e.noConnection) 'no_connection': true,
+            if (e.askServer) 'ask_server': true,
             'path': ?e.path?.toJson(),
             'retry_at': ?e.retryAt?.millisecondsSinceEpoch,
           },
@@ -1555,7 +1622,7 @@ class AiChatController extends ChangeNotifier {
           {for (final k in j['what'] as List) ?AiDataKind.parse(k)},
           j['why'] as String,
           state == AiCardState.running ? AiCardState.waiting : state,
-        );
+        )..interrupted = state == AiCardState.running;
       case 'run':
         final e = AiRunEntry(
           j['id'] as String,
@@ -1615,12 +1682,16 @@ class AiChatController extends ChangeNotifier {
               ...e.carryExtra,
             });
           } else {
-            e.state = AiCardState.waiting;
+            e
+              ..state = AiCardState.waiting
+              ..interrupted = true;
           }
         }
         return e;
       case 'stopped':
         return AiStoppedEntry();
+      case 'resumed':
+        return AiResumedEntry();
       case 'asks_first':
         return AiAsksFirstEntry();
       case 'vpn_back':
@@ -1643,6 +1714,7 @@ class AiChatController extends ChangeNotifier {
             model: '${j['model'] ?? ''}',
             modelLimit: j['limit'] == true,
             noConnection: j['no_connection'] == true,
+            askServer: j['ask_server'] == true,
             retryAt: _time(j['retry_at']))
           ..path = AiModelPath.fromJson(j['path']);
       default:
@@ -1710,6 +1782,31 @@ class AiChatController extends ChangeNotifier {
 
   /// Текст без ключа своей модели — для файла, который отправляют другим.
   String withoutOwnKey(String text) => _device.own?.hideKey(text) ?? text;
+
+  /// Человек вернулся в чат, а чтения прервало закрытие приложения: они идут
+  /// дальше сами, если разрешены без вопроса, и об этом сказано строкой.
+  /// Изменения сами не повторяются никогда.
+  Future<void> resumeReads() async {
+    await load();
+    if (_busy || _working || _unchecked || _typed) return;
+    for (final e in entries.reversed.toList()) {
+      switch (e) {
+        case AiRunEntry(interrupted: true, state: AiCardState.waiting)
+            when !e.changes:
+          if (!await _isFree(e) || _busy || _working || _typed) return;
+          e.interrupted = false;
+          _log(e.id, 'goes on: the chat is open again');
+          entries.insert(entries.indexOf(e), AiResumedEntry());
+          return approveRun(e);
+        case AiDataEntry(interrupted: true, state: AiCardState.waiting):
+          if (!_granted.containsAll(e.what)) return;
+          e.interrupted = false;
+          entries.insert(entries.indexOf(e), AiResumedEntry());
+          return approveData(e);
+        default:
+      }
+    }
+  }
 
   Future<void> approveData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
@@ -2176,7 +2273,8 @@ class AiChatController extends ChangeNotifier {
     for (var round = 0; round < _maxModelRounds; round++) {
       // Режим сменили, пока модель думала: шаг начинается заново.
       final now = mode();
-      if ((now == null) != (own == null)) {
+      if ((now == null) != (own == null) ||
+          now?.serverAsks != own?.serverAsks) {
         own = now;
         results = null;
       }
@@ -2196,8 +2294,11 @@ class AiChatController extends ChangeNotifier {
         patient: patient || results != null,
         talk: !checking,
         mark: mark,
+        serverAsks: own?.serverAsks ?? false,
         current: current,
       );
+      // Опоздавший ответ — тоже расход.
+      if (r != null) _countServer(conversation, seq, r);
       if (r == null || !current()) return r;
       if (r.errorCode == 'model_lost') {
         if (++lost > _maxLost) break;
@@ -2249,10 +2350,14 @@ class AiChatController extends ChangeNotifier {
     required bool patient,
     required bool talk,
     required bool mark,
+    required bool serverAsks,
     required bool Function() current,
   }) async {
     final clock = Stopwatch()..start();
-    Duration left() => _client.stepLimit - clock.elapsed;
+    // Сервер сам перебирает модели: до 25 секунд каждую, последнюю — до 50.
+    final limit =
+        serverAsks ? _client.stepLimit * 1.6 : _client.stepLimit;
+    Duration left() => limit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,
           limit: left(), repeated: patient, talk: talk, mark: mark);
@@ -2336,21 +2441,29 @@ class AiChatController extends ChangeNotifier {
       case 'own_model_key' ||
             'own_model_limit' ||
             'own_model_missing' ||
-            'own_model_failed':
+            'own_model_failed' ||
+            // Сервис отказал по стране и серверу L×Box, обоими путями.
+            'region_unsupported' when code != 'region_unsupported' ||
+              reply.error['region'] == true:
         keep();
         _newQueue(); // «Повторить» — снова с первой
         final wait = reply.error['retry_after_s'];
-        final path = lostPathOf(reply, _models);
+        // Спрашивал сервер — о пути телефона сказать нечего.
+        final server = _mode?.serverAsks ?? false;
+        final path = server ? null : lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
-            detail: _wordsOf(reply, _models),
-            model: _models.lastModel,
+            detail: server
+                ? '${reply.error['detail'] ?? ''}'.trim()
+                : _wordsOf(reply, _models),
+            model: server ? '' : _models.lastModel,
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
+            askServer: _askServer(_mode, _models, reply),
             retryAt:
                 wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
         entries.add(e);
-        unawaited((path ?? _models.placePath)?.then((p) {
+        unawaited((server ? null : path ?? _models.placePath)?.then((p) {
           e.path = p;
           if (entries.contains(e)) _keep();
           notifyListeners();
