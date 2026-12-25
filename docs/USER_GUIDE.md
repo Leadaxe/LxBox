@@ -95,6 +95,7 @@ code — about the logic and the order in which to set things up.
   - [Lookahead and lookbehind negate part of a condition](#lookahead-and-lookbehind-negate-part-of-a-condition)
   - [The filter ignores case and matches anywhere in the name](#the-filter-ignores-case-and-matches-anywhere-in-the-name)
 - [AI chat: an assistant sets up the app and finds problems](#ai-chat-an-assistant-sets-up-the-app-and-finds-problems)
+- [The L×Box chat: news and messages to us](#the-lbox-chat-news-and-messages-to-us)
 - [Quick connect: the VPN turns on without opening the app](#quick-connect-the-vpn-turns-on-without-opening-the-app)
 - [Automation: the VPN turns on by events](ADVANCED_USER_GUIDE.md#automation-the-vpn-turns-on-by-events)
 - [App language](#app-language)
@@ -2452,7 +2453,7 @@ Enable turns the check on, Skip turns it off. If you close the question with
 the Back button, the check turns on for a GitHub install and stays off for a
 Google Play or F-Droid install: the store installs updates there. While the
 option is off, the app contacts GitHub neither for updates nor for the
-author's messages on the home screen: they come from a copy inside the app.
+news of the L×Box chat: they come from a copy inside the app.
 
 **Auto-ping after connect** pings the nodes of the direction selected on the
 home screen 5 seconds after connecting: during this pause the core brings up
@@ -3772,6 +3773,23 @@ AI makes mistakes: check what matters. The requests are prepared by the L×Box c
 server, the key goes only to the service you chose. Keys and passwords are cut out of
 the settings, logs go as they are. What is sent, who sees it and how long it is kept is
 in the [AI Policy](AI_POLICY.md).
+
+## The L×Box chat: news and messages to us
+
+Menu → **Chats** → **L×Box**, the first line; it is always there, also without the AI
+chat. News and tips come here one by one while you use the VPN, with an orange dot and no
+pop-ups.
+
+A person answers here, not an AI. To write, press **Write** and agree: your messages will
+go to the L×Box server, and usage statistics will be turned on. An AI checks a message
+before it is sent and rewrites a rude one politely; the chat shows what was sent. The
+answer comes to the same chat, not at once.
+
+- **Not sent** — there was no connection; **Try again** sends the same message.
+- Do not send keys and passwords here: a person sees the message as it is.
+- Sometimes writing is closed; the news and the answers still come.
+- Turning **Share usage statistics** off closes writing, and an answer that has not come
+  yet will not come. What was written stays on the phone.
 
 ## Quick connect: the VPN turns on without opening the app
 

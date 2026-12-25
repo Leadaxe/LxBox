@@ -31,14 +31,20 @@ text and a list of calls, and the app decides what to do with them.
 | The app is on the screen and a conversation is not ended: after 10 minutes, then 30, then every 2 hours plus up to 15 minutes at random; a message, an answer or news starts from 10 minutes again | A question whether there is anything new: only the token | Chat server |
 | The person ends a conversation | The same question with the number of the conversation and of its last step | Chat server |
 | The person turns the AI chat off | A request that frees the code; all conversations are removed from the phone, the server keeps them until their term | Chat server |
+| The person reads the news in the L×Box chat and has not agreed to write | Nothing: the news come from GitHub or from the app | — |
+| The person presses **Write** in the L×Box chat | A question whether messages are accepted (`check`), without the token | Chat server |
+| The person who has agreed opens the L×Box chat, at most every 10 minutes | The same question with the token | Chat server |
+| The person sends a message to L×Box | Its text as it is, the app version, the platform, the language, the token | Chat server, then an AI model that checks it for rudeness |
+| After a message to L×Box: on the terms of a conversation that is not ended while the server expects an answer (`open`), then once when the app is opened, at most every 2 hours, until the server forgets it in 30 days | The question whether there is anything new: only the token | Chat server |
+| The person turns usage statistics off | A request that unlinks the device (`forget`) | Chat server |
 
 There is no microphone, no camera, no background listening and no periodic upload of data. Messages, settings and logs
 leave only while the chat works on a message the person has sent. The question about news carries none of them; the
-app does not ask when it is closed or in the background, or when all conversations are ended.
+app does not ask when it is closed or in the background.
 
 The server does not read or store the sender's IP address, and its request logs are switched off. No device identifier
 is sent: the token is a random number made by the app for this purpose only, and it is lost when the app is
-reinstalled.
+reinstalled. The AI chat and the messages to L×Box share it.
 
 ### The way to the server
 
@@ -96,7 +102,7 @@ closes the path where a line planted in a server name or a log would make the mo
 
 ## The exchange
 
-Three requests, all JSON over HTTPS.
+Four requests, all JSON over HTTPS.
 
 Through the relay the same request travels inside an envelope, because the relay sees no headers and cannot choose the
 status code: `{"path":"/v1/chat", "token":"<token>", "body":{…}}` → `{"status":200, "body":{…}}`; `status: 0` means
@@ -248,6 +254,39 @@ compressed the conversation; the app shows a line once. `next_s` and `spread_s` 
 them. On an error or a cut nothing is shown, the app waits for the next term; only `code_required` and `code_revoked` act as
 in a step.
 
+### Messages to L×Box
+
+A person answers, no promo code is needed. The token is the one of the AI chat; there is none — the app makes it with the
+first message. By itself it gives no access to the assistant. Turning the AI chat off or a revoked code does not erase it
+while the server knows these messages.
+
+```
+POST /v1/author
+Authorization: Bearer <token>
+
+{"v":1, "id":"a_7hq2k9…", "text":"…", "app":{"version":"2.28.0","platform":"android","locale":"en"}}
+200 {"v":1, "ok":true, "id":"a_7hq2k9…", "at":1798240000}
+200 {"v":1, "ok":true, "id":"a_7hq2k9…", "at":1798240000, "rewritten":true, "text":"…", "note":"…"}
+
+{"v":1, "check":true}    200 {"v":1, "accepts":true}  or  {"v":1, "accepts":false, "why":"off"}
+{"v":1, "forget":true}   200 {"v":1, "ok":true}
+```
+
+The app makes the `id`; a repeat with it never makes a second message. The app waits 15 s for the direct way and 25 s for
+the relay, then shows *Not sent* with *Try again*. `text` is 1–2000 characters, without labels. `rewritten` — the model has
+made a rude message polite: the app shows this `text` and `note` and erases what was typed.
+
+`why`: `off` — messages are closed for everyone, `muted` — for this device; an unknown value counts as `off`. No answer
+counts as `accepts: true`. The input field is then hidden; the answers of L×Box still come.
+
+The answers are in `/v1/poll`, beside `dialogs`: `"author":{"open":true, "accepts":true, "messages":[…]}`, `messages` as
+above. A device without access to the AI chat gets 200 too, with `"chat":"code_required"` or `"code_revoked"`, which changes
+nothing in the conversations. No `author` in the answer means that the server keeps nothing any more, and the app stops
+asking.
+
+Errors: `rate_limited` and `author_full` (too many messages), `too_many_attempts`, `author_blocked` (as `muted`),
+`feedback_off` (as `off`). None of them touches the AI chat.
+
 ### Own model
 
 The person may use their own key of a provider (now Google). The server still keeps the conversation and prepares the
@@ -344,6 +383,7 @@ An error is the same envelope with `error` instead of `items`:
   developer can read them to improve the assistant. A new conversation gets short notes about up to five past ones named
   by the phone. The notes are kept with their conversations, for 30 days. A new or reinstalled phone does not know the past
   conversations, so the assistant does not remember them. Turning the AI chat off does not delete them earlier.
+- Messages to L×Box and the answers: 30 days after the last one. The typed text of a rewritten message is not kept.
 - Reported answers (the answer and the question): 30 days.
 - For each promo code: when it was activated, when it was last used, how many messages and how much money it spent.
   The token is stored as a hash.

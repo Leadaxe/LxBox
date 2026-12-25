@@ -1028,10 +1028,11 @@ l10n/                        # the §279/§285 localization subsystem (see the L
 project_links.dart           # §362 — the single source of the project's links plus the @placeholders
 install_source.dart          # §390 — the install channel (github/play/fdroid): a dart-define, otherwise
                              #   by installingPackageName. It decides the updateUrl (where to send the user for an update)
+lxbox_chat/                  # the L×Box chat (LxboxChat.I): what has arrived from the feed, dots; its letters are ai_chat/letters.dart
 nudges/                      # the §105/§356/§357 nudges feed plus the active-time counter
-  nudge_service.dart         #   the feed's models (i18n/since_version/mark_read) plus selection/markRead/snooze
+  nudge_service.dart         #   the feed's models (i18n/since_version/mark_read) plus selection/markArrived/markRead
   nudge_nav.dart             #   the §357 pseudo-protocol lxbox://action:payload (route:/add:)
-  nudge_state.dart           #   persisting the feed state (NudgeState.I): read/baseline/snooze; moves support_state.json once
+  nudge_state.dart           #   persisting the feed state (NudgeState.I): read/arrived/baseline; moves support_state.json once
   active_time_tracker.dart   #   the usage counter: the §187 native uptime plus the legacy wall clock
 process_name.dart            # §154 — resolving a package to a process name (the profiler's attribution)
 profile_dump_writer.dart     # §207 — serializing a pprof dump (goroutine/CPU) to disk

@@ -619,6 +619,43 @@ next message; after a restart it goes on when the conversation is opened.
 **The header:** back with a dot, compress, end, delete, settings. The level and the
 lock stand over the message field with words (`_modeInHeader` brings them back).
 
+## The L×Box chat: news and letters (owner, 2026-12-25, 2026-12-26)
+
+The owner: «да чат с владельцем закреплен сверху и удалить нельзя.»; the name: «не..
+просто L×Box и все / и писать и читать». First in *Chats*, pinned, also without the AI
+chat, not counted in the 50.
+
+**News.** The messages of the feed
+([nudges](../features/020-APP_SHELL/FUNCTIONS/nudges.md)) come here instead of a full
+screen: «да, попапов на сообщение больше не будет, будет точка оранжевая непрочитаного
+сообщения». The queue, the hours and `nudges.json` are the same; «Later» and the delay of
+«Got it» are gone. Read before the update — here without a dot. Read means it has been on
+the screen.
+
+**Letters.** A person answers. The field is closed by the button *Write*: «чтобы поле
+ввода разблокировать, включается статистика. Обязательно.» *Write* asks the server whether
+it accepts (up to 5 s), then comes the consent window; the consent turns statistics on and
+opens the field. Turning statistics off closes the field, unlinks the device and needs a new
+consent later; the draft and the letters stay.
+
+- `no_backup/ai_chat/author.json`: `head` (`kind: author`, `last`, `unseen`, `state`),
+  `agreed`, `wrote`, `open`, `closed`, `checked`, `draft`, `entries`. No backup, snapshot
+  or workspace takes it.
+- A letter is on the disk before it is on the net; letters go one by one in the order of
+  writing. After a restart the app does not send by itself, *Try again* does, with the
+  same `id`.
+- A rude letter comes back rewritten: its `text` and `note` are shown, the typed text is
+  erased. «если там грубости написаны … она переписывает сообщение нежно и показывает что
+  отправила»
+- Closed for everyone or muted: a line instead of the field, new answers still come: «Я им
+  писать могу, они мне писать не могут.»
+- The device token is one with the AI chat and outlives it while the server knows the
+  letters (`wrote`).
+- The answers are asked for with the common question: on its terms while `open`, then once
+  when the app is opened, at most every two hours. No consent or never written — no
+  requests at all.
+- Keys and links in a letter are not cut out; the app log has no text of letters.
+
 ## Writing while the assistant works (owner, 2026-12-23)
 
 «Не получается сенд нажать после карточки»: the Send button was closed while a

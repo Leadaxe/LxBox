@@ -23,8 +23,16 @@
   solved; write again to reopen it. *Compress conversation* makes the assistant keep the
   main things of a long talk, the whole of it stays on the screen. (RU: AI-чат: разговор
   можно закончить и сжать. «Закончить разговор» говорит, что задача решена; напишите
-  снова, и он откроется. «Сжать разговор» оставляет помощнице главное из длинной беседы, на
+  снова, и он откроется. «Сжать разговор» оставляет AI-помощи главное из длинной беседы, на
   экране она остаётся целиком.)
+- **The L×Box chat: news and messages to us.** The first line in *Chats*, also without
+  the AI chat. The news that used to open over the whole screen come here with an orange
+  dot. Press *Write*, agree, and write: a person answers. This turns usage statistics on;
+  an AI checks the message and makes a rude one polite. (RU: Чат «L×Box»: новости и
+  сообщения нам. Первая строка в «Чатах», есть и без AI-чата. Новости, которые раньше
+  открывались во весь экран, приходят сюда с оранжевой точкой. Нажмите «Написать»,
+  согласитесь и пишите: отвечает человек. Это включает статистику использования;
+  сообщение проверяет ИИ и грубое делает вежливым.)
 - **AI chat: messages from the L×Box team.** They come to the conversation they are
   about, with an orange dot and no pop-ups. For that the open app asks the chat server
   now and then, until the conversation is ended. (RU: AI-чат: сообщения команды L×Box.

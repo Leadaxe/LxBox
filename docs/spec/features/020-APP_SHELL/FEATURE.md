@@ -121,13 +121,13 @@ The feature protects three principles:
   messages as unread. **Witness:** units "an app version change moves the
   baseline", "an app update does NOT mark messages unread BY ITSELF".
   **Mutation:** counting from the first launch.
-- **P20. "Later" silences the whole feed for hours of uptime; "Got it" cannot be
-  pressed blindly.** **Witness:** units "snooze raises the threshold from the
-  current total", widget test "timer: “Got it (N)” disabled → ticks → active".
-  **Mutation:** snooze in calendar hours.
+- **P20. A feed message never covers the screen.** It comes to the L×Box chat with
+  an orange dot and holds the next ones until it has been seen. **Witness:** widget
+  test "no window, there are dots; read when it has been on the screen".
+  **Mutation:** pushing a screen on arrival.
 - **P21. Message buttons do nothing dangerous on their own.** An unknown action
-  is hidden; `add:` only fills the input field; `share:` does not close the
-  message. **Witness:** units "route: unknown screen … → false", "share: a
+  is hidden; `add:` only fills the input field; `share:` does not leave the
+  chat. **Witness:** units "route: unknown screen … → false", "share: a
   non-empty payload resolves and does NOT leave the screen"; widget test
   "buttons: https is visible; a future action is hidden". **Mutation:** `add:`
   adds the node right away.
@@ -158,7 +158,7 @@ after the home screen opens; request timeout — 10 s; version popup — 6 s.
 The feature emits no core config keys.
 
 Formats: the latest version manifest (`tag`, `name`, `html_url`,
-`published_at`); the message feed (`snooze_active_hours`, `messages[]` with `id`,
+`published_at`); the message feed (`messages[]` with `id`,
 `since_version`, `skip`, `min_active_hours`, `min_session_minutes`,
 `read_delay_seconds`, `i18n.<language>.{title, message, links[]}`); links
 `lxbox://route:<screen>[/<tab>]`, `lxbox://add:<link>`,
@@ -172,7 +172,7 @@ the latest release and the message feed; tunnel uptime and the current session
 duration; tunnel events and subscription updates (for vibration).
 
 **Outputs:** interface theme and layout; vibration; first-launch questions; the
-new version popup and the block in About; the full-screen feed message; the
+new version popup and the block in About; the feed message in the L×Box chat; the
 "new version available" automation event (if enabled in 014).
 
 ## Data flow
@@ -182,7 +182,7 @@ first launch: notifications → background activity → tile → update consent
 updates: [consent] 5 s after home → releases API ─ failure → own manifest
       → version cache → (next launch) popup Later / Ignore / tap → channel's store
 feed: [consent] network → cache → built-in copy → queue → gates (session,
-      uptime since baseline, snooze) → full-screen message → Got it / Later / X
+      uptime since baseline) → the L×Box chat, an orange dot → seen
 tunnel and subscription events → toggle → throttling → vibration
 ```
 
@@ -194,9 +194,8 @@ tunnel and subscription events → toggle → throttling → vibration
   install channel: from a store — off, otherwise — on.
 - A dismissed version is shown neither at launch nor from the cache; About
   still shows the known new version.
-- The feed is loaded once per process and shows at most one message per
-  launch; "X" closes a message without marking it — it will come again on the
-  next launch.
+- The feed is loaded once per process; the next message comes only after the
+  previous one has been seen.
 - The theme is a device property: it is not part of the backup or of settings
   sets (018). Language, vibration, rotation, columns and update consent are.
 
@@ -210,7 +209,7 @@ tunnel and subscription events → toggle → throttling → vibration
   017; settings sets — 018; the localization mechanism —
   [029-LOCALIZATION](../029-LOCALIZATION/FEATURE.md).
 - There is no in-app update installation: only a link.
-- The message feed cannot be turned off entirely; it can be snoozed or read.
+- The message feed cannot be turned off entirely.
   A switch for it is not planned (owner decision 2026-10-13, audit [591](../../tasks/591-spec-kit-revision-audit.md)).
 - There is no themed (monochrome) launcher icon for Android 13+; the icon
   keeps its own colors on a themed home screen.

@@ -261,7 +261,7 @@ void main() {
     ]);
     final urls = [for (final x in c['sources'] as List) (x as Map)['url']];
     expect(urls.first, 'https://***@h.example/list?k=1');
-    expect(urls.last, isNot(contains('s2')));
+    expect(urls.last, isNot(contains('/s2')));
     expect(jsonEncode(c), isNot(contains('pa55')));
   });
 

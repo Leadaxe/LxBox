@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -28,8 +28,9 @@ All application data stays on your device, unless you use the
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
 * Your AI chat conversations, up to 50, when you use the chat
+* The L×Box chat: the news and your messages with the answers
 
-Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
+Without the AI chat and your messages to L×Box none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
 
 The app also keeps usage counters for the last 2 days on the device: on which
@@ -52,7 +53,7 @@ statistics, when you turn them on, are described in the next section):
 | Endpoint | Purpose | Frequency |
 |---|---|---|
 | `api.github.com` | Check whether a newer release exists | At most once per 24 hours |
-| `raw.githubusercontent.com` | Fetch the support feed, donation options and the public-server manifest | On launch, cached |
+| `raw.githubusercontent.com` | Fetch the news of the L×Box chat, donation options and the public-server manifest | On launch, cached |
 
 These send the application version in the `User-Agent` header. As with any
 network request, the receiving server sees your IP address. Both endpoints
@@ -67,7 +68,8 @@ already ticked and **OK** turns statistics on; in the version from F-Droid the
 box is unticked and statistics stay off until you turn them on yourself.
 Closing the question with Back leaves them off. Nothing below happens until
 statistics are on. Activating the [AI chat](#ai-chat) turns them on and keeps
-them on while the chat is active. Otherwise you can turn them off any time with **Share usage
+them on while the chat is active; so does your consent to write in the
+[L×Box chat](#messages-to-lbox). Otherwise you can turn them off any time with **Share usage
 statistics** in App Settings → General. To remove what was already sent, see
 [How to delete your data](#how-to-delete-your-data).
 
@@ -163,7 +165,7 @@ sent. The server can stop the sending remotely; it can never turn it on.
 
 ## AI chat
 
-The AI chat (menu → **Chats**) is an optional assistant that helps to set up
+The AI chat (menu → **Chats** → **Ask AI**) is an optional assistant that helps to set up
 the app and find problems. It works only after you enter a promo code or connect
 your own key, BYOK (Bring Your Own Key). Until then no message and none of your
 data is sent by the chat.
@@ -183,6 +185,22 @@ the chat.
 
 What the assistant takes, where it is sent, how long it is kept and how to have it
 deleted is described in the [AI Policy](AI_POLICY.md).
+
+## Messages to L×Box
+
+Messages to L×Box. If you write to us in the “L×Box” chat, the text of your message,
+the app version, the system, the language and a random device number are kept on the
+L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
+message: it rewrites rudeness and swearing, and you see what was sent. The original
+text is then not kept. A person replies. No name, email or phone number is needed.
+
+You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
+this turns [usage statistics](#usage-statistics) on. While an answer is expected, the open
+app asks the L×Box server for it, and later once when you open the app, at most every two
+hours; the request carries only the random device number. Turning statistics off closes
+writing and unlinks the device. If the server does not open directly, the messages go
+through a relay on Google. Until you agree, reading the news in this chat sends nothing to
+the L×Box server.
 
 ## Network requests you trigger
 

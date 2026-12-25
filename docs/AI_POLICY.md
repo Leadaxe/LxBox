@@ -1,14 +1,15 @@
 # AI Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 > Русская версия: [AI_POLICY.ru.md](AI_POLICY.ru.md)
 
 ## Summary
 
-* AI works in L×Box only in the AI chat. Until you connect it, the chat sends no
-  messages and none of your data.
+* AI works in L×Box in the AI chat. Until you connect it, the chat sends no
+  messages and none of your data. AI also checks messages in the
+  [L×Box chat](#the-lbox-chat).
 * There are two ways to connect it: a promo code or your own key, **BYOK**
   (Bring Your Own Key).
 * Either way the conversation goes through the L×Box chat server. Your own key
@@ -25,7 +26,7 @@ What the app does with data outside the AI chat is described in the
 
 ## Where AI is used
 
-The AI chat (menu → **Chats**) is an optional assistant that helps to set up
+The AI chat (menu → **Chats** → **Ask AI**) is an optional assistant that helps to set up
 the app and find problems.
 
 Apart from it, on Android 16 and newer you can let a system AI assistant control
@@ -168,6 +169,21 @@ step. When the app is closed or in the background, it does not ask.
 
 What exactly the app and the server send to each other is described in
 [AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md).
+
+## The L×Box chat
+
+Messages to L×Box. If you write to us in the “L×Box” chat, the text of your message,
+the app version, the system, the language and a random device number are kept on the
+L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
+message: it rewrites rudeness and swearing, and you see what was sent. The original
+text is then not kept. A person replies. No name, email or phone number is needed.
+
+To write you press **Write** and agree; this turns usage statistics on. Keys and links in
+these messages are not cut out: a person reads them. While an answer is expected, the open
+app asks the L×Box server for it, and later once when you open the app, at most every two
+hours; the request carries only the random device number. Turning statistics off closes
+writing and unlinks the device. Until you agree, reading the news in this chat sends
+nothing to the L×Box server.
 
 ## What the assistant does on the phone
 
