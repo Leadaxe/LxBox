@@ -507,8 +507,9 @@ jobs:
             echo "::error::core_run is for build-fast only"; exit 1
           fi
           TMP="$(mktemp -d)"
-          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -n dist-android -D "$TMP"
-          AAR="$(ls "$TMP"/libbox-*.aar | grep -v '/libbox-legacy-' | head -1)"
+          # A release run keeps the AAR in dist-android, a trial one in android-aar-*.
+          gh run download "$CORE_RUN" -R Leadaxe/sing-box-lx -p 'dist-android' -p 'android-aar-*' -D "$TMP"
+          AAR="$(find "$TMP" -name 'libbox-*.aar' ! -name 'libbox-legacy-*' | head -1)"
           test -n "$AAR"
           mkdir -p app/android/app/libs
           cp "$AAR" app/android/app/libs/libbox.aar
