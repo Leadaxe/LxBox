@@ -650,6 +650,18 @@ String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.restoring => getLocalText.s("Undoing the changes…"),
     };
 
+/// Почему писать в разговор больше нельзя.
+String aiReadOnlyText(AiReadOnly why) => switch (why) {
+      AiReadOnly.old =>
+        getLocalText.s("The last message is more than 30 days old. This conversation can only be read."),
+      AiReadOnly.gone =>
+        getLocalText.s("The server no longer keeps this conversation. It can only be read."),
+      AiReadOnly.code =>
+        getLocalText.s("This conversation was held with another promo code or key. It can only be read."),
+      AiReadOnly.broken =>
+        getLocalText.s("The file of this conversation is damaged and cannot be read."),
+    };
+
 String aiAsksFirstText() =>
     getLocalText.s("Your own model will ask before every change. You can change this in the chat settings.");
 
@@ -666,6 +678,8 @@ String aiUndoneText(AiUndoneEntry e) => [
           ? getLocalText.s("All changes were undone.")
           : e.last
           ? getLocalText.s("The changes from the last card were undone.")
+          : e.deleted
+          ? getLocalText.s("The connection to the assistant was lost, the changes made in a deleted conversation were undone.")
           : getLocalText.s("The connection to the assistant was lost, the changes were undone."),
       if (e.note.isNotEmpty) e.note,
     ].join(' ');
@@ -1112,7 +1126,8 @@ class _AiRatingCardState extends State<AiRatingCard> {
         ]),
       );
     }
-    final free = !_sending && !widget.chat.busy;
+    final free =
+        !_sending && !widget.chat.busy && widget.chat.readOnly == null;
     return _CardFrame(children: [
       Text(getLocalText.s("How was the conversation?")),
       const SizedBox(height: 10),

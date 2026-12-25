@@ -10,8 +10,11 @@ typedef AiChatLine = ({
   /// Последний обмен с сервером.
   DateTime last,
 
-  /// Помощник ответил или спросил, а человек этого не видел.
+  /// Есть то, чего человек не видел.
   bool unseen,
+
+  /// Не видел он ответа, а не просьбы об оценке.
+  bool answered,
 
   /// Помощник работает.
   bool busy,
@@ -186,6 +189,7 @@ class AiChatController extends ChangeNotifier {
           title: t.title,
           last: t._last ?? now(),
           unseen: t._unseen,
+          answered: t._unseen && !t._onlyRating,
           busy: t._busy || t._working,
           waits: t._cardWaits,
           readOnly: t.readOnly,
@@ -268,6 +272,18 @@ class AiChatController extends ChangeNotifier {
       .._sweepAnswers()
       ..checkTimers();
     _changed();
+  }
+
+  /// Изменения удалённого разговора отменены: сказать об этом ему уже негде.
+  void _tellOfDeleted(String note) {
+    AppLog.I.warning('[ai-chat] the changes of a deleted conversation were '
+        'undone: the connection was lost');
+    final t = _shown;
+    if (t == null || t._deleted || !t._asked || t._broken) return;
+    t
+      ..entries.add(AiUndoneEntry(all: false, note: note, deleted: true))
+      .._unseen = true
+      .._keep();
   }
 
   /// Сверх [kMost] уходят самые старые, но не тот, что на экране, не тот, где
@@ -355,17 +371,23 @@ class AiChatController extends ChangeNotifier {
   /// Когда ушли с экрана чата; `null` — человек на нём.
   DateTime? _leftAt;
 
-  /// Экран чата открыт.
+  /// Сколько экранов чата открыто: разговор стоит поверх списка.
+  int _open = 0;
+
+  /// Экран чата или список открыт.
   void entered() {
+    _open++;
     _leftAt = null;
     for (final t in _awake) {
       t._entered();
     }
   }
 
-  /// Экран чата закрыт: через десять минут разговор считается законченным, и
+  /// Последний из экранов закрыт: через десять минут разговор считается законченным, и
   /// «Откатить всё» уходит.
   void left() {
+    if (_open > 0) _open--;
+    if (_open > 0) return;
     _leftAt = now();
     for (final t in _awake) {
       if (t._undo == null) continue;
@@ -561,8 +583,8 @@ class AiChatController extends ChangeNotifier {
   Future<void> get saved => Future.wait([_saving, _written]);
 
   /// Запись разговоров — по одной, в порядке вызовов; ждать её не нужно.
-  /// Очередь одна на всех, поэтому не в зоне того, кто записывает: её звено не
-  /// должно ждать чужого цикла событий.
+  /// Очередь общая, поэтому не в зоне того, кто записывает: её звено не должно
+  /// ждать чужого цикла событий.
   void _onDisk(String failed, Future<void> Function(AiChatStore) act) {
     _saving = Zone.root.run(() => _saving.then((_) async {
           try {

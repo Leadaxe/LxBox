@@ -162,12 +162,19 @@ final class AiSavedEntry extends AiChatEntry {
 /// Изменения отменены: приложением, когда пропала связь, или человеком — все
 /// ([all]). [note] — чего вернуть не удалось.
 final class AiUndoneEntry extends AiChatEntry {
-  AiUndoneEntry({required this.all, this.last = false, this.note = ''});
+  AiUndoneEntry(
+      {required this.all,
+      this.last = false,
+      this.note = '',
+      this.deleted = false});
   final bool all;
 
   /// Человек откатил одну последнюю карточку.
   final bool last;
   final String note;
+
+  /// Отменены изменения разговора, которого на телефоне уже нет.
+  final bool deleted;
 }
 
 /// Запись более новой сборки: на экране её нет, при перезаписи файла цела.
@@ -457,6 +464,7 @@ class AiTalk {
       _undo != null ||
       _later != null ||
       _rateAt != null ||
+      _unseen || // что именно не видели, в голове не сказано
       _deleted;
 
   /// Ждёт ответа сервера или решения человека.
@@ -467,6 +475,10 @@ class AiTalk {
       _step != null ||
       _asks.isNotEmpty ||
       _hasToSend;
+
+  /// Непрочитана одна просьба об оценке: это не ответ.
+  bool get _onlyRating =>
+      switch (entries.lastOrNull) { AiRatingEntry() => true, _ => false };
 
   /// Не вытесняется новым разговором.
   bool get _precious =>
@@ -1125,6 +1137,7 @@ class AiTalk {
   /// Показать то, чему пришло время. Таймер мог проспать вместе с телефоном,
   /// поэтому зовётся и на старте, и при возврате в приложение.
   void checkTimers() {
+    if (readOnly != null) return;
     final later = _later;
     if (later != null) {
       if (!later.at.isAfter(now())) {
@@ -1137,7 +1150,8 @@ class AiTalk {
       entries.add(AiRatingEntry());
       _rateAt = null;
       _rated = true;
-      _unseen = true;
+      // Просьба об оценке там, откуда человек ушёл в другой, — не новость.
+      if (_all._now == this) _unseen = true;
     } else {
       return _arm();
     }
@@ -1335,6 +1349,7 @@ class AiTalk {
             't': 'undone',
             'all': e.all,
             if (e.last) 'last': true,
+            if (e.deleted) 'deleted': true,
             'note': e.note,
           },
         AiStoppedEntry() => {'t': 'stopped'},
@@ -1574,6 +1589,7 @@ class AiTalk {
         return AiUndoneEntry(
             all: j['all'] == true,
             last: j['last'] == true,
+            deleted: j['deleted'] == true,
             note: j['note'] as String);
       case 'later':
         return AiLaterEntry(j['text'] as String, _time(j['at'])!);
@@ -3276,7 +3292,9 @@ class AiTalk {
     entries.removeWhere(_isUndoNotice);
     try {
       final note = await system.restore(SnapshotService.aiStep);
-      _markUndone(h.runs, note ?? '');
+      _markUndone(h.runs, note ?? '',
+          deleted: h.runs.isEmpty && h.others.isEmpty);
+      if (_deleted) _all._tellOfDeleted(note ?? '');
       _undo?.runs.removeWhere(h.runs.contains);
       // Состояние «Откатить всё» новее вернувшегося: в нём ещё есть изменения,
       // которые сейчас отменены.
@@ -3329,7 +3347,9 @@ class AiTalk {
   }
 
   /// Отметка на карточках пачек [runs] и строка после последней из них.
-  void _markUndone(List<String> runs, String note) {
+  /// [deleted] — своих пачек среди отменённых нет: защита досталась от
+  /// удалённого разговора.
+  void _markUndone(List<String> runs, String note, {bool deleted = false}) {
     var at = entries.length;
     for (final (i, e) in entries.indexed) {
       if (e is AiRunEntry && runs.contains(e.id)) {
@@ -3338,7 +3358,8 @@ class AiTalk {
       }
     }
     _dropParts(runs);
-    entries.insert(at, AiUndoneEntry(all: false, note: note));
+    entries.insert(
+        at, AiUndoneEntry(all: false, note: note, deleted: deleted));
   }
 
   /// Помощник ответил: связь есть, откатывать нечего.

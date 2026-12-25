@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../services/ai_chat/chat_controller.dart';
 
-/// Кнопка ≡ главного экрана. Оранжевая точка — AI-чат ответил или ждёт
-/// решения, а его экран закрыт (та же точка стоит у пункта в меню).
+/// Кнопка ≡ главного экрана. Оранжевая точка — помощник ответил или ждёт
+/// решения в разговоре, которого человек с тех пор не видел (та же точка стоит у пункта в меню).
 class HomeMenuButton extends StatelessWidget {
   const HomeMenuButton({super.key, this.chat});
 
@@ -16,7 +16,7 @@ class HomeMenuButton extends StatelessWidget {
       listenable: c,
       builder: (context, _) => IconButton(
         icon: Badge(
-          isLabelVisible: c.unseen,
+          isLabelVisible: c.unseenAnywhere,
           smallSize: 9,
           backgroundColor: Colors.orange,
           child: const Icon(Icons.menu),

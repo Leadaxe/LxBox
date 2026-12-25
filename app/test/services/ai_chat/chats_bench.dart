@@ -304,10 +304,14 @@ Future<Bench> bench() async {
   DebugRegistry.I.sub = SubscriptionController();
   final dir = await Directory.systemTemp.createTemp('ai_chats_');
   final b = Bench(dir);
+  // Звено записи, начатое во времени виджет-теста, после него уже не кончится.
+  Future<void> saved() => b.chat.saved
+      .then((_) {})
+      .timeout(const Duration(seconds: 1), onTimeout: () {});
   addTearDown(() async {
-    await b.chat.saved;
+    await saved();
     b.chat.dispose();
-    await b.chat.saved;
+    await saved();
     DebugRegistry.I.home?.dispose();
     DebugRegistry.I.sub?.dispose();
     DebugRegistry.I.home = null;

@@ -8,6 +8,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
+import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/ai_chat/step_guard.dart';
 
 import '../../contract_paths.dart';
@@ -475,14 +476,28 @@ void main() {
     test('связь пропала — откатывается, хотя разговора уже нет', () async {
       await b.on();
       b.phone.rules = ['mine'];
-      final hold = Completer<void>();
-      final one = (await begin('A', changes(['bad']), 'bad', hold)).done;
-      b.chat.deleteChat(b.chat.chatId!);
-      hold.complete();
-      await one;
-      await b.chat.saved;
-      expect(b.phone.rules, ['mine']);
-      expect(await b.store.readHeads(), isEmpty);
+      for (final other in [false, true]) {
+        if (other) await b.talk('B');
+        AppLog.I.clear();
+        final hold = Completer<void>();
+        final one = (await begin('A', changes(['bad']), 'bad', hold)).done;
+        b.chat.deleteChat(b.chat.chatId!);
+        if (other) await show('B');
+        hold.complete();
+        await one;
+        await b.chat.saved;
+        expect(b.phone.rules, ['mine']);
+        expect(await b.store.readHeads(), hasLength(other ? 1 : 0));
+        // Не бесследно: в журнале и в разговоре, который открыт.
+        expect(
+            AppLog.I.entries.where((e) => e.message.contains(
+                'the changes of a deleted conversation were undone')),
+            hasLength(1));
+        final lines = b.chat.entries.whereType<AiUndoneEntry>();
+        expect([for (final e in lines) e.deleted], [if (other) true]);
+      }
+      await b.restart();
+      expect(b.chat.entries.whereType<AiUndoneEntry>().single.deleted, isTrue);
     });
 
     test('действует не сразу: защита переходит к другому, и он говорит об '

@@ -4,7 +4,7 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../services/subscription/auto_updater.dart';
 import '../../about_screen.dart';
-import '../../ai_chat/ai_chat_screen.dart';
+import '../../ai_chat/ai_chats_screen.dart';
 import '../../app_settings_screen.dart';
 import '../../config_screen.dart';
 import '../../debug_screen.dart';
@@ -27,7 +27,10 @@ class HomeDrawer extends StatelessWidget {
     required this.subController,
     required this.autoUpdater,
     required this.buildRouteScreen,
+    this.chat,
   });
+
+  final AiChatController? chat;
 
   final HomeController controller;
   final SubscriptionController subController;
@@ -44,6 +47,7 @@ class HomeDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final talks = chat ?? AiChatController.I;
     return Drawer(
       child: SafeArea(
         child: ListView(
@@ -101,19 +105,20 @@ class HomeDrawer extends StatelessWidget {
                   _go(context, DiagnosticsScreen(homeController: controller)),
             ),
             ListenableBuilder(
-              listenable: AiChatController.I,
+              listenable: talks,
               builder: (context, _) => ListTile(
                 leading: const Icon(Icons.forum_outlined),
-                title: Text(getLocalText.s("AI chat")),
+                title: Text(getLocalText.s("Chats")),
                 subtitle: Text(getLocalText.s("Ask for help with the setup")),
-                // Бот ответил или ждёт решения, пока чат был закрыт.
-                trailing: AiChatController.I.unseen
+                // Где-то в разговорах есть непрочитанное.
+                trailing: talks.unseenAnywhere
                     ? const Icon(Icons.circle, size: 10, color: Colors.orange)
                     : null,
                 onTap: () =>
                     _go(
                         context,
-                        AiChatScreen(
+                        AiChatsScreen(
+                            chat: chat,
                             buildScreen: (a) => (currentRouteScreen ??
                                 buildRouteScreen)(a)),
                         name: kAiChatRouteName),

@@ -1047,7 +1047,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), both);
+      expect(await holders(), unorderedEquals(both));
       expect(await store.readConversation(), isNotNull);
 
       await restart();
@@ -1061,7 +1061,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), both);
+      expect(await holders(), unorderedEquals(both));
 
       await chat.removeOwn();
       expect(await holders(), isEmpty);
@@ -1110,7 +1110,7 @@ void main() {
         expect(chat.debugRestore(label), 'server-password-1');
         await restart();
         expect(chat.entries, hasLength(1));
-        expect(await holders(), [if (kept) ...both]);
+        expect(await holders(), unorderedEquals([if (kept) ...both]));
       }
     });
 
