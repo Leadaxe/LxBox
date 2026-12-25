@@ -1,4 +1,5 @@
 // 802 — статистика выключается вместе с AI-чатом и только после вопроса.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -41,6 +42,12 @@ class _Chat extends AiChatStore {
   Future<void> eraseChat(String key) async {}
   @override
   Future<void> eraseChats() async {}
+  Map<String, dynamic>? letters;
+  @override
+  Future<Map<String, dynamic>?> readLetters() async => letters;
+  @override
+  Future<void> writeLetters(String json) async =>
+      letters = jsonDecode(json) as Map<String, dynamic>;
 }
 
 void main() {
@@ -110,6 +117,39 @@ void main() {
     expect(find.textContaining('No connection to the chat server'),
         findsOneWidget);
   });
+
+  for (final chat in [false, true]) {
+    testWidgets('писал в «L×Box»: предупреждение, сервер отвязывает; '
+        '${chat ? 'с AI-чатом' : 'без AI-чата'}', (tester) async {
+      if (!chat) {
+        store.s = const AiChatDeviceState(token: 'ttttttttttttttttttttttttttttttttt');
+      }
+      store.letters = {'agreed': true, 'wrote': true, 'entries': <Object?>[]};
+      online = false;
+      await open(tester);
+      expect(
+          find.text(chat
+              ? 'Turn off statistics and the AI chat?'
+              : 'Turn off statistics?'),
+          findsOneWidget);
+      expect(find.textContaining('not be able to write to L×Box'),
+          findsOneWidget);
+      await tester.tap(find.text('Turn off'));
+      await tester.pumpAndSettle();
+      expect([usage.s.share, store.letters!['agreed']], [true, true]);
+      online = true;
+      asked.clear();
+      await tester.tap(find.text('Share usage statistics'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn off'));
+      await tester.pumpAndSettle();
+      expect(asked, ['/v1/author', if (chat) '/v1/deactivate']);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      expect([usage.s.share, store.letters!['agreed'], store.s.token],
+          [false, false, null]);
+    });
+  }
 
   testWidgets('чат не активен: выключается без вопроса', (tester) async {
     store.s = const AiChatDeviceState();

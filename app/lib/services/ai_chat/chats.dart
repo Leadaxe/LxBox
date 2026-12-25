@@ -36,6 +36,7 @@ class AiChatController extends ChangeNotifier {
     AiChatClient? client,
     Future<AiChatStore> Function()? store,
     Future<void> Function()? turnStatisticsOn,
+    Future<bool> Function()? statisticsAreOn,
     AiBatchRunner Function(AiSecretLabels, Future<void> Function())? runner,
     this.system = const AiStepSystem(),
     this.times = const AiGuardTimes(),
@@ -54,6 +55,8 @@ class AiChatController extends ChangeNotifier {
         _checks = (models ?? AiModelCaller.new)(),
         _statisticsOn =
             turnStatisticsOn ?? (() => UsageSender.I.setShare(true)),
+        statisticsAreOn =
+            statisticsAreOn ?? (() async => (await UsageSender.I.state()).share),
         _newRunner = runner ??
             ((labels, collect) =>
                 AiBatchRunner(labels: labels, collectSecrets: collect)) {
@@ -65,8 +68,12 @@ class AiChatController extends ChangeNotifier {
 
   final AiChatClient _client;
   late final _Poll _poll;
+
+  /// Письма в чат «L×Box».
+  late final letters = AiLetters._(this);
   final Future<AiChatStore> Function() _store;
   final Future<void> Function() _statisticsOn;
+  final Future<bool> Function() statisticsAreOn;
 
   /// Своя модель: у каждого разговора своя очередь запросов и отдельно
   /// «Проверить».
@@ -312,7 +319,7 @@ class AiChatController extends ChangeNotifier {
 
   /// Приложение на экране или нет: в фоне сервер ни о чём не спрашиваем.
   void appShown(bool shown) {
-    if (shown) checkTimers();
+    shown ? checkTimers() : letters.keepDraft();
     _poll.appShown(shown);
   }
 
@@ -326,6 +333,8 @@ class AiChatController extends ChangeNotifier {
   /// Код отозван: чат закрыт, переписка остаётся. [by] — где это узнали.
   Future<void> _revoked(AiChatReply r, {AiTalk? by}) async {
     await _save(AiChatDeviceState(
+        token: letters._wrote ? _device.token : null,
+        poll: _device.poll,
         permissions: _device.permissions,
         server: _device.server,
         relay: _device.relay,
@@ -545,6 +554,7 @@ class AiChatController extends ChangeNotifier {
   Future<void> load() => _loading ??= () async {
         final store = await _store();
         _device = await store.read();
+        await letters._read(store);
         var heads = const <String, AiChatHead>{};
         try {
           await store.sweepTemporary();
@@ -671,7 +681,7 @@ class AiChatController extends ChangeNotifier {
   /// Своя модель спрошена ещё раз.
   void _count(String model, int tokens, String? conversation,
       {int requests = 1}) {
-    if (_device.token == null) return; // чат уже выключен, расход стёрт
+    if (_device.token == null || _off) return; // выключен, расход стёрт
     unawaited(_save(_device.copyWith(
         usage: _device.usage.plus(model, tokens,
             now: now(),
@@ -730,7 +740,8 @@ class AiChatController extends ChangeNotifier {
 
   /// Постоянный номер этого телефона в чате: человек присылает его, и по нему
   /// находят его разговоры. Начало хеша токена — сам токен из него не
-  /// получить. Меняется, когда чат выключили и включили снова.
+  /// получить. Меняется, когда чат выключили и включили снова, если человек не
+  /// писал в «L×Box».
   String? get supportId {
     final t = _device.token;
     if (t == null) return null;
@@ -771,6 +782,7 @@ class AiChatController extends ChangeNotifier {
 
   /// Привязать этот телефон на сервере; [code] нет — для своей модели.
   Future<AiChatReply> _register(String? code) async {
+    _off = false;
     final token = _device.token ?? AiChatStore.newToken();
     // Токен — на диск до запроса: ответ мог потеряться, повтор идёт с ним же.
     if (_device.token == null) await _save(_device.copyWith(token: token));
@@ -1031,6 +1043,9 @@ class AiChatController extends ChangeNotifier {
   /// Чат выключают: модель больше не спрашивать, даже если сервер попросит.
   bool _leaving = false;
 
+  /// Чат выключен: опоздавший расход считать некому.
+  bool _off = false;
+
   Future<bool> _turnOff() async {
     cancelCheck();
     for (final t in _talks) {
@@ -1044,10 +1059,14 @@ class AiChatController extends ChangeNotifier {
       if (e != null && e != 'code_required' && e != 'code_revoked') return false;
     }
     // Права — снова по умолчанию: своя модель могла их выключить.
+    // Ключ устройства остаётся, если им подписаны письма в «L×Box».
     await _save(AiChatDeviceState(
+        token: letters._wrote ? token : null,
+        poll: letters._wrote ? _device.poll : null,
         server: _device.server,
         relay: _device.relay,
         level: _device.level));
+    _off = true;
     _changing = null;
     for (final t in _talks.toList()) {
       t

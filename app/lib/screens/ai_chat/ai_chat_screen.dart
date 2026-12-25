@@ -240,7 +240,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
         icon: ListenableBuilder(
           listenable: LxboxChat.I,
           builder: (context, _) => Badge(
-            isLabelVisible: _chat.unseenElsewhere || LxboxChat.I.unseen,
+            isLabelVisible: _chat.unseenElsewhere ||
+                LxboxChat.I.unseen ||
+                _chat.letters.unseen,
             smallSize: 9,
             backgroundColor: Colors.orange,
             child: const BackButtonIcon(),
@@ -517,26 +519,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       );
 
   Widget _user(BuildContext context, AiUserEntry e) {
-    final cs = Theme.of(context).colorScheme;
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Container(
-          constraints:
-              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: cs.primaryContainer,
-            borderRadius: const BorderRadiusDirectional.only(
-              topStart: Radius.circular(18),
-              topEnd: Radius.circular(18),
-              bottomStart: Radius.circular(18),
-              bottomEnd: Radius.circular(4),
-            ),
-          ),
-          child: SelectableText(e.text,
-              style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
-        ),
+        AiUserBubble(e.text),
         _copyButton(e.text),
       ]),
     );

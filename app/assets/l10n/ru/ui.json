@@ -9329,6 +9329,57 @@
   "No messages yet": {
     "value": "Сообщений пока нет"
   },
+  "Turn off statistics?": {
+    "value": "Выключить статистику?"
+  },
+  "You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone.": {
+    "value": "Писать в L×Box станет нельзя, а ещё не пришедший ответ не придёт. Переписка останется на телефоне."
+  },
+  "No connection to the L×Box server. Statistics stay on.": {
+    "value": "Нет связи с сервером L×Box. Статистика остаётся включённой."
+  },
+  "On while you can write to L×Box. Turning it off also closes writing.": {
+    "value": "Включена, пока вы можете писать в L×Box. Выключите — писать станет нельзя."
+  },
+  "A person answers here, not an AI": {
+    "value": "Здесь отвечает человек, не ИИ"
+  },
+  "Write": {
+    "value": "Написать"
+  },
+  "Write to L×Box?": {
+    "value": "Написать в L×Box?"
+  },
+  "Your messages and usage statistics will be sent to the L×Box server.": {
+    "value": "Ваши сообщения и статистика использования будут уходить на сервер L×Box."
+  },
+  "Usage statistics will be turned on.": {
+    "value": "Статистика использования включится."
+  },
+  "An AI checks the message: it rewrites a rude one.": {
+    "value": "Сообщение проверит ИИ: грубое он перепишет."
+  },
+  "A person answers, not an AI, so not at once.": {
+    "value": "Отвечает человек, не ИИ, поэтому не сразу."
+  },
+  "I agree": {
+    "value": "Согласен"
+  },
+  "Messages are not accepted now": {
+    "value": "Сейчас сообщения не принимаются"
+  },
+  "You cannot write from this device": {
+    "value": "Писать с этого устройства нельзя"
+  },
+  "Sending…": {
+    "value": "Отправляется…"
+  },
+  "Not sent": {
+    "value": "Не отправлено"
+  },
+  "Sent. A person will answer, not at once": {
+    "value": "Отправлено. Ответит человек, не сразу"
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },

@@ -188,11 +188,12 @@ void main() {
     await store.writeChat('c_1', '{"head":{"title":"$mark"}}');
     await store.answers.write('c_1', 'r1', '["$mark"]');
     await write(File('${store.dir.path}/conversation.json.old'), mark);
+    await store.writeLetters('{"draft":"$mark"}');
     final own = [
       for (final f in store.dir.listSync(recursive: true).whereType<File>())
         f.path,
     ];
-    expect(own, hasLength(5));
+    expect(own, hasLength(6));
 
     final file = await const BackupService()
         .buildExport(include: BackupCategory.values.toSet());

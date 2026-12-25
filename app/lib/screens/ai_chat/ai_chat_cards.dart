@@ -1100,7 +1100,20 @@ String aiTeamName() => getLocalText.s("L×Box team");
 
 /// Сообщение от команды: пришло само, поэтому с подписью и временем.
 class AiTeamCard extends StatelessWidget {
-  const AiTeamCard({super.key, required this.entry, required this.when, this.buttons});
+  const AiTeamCard({
+    super.key,
+    required this.entry,
+    required this.when,
+    this.buttons,
+    this.name,
+    this.fresh = false,
+  });
+
+  /// `null` — [aiTeamName].
+  final String? name;
+
+  /// Точка: этого человек ещё не видел.
+  final bool fresh;
 
   final AiMessageEntry entry;
   final String when;
@@ -1115,7 +1128,14 @@ class AiTeamCard extends StatelessWidget {
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(aiTeamName(), style: theme.textTheme.titleSmall),
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(name ?? aiTeamName(), style: theme.textTheme.titleSmall),
+            if (fresh)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: Icon(Icons.circle, size: 10, color: Colors.orange),
+              ),
+          ]),
           Text(when,
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
@@ -1125,6 +1145,34 @@ class AiTeamCard extends StatelessWidget {
       AiChatText(aiPresent(entry.labels, entry.text)),
       ?buttons,
     ]);
+  }
+}
+
+/// Слова человека.
+class AiUserBubble extends StatelessWidget {
+  const AiUserBubble(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer,
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(18),
+          topEnd: Radius.circular(18),
+          bottomStart: Radius.circular(18),
+          bottomEnd: Radius.circular(4),
+        ),
+      ),
+      child: SelectableText(text,
+          style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
+    );
   }
 }
 

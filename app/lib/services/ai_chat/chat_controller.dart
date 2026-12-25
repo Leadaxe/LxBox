@@ -32,6 +32,7 @@ import '../snapshots/snapshot_service.dart' show SnapshotService;
 
 part 'chat_poll.dart';
 part 'chats.dart';
+part 'letters.dart';
 
 /// Запись на экране чата.
 sealed class AiChatEntry {}

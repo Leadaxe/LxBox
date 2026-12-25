@@ -8975,6 +8975,57 @@
   "No messages yet": {
     "value": "暂无消息"
   },
+  "Turn off statistics?": {
+    "value": "关闭统计？"
+  },
+  "You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone.": {
+    "value": "您将无法给 L×Box 写消息，尚未到达的回复也不会到达。消息会保留在手机上。"
+  },
+  "No connection to the L×Box server. Statistics stay on.": {
+    "value": "无法连接到 L×Box 服务器。统计保持开启。"
+  },
+  "On while you can write to L×Box. Turning it off also closes writing.": {
+    "value": "可以给 L×Box 写消息时保持开启。关闭后将无法写消息。"
+  },
+  "A person answers here, not an AI": {
+    "value": "这里由真人回复，不是 AI"
+  },
+  "Write": {
+    "value": "写消息"
+  },
+  "Write to L×Box?": {
+    "value": "给 L×Box 写消息？"
+  },
+  "Your messages and usage statistics will be sent to the L×Box server.": {
+    "value": "您的消息和使用统计将发送到 L×Box 服务器。"
+  },
+  "Usage statistics will be turned on.": {
+    "value": "使用统计将会开启。"
+  },
+  "An AI checks the message: it rewrites a rude one.": {
+    "value": "AI 会检查消息：粗鲁的内容会被改写。"
+  },
+  "A person answers, not an AI, so not at once.": {
+    "value": "由真人回复，不是 AI，因此不会立即回复。"
+  },
+  "I agree": {
+    "value": "同意"
+  },
+  "Messages are not accepted now": {
+    "value": "目前不接收消息"
+  },
+  "You cannot write from this device": {
+    "value": "无法从此设备写消息"
+  },
+  "Sending…": {
+    "value": "正在发送…"
+  },
+  "Not sent": {
+    "value": "未发送"
+  },
+  "Sent. A person will answer, not at once": {
+    "value": "已发送。将由真人回复，不会立即回复"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

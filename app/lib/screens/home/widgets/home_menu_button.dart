@@ -18,7 +18,9 @@ class HomeMenuButton extends StatelessWidget {
       listenable: Listenable.merge([c, LxboxChat.I]),
       builder: (context, _) => IconButton(
         icon: Badge(
-          isLabelVisible: c.unseenAnywhere || LxboxChat.I.unseen,
+          isLabelVisible: c.unseenAnywhere ||
+              LxboxChat.I.unseen ||
+              c.letters.unseen,
           smallSize: 9,
           backgroundColor: Colors.orange,
           child: const Icon(Icons.menu),

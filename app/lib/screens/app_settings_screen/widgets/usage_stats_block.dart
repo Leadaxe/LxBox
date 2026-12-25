@@ -31,6 +31,11 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   /// AI-чат активен: без статистики он не работает, выключаются вместе.
   bool _chat = false;
 
+  /// Человек согласился писать в «L×Box»: согласие держится на статистике.
+  bool _letters = false;
+
+  AiChatController get _all => widget.chat ?? AiChatController.I;
+
   @override
   void initState() {
     super.initState();
@@ -40,10 +45,12 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   Future<void> _reload() async {
     final s = await _sender.state();
     final chat = await (await AiChatStore.locate()).read();
+    await _all.load();
     if (!mounted) return;
     setState(() {
       _s = s;
       _chat = chat.active;
+      _letters = _all.letters.agreed;
     });
   }
 
@@ -52,13 +59,20 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
-  /// Человек согласился потерять чат, и сервер его отвязал.
-  Future<bool> _chatTurnedOff() async {
+  /// Человек согласился потерять чат и письма, и сервер их отвязал.
+  Future<bool> _turnedOff() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(getLocalText.s("Turn off statistics and the AI chat?")),
-        content: Text(getLocalText.s("The AI chat works only with statistics on. You will lose all conversations with the assistant and will not be able to use it until you turn the chat on again.")),
+        title: Text(_chat
+            ? getLocalText.s("Turn off statistics and the AI chat?")
+            : getLocalText.s("Turn off statistics?")),
+        content: Text([
+          if (_chat)
+            getLocalText.s("The AI chat works only with statistics on. You will lose all conversations with the assistant and will not be able to use it until you turn the chat on again."),
+          if (_letters)
+            getLocalText.s("You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone."),
+        ].join('\n\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -72,23 +86,26 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
       ),
     );
     if (ok != true || !mounted) return false;
-    final chat = widget.chat ?? AiChatController.I;
     setState(() => _busy = true);
-    await chat.open();
-    final off = await chat.turnOff();
+    await _all.open();
+    final forgot = !_letters || await _all.letters.forget();
+    final off = forgot && (!_chat || await _all.turnOff());
     if (!mounted) return off;
     setState(() {
       _busy = false;
+      if (forgot) _letters = false;
       if (off) _chat = false;
     });
     if (!off) {
-      _snack(getLocalText.s("No connection to the chat server. The AI chat stays on."));
+      _snack(_chat
+          ? getLocalText.s("No connection to the chat server. The AI chat stays on.")
+          : getLocalText.s("No connection to the L×Box server. Statistics stay on."));
     }
     return off;
   }
 
   Future<void> _setShare(bool on) async {
-    if (!on && _chat && !await _chatTurnedOff()) return;
+    if (!on && (_chat || _letters) && !await _turnedOff()) return;
     final s = await _sender.setShare(on);
     if (!mounted) return;
     setState(() => _s = s);
@@ -126,7 +143,7 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
     );
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
-    final r = await _sender.deleteMyData(keepOn: _chat);
+    final r = await _sender.deleteMyData(keepOn: _chat || _letters);
     if (!mounted) return;
     setState(() => _busy = false);
     await _reload();
@@ -154,7 +171,9 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
           title: Text(getLocalText.s("Share usage statistics")),
           subtitle: Text(_chat && share
               ? getLocalText.s("On while the AI chat is active. Turning it off also turns off the AI chat.")
-              : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
+              : _letters && share
+                  ? getLocalText.s("On while you can write to L×Box. Turning it off also closes writing.")
+                  : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
           secondary: const Icon(Icons.insights_outlined),
           value: share,
           onChanged: s == null || _busy ? null : _setShare,

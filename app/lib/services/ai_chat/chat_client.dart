@@ -328,6 +328,13 @@ class AiChatClient {
       _send(at, '/v1/deactivate', '{}',
           token: token, timeout: _shortTimeout);
 
+  /// Письма в чат «L×Box»: само письмо, «можно ли писать» и отвязать.
+  Future<AiChatReply?> letters(
+          AiChatAddress at, String? token, Map<String, Object?> body,
+          {Duration direct = _shortTimeout, Duration relay = _shortTimeout}) =>
+      _send(at, '/v1/author', jsonEncode(body),
+          token: token, timeout: direct, relayTimeout: relay);
+
   /// Нет ли нового в разговорах; [finish] — какие человек закончил.
   Future<AiChatReply?> poll(AiChatAddress at, String token,
           List<Map<String, Object?>> finish) =>
@@ -447,12 +454,14 @@ class AiChatClient {
     String body, {
     String? token,
     required Duration timeout,
+    Duration? relayTimeout,
   }) async {
     AiChatReply? last;
     for (final relay in const [false, true]) {
       if (relay && at.relay.isEmpty) continue;
       final r = relay
-          ? await _relay(at.relay, path, body, token: token, timeout: timeout)
+          ? await _relay(at.relay, path, body,
+              token: token, timeout: relayTimeout ?? timeout)
           : await _post(at.server, path, body,
               token: token, timeout: timeout);
       if (!relay && r != null) _noteRegion(r);

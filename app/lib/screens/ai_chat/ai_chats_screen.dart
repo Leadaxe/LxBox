@@ -168,7 +168,7 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
   /// Закреплён: ни удалить, ни закончить.
   Widget _lxbox(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final chat = LxboxChat.I;
+    final unseen = LxboxChat.I.unseen || _chat.letters.unseen;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
@@ -179,24 +179,21 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
         child: ListTile(
           leading: const Icon(Icons.push_pin_outlined),
           title: Text(kLxboxChatName,
-              style: chat.unseen
+              style: unseen
                   ? const TextStyle(fontWeight: FontWeight.w600)
                   : null),
           subtitle: Text(
-            chat.news.lastOrNull?.message
-                    .contentFor(LocaleController.I.effectiveTag)
-                    .expandLinks()
-                    .title ??
-                getLocalText.s("No messages yet"),
+            lxboxChatLast(_chat) ?? getLocalText.s("No messages yet"),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          trailing: chat.unseen
+          trailing: unseen
               ? const Icon(Icons.circle, size: 10, color: Colors.orange)
               : null,
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               settings: const RouteSettings(name: kAiChatRouteName),
-              builder: (_) => LxboxChatScreen(buildScreen: widget.buildScreen))),
+              builder: (_) => LxboxChatScreen(
+                  chat: widget.chat, buildScreen: widget.buildScreen))),
         ),
       ),
     );

@@ -147,8 +147,9 @@ class AiChatDeviceState {
     this.extra = const {},
   });
 
-  /// Токен устройства. Есть и до активации: потерянный ответ сервера
-  /// повторяется с тем же токеном.
+  /// Ключ устройства. Есть и до активации: потерянный ответ сервера
+  /// повторяется с тем же ключом. Общий с письмами в «L×Box»: человек писал —
+  /// ключ остаётся и при выключенном чате.
   final String? token;
 
   /// Промокод — показать и скопировать в настройках чата. Нет у чата,
@@ -257,6 +258,13 @@ class AiChatDeviceState {
         poll: poll ?? this.poll,
         extra: extra,
       );
+
+  /// Без ключа устройства: сервер его забыл.
+  AiChatDeviceState withoutToken() =>
+      AiChatDeviceState.fromJson(jsonDecode(jsonEncode({
+        ...toJson(),
+        'token': null,
+      })) as Map<String, dynamic>);
 
   /// Без ключа своей модели: отвечает снова промокод.
   AiChatDeviceState withoutOwn() => AiChatDeviceState(
@@ -757,6 +765,13 @@ class AiChatStore {
       if (await f.exists()) await f.delete();
     }
   }
+
+  // ─── письма в «L×Box» ───
+
+  File get _letters => File('${dir.path}/author.json');
+
+  Future<Map<String, dynamic>?> readLetters() => _decode(_letters);
+  Future<void> writeLetters(String json) => _put(_letters, json);
 
   /// Стереть все разговоры с ответами; чужого вида — остаются.
   Future<void> eraseChats() async {

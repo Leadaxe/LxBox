@@ -109,6 +109,19 @@ class Bench {
   FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body) onPoll =
       (_) => {'v': 1, 'dialogs': <Object?>[], 'next_s': [600, 1800, 7200], 'spread_s': 0};
 
+  /// Запросы писем в «L×Box» с ключом устройства и ответ на них.
+  final letters = <Map<String, dynamic>>[];
+  FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body) onLetter =
+      (b) => b['check'] == true
+          ? {'v': 1, 'accepts': true}
+          : {'v': 1, 'ok': true, 'id': b['id'], 'at': 1798240000};
+
+  /// Прочие запросы: путь и тело.
+  final others = <(String, String)>[];
+
+  /// Статистика использования.
+  bool stats = false;
+
   /// Прямого пути нет, ретранслятор отвечает.
   bool relayOnly = false;
 
@@ -142,7 +155,8 @@ class Bench {
         now: () => clock,
         system: phone,
         store: () async => store,
-        turnStatisticsOn: () async {},
+        turnStatisticsOn: () async => stats = true,
+        statisticsAreOn: () async => stats,
         retryDelays: const [],
         times: const AiGuardTimes(
           pingEvery: Duration(milliseconds: 1),
@@ -156,6 +170,15 @@ class Bench {
           client: () => MockClient((req) async {
             if (req.url.host == 'script.google.com' && relayOnly) {
               final j = jsonDecode(req.body) as Map;
+              if (j['path'] == '/v1/author') {
+                letters.add({...j['body'] as Map<String, dynamic>, 'relay': true});
+                return http.Response.bytes(
+                    utf8.encode(jsonEncode({
+                      'status': 200,
+                      'body': await onLetter(letters.last),
+                    })),
+                    200);
+              }
               if (j['path'] == '/v1/poll') {
                 polls.add({...j['body'] as Map<String, dynamic>, 'relay': true});
                 return http.Response.bytes(
@@ -166,7 +189,8 @@ class Bench {
                     200);
               }
             }
-            if (relayOnly && req.url.path == '/v1/poll') {
+            if (relayOnly &&
+                const ['/v1/poll', '/v1/author'].contains(req.url.path)) {
               throw const SocketException('no way');
             }
             if (req.url.host == 'script.google.com' || !_linked) {
@@ -185,6 +209,16 @@ class Bench {
               if (r == null) throw const SocketException('cut');
               return http.Response.bytes(utf8.encode(jsonEncode(r)), 200);
             }
+            if (req.url.path == '/v1/author') {
+              letters.add({
+                ...jsonDecode(req.body) as Map<String, dynamic>,
+                'auth': req.headers['authorization'],
+              });
+              final r = await onLetter(letters.last);
+              if (r == null) throw const SocketException('cut');
+              return http.Response.bytes(utf8.encode(jsonEncode(r)), 200);
+            }
+            others.add((req.url.path, req.body));
             if (req.url.path != '/v1/chat') {
               return http.Response('{"v":1,"ok":true}', 200);
             }

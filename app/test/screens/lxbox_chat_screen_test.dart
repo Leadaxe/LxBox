@@ -259,6 +259,110 @@ void main() {
       expect(await read(), {'x': '2.28.0'});
     });
 
+    testWidgets('«Написать» → согласие → поле; отказ, выключенная связь',
+        (tester) async {
+      await start(tester, [_m('a')], read: ['a']);
+      await tap(tester, find.text('CHATS'));
+      await tap(tester, find.text('L×Box'));
+      expect(find.text('A person answers here, not an AI'), findsOneWidget);
+      expect([find.byType(TextField).evaluate().length, b.letters.length],
+          [0, 0], reason: 'новости читают без сервера');
+      b.onLetter = (_) => {'v': 1, 'accepts': false, 'why': 'off'};
+      await tap(tester, find.text('Write'));
+      expect(find.text('Messages are not accepted now'), findsOneWidget);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('body a'), findsOneWidget);
+      await tap(tester, find.byType(BackButtonIcon));
+      await tap(tester, find.text('L×Box'));
+      b.onLetter = (_) => {'v': 1, 'accepts': true};
+      await tap(tester, find.text('Write'));
+      expect(find.textContaining('Usage statistics will be turned on.'),
+          findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+      expect([find.byType(TextField).evaluate().length, b.stats], [0, false]);
+      b.stats = true; // включена и так: лишнего не говорить
+      await tap(tester, find.text('Write'));
+      expect(find.textContaining('will be turned on'), findsNothing);
+      expect(find.textContaining('rewrites a rude one'), findsOneWidget);
+      await tap(tester, find.text('I agree'));
+      expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+          isTrue);
+    });
+
+    testWidgets('письмо: отправлено, переписано, не отправлено; длина; '
+        'черновик; ответ с точкой', (tester) async {
+      await start(tester, [_m('a')], read: ['a']);
+      await tester.runAsync(() => b.chat.letters.agree());
+      await tap(tester, find.text('CHATS'));
+      await tap(tester, find.text('L×Box'));
+      Future<void> write(String text) async {
+        await tester.enterText(find.byType(TextField), text);
+        await tap(tester, find.byIcon(Icons.send));
+      }
+
+      await write('hello');
+      expect(find.text('hello'), findsOneWidget);
+      expect(find.text('Sent. A person will answer, not at once'),
+          findsOneWidget);
+      b.onLetter = (x) => {
+            'v': 1, 'ok': true, 'id': x['id'], 'at': 1, 'rewritten': true,
+            'text': 'Please look', 'note': 'NOTE',
+          };
+      await write('rude');
+      expect(find.text('rude'), findsNothing);
+      expect(find.text('Please look'), findsOneWidget);
+      expect(find.text('NOTE'), findsOneWidget);
+      expect(find.text('Sent. A person will answer, not at once'),
+          findsOneWidget, reason: 'только под последним');
+      b.onLetter = (_) => null;
+      await write('lost');
+      expect(find.text('Not sent'), findsOneWidget);
+      b.onLetter = (x) => {'v': 1, 'ok': true, 'id': x['id'], 'at': 1};
+      await tap(tester, find.text('Try again'));
+      expect(find.text('Not sent'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'я' * 2100);
+      expect(
+          tester
+              .widget<TextField>(find.byType(TextField))
+              .controller!
+              .text
+              .length,
+          2000);
+      await tester.enterText(find.byType(TextField), 'half');
+      await tap(tester, find.byType(BackButtonIcon));
+      expect(find.text('lost'), findsOneWidget); // под именем чата
+      await tester.runAsync(() async {
+        b.onPoll = (_) => {
+              'v': 1, 'dialogs': <Object?>[],
+              'author': {
+                'open': true, 'accepts': false, 'why': 'muted',
+                'messages': [
+                  {
+                    'id': 'm', 'at': 1798250000, 'from': 'team', 'text': 'hi!',
+                    'button': {'label': 'site', 'url': 'https://example.com'},
+                  },
+                ],
+              },
+            };
+        b.clock = b.clock.add(const Duration(minutes: 11));
+        b.chat.appShown(true);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pumpAndSettle();
+      expect(dots(), findsOneWidget);
+      await tap(tester, find.text('L×Box'));
+      expect(find.text('hi!'), findsOneWidget);
+      expect(find.text('site'), findsOneWidget);
+      expect(dots(), findsOneWidget);
+      expect(find.text('You cannot write from this device'), findsOneWidget);
+      expect(b.chat.letters.draft, 'half');
+      await tap(tester, find.byType(BackButtonIcon));
+      expect(dots(), findsNothing);
+      b.chat.appShown(false);
+    });
+
     for (final lang in ['en', 'ru']) {
       testWidgets('узкий экран и крупный шрифт: $lang', (tester) async {
         await start(tester, [for (var i = 0; i < 9; i++) _m('$i')],
@@ -269,6 +373,14 @@ void main() {
         // Открыт на последнем, хотя всё не помещается.
         expect(find.text(lang == 'ru' ? 'текст 8' : 'body 8'), findsOneWidget);
         expect(find.text(lang == 'ru' ? 'текст 0' : 'body 0'), findsNothing);
+        await tap(tester, find.text(lang == 'ru' ? 'Написать' : 'Write'));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tap(tester, find.text(lang == 'ru' ? 'Согласен' : 'I agree'));
+        b.onLetter = (_) => null;
+        await tester.enterText(find.byType(TextField), 'слово ' * 40);
+        await tap(tester, find.byIcon(Icons.send));
+        expect(find.text(lang == 'ru' ? 'Повторить' : 'Try again'),
+            findsOneWidget);
       });
     }
   });

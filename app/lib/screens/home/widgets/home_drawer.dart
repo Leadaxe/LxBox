@@ -112,7 +112,9 @@ class HomeDrawer extends StatelessWidget {
                 title: Text(getLocalText.s("Chats")),
                 subtitle: Text(getLocalText.s("Ask for help with the setup")),
                 // Где-то в разговорах есть непрочитанное.
-                trailing: talks.unseenAnywhere || LxboxChat.I.unseen
+                trailing: talks.unseenAnywhere ||
+                        LxboxChat.I.unseen ||
+                        talks.letters.unseen
                     ? const Icon(Icons.circle, size: 10, color: Colors.orange)
                     : null,
                 onTap: () =>
