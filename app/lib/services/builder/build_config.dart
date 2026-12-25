@@ -47,6 +47,7 @@ import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
+import 'omit_defaults.dart';
 import 'registry_gate.dart';
 import 'rule_origins.dart';
 import 'rule_set_registry.dart';
@@ -1254,6 +1255,7 @@ Future<BuildResult?> _buildConfig({
         .putIfAbsent(d.tag, () => [])
         .add(d.warning);
   }
+  omitDefaults(config, coreVersion: settings.coreVersion);
 
   handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
 

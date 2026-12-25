@@ -176,6 +176,16 @@ bool tunnelIngressTogglesVisible({
     _hasNodeRecord(list, isMember) &&
     kTunnelIngressNodeTypes.contains(nodeBody['type']);
 
+/// `allowed_ips` пира. Без ключа первый пир ядра 1.15 получает все адреса, и
+/// сборка такой ключ не пишет (контракт 1.1.268).
+List<dynamic>? _allowedIpsOf(Object? peer, {required bool first}) {
+  if (peer is! Map) return null;
+  final raw = peer['allowed_ips'];
+  if (raw == null && first) return const ['0.0.0.0/0', '::/0'];
+  // Listable ядра: одна строка вместо списка тоже допустима.
+  return raw is String ? [raw] : (raw is List ? raw : null);
+}
+
 /// Тумблер `own_routes` (пресет `tunnel-routes`): WireGuard, чьи allowed_ips
 /// содержат маршрут по умолчанию, со включённым флагом заберёт весь трафик —
 /// форма показывает нотис. У OpenVPN (`redirect-gateway`) это заранее не видно.
@@ -189,10 +199,8 @@ bool wireguardAnnouncesDefaultRoute(Map<String, dynamic> nodeBody) {
   if (peers is! List) return false;
   final all = <String>{};
   for (final p in peers) {
-    final raw = p is Map ? p['allowed_ips'] : null;
-    // Listable ядра: одна строка вместо списка тоже допустима.
-    final ips = raw is String ? [raw] : raw;
-    if (ips is! List) continue;
+    final ips = _allowedIpsOf(p, first: identical(p, peers.first));
+    if (ips == null) continue;
     for (final ip in ips) {
       if (ip is String) all.add(ip.trim().toLowerCase());
     }
@@ -231,9 +239,8 @@ bool wireguardCoversInternet(Map<String, dynamic> nodeBody) {
   var v4 = 0; // адресов IPv4, до 2^32 на префикс — в int помещается
   var v6 = 0.0; // доля IPv6-пространства
   for (final p in peers) {
-    final raw = p is Map ? p['allowed_ips'] : null;
-    final ips = raw is String ? [raw] : raw;
-    if (ips is! List) continue;
+    final ips = _allowedIpsOf(p, first: identical(p, peers.first));
+    if (ips == null) continue;
     for (final ip in ips) {
       if (ip is! String) continue;
       final parts = ip.trim().toLowerCase().split('/');

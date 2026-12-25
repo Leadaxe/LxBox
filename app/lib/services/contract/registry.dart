@@ -248,6 +248,11 @@ final class FieldSchema {
   late final bool defaultWhenCoreRejects =
       defaultWhen?['core_rejects'] == true;
 
+  /// `default_when.omit.min_core` (контракт 1.1.268): с этой версии ядро берёт
+  /// дефолт само, и сборка его не пишет (`builder/omit_defaults.dart`).
+  late final String? defaultWhenOmitMinCore =
+      (defaultWhen?['omit'] as Map?)?['min_core'] as String?;
+
   /// `min_when.absent_is_zero`.
   late final bool minWhenAbsentIsZero = minWhen?['absent_is_zero'] == true;
 
