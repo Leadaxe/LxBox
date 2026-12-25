@@ -6,12 +6,14 @@ import '../../services/l10n/locale_controller.dart';
 /// Команда, набранная в поле сообщения после «/». Ни в переписку, ни на сервер
 /// она не попадает.
 enum AiCommand {
-  compact(Icons.compress, ['compact', 'сжать']),
-  end(Icons.check_circle_outline, ['end', 'закончить']);
+  compact(Icons.compress, ['compact', 'compress', 'сжать']),
+  end(Icons.check_circle_outline, ['end', 'close', 'finish', 'закончить']);
 
   const AiCommand(this.icon, this._names);
 
   final IconData icon;
+
+  /// Первое — главное, его и видно в списке.
   final List<String> _names;
 
   String get command => '/${_names.first}';

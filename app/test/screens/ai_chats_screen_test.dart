@@ -394,6 +394,8 @@ void main() {
         tester.widget<ListTile>(find.widgetWithText(ListTile, t)).selected;
     for (final (text, want) in [
       ('/', ['/compact', '/end']), ('/co', ['/compact']), ('/Сжать', ['/compact']),
+      ('/compress', ['/compact']), ('/c', ['/compact', '/end']),
+      ('/close', ['/end']), ('/finish', ['/end']),
       ('/e', ['/end']), ('/закончить', ['/end']), ('/etc/hosts', <String>[]),
       ('/help', <String>[]), (' /end', <String>[]), ('see /end', <String>[]),
       ('/end now', <String>[]), ('', <String>[]),

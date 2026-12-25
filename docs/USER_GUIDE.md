@@ -3746,8 +3746,8 @@ you have not read yet: on the menu button, at **Chats** and at the conversation.
 
 - The settings are changed by one conversation at a time, the others wait for their turn.
   **Undo all** is in the one that changed them last.
-- Type `/` in the message field: the commands appear above it, **/compact** compresses the
-  conversation, **/end** ends it. A command is not sent to the assistant. Both are also in
+- Type `/` in the message field: the commands appear above it, **/compact** (or `/compress`)
+  compresses the conversation, **/end** (or `/close`, `/finish`) ends it. A command is not sent to the assistant. Both are also in
   the list, by a long press, together with **Delete conversation**.
 - **Compress conversation** helps in a long talk: the assistant remembers the main things
   and forgets the details, the whole conversation stays on the screen. With your own model
