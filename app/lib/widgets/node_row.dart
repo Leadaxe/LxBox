@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
@@ -640,6 +641,14 @@ class NodeRow extends StatelessWidget {
     }
   }
 
+  /// 56 при обычном шрифте; крупный раздвигает строку, иначе вторая строка
+  /// (протокол и задержка) обрезается. Высота точная: дети тянутся по ней.
+  static double _height(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final text = scaler.scale(16) / 16 * 24 + scaler.scale(11) / 11 * 18;
+    return max(56, text + 14);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -654,7 +663,7 @@ class NodeRow extends StatelessWidget {
         onSecondTap: (item.tunnelUp && !item.busy) ? onOpenDirection : null,
         onLongPress: () => unawaited(_openLongPressMenu(context)),
         child: SizedBox(
-          height: 56,
+          height: _height(context),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

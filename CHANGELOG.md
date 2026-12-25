@@ -161,6 +161,7 @@
 
 ### Fixed
 
+- **С крупным шрифтом телефона вторая строка сервера не обрезается**: протокол и задержка на главном экране читаются, строка становится выше. EN: with a large phone font the second line of a server on the home screen is no longer cut off.
 - **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
   after mobile data.** The connection could be lost for 15–18 seconds. (RU:
   AmneziaWG и WireGuard с WARP больше не замолкают, когда после мобильной сети
