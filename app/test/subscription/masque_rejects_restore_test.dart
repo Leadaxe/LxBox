@@ -280,6 +280,15 @@ void main() {
       expect(await SettingsStorage.getMasqueRejectsRestored(), isFalse);
     });
 
+    test('замена настроек снимком: отметка устройства остаётся и чужой не '
+        'считается', () async {
+      await store([_folder(const [])]);
+      await SettingsStorage.markMasqueRejectsRestored();
+      final raw = await SettingsStorage.exportRaw();
+      expect(await SettingsStorage.replaceRaw(raw), isEmpty);
+      expect(await SettingsStorage.getMasqueRejectsRestored(), isTrue);
+    });
+
     test('плашка прошлого прохода: включённых в ней нет, отказ не показан',
         () async {
       await store([
