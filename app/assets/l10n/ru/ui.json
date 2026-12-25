@@ -9290,6 +9290,24 @@
   "Compress the conversation?": {
     "value": "Сжать разговор?"
   },
+  "Message or /": {
+    "value": "Сообщение или /"
+  },
+  "Commands": {
+    "value": "Команды"
+  },
+  "Compress conversation: the assistant will remember the main things": {
+    "value": "Сжать разговор: AI-помощь запомнит главное"
+  },
+  "Too short so far": {
+    "value": "Пока короткий"
+  },
+  "The assistant is busy": {
+    "value": "AI-помощь занята"
+  },
+  "Already ended": {
+    "value": "Уже закончен"
+  },
   "Compress": {
     "value": "Сжать"
   },

@@ -1,6 +1,9 @@
 // 802 — «Чаты»: список, экран разговора из него, точки непрочитанного,
 // удаление, только чтение; английский и русский, узкий экран, крупный шрифт.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
@@ -68,6 +71,14 @@ void main() {
   Finder dots() => find.byWidgetPredicate((w) =>
       w is Icon && w.icon == Icons.circle && w.color == Colors.orange ||
       w is Badge && w.isLabelVisible);
+
+  Future<void> type(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump();
+  }
+
+  String field(WidgetTester tester) =>
+      tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
   Future<void> back(WidgetTester tester) async {
     await tester.tap(find.byType(BackButtonIcon));
@@ -296,7 +307,7 @@ void main() {
     b.chat.entered(); // экраны закроются — таймер ухода не нужен
   });
 
-  testWidgets('«Закончить»: из шапки и долгим нажатием; новое сообщение '
+  testWidgets('«Закончить»: командой и долгим нажатием; новое сообщение '
       'открывает снова', (tester) async {
     await start(tester, before: () async {
       await b.talk('one');
@@ -304,16 +315,17 @@ void main() {
     });
     await act(tester, () async => tester.tap(find.text('two')));
     await tester.pumpAndSettle();
-    await act(tester,
-        () => tester.tap(find.byTooltip('End conversation')));
+    await type(tester, '/END ');
+    await act(tester, () => tester.tap(find.byIcon(Icons.send)));
+    await tester.pumpAndSettle();
     expect(find.text('Conversation ended'), findsOneWidget);
-    expect(
-        tester
-            .widget<IconButton>(find.ancestor(
-                of: find.byTooltip('End conversation'),
-                matching: find.byType(IconButton)))
-            .onPressed,
-        isNull);
+    expect(field(tester), isEmpty);
+    // Второй раз — причина в строке, отправка ничего не делает.
+    await type(tester, '/закон');
+    expect(find.text('End conversation. Already ended'), findsOneWidget);
+    await act(tester, () => tester.tap(find.byIcon(Icons.send)));
+    expect(field(tester), '/закон');
+    await type(tester, '');
     await back(tester);
     expect(find.textContaining('· ended'), findsOneWidget);
     await tester.longPress(find.text('one'));
@@ -345,19 +357,82 @@ void main() {
         'compressed': {'done': true, 'was': 9, 'now': 1},
       },
     ];
-    await tester.tap(find.byTooltip('Compress conversation'));
+    await type(tester, '/');
+    await tester.tap(find.text('/compact'));
     await tester.pumpAndSettle();
+    expect(field(tester), isEmpty);
     expect(find.text('Compress the conversation?'), findsOneWidget);
     expect(find.textContaining('may ask again'), findsOneWidget);
     expect(find.textContaining('request with your key'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(b.sent, hasLength(1));
-    await tester.tap(find.byTooltip('Compress conversation'));
+    // Из списка, долгим нажатием: открывается разговор и спрашивает.
+    await back(tester);
+    await tester.longPress(find.text('one'));
+    await tester.pumpAndSettle();
+    await act(tester, () => tester.tap(find.text('Compress conversation')));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Compress')));
     await tester.pumpAndSettle();
     expect(find.text('Conversation compressed'), findsOneWidget);
+    expect(b.sent, hasLength(2));
+    expect(jsonEncode(b.sent), isNot(contains('/compact')));
+  });
+
+  testWidgets('команды: список сужается, стрелки и Enter; путь и незнакомое '
+      'слово уходят как есть', (tester) async {
+    await start(tester, before: () => b.talk('one'));
+    await act(tester, () async => tester.tap(find.text('one')));
+    await tester.pumpAndSettle();
+    expect(find.text('Message or /'), findsOneWidget);
+    List<String> shown() => [
+          for (final t in ['/compact', '/end'])
+            if (find.widgetWithText(ListTile, t).evaluate().isNotEmpty) t,
+        ];
+    bool selected(String t) =>
+        tester.widget<ListTile>(find.widgetWithText(ListTile, t)).selected;
+    for (final (text, want) in [
+      ('/', ['/compact', '/end']), ('/co', ['/compact']), ('/Сжать', ['/compact']),
+      ('/e', ['/end']), ('/закончить', ['/end']), ('/etc/hosts', <String>[]),
+      ('/help', <String>[]), (' /end', <String>[]), ('see /end', <String>[]),
+      ('/end now', <String>[]), ('', <String>[]),
+    ]) {
+      await type(tester, text);
+      expect(shown(), want, reason: text);
+    }
+    // На одном «/» отправка ничего не выбирает.
+    await type(tester, '/');
+    expect([selected('/compact'), selected('/end')], [false, false]);
+    await act(tester, () => tester.tap(find.byIcon(Icons.send)));
+    expect(field(tester), '/');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect([selected('/compact'), selected('/end')], [true, false]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    expect([selected('/compact'), selected('/end')], [false, true]);
+    await act(tester,
+        () => tester.sendKeyEvent(LogicalKeyboardKey.enter));
+    await tester.pumpAndSettle();
+    expect(b.line('one').finished, isTrue);
+    expect(b.sent, hasLength(1));
+    // TalkBack: список назван, строка — кнопка с командой и её смыслом.
+    final voice = tester.ensureSemantics();
+    await type(tester, '/');
+    expect(find.bySemanticsLabel('Commands'), findsOneWidget);
+    expect(
+        find.bySemanticsLabel(RegExp(
+            r'^/compact\nCompress conversation: the assistant will remember')),
+        findsOneWidget);
+    voice.dispose();
+    b.replies['one'] = [Bench.says('ok'), Bench.says('ok')];
+    for (final text in ['/etc/hosts', '/help']) {
+      await type(tester, text);
+      await act(tester, () => tester.tap(find.byIcon(Icons.send)));
+      await tester.pumpAndSettle();
+      expect(jsonEncode(b.sent.last['events']), contains('"$text"'));
+    }
   });
 
   testWidgets('сообщение команды: подпись, время, кнопка; помощник — без '
@@ -422,32 +497,34 @@ void main() {
           findsOneWidget);
       await tester.tap(find.text(ru ? 'Отмена' : 'Cancel'));
       await tester.pumpAndSettle();
-      // Стрелка и шесть значков в одном ряду, каждый 48 точек; название — где
-      // помещается целиком. Экран уже — значки делят его поровну.
+      // Стрелка, название, четыре значка по 48 точек. Названию нужно 90 точек:
+      // столько оно занимает в Roboto при этом шрифте.
       await tester.tap(find.text(ru ? 'Начать новый' : 'Start a new one'));
       await tester.pumpAndSettle();
-      final name = find.text(ru ? 'AI-чат' : 'AI chat');
-      for (final (width, cell, named) in [
-        (360.0, 48.0, false), (411.0, 48.0, false), (320.0, 320 / 7, false),
-        (600.0, 48.0, true),
-      ]) {
-        tester.view.physicalSize = Size(width, 800);
-        await tester.pumpAndSettle();
-        final bar = find.descendant(
-            of: find.byType(AppBar), matching: find.byType(IconButton));
-        expect(bar, findsNWidgets(7));
-        for (var i = 0; i < 7; i++) {
-          final r = tester.getRect(bar.at(i));
-          expect(r.width, closeTo(cell, 0.01));
-          expect(r.height, 48);
-          expect(r.left, closeTo(i == 0 ? 0 : width - (7 - i) * cell, 0.01));
-        }
-        expect(name, named ? findsOneWidget : findsNothing);
+      final bar = find.descendant(
+          of: find.byType(AppBar), matching: find.byType(IconButton));
+      expect(bar, findsNWidgets(5));
+      for (var i = 0; i < 5; i++) {
+        expect(tester.getSize(bar.at(i)).height, 48);
+        expect(tester.getSize(bar.at(i)).width, greaterThanOrEqualTo(48));
       }
+      final title = tester.renderObject<RenderBox>(
+          find.text(ru ? 'AI-чат' : 'AI chat'));
+      expect(title.constraints.maxWidth, greaterThan(100));
+      // Команды не уводят курсор из поля и помещаются.
+      await tester.enterText(find.byType(TextField), '/');
+      await tester.pumpAndSettle();
+      for (final t in ['/compact', '/end']) {
+        final r = tester.getRect(
+            find.ancestor(of: find.text(t), matching: find.byType(ListTile)));
+        expect(r.height, greaterThanOrEqualTo(48));
+      }
+      expect(find.textContaining(ru ? 'Пока короткий' : 'Too short so far'),
+          findsNWidgets(2));
       expect(
-          find.descendant(
-              of: find.byType(AppBar), matching: find.byIcon(Icons.lock_open_outlined)),
-          findsOneWidget);
+          tester.state<EditableTextState>(find.byType(EditableText)).widget
+              .focusNode.hasFocus,
+          isTrue);
       expect(tester.takeException(), isNull);
     });
   }

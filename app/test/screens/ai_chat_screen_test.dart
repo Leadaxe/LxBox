@@ -1402,8 +1402,7 @@ void main() {
       expect(chat.level, AiLevel.values[(was.index + i) % 3]);
     }
     expect(chat.permissions.bypass, isTrue);
-    // TalkBack: и что это за кнопка, и что сейчас стоит — одним узлом; экран
-    // назван, хотя названия на 360 точках не видно.
+    // TalkBack: и что это за кнопка, и что сейчас стоит — одним узлом.
     final voice = tester.ensureSemantics();
     for (final (tip, on) in [
       ('Bypass permissions', Tristate.isTrue),
@@ -1414,8 +1413,6 @@ void main() {
           [tip, on, true]);
       expect(d.hasAction(SemanticsAction.tap), isTrue);
     }
-    expect(find.text('AI chat'), findsNothing);
-    expect(find.bySemanticsLabel('AI chat'), findsOneWidget);
     voice.dispose();
     await tester.tap(find.byIcon(Icons.lock_open_outlined));
     await tester.pumpAndSettle();

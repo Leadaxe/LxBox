@@ -634,10 +634,17 @@ too. Not available while the assistant works or a card waits.
 anything waits to be sent. *Stop* leaves the step unfinished, it is repeated before the
 next message; after a restart it goes on when the conversation is opened.
 
-**The header:** back with a dot, level, lock, compress, end, delete, settings, 48 points
-each. The level and the lock stood over the message field for a day; the owner,
-2026-12-26: «А чё перенесли кнопки выбора интеллекта и замок вниз? Как будто бы это не
-очень удобно.» The name of the screen is shown only where it fits whole next to them.
+**The header:** back with a dot, the name, level, lock, delete, settings. The level and the
+lock stood over the message field for a day; the owner, 2026-12-26: «А чё перенесли кнопки
+выбора интеллекта и замок вниз? Как будто бы это не очень удобно.»
+
+**Commands** (owner, 2026-12-26: «давай через слэш компакт, слэш end сделаем. Может быть,
+даже с подсказками»). `/` as the first character opens a list above the message field:
+`/compact` (`/сжать`), `/end` (`/закончить`); it narrows while typing. A tap, *Send* or
+Enter runs the chosen one, the arrows choose; on `/` alone *Send* does nothing. What is not
+available is pale with the reason. A command goes neither to the conversation nor to the
+server. An unknown word, a path, words after a command are an ordinary message. Both
+actions are also in *Chats* by a long press; *Compress* opens the conversation and asks.
 
 ## The L×Box chat: news and letters (owner, 2026-12-25, 2026-12-26)
 

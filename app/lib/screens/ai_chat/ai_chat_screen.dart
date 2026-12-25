@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:math' show max;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,6 +15,7 @@ import '../../services/url_launcher.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_cards.dart';
 import 'ai_chat_code_view.dart';
+import 'ai_chat_commands.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_link_dialog.dart';
 import 'ai_chat_own_model_screen.dart';
@@ -25,7 +27,11 @@ import 'ai_chats_screen.dart' show aiChatDay, askDeleteAiChat;
 
 /// AI-чат (802): ввод кода, затем разговор.
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key, required this.buildScreen, this.chat});
+  const AiChatScreen(
+      {super.key, required this.buildScreen, this.chat, this.compress = false});
+
+  /// Открыт ради «Сжать разговор»: вопрос — сразу.
+  final bool compress;
 
   /// Экран по внутренней ссылке ответа; `null` — кнопка не показывается.
   final Widget? Function(NudgeLinkAction action) buildScreen;
@@ -46,9 +52,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _input.addListener(() {
       final had = _chat.draft.trim().isEmpty;
       _chat.draft = _input.text;
+      final commands = AiCommand.of(_input.text);
+      final typed = !listEquals(commands, _commands) || _picked != null;
       // «Стоп» и «Отправить» стоят на одном месте.
-      if (had != _input.text.trim().isEmpty) setState(() {});
+      if (typed || had != _input.text.trim().isEmpty) {
+        setState(() {
+          _commands = commands;
+          _picked = null;
+        });
+      }
     });
+    _commands = AiCommand.of(_input.text);
+    if (widget.compress) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _run(AiCommand.compact, tell: true);
+      });
+    }
     _chat.entered();
     unawaited(_chat.open().then((_) => _chat.resumeReads()));
   }
@@ -63,7 +82,46 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   bool _asking = false;
 
+  /// Команды, которые подходят к набранному; пусто — это обычные слова.
+  var _commands = const <AiCommand>[];
+
+  /// Выбранная стрелками.
+  AiCommand? _picked;
+
+  /// Её выполнит отправка: на одном «/» — ничего, пока не выбрали.
+  AiCommand? get _chosen =>
+      _picked ?? (_input.text.trim().length > 1 ? _commands.firstOrNull : null);
+
+  void _pick(int step) {
+    final n = _commands.length;
+    final at = _chosen == null
+        ? (step > 0 ? 0 : n - 1)
+        : (_commands.indexOf(_chosen!) + step) % n;
+    setState(() => _picked = _commands[at]);
+  }
+
+  /// [tell] — причину отказа сказать строкой: списка команд на экране нет.
+  void _run(AiCommand c, {bool tell = false}) {
+    final block = c.block(_chat);
+    if (block != null) {
+      if (tell) _tell(aiCommandBlockText(block));
+      return;
+    }
+    if (_commands.isNotEmpty) _input.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    switch (c) {
+      case AiCommand.compact:
+        unawaited(_compress());
+      case AiCommand.end:
+        _chat.finish();
+    }
+  }
+
   Future<void> _send([String? text]) async {
+    if (text == null && _commands.isNotEmpty) {
+      if (_chosen case final c?) _run(c);
+      return;
+    }
     final t = text ?? _input.text;
     if (t.trim().isEmpty || !_chat.canWrite || _asking) return;
     // Без ссылок — сразу: ждать нечего.
@@ -198,7 +256,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
         // Прежние разговоры читаются и при выключенном чате.
         final talking = _chat.active || _chat.closed || _chat.chatId != null;
         return Scaffold(
-          appBar: _header(context, canLeave: canLeave),
+          appBar: AppBar(
+            leading: canLeave ? _back(context) : null,
+            // На 360 точках при крупном шрифте название иначе обрезается.
+            titleSpacing: canLeave ? 0 : null,
+            title: Text(getLocalText.s("AI chat")),
+            actions: _actions(context),
+          ),
           body: !_chat.loaded
               ? const Center(child: CircularProgressIndicator())
               : !talking
@@ -242,56 +306,8 @@ class _AiChatScreenState extends State<AiChatScreen> {
         onPressed: () => Navigator.of(context).maybePop(),
       );
 
-  static const _cell = 48.0;
-
-  /// Стрелка и шесть значков занимают 336 точек. Название — только когда рядом
-  /// с ними помещается целиком; TalkBack называет экран всегда.
-  AppBar _header(BuildContext context, {required bool canLeave}) {
-    final actions = _actions(context);
-    final media = MediaQuery.of(context);
-    final width = media.size.width - media.padding.horizontal;
-    // Уже 336 точек (крупный масштаб экрана) значки делят то, что есть.
-    final cell = min(_cell, width / (actions.length + 1));
-    final name = getLocalText.s("AI chat");
-    final theme = Theme.of(context);
-    final text = TextPainter(
-      text: TextSpan(
-          text: name,
-          style: theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge),
-      textDirection: Directionality.of(context),
-      // Крупнее AppBar название не делает.
-      textScaler: media.textScaler.clamp(maxScaleFactor: 1.34),
-      maxLines: 1,
-    )..layout();
-    final fits = text.width + 8 <= width - cell * (actions.length + 1);
-    text.dispose();
-    return AppBar(
-      leading: canLeave ? _back(context) : null,
-      leadingWidth: cell,
-      titleSpacing: canLeave ? 0 : null,
-      title: fits
-          ? Text(name)
-          : Semantics(
-              label: name,
-              child: const SizedBox(width: double.infinity, height: _cell)),
-      actions: [for (final a in actions) SizedBox(width: cell, child: a)],
-    );
-  }
-
   List<Widget> _actions(BuildContext context) => [
         if (_chat.active) ..._mode(context),
-        if (_chat.active)
-          IconButton(
-            icon: const Icon(Icons.compress),
-            tooltip: getLocalText.s("Compress conversation"),
-            onPressed: _chat.canCompress ? _compress : null,
-          ),
-        if (_chat.active)
-          IconButton(
-            icon: const Icon(Icons.check_circle_outline),
-            tooltip: getLocalText.s("End conversation"),
-            onPressed: _chat.canFinish ? _chat.finish : null,
-          ),
         IconButton(
           icon: const Icon(Icons.delete_outline),
           tooltip: getLocalText.s("Delete conversation"),
@@ -654,42 +670,105 @@ class _AiChatScreenState extends State<AiChatScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(getLocalText.s("Messages are sent to L×Box servers and AI services."),
-              textAlign: TextAlign.center, style: small),
-          if (used != null && !_chat.ownOn)
-            Text(getLocalText.s("Limit used: %d%%", used),
+          // Команды — на месте строк: с клавиатурой высоты мало.
+          if (_commands.isNotEmpty)
+            _commandList(context)
+          else ...[
+            Text(getLocalText.s("Messages are sent to L×Box servers and AI services."),
                 textAlign: TextAlign.center, style: small),
-          if (_chat.ownOn) AiUsageLine(chat: _chat),
+            if (used != null && !_chat.ownOn)
+              Text(getLocalText.s("Limit used: %d%%", used),
+                  textAlign: TextAlign.center, style: small),
+            if (_chat.ownOn) AiUsageLine(chat: _chat),
+          ],
           SizedBox(height: _chat.ownOn ? 2 : 8),
-          TextField(
-            controller: _input,
-            enabled: !_chat.locked,
-            minLines: 1,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: getLocalText.s("Message"),
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-              contentPadding:
-                  const EdgeInsetsDirectional.fromSTEB(18, 12, 8, 12),
-              suffixIcon: _chat.canStop && _input.text.trim().isEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.stop),
-                      color: cs.primary,
-                      tooltip: getLocalText.s("Stop"),
-                      onPressed: _chat.stop,
-                    )
-                  : IconButton(
-                      icon: const Icon(Icons.send),
-                      color: cs.primary,
-                      tooltip: getLocalText.s("Send"),
-                      onPressed: can ? _send : null,
-                    ),
+          CallbackShortcuts(
+            bindings: {
+              if (_commands.isNotEmpty) ...{
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                    _pick(-1),
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                    _pick(1),
+                for (final k in const [
+                  LogicalKeyboardKey.enter,
+                  LogicalKeyboardKey.numpadEnter,
+                ])
+                  SingleActivator(k): _send,
+              },
+            },
+            child: TextField(
+              controller: _input,
+              enabled: !_chat.locked,
+              minLines: 1,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: getLocalText.s("Message or /"),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                contentPadding:
+                    const EdgeInsetsDirectional.fromSTEB(18, 12, 8, 12),
+                suffixIcon: _chat.canStop && _input.text.trim().isEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.stop),
+                        color: cs.primary,
+                        tooltip: getLocalText.s("Stop"),
+                        onPressed: _chat.stop,
+                      )
+                    : IconButton(
+                        icon: const Icon(Icons.send),
+                        color: cs.primary,
+                        tooltip: getLocalText.s("Send"),
+                        onPressed: can ? _send : null,
+                      ),
+              ),
             ),
           ),
         ]),
       ),
+    );
+  }
+
+  Widget _commandList(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final media = MediaQuery.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      label: getLocalText.s("Commands"),
+      child: ConstrainedBox(
+        // Боком с клавиатурой помещается одна строка, остальные — прокруткой.
+        constraints: BoxConstraints(
+            maxHeight: max(
+                64, media.size.height - media.viewInsets.bottom - 200)),
+        child: Material(
+          color: cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final c in _commands) _commandRow(context, c),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _commandRow(BuildContext context, AiCommand c) {
+    final block = c.block(_chat);
+    return ListTile(
+      dense: true,
+      leading: Icon(c.icon),
+      title: Text(c.command, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(block == null
+          ? c.says
+          : '${c.title}. ${aiCommandBlockText(block)}'),
+      enabled: block == null,
+      selected: c == _chosen,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      onTap: () => _run(c),
     );
   }
 }
