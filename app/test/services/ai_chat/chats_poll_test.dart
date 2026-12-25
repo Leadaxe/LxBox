@@ -245,6 +245,28 @@ void main() {
       expect(b.polls, hasLength(5));
     });
 
+    test('не дошло, а VPN подключён давно: один повтор через тот же срок',
+        () async {
+      Future<void> wait() =>
+          Future<void>.delayed(const Duration(milliseconds: 70));
+      await b.on();
+      await b.talk('one');
+      b.chat.finish();
+      await polled(1);
+      b.onPoll = (_) => null;
+      b.clock = b.clock.add(const Duration(hours: 3));
+      await b.restart();
+      b.chat.vpnConnected();
+      await wait();
+      expect(b.polls, hasLength(1), reason: 'приложение ещё не на экране');
+      await show();
+      await polled(2);
+      await wait();
+      expect(b.polls, hasLength(3));
+      await wait();
+      expect(b.polls, hasLength(3), reason: 'повтор один');
+    });
+
     test('ошибка, обрыв и сервер без опроса — молча до следующего срока',
         () async {
       await b.on();

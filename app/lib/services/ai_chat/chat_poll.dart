@@ -39,6 +39,7 @@ class _Poll {
   bool _failed = false;
   Timer? _afterVpn;
   bool _retryOnShow = false;
+  bool _vpn = false;
 
   AiPollTimes get _times => _all._device.poll ?? const AiPollTimes();
   List<int> get _next => _times.waits.isEmpty ? _waits : _times.waits;
@@ -71,11 +72,13 @@ class _Poll {
   }
 
   void vpnConnected() {
+    _vpn = true;
     _afterVpn?.cancel();
     if (_may) _afterVpn = Timer(_all.pollAfterVpn, _retry);
   }
 
   void vpnStopped() {
+    _vpn = false;
     _afterVpn?.cancel();
     _retryOnShow = false;
   }
@@ -170,6 +173,10 @@ class _Poll {
       if (_all._disposed || _all._device.token != token) return;
       if (r == null) {
         _failed = !retry;
+        // VPN уже подключён: подключения, после которого повторить, не будет.
+        if (_failed && _vpn && !_often && !(_afterVpn?.isActive ?? false)) {
+          _afterVpn = Timer(_all.pollAfterVpn, _retry);
+        }
         return;
       }
       _failed = false;

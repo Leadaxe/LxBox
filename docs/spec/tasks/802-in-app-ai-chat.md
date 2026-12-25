@@ -615,7 +615,8 @@ requests. The terms are kept by the clock in `state.json`, errors are silent.
 - Nothing is awaited: at the start of the app, at most every two hours, then once a day
   (`rest_s`).
 - It did not get through: one more try after the VPN connects, with the delay of the
-  subscriptions (`AutoUpdater.postVpnConnectedDelay`). In the background it waits for the screen.
+  subscriptions (`AutoUpdater.postVpnConnectedDelay`); the VPN is already connected — the
+  same delay after the failure. In the background it waits for the screen.
 - A message to an ended conversation leaves it ended, to a read-only one leaves it read only.
 - A message to a conversation deleted here is shown in the L×Box chat with the line «О
   вашем разговоре от 21 декабря: «…»» (owner: «Да, Да, мне нравится»).
