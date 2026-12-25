@@ -576,7 +576,7 @@ void main() {
     test('правка своего сервера — без вопроса, ключ на новый адрес — с ним',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       const key = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=';
       Map<String, Object?> body(String k, String server, int mtu) => {
             'raw': jsonEncode({
@@ -627,7 +627,7 @@ void main() {
     test('ссылка на сервер: прежний хост — без вопроса, чужой — с ним',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       const uuid = '11111111-2222-4333-8444-555555555555';
       const link = 'vless://$uuid@node.example.com:443?security=tls'
           '&sni=node.example.com#N';
@@ -715,7 +715,7 @@ void main() {
     test('ключ приложения — с вопросом, присланная человеком ссылка — без',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
       replies = [says('ok')];
       await chat.send('add https://sub.example.com/private/abc');
@@ -2986,13 +2986,22 @@ void main() {
     });
 
     group('закрыли посреди чтений', () {
-      Future<void> closed(String call, {AiPermissions? then}) async {
+      Future<void> closed(String call,
+          {AiPermissions? then, Map<String, Object?>? reply}) async {
         await activated();
-        replies = [runs([c(call)]), says('ok')];
+        replies = [reply ?? runs([c(call)]), says('ok')];
         await chat.send('x');
         await chat.saved;
-        await store.writeConversation(
-            store.written.firstWhere((w) => w.contains('"state":"running"')));
+        await store.writeConversation(store.written
+            .firstWhere((w) => w.contains('"state":"running"'), orElse: () {
+          // Карточка данных на диск до ответа не ложится: прервать её там.
+          final j = jsonDecode(store.written.last) as Map<String, dynamic>;
+          final all = j['entries'] as List;
+          final at = all.indexWhere((e) => (e as Map)['t'] == 'data');
+          (all[at] as Map)['state'] = 'running';
+          all.removeRange(at + 1, all.length);
+          return jsonEncode(j);
+        }));
         if (then != null) {
           await store.write((await store.read()).copyWith(permissions: then));
         }
@@ -3027,6 +3036,34 @@ void main() {
         expect([calls, sent], [isEmpty, isEmpty]);
         expect((chat.entries.last as AiRunEntry).state, AiCardState.waiting);
         expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+      });
+
+      test('за чтением стоит изменение — ждёт кнопки', () async {
+        await closed('GET /state', reply: {
+          'items': [
+            {'type': 'run', 'id': 'b1', 'calls': [c('GET /state')]},
+            {'type': 'run', 'id': 'b2', 'calls': [c('POST /rules', {'a': 1})]},
+          ],
+          'done': false,
+        });
+        await chat.resumeReads();
+        expect([calls, sent], [isEmpty, isEmpty]);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+        // Кнопку нажал человек — дальше идёт всё, как обычно.
+        replies = [says('done')];
+        await chat.approveRun(chat.entries.last as AiRunEntry);
+        expect(calls.where((x) => x.startsWith('GET /state')), isNotEmpty);
+      });
+
+      test('данные ушли сами — согласие на разговор не запомнено', () async {
+        await closed('', reply: asks(['logs']));
+        replies = [says('done')];
+        await chat.resumeReads();
+        expect(event(0)['type'], 'data');
+        await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
+        replies = [asks(['logs'])];
+        await chat.send('more');
+        expect((chat.entries.last as AiDataEntry).state, AiCardState.waiting);
       });
 
       test('изменения сами не повторяются', () async {

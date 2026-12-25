@@ -1012,6 +1012,8 @@ checked on it:
 - The app was closed during reads: when the person opens the chat screen they go on by
   themselves, only if allowed without a question and the conversation is younger than 30 days,
   with a line above. A change is never repeated, the model is told to read the state.
+  They wait for the button if the same answer has a change after them: opening the chat is not
+  a permission for it. Going on by itself does not remember a consent for the conversation.
 - It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
   new conversation, for 24 hours at most. A new conversation does not know the runs
   of the old one, they are not reported. Turning the chat off removes it.

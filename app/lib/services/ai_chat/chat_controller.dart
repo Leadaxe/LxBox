@@ -1801,14 +1801,16 @@ class AiChatController extends ChangeNotifier {
 
   /// Человек вернулся в чат, а чтения прервало закрытие приложения: они идут
   /// дальше сами, если разрешены без вопроса, и об этом сказано строкой.
-  /// Изменения сами не повторяются никогда.
+  /// Изменения сами не повторяются никогда. За чтениями в том же ответе стоит
+  /// изменение — ждём кнопки: открыть чат не значит разрешить его.
   Future<void> resumeReads() async {
     await load();
-    if (_busy || _working || _unchecked || _typed) return;
+    if (!canWrite || _busy || _working || _unchecked || _typed) return;
+    if (_asks.any(_isChange)) return;
     for (final e in entries.reversed.toList()) {
       switch (e) {
         case AiRunEntry(interrupted: true, state: AiCardState.waiting)
-            when !e.changes:
+            when !e.changes && !AiBatchRunner.needsCard(e.rest):
           if (!await _isFree(e) || _busy || _working || _typed) return;
           e.interrupted = false;
           _log(e.id, 'goes on: the chat is open again');
@@ -1818,7 +1820,7 @@ class AiChatController extends ChangeNotifier {
           if (!_granted.containsAll(e.what)) return;
           e.interrupted = false;
           entries.insert(entries.indexOf(e), AiResumedEntry());
-          return approveData(e);
+          return _giveData(e);
         default:
       }
     }
@@ -1827,11 +1829,24 @@ class AiChatController extends ChangeNotifier {
   Future<void> approveData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
     _consent.addAll(e.what);
+    await _giveData(e);
+  }
+
+  /// Согласие здесь не запоминается: его даёт только кнопка.
+  Future<void> _giveData(AiDataEntry e) async {
     final turn = _turn = _turn + 1;
     _halted = false;
     await _sendData(e);
     if (turn == _turn || _typed) await _pump();
   }
+
+  /// Просьба из очереди, в которой есть изменение.
+  static bool _isChange(Map<String, dynamic> ask) =>
+      ask['calls'] is List &&
+      AiBatchRunner.needsCard([
+        for (final c in ask['calls'] as List)
+          AiCall.fromJson(c) ?? AiCall(method: '?', api: '/'),
+      ]);
 
   Future<void> declineData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
