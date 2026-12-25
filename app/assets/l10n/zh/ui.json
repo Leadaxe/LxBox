@@ -8720,6 +8720,30 @@
   "What do you need help with?": {
     "value": "您需要什么帮助？"
   },
+  "Folder “%2$s”. %1$d servers from it become standalone.": {
+    "value": {
+      "other": "文件夹“%2$s”。其中 %1$d 个服务器将变为独立服务器"
+    }
+  },
+  "Folder “%2$s” and %1$d servers in it": {
+    "value": {
+      "other": "文件夹“%2$s”及其中的 %1$d 个服务器"
+    }
+  },
+  "Subscription “%2$s” and its %1$d servers": {
+    "value": {
+      "other": "订阅“%2$s”及其 %1$d 个服务器"
+    }
+  },
+  "Folder “%s”. 1 server from it becomes standalone.": {
+    "value": "文件夹“%s”。其中 1 个服务器将变为独立服务器"
+  },
+  "Folder “%s” and 1 server in it": {
+    "value": "文件夹“%s”及其中的 1 个服务器"
+  },
+  "Subscription “%s” and its 1 server": {
+    "value": "订阅“%s”及其 1 个服务器"
+  },
   "What will be lost": {
     "value": "将会丢失的内容"
   },

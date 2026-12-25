@@ -15,6 +15,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
 import 'ai_chat_code_view.dart';
+import 'ai_chat_delete_loss.dart';
 import 'ai_chat_path_text.dart';
 import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
@@ -548,7 +549,12 @@ class AiRunCard extends StatelessWidget {
   List<Widget> _loss(BuildContext context, AiRunEntry e) {
     final asks = e.state == AiCardState.waiting;
     final back = asks || _undoNote() == null ? _return(e) : null;
-    final lost = asks ? e.lost : '';
+    final lost = [
+      if (asks) ...[
+        for (final c in e.calls) ?aiDeleteLoss(c),
+        if (e.lost.isNotEmpty) aiPresent(e.labels, e.lost),
+      ],
+    ].join('\n');
     if (lost.isEmpty && back == null) return const [];
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme.bodyMedium;
@@ -557,7 +563,7 @@ class AiRunCard extends StatelessWidget {
       if (lost.isNotEmpty) ...[
         Text(getLocalText.s("What will be lost"),
             style: const TextStyle(fontWeight: FontWeight.w500)),
-        Text(aiPresent(e.labels, lost),
+        Text(lost,
             style: text?.copyWith(color: cs.onSurfaceVariant)),
       ],
       if (back != null)

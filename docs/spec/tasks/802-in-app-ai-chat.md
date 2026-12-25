@@ -307,6 +307,10 @@ before large changes instead of a backup.
   error text.
 - **Red card** with an extra line «What will be lost» for the *Dangerous
   change* class. The class is decided by the app's table, not by the model.
+  Before the model's words the app writes its own line for a folder or a subscription,
+  because the model may not mention the servers: «Folder “Work” and 12 servers in it»;
+  with `keep_servers` — «12 servers from it become standalone»; «Subscription “X” and
+  its 40 servers» (owner, 25.12.2026).
 - A change batch is written without `?rebuild=true`; the app does one rebuild
   after the last call (Debug API tip «Batch mutation → single rebuild»).
 - A change may cut the phone off from the chat server (a rule, a Direction,
