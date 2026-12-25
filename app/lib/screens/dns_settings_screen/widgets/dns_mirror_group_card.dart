@@ -4,6 +4,7 @@ import '../../../widgets/reorder_grab_strip.dart';
 import '../dns_body_dialogs.dart';
 import '../dns_format.dart';
 import 'dns_badge.dart';
+import 'dns_ip_only_note.dart';
 import '../../../services/l10n/locale_controller.dart';
 
 /// §117 (решение №6) — атомарная mirror-группа в списке DNS Rules.
@@ -222,7 +223,11 @@ class DnsRuleAspectsTile extends StatelessWidget {
     this.ipv6Only = false,
     this.fixedIpRow,
     this.blockHttpsRow,
+    this.ipOnly = false,
   });
+
+  /// 692 — в списке правила одни IP-адреса: его DNS-правил в конфиге не будет.
+  final bool ipOnly;
 
   final String title;
   final DnsAspectRow? serverRow;
@@ -260,6 +265,11 @@ class DnsRuleAspectsTile extends StatelessWidget {
               ],
             ),
           ),
+          if (ipOnly)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 2, 12, 0),
+              child: DnsIpOnlyNote(inRouting: true),
+            ),
           if (serverRow != null)
             _aspectRow(context, getLocalText.s("Server"), serverRow!),
           if (fixedIpRow != null)

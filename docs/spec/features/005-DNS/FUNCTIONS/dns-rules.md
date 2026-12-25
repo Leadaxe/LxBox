@@ -80,6 +80,14 @@ actually emitted servers.
   without saving; Keep — stay.
 - If the config contains `query_type` or `ip_version`, the legacy `strategy`
   is removed from all DNS rules (P11).
+- IP addresses do not choose the DNS server (692). `ip_cidr`, `ip_is_private`
+  and rule-sets of IP addresses only are left out on the way to the core; a rule
+  with no domain condition left is not written to the config, with a build
+  warning and a note next to it on the DNS tab. The record does not change. A
+  rule with a set of both domains and addresses works by the domains. Exceptions:
+  rules with `match_response`, sets whose contents are unknown, and a config
+  where another rule has its own `strategy` (there a mixed set still checks the
+  addresses of the answer).
 - Orphans (a template rule without a template, a preset rule without an
   active preset) are removed on screen load and at build time.
 

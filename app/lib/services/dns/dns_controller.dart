@@ -21,10 +21,13 @@ import '../../models/parser_config.dart';
 // Перенос в services/ — отдельный шаг, не расширяем scope D1.
 import 'dns_server_resolver.dart';
 import '../../models/outbound_option.dart' show OutboundOption;
-import '../builder/build_config.dart' show varIntInBounds;
+import '../builder/build_config.dart' show cachedPresetRuleSetPaths, varIntInBounds;
+import '../builder/dns_ip_rules.dart';
 import '../builder/post_steps.dart';
 import '../builder/preset_expand.dart';
 import '../builder/rule_set_registry.dart';
+import '../rule_set_contents.dart';
+import '../rule_set_downloader.dart';
 import '../settings_storage.dart';
 import '../rule_target_servers.dart';
 import '../template_loader.dart';
@@ -46,6 +49,7 @@ class DnsSettingsSnapshot {
     this.targetServers = const [],
     required this.customRules,
     required this.dnsMirrorsByRuleId,
+    this.ruleSets = const [],
     required this.strategy,
     required this.dnsFinal,
     required this.defaultResolver,
@@ -72,6 +76,10 @@ class DnsSettingsSnapshot {
   final List<RuleTargetServer> targetServers;
   final List<CustomRule> customRules;
   final Map<String, List<DnsMirrorEntry>> dnsMirrorsByRuleId;
+
+  /// 692 — наборы правил, как их запишет сборка: по ним вкладка узнаёт
+  /// состав списков своих правил ([DnsController.ruleSetContents]).
+  final List<Map<String, dynamic>> ruleSets;
   final String strategy;
   final String dnsFinal;
   final String defaultResolver;
@@ -276,13 +284,16 @@ class DnsController {
     final mirrorSrsPaths = <String, String>{
       for (final cr in previewRules)
         // §757 — ключ — id кэша набора по ссылке.
-        for (final c in cr.cacheIds) c: '<srs>',
+        for (final c in cr.cacheIds)
+          c: await RuleSetDownloader.cachedPath(c) ?? '<srs>',
     };
+    final ruleSets = RuleSetRegistry();
     final unifiedMirrors = applyAllCustomRules(
-      RuleSetRegistry(),
+      ruleSets,
       previewRules,
       allPresets,
       srsPaths: mirrorSrsPaths,
+      presetSrsPaths: await cachedPresetRuleSetPaths(previewRules, allPresets),
     );
     // §257: правило может нести ДВА mirror'а — группируем списком.
     final dnsMirrorsByRuleId = <String, List<DnsMirrorEntry>>{};
@@ -341,6 +352,7 @@ class DnsController {
       targetServers: targetServers,
       customRules: activeRules,
       dnsMirrorsByRuleId: dnsMirrorsByRuleId,
+      ruleSets: ruleSets.getRuleSets(),
       // §327 — fallback берётся из шаблона, не из литерала-копии.
       strategy: (vars['dns_strategy']?.isNotEmpty ?? false)
           ? vars['dns_strategy']!
@@ -355,6 +367,45 @@ class DnsController {
       resolverNoStale: boolVar('dns_resolver_no_stale'),
     );
   }
+
+  /// 692 — тег набора DNS-правила `srs` в ответе [ruleSetContents].
+  static String srsRuleSetKey(DnsRuleSrs r) => 'dns_srs:${r.id}';
+
+  /// 692 — состав наборов, на которые ссылаются DNS-правила вкладки: записи
+  /// [rules] и правила маршрутизации [mirrors]. Файлы читает ядро, большие —
+  /// секундами: вкладка зовёт это после загрузки.
+  static Future<Map<String, RuleSetContents>> ruleSetContents({
+    required List<Map<String, dynamic>> ruleSets,
+    required List<DnsRuleRef> rules,
+    required Iterable<DnsMirrorEntry> mirrors,
+  }) async {
+    final srs = <String, String>{
+      for (final r in rules)
+        if (r is DnsRuleSrs)
+          srsRuleSetKey(r): ?await RuleSetDownloader.cachedPath(r.id),
+    };
+    return ruleSetContentsByTag([
+      ...ruleSets,
+      for (final e in srs.entries)
+        {'type': 'local', 'tag': e.key, 'path': e.value},
+    ], {
+      ...srs.keys,
+      ...dnsRuleSetTags([
+        for (final r in rules)
+          if (r is DnsRuleInline) r.rule,
+        for (final m in mirrors) m.body,
+      ]),
+    });
+  }
+
+  /// 692 — DNS-правило [entry] не попадёт в конфиг: в нём одни IP-адреса.
+  static bool isIpOnly(DnsRuleRef entry, Map<String, RuleSetContents> sets) =>
+      switch (entry) {
+        DnsRuleInline(:final rule) => withoutDnsIpMatch(rule, sets) == null,
+        DnsRuleSrs() =>
+          withoutDnsIpMatch({'rule_set': srsRuleSetKey(entry)}, sets) == null,
+        _ => false,
+      };
 
   /// §300 D3 — staged-запись DNS-секции (servers/rules/dns-vars). custom_rules
   /// НЕ входит — это §295 (device-required). Всегда `flush: false` — дисковый

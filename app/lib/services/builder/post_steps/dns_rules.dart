@@ -252,6 +252,7 @@ Future<void> applyCustomDns(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
         }
+        dnsEntryName[kept] = name; // 692
         outRules.add(kept);
       case DnsRuleTemplate(:final name):
         final t = templateRulesByName[name];
@@ -310,6 +311,7 @@ Future<void> applyCustomDns(
             dnsRule[e.key] = e.value;
           }
         }
+        dnsEntryName[dnsRule] = name; // 692
         outRules.add(dnsRule);
       case DnsRulePreset():
         break; // обработан выше

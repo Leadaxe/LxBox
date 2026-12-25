@@ -1296,8 +1296,9 @@ Limitations the editor itself warns about:
 
 - with port, protocol or network filters the DNS options still work, but on
   the rule's domains on any port and protocol: a DNS query carries neither;
-- with a rule-set they work only if the list contains domains: IP-only lists
-  do not match DNS queries.
+- with a rule-set they work by the domains of the list; its IP addresses do not
+  affect DNS. A list of IP addresses alone gets no DNS rules, and the DNS tab
+  says so.
 
 A rule can also be written as a raw sing-box JSON fragment (Raw JSON in
 Source): [Advanced user guide → Raw JSON](ADVANCED_USER_GUIDE.md#raw-json-and-the-view-tab-cover-fields-the-form-lacks).
@@ -2914,12 +2915,10 @@ else: another VPN app, often one with Always-on, took the only system VPN
 slot.
 
 **The VPN does not start: `validate dns rule[N]: Legacy Address Filter Fields in DNS rules is deprecated`.**
-A DNS rule points at a rule-set of IP ranges only, and with FakeIP or an IPv4
-only rule in the config the core refuses such a rule. Form rules of bare IPs get
-no DNS section, so the error comes from a rule with an `.srs` list that holds
-only IPs (GeoIP) with Dedicated server, Fixed IP or IP version set to IPv4 only, or from a user
-rule on the DNS tab that points at such a list. In that rule set Answer =
-Default and IP version = Not set, or delete the DNS rule.
+The core got a DNS rule whose rule-set has only IP addresses. The app leaves
+such rules out of the config by itself; the error remains when the core could not
+read the list or the rule comes from a mixin. In that rule set Answer = Default
+and IP version = Not set, or delete the DNS rule or the mixin.
 
 **The VPN does not start: `initialize cache-file: timeout`.**
 The previous core instance has not released its cache file yet. The app

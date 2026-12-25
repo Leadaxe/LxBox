@@ -26,6 +26,12 @@
   "Opens L×Box with these rules to review": {
     "value": "在 L×Box 中打开这些规则以供查看"
   },
+  "This list has only IP addresses; they do not suit DNS.": {
+    "value": "此列表只有 IP 地址，不适用于 DNS。"
+  },
+  "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
+    "value": "此列表只有 IP 地址，不适用于 DNS。请将其添加到路由规则。"
+  },
   "Too long for a link (%1$d of %2$d characters) — save a file instead": {
     "value": "链接过长（%1$d / %2$d 个字符）— 请改为保存文件"
   },
@@ -5727,8 +5733,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "WireGuard 配置：原样保存。标签单独存储。"
   },
-  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
-    "value": "仅适用于包含域名的规则集。在此使用纯 IP 规则集会导致 VPN 无法启动。"
+  "Works only with rule-sets that contain domains.": {
+    "value": "仅适用于包含域名的规则集。"
   },
   "Workspace name": {
     "value": "工作区名称"

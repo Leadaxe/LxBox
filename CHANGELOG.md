@@ -88,6 +88,21 @@
 
 ### Fixed
 
+- **A DNS rule works by domains; IP addresses in its list no longer matter.**
+  With a list of both, only its domains go to the server of the rule: the
+  addresses used to send other sites' queries there too. A list of IP addresses
+  alone does not get into the DNS part of the config, and the VPN starts: it used
+  to refuse to when another DNS rule had a query type or an IP version. The rule
+  itself stays, with the reason next to it on the DNS tab. The same goes for
+  `ip_cidr` and `ip_is_private` in your own DNS rule. (RU: Правило DNS работает по
+  доменам, IP-адреса в его списке больше ни на что не влияют. Если в списке есть
+  и то и другое, на сервер правила уходят только его домены: раньше из-за адресов
+  туда уходили и запросы других сайтов. Список из одних IP-адресов в DNS-часть
+  конфига не попадает, и VPN запускается: раньше он не запускался, если в другом
+  правиле DNS стоял тип запроса или версия IP. Само правило остаётся, причина
+  написана рядом с ним на вкладке DNS. То же с `ip_cidr` и `ip_is_private` в своём
+  правиле DNS.)
+
 - **An HTTPS proxy is labeled HTTPS.** The list and the server screen used to say
   HTTP. The protocol filter still has one HTTP chip for both. (RU: HTTPS-прокси
   подписан как HTTPS. Раньше в списке и на экране сервера стояло HTTP. В фильтре
