@@ -15,6 +15,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
 import 'ai_chat_code_view.dart';
+import 'ai_chat_delete_loss.dart';
 import 'ai_chat_path_text.dart';
 import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
@@ -548,7 +549,12 @@ class AiRunCard extends StatelessWidget {
   List<Widget> _loss(BuildContext context, AiRunEntry e) {
     final asks = e.state == AiCardState.waiting;
     final back = asks || _undoNote() == null ? _return(e) : null;
-    final lost = asks ? e.lost : '';
+    final lost = [
+      if (asks) ...[
+        for (final c in e.calls) ?aiDeleteLoss(c),
+        if (e.lost.isNotEmpty) aiPresent(e.labels, e.lost),
+      ],
+    ].join('\n');
     if (lost.isEmpty && back == null) return const [];
     final cs = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme.bodyMedium;
@@ -557,7 +563,7 @@ class AiRunCard extends StatelessWidget {
       if (lost.isNotEmpty) ...[
         Text(getLocalText.s("What will be lost"),
             style: const TextStyle(fontWeight: FontWeight.w500)),
-        Text(aiPresent(e.labels, lost),
+        Text(lost,
             style: text?.copyWith(color: cs.onSurfaceVariant)),
       ],
       if (back != null)
@@ -863,7 +869,11 @@ class AiNoticeCard extends StatelessWidget {
         ),
       AiNoticeKind.ownModel => (
           Icons.error_outline,
-          e.detail.isEmpty ? e.message : '${e.message}\n${e.detail}',
+          [
+            e.message,
+            if (e.detail.isNotEmpty)
+              e.model.isEmpty ? e.detail : '${e.model}: ${e.detail}',
+          ].join('\n'),
         ),
       AiNoticeKind.message => (Icons.info_outline, e.message),
       AiNoticeKind.undoFailed => (
@@ -930,6 +940,16 @@ class AiNoticeCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text, style: TextStyle(color: fg)),
+            if (e.kind == AiNoticeKind.ownModel && !e.noConnection)
+              if (e.path case final p?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(getLocalText.s("Request path: %s", aiPathWhole(p)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: cs.onSurfaceVariant)),
+                ),
             if (e.kind == AiNoticeKind.ownModel)
               if (e.retryAt case final at?) _RetryIn(at),
             if (e.noConnection)

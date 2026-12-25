@@ -21,6 +21,16 @@ String aiPathVia(AiModelPath p) => switch (p.kind) {
       AiPathKind.unknown => getLocalText.s("path unknown"),
     };
 
+/// То же с Направлением: «через Нидерланды · VPN ①».
+String aiPathWhole(AiModelPath p) => [
+      aiPathVia(p),
+      if (p.kind == AiPathKind.exit &&
+          p.exit.isNotEmpty &&
+          p.directionName.isNotEmpty)
+        p.directionName,
+      if (p.pool > 0) getLocalText.plural("pool of %d servers", p.pool),
+    ].join(' · ');
+
 /// Нет связи с поставщиком [name]: полная фраза для чата. [p] нет — путь ещё
 /// не узнали.
 String aiNoLinkText(String name, AiModelPath? p) => switch (p?.kind) {

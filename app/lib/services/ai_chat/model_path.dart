@@ -4,6 +4,7 @@ import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
 import '../../vpn/platform_channels.dart';
 import '../app_log.dart';
+import '../debug/debug_registry.dart';
 import '../settings_storage.dart';
 import 'own_model.dart' show aiModelProxy;
 
@@ -56,7 +57,10 @@ Future<List<CcConnection>> _coreConnections() async {
 
 final class AiModelPath {
   const AiModelPath(this.kind,
-      {this.direction = '', this.directionName = '', this.exit = ''});
+      {this.direction = '',
+      this.directionName = '',
+      this.exit = '',
+      this.pool = 0});
 
   final AiPathKind kind;
 
@@ -67,11 +71,16 @@ final class AiModelPath {
   /// Сервер, через который шёл запрос; пусто — ядро его соединения не назвало.
   final String exit;
 
+  /// Запрос раздавала группа с пулом: сколько в нём серверов. 0 — нет или
+  /// соединение не нашлось.
+  final int pool;
+
   Map<String, Object?> toJson() => {
         'kind': kind.name,
         if (direction.isNotEmpty) 'direction': direction,
         if (directionName.isNotEmpty) 'direction_name': directionName,
         if (exit.isNotEmpty) 'exit': exit,
+        if (pool > 0) 'pool': pool,
       };
 
   static AiModelPath? fromJson(Object? j) {
@@ -81,7 +90,8 @@ final class AiModelPath {
         AiPathKind.values.asNameMap()[j['kind']] ?? AiPathKind.unknown,
         direction: of('direction'),
         directionName: of('direction_name'),
-        exit: of('exit'));
+        exit: of('exit'),
+        pool: int.tryParse(of('pool')) ?? 0);
   }
 
   /// Проверка пути — та же, что у `/assistant/check-url`: направление берётся в
@@ -108,7 +118,9 @@ final class AiModelPath {
   /// несколько (адресов у сайта больше одного), ответ пришёл по тому, где есть
   /// принятые данные. Запрос не дошёл, а сервер выбирала группа — не
   /// называется: она сама пробует следующий, в записи остаётся последний.
-  static Future<String> _serverOf(String url, AiSentTime sent) async {
+  static Future<({String exit, int pool})> _sentVia(
+      String url, AiSentTime sent) async {
+    const unknown = (exit: '', pool: 0);
     final host = Uri.parse(url).host.toLowerCase();
     final from = sent.from.millisecondsSinceEpoch;
     final to = sent.to.millisecondsSinceEpoch;
@@ -118,7 +130,7 @@ final class AiModelPath {
       all = await aiCoreConnections();
     } catch (e) {
       AppLog.I.warning('[ai-chat] model path, server: ${e.runtimeType}');
-      return '';
+      return unknown;
     }
     for (final c in all) {
       final own = c.packageName.isEmpty ||
@@ -126,8 +138,6 @@ final class AiModelPath {
       final same = c.domain.toLowerCase() == host ||
           c.destination.toLowerCase().startsWith('$host:');
       if (!own || !same || c.createdAt < from || c.createdAt > to) continue;
-      // `[сервер, Направление]`; длиннее — между ними группа.
-      if (sent.lost && c.chains.length > 2) return '';
       found.add(c);
     }
     final most = found.map((c) => c.downlink).fold(0, max);
@@ -135,7 +145,26 @@ final class AiModelPath {
       for (final c in found)
         if (c.downlink == most) c.outbound,
     };
-    return servers.length == 1 ? servers.single : '';
+    // `[сервер, Направление]`; длиннее — между ними группа.
+    final group = found.any((c) => c.chains.length > 2);
+    return (
+      exit: servers.length != 1 || sent.lost && group ? '' : servers.single,
+      pool: found.isEmpty ? 0 : _poolOf(found.last.chains),
+    );
+  }
+
+  /// По скольким серверам раздаёт группа из [chain]; больше состава пул не
+  /// бывает.
+  static int _poolOf(List<String> chain) {
+    final config = DebugRegistry.I.home?.state.activeModel;
+    for (final tag in chain) {
+      final raw = config?.rawOf(tag);
+      if (raw?['balancer'] case final Map b) {
+        final all = (raw?['outbounds'] as List?)?.length ?? 0;
+        return min((b['pool'] as num?)?.toInt() ?? all, all);
+      }
+    }
+    return 0;
   }
 
   static Future<AiModelPath> _find(
@@ -175,12 +204,14 @@ final class AiModelPath {
       final d = (await SettingsStorage.getDirections())
           .where((d) => d.tag == tag)
           .firstOrNull;
-      final exit = await _serverOf(url, sent);
+      final (:exit, :pool) = await _sentVia(url, sent);
       // Правило может вести и прямо на сервер: направления тогда нет.
       return d == null
-          ? AiModelPath(AiPathKind.exit, exit: exit.isEmpty ? tag : exit)
+          ? AiModelPath(AiPathKind.exit, exit: exit.isEmpty ? tag : exit, pool: pool)
           : AiModelPath(AiPathKind.exit,
-              direction: tag, directionName: d.displayLabel, exit: exit);
+              direction: tag, directionName: d.displayLabel,
+              exit: exit,
+              pool: pool);
     } catch (e) {
       AppLog.I.warning('[ai-chat] model path: ${e.runtimeType}');
       return const AiModelPath(AiPathKind.unknown);

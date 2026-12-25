@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **AI chat: the deletion card says how many servers go away.** The app writes it
+  itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
+  (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
+  само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
+
 ### Changed
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
@@ -31,6 +38,14 @@
   стало с каждым запросом AI-чата: принят, ждёт карточку, прерван и почему,
   результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
   раньше чат при нём выключался молча.)
+
+- **Own model: *Connect* checks the models first.** If one does not fit, it is
+  named with the reason, with *Restore defaults* and *Connect anyway*; it takes
+  one request per model. A refusal in the chat names the model, a refusal by
+  country also the path of the request. (RU: Своя модель: «Подключить» сначала
+  проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
+  «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
+  называет модель, а отказ по стране — и путь запроса.)
 
 ### Fixed
 

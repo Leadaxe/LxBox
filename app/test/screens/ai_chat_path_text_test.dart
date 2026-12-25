@@ -56,6 +56,17 @@ void main() {
     ];
   }
 
+  test('путь под отказом: сервер, Направление, пул', () {
+    String of({String exit = 'S', String dir = 'AI NL', int pool = 0}) =>
+        aiPathWhole(AiModelPath(AiPathKind.exit,
+            direction: 'vpn-1', directionName: dir, exit: exit, pool: pool));
+    expect(of(pool: 10), 'via S · AI NL · pool of 10 servers');
+    expect(of(), 'via S · AI NL');
+    expect(of(exit: '', pool: 10), 'via AI NL · pool of 10 servers');
+    expect(of(dir: ''), 'via S');
+    expect(aiPathWhole(const AiModelPath(AiPathKind.outside)), 'past the VPN');
+  });
+
   testWidgets('обе работают, пути разные', (tester) async {
     expect(await shown(tester), [
       'L×Box server: connected · 0.4\u00A0s · via Direct',

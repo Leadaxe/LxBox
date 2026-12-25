@@ -471,6 +471,14 @@ class AiModelCaller {
   Future<AiModelPath>? get lostPath => _lostPath;
   Future<AiModelPath>? _lostPath;
 
+  /// Последний ответ — отказ по стране: каким путём шёл запрос.
+  Future<AiModelPath>? get placePath => _placePath;
+  Future<AiModelPath>? _placePath;
+
+  /// Кого спрашивали последней.
+  String get lastModel => _lastModel;
+  String _lastModel = '';
+
   /// Сколько шёл последний ответ поставщика.
   Duration? get lastTook => _lastTook;
   Duration? _lastTook;
@@ -595,14 +603,19 @@ class AiModelCaller {
   /// У своего адреса 402 и 403 бывают и об одной модели: её нет в тарифе.
   static bool _another(int status, String body, bool custom) =>
       status == 429 ||
-      custom && (status == 402 || status == 403) ||
+      custom &&
+              (status == 402 || status == 403) &&
+              !_aboutPlace.hasMatch(body) ||
       status == 404 ||
       status >= 500 ||
       status == 400 && !_aboutKey.hasMatch(body) && !_aboutPlace.hasMatch(body);
 
   /// Google: `status` отказа по стране — и всего API, и бесплатного лимита.
   static final _aboutPlace =
-      RegExp('FAILED_PRECONDITION|location is not supported');
+      RegExp('FAILED_PRECONDITION|location is not supported'
+          '|unsupported_country_region_territory'
+          '|country, region, or territory not supported',
+          caseSensitive: false);
 
   /// Те же признаки, что у сервера чата.
   static final _aboutKey = RegExp(
@@ -636,9 +649,10 @@ class AiModelCaller {
     void used(int tokens) => onUsed?.call(model, tokens, conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();
-    _lostPath = null;
+    _lostPath = _placePath = null;
     _lastTook = null;
     _lastWords = '';
+    _lastModel = model;
     for (var i = 0;; i++) {
       final from = DateTime.now();
       final client = _newClient();
@@ -663,16 +677,18 @@ class AiModelCaller {
           _lastWords = _wordsOf(own, r);
         }
         used(_tokensOf(answer));
+        final words = utf8.decode(r.bodyBytes, allowMalformed: true);
+        if (r.statusCode >= 400 && _aboutPlace.hasMatch(words)) {
+          _placePath = findPath(own.provider.baseUrl,
+              (from: from, to: DateTime.now(), lost: false));
+        }
         return (
           answer: <String, Object?>{
             'id': id,
             'status': r.statusCode,
             'body': answer,
           },
-          next: _another(
-              r.statusCode,
-              utf8.decode(r.bodyBytes, allowMalformed: true),
-              own.provider.custom),
+          next: _another(r.statusCode, words, own.provider.custom),
         );
       } catch (e) {
         if (!_notConnected(client, e)) used(0);
