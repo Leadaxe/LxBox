@@ -170,6 +170,41 @@ void main() {
         throwsA(isA<NotFound>()));
   });
 
+  test('rule-sets: набор из конфига, правило без имени так и названо', () async {
+    native = {'getVpnStatus': (_) => 'Stopped'};
+    DebugRegistry.I.home!.debugSetConfigRaw(jsonEncode({
+      'route': {
+        'rule_set': [
+          {
+            'type': 'inline',
+            'tag': 'lan',
+            'rules': [
+              {'ip_cidr': ['10.0.0.0/8'], 'port': 443},
+            ],
+          },
+          {'type': 'local', 'tag': 'gone', 'path': '/nope/gone.srs'},
+        ],
+        'rules': [
+          {'action': 'sniff'},
+          {'rule_set': ['lan'], 'action': 'reject'},
+        ],
+      },
+    }));
+    final r = await call('POST', 'rule-sets', body: {'target': '10.1.2.3'});
+    expect(r['matches'], [
+      {
+        'rule_set': 'lan', 'updated_at': null, 'matched_by': 'ip',
+        'ip': '10.1.2.3', 'conditional': true,
+        'rules': [
+          {'name': 'unnamed rule (route[1])', 'enabled': true, 'action': 'reject', 'direction': null},
+        ],
+      },
+    ]);
+    expect([for (final s in r['not_checked'] as List) (s as Map)['reason']],
+        everyElement('not_downloaded'));
+    expect([r['kind'], r['dns_error']], ['ip', '']);
+  });
+
   test('неверные параметры — 400', () async {
     for (final (path, body) in <(String, Object)>[
       ('rule-sets', {'target': ''}),

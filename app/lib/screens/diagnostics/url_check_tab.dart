@@ -103,6 +103,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   @override
   void initState() {
     super.initState();
+    _wasUp = _tunnelUp;
     widget.homeController.addListener(_onHome);
     unawaited(loadDirectionNames().then((n) {
       if (mounted) setState(() => _names = n);
@@ -125,7 +126,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     super.dispose();
   }
 
-  late bool _wasUp = _tunnelUp;
+  bool _wasUp = false;
 
   void _onHome() {
     if (!mounted) return;
