@@ -7,6 +7,7 @@ import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_delete_loss.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
+import 'package:lxbox/services/contract/group_genus.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
 
