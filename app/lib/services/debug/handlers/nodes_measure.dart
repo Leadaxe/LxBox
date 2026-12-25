@@ -82,7 +82,7 @@ Future<List<String>> _matching(
   };
   final names = [for (final m in _all(req, 'name')) _mask(m)];
   final inDirections =
-      directions.isEmpty ? null : await _tagsOfDirections(directions, model);
+      directions.isEmpty ? null : await tagsOfDirections(directions, model);
   final inSources =
       sources.isEmpty ? null : _tagsOfSources(sources, ctx.requireSub(), model);
   return [
@@ -103,7 +103,8 @@ RegExp _mask(String mask) => RegExp(
     unicode: true,
     dotAll: true);
 
-Future<Set<String>> _tagsOfDirections(
+/// Серверы Направлений [wanted] (тег или имя) вместе с серверами их групп.
+Future<Set<String>> tagsOfDirections(
     List<String> wanted, ParsedConfig model) async {
   final known = await SettingsStorage.getDirections();
   final out = <String>{};
