@@ -1019,6 +1019,12 @@ checked on it:
   `in_config` (`true`, `false`; `null` — unknown: there is no config yet, or the settings are newer),
   `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
   The owner, 25.12: it was not clear whether a server is on and would get into the build.
+- `"servers": "full"` in the server's `request` item: it takes all the servers with their bodies,
+  keys as labels. The owner, 25.12: the client does not cut information, saving tokens is the
+  server's task. Without the field — the short list above. If all of them do not fit into the step
+  (1.5 MB): `full: false` and every server in the short form; if that does not fit either, as many
+  as fit and `not_listed[]`. The keys are hidden 25 servers at a time, the window stays alive
+  (1000 servers: the longest stop is 9 ms on a Mac; not measured on a phone).
 - With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
   `servers_in_settings` counts the servers in the settings.
 - The app was closed during reads: when the person opens the chat screen they go on by

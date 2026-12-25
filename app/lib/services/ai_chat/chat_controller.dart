@@ -63,6 +63,9 @@ final class AiDataEntry extends AiChatEntry {
   final String why;
   AiCardState state;
 
+  /// Сервер чата примет все серверы целиком, а не краткий список.
+  bool allServers = false;
+
   /// Прервано закрытием приложения, ждёт [AiChatController.resumeReads].
   bool interrupted = false;
 }
@@ -1472,6 +1475,7 @@ class AiChatController extends ChangeNotifier {
             'what': [for (final k in e.what) k.name],
             'why': e.why,
             'state': e.state.name,
+            if (e.allServers) 'all_servers': true,
           },
         AiRunEntry() => !identical(e.labels, _labels)
             ? null
@@ -1622,7 +1626,9 @@ class AiChatController extends ChangeNotifier {
           {for (final k in j['what'] as List) ?AiDataKind.parse(k)},
           j['why'] as String,
           state == AiCardState.running ? AiCardState.waiting : state,
-        )..interrupted = state == AiCardState.running;
+        )
+          ..interrupted = state == AiCardState.running
+          ..allServers = j['all_servers'] == true;
       case 'run':
         final e = AiRunEntry(
           j['id'] as String,
@@ -2664,7 +2670,8 @@ class AiChatController extends ChangeNotifier {
     }
     final free = _granted.containsAll(what);
     final entry = AiDataEntry(what, _labels.maskText('${item['why'] ?? ''}'),
-        free ? AiCardState.running : AiCardState.waiting);
+        free ? AiCardState.running : AiCardState.waiting)
+      ..allServers = item['servers'] == 'full';
     entries.add(entry);
     if (free) await _sendData(entry);
   }
@@ -2673,9 +2680,10 @@ class AiChatController extends ChangeNotifier {
     final epoch = _epoch;
     e.state = AiCardState.running;
     notifyListeners();
-    final data = await _snapshot.build(e.what);
-    if (epoch != _epoch) return;
     final room = _room;
+    final data = await _snapshot.build(e.what,
+        allServers: e.allServers, room: room);
+    if (epoch != _epoch) return;
     for (final k in data.keys.toList()) {
       final size = utf8.encode(jsonEncode(data[k])).length;
       if (size > room ~/ data.length) {

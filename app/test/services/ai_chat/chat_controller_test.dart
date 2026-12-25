@@ -2985,6 +2985,25 @@ void main() {
       expect(event(1)['type'], 'results');
     });
 
+    test('сервер просит все серверы — и после перезапуска тоже', () async {
+      await activated();
+      await store.write((await store.read())
+          .copyWith(permissions: const AiPermissions(bypass: false, config: false)));
+      await restart();
+      replies = [
+        {
+          'items': [
+            {'type': 'request', 'what': ['config'], 'why': '', 'servers': 'full'},
+          ],
+          'done': false,
+        },
+      ];
+      await chat.send('x');
+      expect((chat.entries.last as AiDataEntry).allServers, isTrue);
+      await restart();
+      expect((chat.entries.last as AiDataEntry).allServers, isTrue);
+    });
+
     group('закрыли посреди чтений', () {
       Future<void> closed(String call,
           {AiPermissions? then, Map<String, Object?>? reply}) async {

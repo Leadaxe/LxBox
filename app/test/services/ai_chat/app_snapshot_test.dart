@@ -201,6 +201,41 @@ void main() {
     expect(s['bad']!['off_reason'], 'unknown outbound type: x');
   });
 
+  /// Сводка с [n] серверами, когда сервер чата просит все.
+  Future<Map> all(int n, {int? room}) async {
+    await config(n);
+    final c = (await snapshot
+        .build({AiDataKind.config}, allServers: true, room: room))['config'];
+    if (room != null) {
+      expect(utf8.encode(jsonEncode(c)).length, lessThanOrEqualTo(room));
+    }
+    return (c as Map)['servers'] as Map;
+  }
+
+  test('просят все — целиком, ключи метками', () async {
+    final s = await all(1000);
+    expect([s['total'], s['listed'], s['full']], [1000, 1000, true]);
+    expect(s, isNot(contains('not_listed')));
+    final items = s['items'] as List;
+    expect(items, hasLength(1000));
+    expect(jsonEncode(items.last), contains('192.0.2.1'));
+    expect(jsonEncode(s), isNot(contains('cHJpdmF0ZUtleUJhc2U2NA==')));
+  });
+
+  test('не поместились целиком — все, но коротко', () async {
+    final s = await all(1000, room: 250 * 1024);
+    expect([s['total'], s['listed'], s['full']], [1000, 1000, false]);
+    expect((s['items'] as List).last, isNot(contains('peers')));
+  });
+
+  test('не поместились и коротко — сколько вошло, остаток назван', () async {
+    final s = await all(1000, room: 40 * 1024);
+    final listed = s['listed'] as int;
+    expect(listed, inInclusiveRange(50, 400));
+    expect(s['items'], hasLength(listed));
+    expect(((s['not_listed'] as List).single as Map)['count'], 1000 - listed);
+  });
+
   test('вошли все — перечня не вошедших нет', () async {
     for (final n in [50, 200]) {
       expect(((await config(n))['servers'] as Map).keys,

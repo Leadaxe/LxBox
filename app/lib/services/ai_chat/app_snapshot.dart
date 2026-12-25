@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../models/template_vars.dart';
@@ -38,7 +40,10 @@ class AiAppSnapshot {
   final AiBatchRunner runner;
   final DebugRegistry _registry;
 
-  Future<Map<String, Object?>> build(Set<AiDataKind> kinds) async {
+  /// [allServers] — сервер чата объявил, что примет все серверы целиком.
+  /// [room] — сколько байт есть на все виды вместе.
+  Future<Map<String, Object?>> build(Set<AiDataKind> kinds,
+      {bool allServers = false, int? room}) async {
     await collectSecrets();
     final out = <String, Object?>{};
     for (final k in AiDataKind.values) {
@@ -47,8 +52,14 @@ class AiAppSnapshot {
         out[k.name] = await runner.read('/logs?level=error,warning');
         continue;
       }
+      if (k == AiDataKind.config) {
+        out[k.name] = await _config(
+            allServers: allServers,
+            room: room == null ? null : room ~/ kinds.length);
+        continue;
+      }
       out[k.name] = labels.mask(switch (k) {
-        AiDataKind.config => await _config(),
+        AiDataKind.config => null,
         AiDataKind.logs => null,
         AiDataKind.apps => await _apps(),
         AiDataKind.device => await _device(),
@@ -58,7 +69,8 @@ class AiAppSnapshot {
     return out;
   }
 
-  Future<Map<String, Object?>> _config() async {
+  Future<Map<String, Object?>> _config(
+      {required bool allServers, required int? room}) async {
     final doc = await SettingsStorage.exportRaw();
     // Исходный текст сервера прячется меткой целиком и модели ничего не
     // говорит, поэтому сами серверы идут отдельным списком разобранных узлов.
@@ -67,42 +79,72 @@ class AiAppSnapshot {
     final built = sub == null
         ? null
         : AiBuiltConfig(sub, _registry.home?.state.configModel);
-    final full = nodes.length <= kAiFullServers;
-    final left = <String, ({String source, int count, int enabled})>{};
-    if (!full) {
-      for (final f in nodes.skip(kAiListedServers)) {
-        final was = left[f.list.id];
-        left[f.list.id] = (
-          source: f.source.name,
-          count: (was?.count ?? 0) + 1,
-          enabled: (was?.enabled ?? 0) + (f.enabled ? 1 : 0),
-        );
-      }
-    }
-    return {
-      for (final e in doc.entries)
-        e.key: switch (e.key) {
-          'vars' when e.value is Map => {
-              for (final v in (e.value as Map).entries)
-                if (!_kSkippedVars.contains(v.key)) '${v.key}': v.value,
-            },
-          'sources' when e.value is List => [
-              for (final s in e.value as List) _source(s, full: full),
-            ],
-          _ => e.value,
+    final whole = allServers || nodes.length <= kAiFullServers;
+
+    Future<Map<String, Object?>> form({required bool whole, int? limit}) async {
+      final n = (limit ?? nodes.length).clamp(0, nodes.length);
+      final rest = labels.mask({
+        for (final e in doc.entries)
+          e.key: switch (e.key) {
+            'vars' when e.value is Map => {
+                for (final v in (e.value as Map).entries)
+                  if (!_kSkippedVars.contains(v.key)) '${v.key}': v.value,
+              },
+            'sources' when e.value is List => [
+                for (final s in e.value as List) _source(s, full: whole),
+              ],
+            _ => e.value,
+          },
+      }) as Map;
+      return {
+        for (final e in rest.entries) '${e.key}': e.value,
+        'servers': {
+          'total': nodes.length,
+          'listed': n,
+          'full': whole,
+          // Настройки новее собранного конфига: `in_config` — о прежнем.
+          'config_stale': built?.stale ?? false,
+          'items': await _items(nodes.take(n).toList(), built, whole: whole),
+          if (n < nodes.length)
+            'not_listed': labels.mask(_left(nodes.skip(n))),
         },
-      'servers': {
-        'total': nodes.length,
-        'listed': full ? nodes.length : kAiListedServers.clamp(0, nodes.length),
-        'full': full,
-        // Настройки новее собранного конфига: `in_config` — о прежнем.
-        'config_stale': built?.stale ?? false,
+      };
+    }
+
+    var out = await form(
+        whole: whole, limit: whole || allServers ? null : kAiListedServers);
+    if (room == null || _size(out) <= room) return out;
+    // Не поместилось: все серверы, но коротко, а потом — сколько войдёт.
+    if (whole) out = await form(whole: false);
+    final over = _size(out) - room;
+    if (over <= 0) return out;
+    final items = (out['servers'] as Map)['items'] as List;
+    // Запас — на перечень не вошедших.
+    var free = over + 4096, n = items.length;
+    while (n > 0 && free > 0) {
+      free -= _size(items[--n]) + 1;
+    }
+    return form(whole: false, limit: n);
+  }
+
+  static int _size(Object? json) => utf8.encode(jsonEncode(json)).length;
+
+  /// Сколько серверов прячется за раз: между порциями окно успевает
+  /// нарисовать кадр.
+  static const _portion = 25;
+
+  Future<List<Object?>> _items(List<AiServerFact> nodes, AiBuiltConfig? built,
+      {required bool whole}) async {
+    final out = <Object?>[];
+    for (var at = 0; at < nodes.length; at += _portion) {
+      if (at > 0) await Future<void>.delayed(Duration.zero);
+      final masked = labels.mask({
         'items': [
-          for (final f in nodes.take(full ? nodes.length : kAiListedServers))
+          for (final f in nodes.skip(at).take(_portion))
             {
               'source': f.source.name,
               'source_id': f.list.id,
-              if (full)
+              if (whole)
                 ...f.node.emit(TemplateVars.empty).map
               else ...{
                 'tag': f.node.tag,
@@ -112,18 +154,27 @@ class AiAppSnapshot {
               ...built!.stateOf(f),
             },
         ],
-        if (left.isNotEmpty)
-          'not_listed': [
-            for (final MapEntry(key: id, value: s) in left.entries)
-              {
-                'source': s.source,
-                'source_id': id,
-                'count': s.count,
-                'enabled': s.enabled,
-              },
-          ],
-      },
-    };
+      }) as Map;
+      out.addAll(masked['items'] as List);
+    }
+    return out;
+  }
+
+  /// Не вошедшие в список — по источникам.
+  static List<Object?> _left(Iterable<AiServerFact> nodes) {
+    final by = <String, List<AiServerFact>>{};
+    for (final f in nodes) {
+      by.putIfAbsent(f.list.id, () => []).add(f);
+    }
+    return [
+      for (final MapEntry(key: id, value: l) in by.entries)
+        {
+          'source': l.first.source.name,
+          'source_id': id,
+          'count': l.length,
+          'enabled': l.where((f) => f.enabled).length,
+        },
+    ];
   }
 
   /// Запись источника без текста и тела узлов — они в `servers`.
