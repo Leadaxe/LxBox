@@ -1,1 +1,1 @@
-VPN client: 12+ protocols, subscriptions, app routing, balancing, traffic stats
+VPN client: 17 protocols, AI assistant, subscriptions, app routing, balancing
