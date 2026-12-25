@@ -1645,6 +1645,35 @@ void main() {
     });
   });
 
+  test('отказ называет модель, а по стране — и путь; хранится', () async {
+    await activated();
+    provider = (n, r) => http.Response(
+        '[{"error":{"code":400,"message":"User location is not supported for '
+        'the API use.","status":"FAILED_PRECONDITION"}}]',
+        400);
+    await chat.send('hi');
+    expect([notice().model, notice().noConnection], [_low, false]);
+    path.complete(const AiModelPath(AiPathKind.exit,
+        direction: 'vpn-1', directionName: 'AI NL', exit: 'S', pool: 3));
+    await pumpEventQueue();
+    expect([notice().path!.exit, notice().path!.pool], ['S', 3]);
+    await chat.saved;
+    final again = create();
+    await again.open();
+    final n = again.entries.last as AiNoticeEntry;
+    expect([n.model, n.path!.pool], [_low, 3]);
+    again.dispose();
+  });
+
+  test('другой отказ — модель без пути', () async {
+    await activated();
+    provider = (n, r) => http.Response('{"error":{"message":"busy"}}', 500);
+    await chat.send('hi');
+    path.complete(const AiModelPath(AiPathKind.vpnOff));
+    await pumpEventQueue();
+    expect([notice().model, notice().path], [_low, null]);
+  });
+
   test('ключ с пробелами и переводом строки', () {
     expect(AiOwnModel.cleanKey(' AIza\nSy \u200B12\t3\r\n'), 'AIzaSy123');
   });

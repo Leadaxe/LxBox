@@ -219,6 +219,57 @@ void main() {
     expect(find.text('Limit used: 0%'), findsOneWidget);
   });
 
+  testWidgets('«Подключить» само проверяет модели; все подошли — сразу',
+      (tester) async {
+    await start(tester);
+    await tester.tap(find.text('Connect your own model'));
+    await tester.pumpAndSettle();
+    await tester.enterText(keyField, 'AIza-12345678');
+    await tester.pump(const Duration(seconds: 2));
+    Future<void> tap(String text) async {
+      await tester.ensureVisible(find.text(text));
+      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(find.text(text)));
+      await quiet(tester);
+    }
+
+    final names = aiProviders.first.levels
+        .expand(aiProviders.first.modelsOf)
+        .toSet();
+    List<Map<String, Object?>> checks({int bad = -1}) => [
+          for (var i = 0; i < names.length; i++) ...[
+            {'ok': true},
+            i == bad
+                ? {
+                    'error': {
+                      'code': 'own_model_failed',
+                      'message': 'Failed',
+                      'model_status': 400,
+                      'detail': 'unexpected model name format',
+                    },
+                  }
+                : {'check': {'ok': true, 'tools': true}},
+          ],
+        ];
+    replies = checks(bad: names.length - 1);
+    await tap('Connect');
+    expect(find.textContaining('big — unexpected model name format'),
+        findsOneWidget);
+    expect(chat.ownModel, isNull);
+    // Поправили — спрашивают заново.
+    await tester.ensureVisible(keyField);
+    await tester.enterText(keyField, 'AIza-123456789');
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('Did not pass the check:'), findsNothing);
+    replies = [
+      ...checks(),
+      {'ok': true},
+      {'items': [{'type': 'text', 'text': 'Hello'}], 'done': true},
+    ];
+    await tap('Connect');
+    expect([chat.active, chat.ownModel?.key], [true, 'AIza-123456789']);
+  });
+
   testWidgets('своя модель: подключение, список моделей, отказ, промокод',
       (tester) async {
     await start(tester);
@@ -265,7 +316,13 @@ void main() {
     expect(find.textContaining('cannot perform actions'), findsNothing);
     expect(find.textContaining('Google model: answers'), findsOneWidget);
     expect(find.text('Fits'), findsWidgets);
+    // Одна модель проверку не прошла: она названа, решает человек.
     await tap('Connect');
+    expect([chat.active, chat.ownModel], [false, null]);
+    expect(find.text('Did not pass the check:'), findsOneWidget);
+    expect(find.textContaining('lite-2 — Cannot call functions'), findsOneWidget);
+    expect(find.text('Connect'), findsNothing);
+    await tap('Connect anyway');
     expect([chat.active, chat.hasPromo, chat.ownModel!.key],
         [true, false, 'AIza-12345678']);
 

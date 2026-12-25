@@ -307,6 +307,10 @@ before large changes instead of a backup.
   error text.
 - **Red card** with an extra line «What will be lost» for the *Dangerous
   change* class. The class is decided by the app's table, not by the model.
+  Before the model's words the app writes its own line for a folder or a subscription,
+  because the model may not mention the servers: «Folder “Work” and 12 servers in it»;
+  with `keep_servers` — «12 servers from it become standalone»; «Subscription “X” and
+  its 40 servers» (owner, 25.12.2026).
 - A change batch is written without `?rebuild=true`; the app does one rebuild
   after the last call (Debug API tip «Batch mutation → single rebuild»).
 - A change may cut the phone off from the chat server (a rule, a Direction,
@@ -652,6 +656,12 @@ on 29 servers, and the card named it after the first of them.
 связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
 писать как идут». The look is by the mockups, approved by AI PM.
 
+- **Connect** asks every model that has not been checked yet (one request each). All fit: it
+  connects at once. Otherwise «Did not pass the check:» lists them with reasons, with *Restore
+  defaults*, and the button becomes *Connect anyway*: no ban. For Google without a list the text is
+  «The ones below are already chosen» instead of «Type the names by hand»: people typed the name
+  of their key there. A refusal in the chat starts with the name of the model; a refusal by country
+  has a line «Request path: via <server> · <Direction> · pool of N servers», a fact without advice.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button
