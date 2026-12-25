@@ -53,10 +53,12 @@
 - **Own model: the server named in a lost connection and in Check connection.**
   When a Direction spreads connections over several servers, another server could
   be named. Now it is the one that very request went through; if it is not known,
-  only the Direction is named. (RU: Своя модель: сервер в сообщении об обрыве
+  only the Direction is named. When the connection is lost in such a Direction,
+  no server is named: the core tries the next one itself. (RU: Своя модель: сервер в сообщении об обрыве
   связи и в «Проверить связь». Если Направление раздаёт соединения по нескольким
   серверам, мог быть назван не тот. Теперь это сервер, через который шёл сам
-  запрос; если он не известен, названо только Направление.)
+  запрос; если он не известен, названо только Направление. При обрыве
+  в таком Направлении сервер не называется: ядро само пробует следующий.)
 
 - **Own model: the model field on a narrow screen.** The hint is not cut with
   large text, and a search left in the field no longer looks like an added
