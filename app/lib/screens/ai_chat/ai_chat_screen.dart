@@ -46,7 +46,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (had != _input.text.trim().isEmpty) setState(() {});
     });
     _chat.entered();
-    unawaited(_chat.open());
+    unawaited(_chat.open().then((_) => _chat.resumeReads()));
   }
 
   @override
@@ -347,6 +347,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
             text: getLocalText.s("Stopped"),
             state: AiCardState.done,
             icon: Icons.stop),
+        AiResumedEntry() => AiServiceLine(
+            text: aiResumedText(),
+            state: AiCardState.done),
         AiAsksFirstEntry() => AiServiceLine(
             text: aiAsksFirstText(), state: AiCardState.done),
         AiVpnBackEntry() => AiServiceLine(

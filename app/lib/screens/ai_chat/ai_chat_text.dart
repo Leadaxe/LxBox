@@ -19,6 +19,10 @@ String aiSecretName(AiSecret s) => switch (s.origin) {
       AiSecretOrigin.other => getLocalText.s("saved in the app"),
     };
 
+/// Прерванные чтения пошли дальше.
+String aiResumedText() => getLocalText
+    .s("Reading was interrupted when the app closed. It goes on now.");
+
 /// Строка «VPN включило приложение».
 String aiVpnBackText(AiVpnBackEntry e) => e.error == null
     ? getLocalText.s("The changes stopped on an error. The app turned the VPN back on.")

@@ -1009,6 +1009,9 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
+- The app was closed during reads: when the person opens the chat screen they go on by
+  themselves, only if allowed without a question and the conversation is younger than 30 days,
+  with a line above. A change is never repeated, the model is told to read the state.
 - It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
   new conversation, for 24 hours at most. A new conversation does not know the runs
   of the old one, they are not reported. Turning the chat off removes it.

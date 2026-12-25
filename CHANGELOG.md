@@ -57,6 +57,12 @@
   результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
   раньше чат при нём выключался молча.)
 
+- **AI chat goes on reading after the app was closed.** When you open the chat
+  again, interrupted reads continue by themselves if they are allowed without a
+  question, and a line says so. Changes are never repeated. (RU: AI-чат
+  продолжает чтение, прерванное закрытием приложения. Когда вы снова откроете
+  чат, оно пойдёт дальше само, если разрешено без вопроса, и об этом скажет
+  строка. Изменения сами не повторяются никогда.)
 - **Own model: *Connect* checks the models first.** If one does not fit, it is
   named with the reason, with *Restore defaults* and *Connect anyway*; it takes
   one request per model. A refusal in the chat names the model, a refusal by

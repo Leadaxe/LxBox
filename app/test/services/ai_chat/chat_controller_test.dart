@@ -2985,6 +2985,58 @@ void main() {
       expect(event(1)['type'], 'results');
     });
 
+    group('закрыли посреди чтений', () {
+      Future<void> closed(String call, {AiPermissions? then}) async {
+        await activated();
+        replies = [runs([c(call)]), says('ok')];
+        await chat.send('x');
+        await chat.saved;
+        await store.writeConversation(
+            store.written.firstWhere((w) => w.contains('"state":"running"')));
+        if (then != null) {
+          await store.write((await store.read()).copyWith(permissions: then));
+        }
+        calls.clear();
+        sent.clear();
+        chat.dispose();
+        chat = create();
+        await chat.open();
+      }
+
+      test('вернулись в чат — идут дальше сами, и это видно', () async {
+        await closed('GET /state');
+        expect(calls, isEmpty); // само открытие приложения ничего не читает
+        replies = [says('done')];
+        await chat.resumeReads();
+        expect(calls, ['GET /state']);
+        expect((sent.single['events'] as List).single['type'], 'results');
+        final at = chat.entries.indexWhere((e) => e is AiResumedEntry);
+        expect((chat.entries[at + 1] as AiRunEntry).state, AiCardState.done);
+        expect((chat.entries.last as AiAnswerEntry).text, 'done');
+        // Второй раз — нечего; строка переживает перезапуск.
+        await chat.resumeReads();
+        expect(calls, hasLength(1));
+        await restart();
+        expect(chat.entries.whereType<AiResumedEntry>(), hasLength(1));
+      });
+
+      test('читать без вопроса не разрешено — ждёт человека', () async {
+        await closed('GET /state',
+            then: const AiPermissions(bypass: false, api: false));
+        await chat.resumeReads();
+        expect([calls, sent], [isEmpty, isEmpty]);
+        expect((chat.entries.last as AiRunEntry).state, AiCardState.waiting);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+      });
+
+      test('изменения сами не повторяются', () async {
+        await closed('POST /rules');
+        await chat.resumeReads();
+        expect(calls.where((x) => x.startsWith('POST')), isEmpty);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+      });
+    });
+
     test('закрыли посреди изменений: не повторяются, модель узнаёт', () async {
       await activated();
       replies = [runs([c('POST /rules', {'a': 1})]), says('ok')];
