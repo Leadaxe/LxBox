@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../services/app_log.dart';
 
 /// Служебные вызовы, на которые Android не ответил в срок: сами по себе не
@@ -39,6 +41,14 @@ class SlowCallsLog {
     } else {
       _timer = Timer(quiet, _flush);
     }
+  }
+
+  /// Счётчик общий на процесс: в связке тестов его оставляет чужой тест.
+  @visibleForTesting
+  void resetForTest() {
+    _timer?.cancel();
+    _timer = null;
+    _count = 0;
   }
 
   void _flush() {

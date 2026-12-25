@@ -23,6 +23,7 @@ void main() {
 
   setUp(() {
     AppLog.I.clear();
+    SlowCallsLog.I.resetForTest();
     // Android молчит.
     messenger.setMockMethodCallHandler(
         channel, (_) => Completer<Object?>().future);
@@ -56,6 +57,17 @@ void main() {
     unawaited(BoxVpnClient().stopVPN());
     await tester.pump(const Duration(seconds: 10));
     expect(lines(DebugLevel.error).single, contains('stopVPN timed out'));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('начатая серия чужого теста не мешает', (tester) async {
+    SlowCallsLog.I.add('getVpnStatus', const Duration(seconds: 3));
+    SlowCallsLog.I.resetForTest();
+    unawaited(BoxVpnClient().getCoreVersion());
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(SlowCallsLog.quiet);
+    expect(lines(DebugLevel.info).single,
+        startsWith('The VPN service was slow to answer: 1 request in '));
     await tester.pump(const Duration(seconds: 1));
   });
 
