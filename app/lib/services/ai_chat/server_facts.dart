@@ -6,6 +6,7 @@ import '../../models/node_warning.dart';
 import '../../models/server_list.dart';
 import '../node_hash.dart';
 import '../tag_resolver.dart';
+import '../url_mask.dart' show publicLinkKeys;
 
 /// Сервер из настроек и что с ним на деле: включён ли, попал ли в конфиг.
 class AiServerFact {
@@ -27,20 +28,31 @@ class AiServerFact {
   final StoredWarning? verdict;
 
   bool get enabled => selfOn && list.enabled;
-  bool get own => list is! SubscriptionServers;
 }
 
+/// Подписка с открытого сайта (GitHub и другие из [publicLinkKeys]): её ссылка
+/// видна, а сами серверы сервер чата берёт из файла. С ключом в параметрах
+/// файл ему не открыть — это обычная подписка.
+bool aiPublicSource(SubscriptionServers l) =>
+    publicLinkKeys(l.url)?.isEmpty ?? false;
+
 /// Все серверы настроек, и выключенные члены папок тоже: [ServerList.nodes]
-/// их не отдаёт. Порядок: включённые, потом выключенные; в каждой части
-/// сначала добавленные самим человеком, потом подписки.
+/// их не отдаёт. Порядок владельца, 25.12: отдельные серверы, папки,
+/// автогруппы, подписки; внутри вида сначала включённые.
 List<AiServerFact> aiServerFacts(SubscriptionController sub) {
   final all = [
     for (final e in sub.entries) ..._factsOf(e),
   ];
+  int rank(AiServerFact f) => switch (f.list) {
+        SubscriptionServers() => 3,
+        _ when f.node is AutoSelectSpec => 2,
+        FolderServers() => 1,
+        UserServer() => 0,
+      };
   return [
-    for (final on in const [true, false])
-      for (final own in const [true, false])
-        ...all.where((f) => f.enabled == on && f.own == own),
+    for (var i = 0; i < 4; i++)
+      for (final on in const [true, false])
+        ...all.where((f) => f.enabled == on && rank(f) == i),
   ];
 }
 

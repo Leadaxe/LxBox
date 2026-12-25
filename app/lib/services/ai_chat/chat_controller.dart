@@ -2673,9 +2673,9 @@ class AiChatController extends ChangeNotifier {
     final epoch = _epoch;
     e.state = AiCardState.running;
     notifyListeners();
-    final data = await _snapshot.build(e.what);
-    if (epoch != _epoch) return;
     final room = _room;
+    final data = await _snapshot.build(e.what, room: room);
+    if (epoch != _epoch) return;
     for (final k in data.keys.toList()) {
       final size = utf8.encode(jsonEncode(data[k])).length;
       if (size > room ~/ data.length) {

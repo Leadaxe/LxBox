@@ -1010,10 +1010,12 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
-- Settings with more than 50 servers go as a short list, 200 at most: enabled
-  servers first, then disabled; in each part separate servers and folders, then subscriptions.
-  Disabled members of folders are in the list too. The rest are counted by source in
-  `servers.not_listed[]` (`source`, `source_id`, `count`, `enabled`).
+- Up to 50 servers go with their bodies, more — a short line for each, none is left out: name, type,
+  address and state. The order is the owner's, 25.12: servers, Directions, folders, chains and auto
+  groups, subscriptions; inside a kind the enabled ones first. Disabled members of folders are in the
+  list too. What does not fit into the step (1.5 MB) goes short; if that is not enough, disabled
+  servers leave the list first and are counted by source in `servers.not_listed[]` (`source`,
+  `source_id`, `count`, `enabled`). Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
 - Each server says what became of it: `enabled` (itself and its source), `off_by`
   (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
   `in_config` (`true`, `false`; `null` — unknown: there is no config yet, or the settings are newer),
