@@ -1,7 +1,5 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 
-import '../../models/node_spec.dart';
-import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
@@ -12,6 +10,7 @@ import 'batch_runner.dart';
 import 'data_kinds.dart';
 import 'network_facts.dart';
 import 'secret_labels.dart';
+import 'server_facts.dart';
 
 /// До этого числа серверы уходят целиком, больше — кратким списком.
 const int kAiFullServers = 50;
@@ -63,22 +62,21 @@ class AiAppSnapshot {
     final doc = await SettingsStorage.exportRaw();
     // Исходный текст сервера прячется меткой целиком и модели ничего не
     // говорит, поэтому сами серверы идут отдельным списком разобранных узлов.
-    // Сначала то, что человек добавил сам: за большой подпиской отдельный
-    // сервер выпал бы из списка, и модель решила бы, что его нет.
-    final entries = _registry.sub?.entries ?? const [];
-    final nodes = <({NodeSpec node, String source, String sourceId})>[
-      for (final subscription in const [false, true])
-        for (final e in entries)
-          if (e.list is SubscriptionServers == subscription)
-            for (final NodeSpec n in e.list.nodes)
-              (node: n, source: e.name, sourceId: e.id),
-    ];
+    final sub = _registry.sub;
+    final nodes = sub == null ? const <AiServerFact>[] : aiServerFacts(sub);
+    final built = sub == null
+        ? null
+        : AiBuiltConfig(sub, _registry.home?.state.configModel);
     final full = nodes.length <= kAiFullServers;
-    final left = <String, ({String source, int count})>{};
+    final left = <String, ({String source, int count, int enabled})>{};
     if (!full) {
-      for (final n in nodes.skip(kAiListedServers)) {
-        left[n.sourceId] =
-            (source: n.source, count: (left[n.sourceId]?.count ?? 0) + 1);
+      for (final f in nodes.skip(kAiListedServers)) {
+        final was = left[f.list.id];
+        left[f.list.id] = (
+          source: f.source.name,
+          count: (was?.count ?? 0) + 1,
+          enabled: (was?.enabled ?? 0) + (f.enabled ? 1 : 0),
+        );
       }
     }
     return {
@@ -97,24 +95,32 @@ class AiAppSnapshot {
         'total': nodes.length,
         'listed': full ? nodes.length : kAiListedServers.clamp(0, nodes.length),
         'full': full,
+        // Настройки новее собранного конфига: `in_config` — о прежнем.
+        'config_stale': built?.stale ?? false,
         'items': [
-          for (final n in nodes.take(full ? nodes.length : kAiListedServers))
+          for (final f in nodes.take(full ? nodes.length : kAiListedServers))
             {
-              'source': n.source,
-              'source_id': n.sourceId,
+              'source': f.source.name,
+              'source_id': f.list.id,
               if (full)
-                ...n.node.emit(TemplateVars.empty).map
+                ...f.node.emit(TemplateVars.empty).map
               else ...{
-                'tag': n.node.tag,
-                'type': n.node.protocol,
-                'server': n.node.server,
+                'tag': f.node.tag,
+                'type': f.node.protocol,
+                'server': f.node.server,
               },
+              ...built!.stateOf(f),
             },
         ],
         if (left.isNotEmpty)
           'not_listed': [
             for (final MapEntry(key: id, value: s) in left.entries)
-              {'source': s.source, 'source_id': id, 'count': s.count},
+              {
+                'source': s.source,
+                'source_id': id,
+                'count': s.count,
+                'enabled': s.enabled,
+              },
           ],
       },
     };

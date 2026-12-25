@@ -5,7 +5,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/core_reject_verdict.dart';
 import 'package:lxbox/models/home_state.dart';
+import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/node_warning.dart';
+import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/ai_chat/app_snapshot.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/data_kinds.dart';
@@ -71,7 +75,7 @@ void main() {
         [230, 200, false]);
     expect(servers['items'], hasLength(200));
     expect(((servers['items'] as List).first as Map).keys,
-        ['source', 'source_id', 'tag', 'type', 'server']);
+        ['source', 'source_id', 'tag', 'type', 'server', 'enabled', 'in_config']);
   });
 
   test('свой сервер и папка за большой подпиской — первыми, прочие по источникам',
@@ -93,11 +97,108 @@ void main() {
     expect([servers['total'], servers['listed']], [234, 200]);
     expect([
       for (final x in servers['not_listed'] as List)
-        [(x as Map)['source_id'], x['count']],
+        [(x as Map)['source_id'], x['count'], x['enabled']],
     ], [
-      ['s1', 32],
-      ['s2', 2],
+      ['s1', 32, 32],
+      ['s2', 2, 2],
     ]);
+  });
+
+  /// Серверы сводки после сборки [config]; [stale] — настройки новее её.
+  Future<Map<String, Map>> states(List<ServerList> lists,
+      {Map<String, Object?>? config,
+      Map<String, NodeSpec> built = const {},
+      Map<String, List<NodeWarning>> warnings = const {},
+      bool stale = false}) async {
+    await SettingsStorage.saveServerLists(lists);
+    DebugRegistry.I.home!
+        .debugSetConfigRaw(config == null ? '' : jsonEncode(config));
+    DebugRegistry.I.sub!
+      ..debugSetEntries([for (final l in lists) SubscriptionEntry(list: l)])
+      ..debugSetLastEmittedTagMap(built)
+      ..debugSetLastBuildWarningsByTag(warnings)
+      ..configDirty = stale;
+    final c = (await snapshot.build({AiDataKind.config}))['config'] as Map;
+    expect((c['servers'] as Map)['config_stale'], stale);
+    return {
+      for (final n in (c['servers'] as Map)['items'] as List)
+        (n as Map)['tag'] as String: n,
+    };
+  }
+
+  test('выключен сам, выключен источник, выключен член папки', () async {
+    final off = wgNode('off-sub');
+    final s = await states([
+      subscription('s1', [off, wgNode('on-sub')], disabled: {'off-sub': DateTime(2026)}),
+      userServer('u1', wgNode('off-own'), enabled: false),
+      folder('f1', 'Work',
+          [member(wgNode('off-member'), enabled: false), member(wgNode('on'))]),
+      folder('f2', 'Off', [
+        member(wgNode('by-folder')),
+        member(wgNode('both'), enabled: false),
+      ], enabled: false),
+    ]);
+    // Включённые первыми, в каждой части сначала свои.
+    expect(s.keys, [
+      'on', 'on-sub', // включённые
+      'off-own', 'off-member', 'by-folder', 'both', 'off-sub',
+    ]);
+    expect({for (final e in s.entries) e.key: e.value['off_by']}, {
+      'on': null,
+      'on-sub': null,
+      'off-own': 'server',
+      'off-member': 'server',
+      'by-folder': 'source',
+      'both': 'both',
+      'off-sub': 'server',
+    });
+    expect(s['on']!['enabled'], isTrue);
+    expect(s['off-member']!['enabled'], isFalse);
+    // Конфига ещё не собирали.
+    expect(s['on']!['in_config'], isNull);
+  });
+
+  test('попал ли в конфиг и почему нет', () async {
+    final a = wgNode('a'), lost = wgNode('lost');
+    final lists = [
+      subscription('s1', [a, lost]),
+      userServer('u1', wgNode('off'), enabled: false),
+    ];
+    final config = {
+      'endpoints': [
+        {'type': 'wireguard', 'tag': 'a-1'},
+      ],
+    };
+    final built = {'a-1': a, 'lost': lost};
+    final warnings = {
+      'lost': <NodeWarning>[const UnsupportedProtocolWarning('zzz')],
+    };
+    var s = await states(lists,
+        config: config, built: built, warnings: warnings);
+    expect([for (final n in s.values) n['in_config']], [true, false, false]);
+    expect((s['lost']!['not_in_config_because'] as List).single,
+        contains('zzz'));
+    expect(s['off'], isNot(contains('not_in_config_because')));
+    // Настройки новее: про не вошедший пока неизвестно.
+    s = await states(lists,
+        config: config, built: built, warnings: warnings, stale: true);
+    expect([for (final n in s.values) n['in_config']], [true, null, false]);
+  });
+
+  test('выключило приложение по ответу ядра — причина дословно', () async {
+    final n = wgNode('bad');
+    final s = await states([
+      UserServer(
+        id: 'u1',
+        name: '',
+        enabled: false,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        nodes: [n],
+        warnings: [StoredWarning.coreRejected('unknown outbound type: x')],
+      ),
+    ]);
+    expect(s['bad']!['off_reason'], 'unknown outbound type: x');
   });
 
   test('вошли все — перечня не вошедших нет', () async {

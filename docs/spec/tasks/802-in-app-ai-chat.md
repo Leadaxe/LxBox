@@ -1010,9 +1010,16 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
-- Settings with more than 50 servers go as a short list, 200 at most: separate servers and folders
-  first, then subscriptions. The rest are counted by source in `servers.not_listed[]`
-  (`source`, `source_id`, `count`). With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
+- Settings with more than 50 servers go as a short list, 200 at most: enabled
+  servers first, then disabled; in each part separate servers and folders, then subscriptions.
+  Disabled members of folders are in the list too. The rest are counted by source in
+  `servers.not_listed[]` (`source`, `source_id`, `count`, `enabled`).
+- Each server says what became of it: `enabled` (itself and its source), `off_by`
+  (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
+  `in_config` (`true`, `false`; `null` — unknown: there is no config yet, or the settings are newer),
+  `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
+  The owner, 25.12: it was not clear whether a server is on and would get into the build.
+- With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
   `servers_in_settings` counts the servers in the settings.
 - The app was closed during reads: when the person opens the chat screen they go on by
   themselves, only if allowed without a question and the conversation is younger than 30 days,

@@ -1,5 +1,6 @@
 import '../../../models/background_mode.dart';
 import '../../../vpn/box_vpn_client.dart';
+import '../../ai_chat/server_facts.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -42,7 +43,7 @@ Future<DebugResponse> _root(DebugRequest req, DebugContext ctx) async {
   final sub = ctx.requireSub();
   json['config_dirty'] = sub.configDirty;
   json['servers_in_settings'] =
-      sub.entries.fold<int>(0, (n, e) => n + e.list.nodes.length);
+      aiServerFacts(sub).length;
   return JsonResponse(json);
 }
 
