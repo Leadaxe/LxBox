@@ -136,8 +136,9 @@ chat.
 
 If your message has a new link to a subscription, a server or a page, the app asks
 before sending: send with it or cut it out. The assistant does not see a link that
-was cut out, but can add it to the app. A link goes without asking if you turned on
-**Always trust** or **Bypass permissions**. The keys and subscriptions the app
+was cut out, but can add it to the app. A link goes without asking if you ticked
+**Always trust** or if **Bypass permissions** is on; with a promo code it is on from
+the start. The keys and subscriptions the app
 already has are replaced with labels in any case.
 
 ## Where the data goes
