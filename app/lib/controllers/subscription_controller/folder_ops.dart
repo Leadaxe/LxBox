@@ -982,7 +982,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final decoded = decode(input.trim());
       records = (decoded is UriLines && decoded.records != null) ||
           decoded is ProfileConfig;
-      nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
+      nodes = parseForFolder(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
     }

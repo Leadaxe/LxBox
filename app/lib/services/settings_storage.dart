@@ -896,6 +896,17 @@ class SettingsStorage {
   static Future<void> markFolderAllAutoNodesMigrated() =>
       _markFolderAllAutoNodesMigrated();
 
+  /// Разовое включение серверов MASQUE ([kMasqueRejectsRestoredKey]) прошло.
+  static Future<bool> getMasqueRejectsRestored() async =>
+      (await _load())[kMasqueRejectsRestoredKey] == true;
+
+  static Future<void> markMasqueRejectsRestored() async {
+    final data = await _load();
+    data[kMasqueRejectsRestoredKey] = true;
+    _cache = data;
+    await _save();
+  }
+
   // ---------------------------------------------------------------------------
   // Route final outbound
   // ---------------------------------------------------------------------------
