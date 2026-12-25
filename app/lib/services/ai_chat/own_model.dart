@@ -680,7 +680,7 @@ class AiModelCaller {
         _lostPath = generation == _generation && _notConnected(client, e)
             ? _lostPath ??
                 findPath(
-                    own.provider.baseUrl, (from: from, to: DateTime.now()))
+                    own.provider.baseUrl, (from: from, to: DateTime.now(), lost: true))
             : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
         AppLog.I.warning('[ai-chat] model $model: '

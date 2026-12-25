@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
 import '../../vpn/platform_channels.dart';
@@ -27,8 +29,9 @@ enum AiPathKind {
   unknown,
 }
 
-/// Когда шёл запрос: по этому времени ядро находит его соединение.
-typedef AiSentTime = ({DateTime from, DateTime to});
+/// Когда шёл запрос: по этому времени ядро находит его соединение. [lost] — до
+/// адреса он не дошёл.
+typedef AiSentTime = ({DateTime from, DateTime to, bool lost});
 
 typedef AiFindPath = Future<AiModelPath> Function(String url, AiSentTime sent);
 
@@ -101,12 +104,15 @@ final class AiModelPath {
 
   static Future<void> _queue = Future.value();
 
-  /// Сервер последнего соединения приложения с этим адресом за время запроса.
+  /// Сервер, через который запрос дошёл: соединений за это время бывает
+  /// несколько (адресов у сайта больше одного), ответ пришёл по тому, где есть
+  /// принятые данные. Запрос не дошёл, а сервер выбирала группа — не
+  /// называется: она сама пробует следующий, в записи остаётся последний.
   static Future<String> _serverOf(String url, AiSentTime sent) async {
     final host = Uri.parse(url).host.toLowerCase();
     final from = sent.from.millisecondsSinceEpoch;
     final to = sent.to.millisecondsSinceEpoch;
-    CcConnection? found;
+    final found = <CcConnection>[];
     final List<CcConnection> all;
     try {
       all = await aiCoreConnections();
@@ -120,9 +126,16 @@ final class AiModelPath {
       final same = c.domain.toLowerCase() == host ||
           c.destination.toLowerCase().startsWith('$host:');
       if (!own || !same || c.createdAt < from || c.createdAt > to) continue;
-      if (found == null || c.createdAt >= found.createdAt) found = c;
+      // `[сервер, Направление]`; длиннее — между ними группа.
+      if (sent.lost && c.chains.length > 2) return '';
+      found.add(c);
     }
-    return found?.outbound ?? '';
+    final most = found.map((c) => c.downlink).fold(0, max);
+    final servers = {
+      for (final c in found)
+        if (c.downlink == most) c.outbound,
+    };
+    return servers.length == 1 ? servers.single : '';
   }
 
   static Future<AiModelPath> _find(
