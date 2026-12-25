@@ -131,9 +131,8 @@ class FakeCore implements CoreRejectHost {
 
 void main() {
   group('818 — перезапуск', reloadRefusalTests);
-  // Норма разбора приходит с контрактом 1.1.271.
   test('WARP без ключа в JSON, вписанном руками: выключен один узел, VPN встаёт',
-      skip: 'ждёт контракта 1.1.271', () async {
+      () async {
     final core = FakeCore(
       tags: ['de', 'My WARP', 'wg'],
       bad: {'My WARP': 'profile cloudflare requires private_key'},

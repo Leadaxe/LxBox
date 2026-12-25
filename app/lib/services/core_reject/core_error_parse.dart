@@ -59,6 +59,17 @@
 ///
 /// `reason` (§9.4) — `<path>: <text>` без префикса `outbounds[i].`, без пути —
 /// просто `<text>`: `network: json: unknown field "network"`.
+///
+/// ## Третья форма: до создания узлов (контракт 1.1.272)
+///
+/// ```
+/// <outbound|endpoint>[<tag>]: <text>
+/// ```
+///
+/// Ядро 1.15 судит часть настроек раньше узлов (профиль WARP). Опознавательного
+/// слова у формы нет, поэтому она признаётся только в самом начале отказа, после
+/// метки уровня и обёрток ядра, и проверяется первой. Начало сошлось, а тег не
+/// наш — узел не назван, прочие формы не пробуются. Тег кончается по §9.2.
 library;
 
 import 'dart:convert';
@@ -176,6 +187,8 @@ const _sep = ']: ';
 /// внутри разбора, за своим `[`.
 CoreRejection? parseCoreRejection(String line, CoreConfigTags config) {
   final raw = line.trim();
+  final lead = _taggedLead.firstMatch(raw);
+  if (lead != null) return _parseTagged(raw.substring(lead.end), lead[1]!, config);
   var at = raw.indexOf(_prefix);
   while (at >= 0) {
     final hit = _parseAt(raw.substring(at + _prefix.length), config.all);
@@ -183,6 +196,30 @@ CoreRejection? parseCoreRejection(String line, CoreConfigTags config) {
     at = raw.indexOf(_prefix, at + 1);
   }
   return _parseDecode(raw, config);
+}
+
+final _taggedLead = RegExp(r'^(?:FATAL(?:\[\d+\])? )?'
+    r'(?:(?:start or reload|create|start|reload) service: )*'
+    r'(outbound|endpoint)\[');
+
+/// Остаток третьей формы после `endpoint[`: `<tag>]: <text>`.
+CoreRejection? _parseTagged(String rest, String kind, CoreConfigTags config) {
+  final entries = kind == 'outbound' ? config.outbounds : config.endpoints;
+  for (var cut = rest.lastIndexOf(_sep);
+      cut >= 0;
+      cut = cut == 0 ? -1 : rest.lastIndexOf(_sep, cut - 1)) {
+    final tag = rest.substring(0, cut);
+    if (!config.all.contains(tag)) continue;
+    final index = entries.indexWhere((e) => e.tag == tag);
+    return CoreRejection(
+      kind: kind,
+      index: index,
+      type: index < 0 ? '' : entries[index].type,
+      tag: tag,
+      reason: rest.substring(cut + _sep.length),
+    );
+  }
+  return null;
 }
 
 const _decodeKinds = {'outbounds[': 'outbound', 'endpoints[': 'endpoint'};
