@@ -8930,17 +8930,29 @@
   "ended": {
     "value": "已结束"
   },
-  "Without questions": {
-    "value": "不询问"
-  },
-  "Asks first": {
-    "value": "先询问"
-  },
   "Compress conversation": {
     "value": "压缩对话"
   },
   "Compress the conversation?": {
     "value": "压缩此对话？"
+  },
+  "Message or /": {
+    "value": "消息或 /"
+  },
+  "Commands": {
+    "value": "命令"
+  },
+  "Compress conversation: the assistant will remember the main things": {
+    "value": "压缩对话：助手会记住要点"
+  },
+  "Too short so far": {
+    "value": "目前还太短"
+  },
+  "The assistant is busy": {
+    "value": "助手正忙"
+  },
+  "Already ended": {
+    "value": "已结束"
   },
   "Compress": {
     "value": "压缩"

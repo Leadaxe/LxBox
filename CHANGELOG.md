@@ -19,12 +19,13 @@
   непрочитанного стоит оранжевая точка. Настройки меняет один разговор за раз, «Откатить
   всё» есть у того, который менял их последним. Нынешний разговор станет первым в
   списке.)
-- **AI chat: end and compress a conversation.** *End conversation* says the task is
-  solved; write again to reopen it. *Compress conversation* makes the assistant keep the
-  main things of a long talk, the whole of it stays on the screen. (RU: AI-чат: разговор
-  можно закончить и сжать. «Закончить разговор» говорит, что задача решена; напишите
-  снова, и он откроется. «Сжать разговор» оставляет AI-помощи главное из длинной беседы, на
-  экране она остаётся целиком.)
+- **AI chat: end and compress a conversation.** Type `/` in the message
+  field: */end* says the task is solved, write again to reopen the conversation;
+  */compact* makes the assistant keep the main things of a long talk, the whole of it stays
+  on the screen. Both are also in *Chats* by a long press. (RU: AI-чат: разговор можно
+  закончить и сжать. Наберите `/` в поле сообщения: `/end` говорит, что задача решена,
+  напишите снова, и разговор откроется; `/compact` оставляет AI-помощи главное из длинной
+  беседы, на экране она остаётся целиком. То же есть в «Чатах» по долгому нажатию.)
 - **The L×Box chat: news and messages to us.** The first line in *Chats*, also without
   the AI chat. The news that used to open over the whole screen come here with an orange
   dot. Press *Write*, agree, and write: a person answers. This turns usage statistics on;
@@ -92,10 +93,6 @@
   ответила поздно, например после включения телефона, — одна обычная строка.
   Список, не скачанный без связи, — предупреждение: приложение попробует снова.
   Красным осталось то, что вы заметите и сами.)
-
-- **AI chat: the level and the lock stand over the message field,** with words next to
-  the icons. (RU: AI-чат: уровень и замок теперь над полем сообщения, со словами рядом со
-  значками.)
 
 - **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
   without a field for words. (RU: AI-чат: оценка разговора одним нажатием.

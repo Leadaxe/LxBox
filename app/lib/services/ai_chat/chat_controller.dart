@@ -524,6 +524,20 @@ class AiTalk {
       _step == null &&
       _next.isEmpty;
 
+  AiCommandBlock? get compressBlock => canCompress ? null : _why;
+
+  AiCommandBlock? get finishBlock => canFinish
+      ? null
+      : finished
+          ? AiCommandBlock.ended
+          : _why;
+
+  AiCommandBlock get _why => _cardWaits
+      ? AiCommandBlock.answer
+      : _waitsAnswer || _step != null || _next.isNotEmpty
+          ? AiCommandBlock.busy
+          : AiCommandBlock.short;
+
   bool get compressing => _busy && (_step?.isCompress ?? false);
 
   /// Помощник дальше читает выжимку; переписка на экране та же.
