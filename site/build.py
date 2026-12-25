@@ -21,7 +21,7 @@ L['en'] = dict(
  get='Get L×Box', fdroid='https://f-droid.org/en/packages/com.leadaxe.lxbox/',
  under='Android 7.0 or later. No root needed.',
  easy=dict(h='New to VPN apps? Three steps and it works', p='You do not need to know what a protocol or a config is.',
-   steps=[('Copy the link', 'The one your provider or the server owner gave you: a subscription, one server or several, a WireGuard file. Any of them will do.'),
+   steps=[('Copy the link', 'The one your provider or the server owner gave you: a subscription, one server or several, a WireGuard file or an OpenVPN .ovpn profile. Any of them will do. An lxbox:// link is added with one tap.'),
           ('Paste it into L×Box', 'The app works out the format on its own and shows what it found before adding it.'),
           ('Press Start', 'L×Box measures the servers and connects through the fastest one. If it stops answering, the app moves to the next.')],
    warp='No link yet? Get WARP inside the app sets up a free Cloudflare WARP tunnel: no server of your own and no sign-up form.',
@@ -54,7 +54,7 @@ L['en'] = dict(
       ('sing-box-lx', CORE, 'The core inside both apps: a sing-box fork that adds native XHTTP, AmneziaWG 2.0, a MASQUE outbound, a round-robin load balancer and idle suspend for tunnels.')],
  priv_h='No ads, no third-party analytics, no account',
  priv='Usage statistics are optional. The app asks once at first run: the box is ticked in the Google Play and GitHub versions and unticked in the F-Droid version. You can turn statistics off any time.',
- links=[('User guide', GH+'/blob/main/docs/USER_GUIDE.md'), ('Privacy policy', GH+'/blob/main/docs/PRIVACY_POLICY.md'), ('How usage statistics work', BASE+'stats/#lang=en'), ('Usage statistics', BASE+'stats/report/'), ('Source code', GH), ('License: GPLv3', GH+'/blob/main/LICENSE')],
+ links=[('User guide', GH+'/blob/main/docs/USER_GUIDE.md'), ('Privacy policy', GH+'/blob/main/docs/PRIVACY_POLICY.md'), ('How usage statistics work', BASE+'stats/#lang=en'), ('Usage statistics', BASE+'stats/report/'), ('Support the project', GH+'/blob/main/docs/DONATE.md'), ('Source code', GH), ('License: GPLv3', GH+'/blob/main/LICENSE')],
  terms='L×Box may be used only in compliance with the laws of the country where it is used.',
  langs='Language')
 L['ru'] = dict(
@@ -66,7 +66,7 @@ L['ru'] = dict(
  get='Скачать L×Box', fdroid='https://f-droid.org/ru/packages/com.leadaxe.lxbox/',
  under='Android 7.0 и новее. Root не нужен.',
  easy=dict(h='Впервые ставите VPN-клиент? Три шага — и работает', p='Не нужно знать, что такое протокол или конфиг.',
-   steps=[('Скопируйте ссылку', 'Ту, что дал провайдер или владелец сервера: подписку, один сервер или несколько, файл WireGuard. Подойдёт любая.'),
+   steps=[('Скопируйте ссылку', 'Ту, что дал провайдер или владелец сервера: подписку, один сервер или несколько, файл WireGuard или профиль OpenVPN (.ovpn). Подойдёт любая. Ссылка lxbox:// добавляется одним нажатием.'),
           ('Вставьте её в L×Box', 'Приложение само определит формат и покажет, что нашло, прежде чем добавить.'),
           ('Нажмите Start', 'L×Box измерит серверы и подключится через самый быстрый. Если он перестанет отвечать, приложение перейдёт на следующий.')],
    warp='Ссылки пока нет? Get WARP в приложении сам настроит бесплатный туннель Cloudflare WARP: без своего сервера и без формы регистрации.',
@@ -99,7 +99,7 @@ L['ru'] = dict(
       ('sing-box-lx', CORE, 'Ядро обоих приложений: форк sing-box с нативным XHTTP, AmneziaWG 2.0, исходящим MASQUE, балансировщиком round-robin и приостановкой простаивающих туннелей.')],
  priv_h='Без рекламы, без сторонней аналитики, без учётной записи',
  priv='Статистика использования — по желанию. Приложение спрашивает один раз при первом запуске: в версиях из Google Play и с GitHub галочка поставлена, в версии из F-Droid снята. Выключить статистику можно в любой момент.',
- links=[('Руководство пользователя', GH+'/blob/main/docs/USER_GUIDE.ru.md'), ('Политика приватности', GH+'/blob/main/docs/PRIVACY_POLICY.ru.md'), ('Как устроена статистика', BASE+'stats/#lang=ru'), ('Статистика использования', BASE+'stats/report/ru/'), ('Исходный код', GH), ('Лицензия GPLv3', GH+'/blob/main/LICENSE')],
+ links=[('Руководство пользователя', GH+'/blob/main/docs/USER_GUIDE.ru.md'), ('Политика приватности', GH+'/blob/main/docs/PRIVACY_POLICY.ru.md'), ('Как устроена статистика', BASE+'stats/#lang=ru'), ('Статистика использования', BASE+'stats/report/ru/'), ('Поддержать проект', GH+'/blob/main/docs/DONATE.ru.md'), ('Исходный код', GH), ('Лицензия GPLv3', GH+'/blob/main/LICENSE')],
  terms='Использовать L×Box можно только при соблюдении законов страны, где он применяется.',
  langs='Язык')
 L['zh'] = dict(
@@ -111,7 +111,7 @@ L['zh'] = dict(
  get='获取 L×Box', fdroid='https://f-droid.org/zh_Hans/packages/com.leadaxe.lxbox/',
  under='需要 Android 7.0 或更高版本，不需要 root。',
  easy=dict(h='第一次用这类应用？三步就能用', p='不需要知道什么是协议、什么是配置。',
-   steps=[('复制链接', '服务商或服务器主人给你的那条：订阅、一个或多个服务器、WireGuard 文件，都可以。'),
+   steps=[('复制链接', '服务商或服务器主人给你的那条：订阅、一个或多个服务器、WireGuard 文件或 OpenVPN 的 .ovpn 配置，都可以。lxbox:// 链接点一下就能添加。'),
           ('粘贴到 L×Box', '应用自己识别格式，添加之前先显示找到了什么。'),
           ('点 Start', 'L×Box 会测量各个服务器，通过最快的一个连接；它不再响应时，应用换到下一个。')],
    warp='还没有链接？应用里的 Get WARP 会自动配置免费的 Cloudflare WARP 隧道：不需要自己的服务器，也不用填注册表。',
@@ -144,7 +144,7 @@ L['zh'] = dict(
       ('sing-box-lx', CORE, '两个应用共用的核心：sing-box 的分支，增加了原生 XHTTP、AmneziaWG 2.0、MASQUE outbound、轮询负载均衡和空闲隧道挂起。')],
  priv_h='没有广告，没有第三方统计分析，不需要账号',
  priv='使用情况统计是可选的。应用在首次启动时询问一次：Google Play 版和 GitHub 版默认勾选，F-Droid 版默认不勾选。你可以随时关闭统计。',
- links=[('用户指南（英文）', GH+'/blob/main/docs/USER_GUIDE.md'), ('隐私政策（英文）', GH+'/blob/main/docs/PRIVACY_POLICY.md'), ('使用统计的工作方式（英文）', BASE+'stats/#lang=en'), ('使用统计', BASE+'stats/report/'), ('源代码', GH), ('许可证：GPLv3', GH+'/blob/main/LICENSE')],
+ links=[('用户指南（英文）', GH+'/blob/main/docs/USER_GUIDE.md'), ('隐私政策（英文）', GH+'/blob/main/docs/PRIVACY_POLICY.md'), ('使用统计的工作方式（英文）', BASE+'stats/#lang=en'), ('使用统计', BASE+'stats/report/'), ('支持项目（英文）', GH+'/blob/main/docs/DONATE.md'), ('源代码', GH), ('许可证：GPLv3', GH+'/blob/main/LICENSE')],
  terms='使用 L×Box 须遵守使用地所在国家的法律。',
  langs='语言')
 NAMES = [('en', 'English'), ('ru', 'Русский'), ('zh', '简体中文')]

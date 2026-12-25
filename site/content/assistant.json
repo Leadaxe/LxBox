@@ -3,17 +3,17 @@
   "en": {
    "h": "Or just ask the assistant",
    "tag": "New in 2.27",
-   "p": "Describe what you want in plain words. The assistant looks at your settings only after you allow it, shows every change before making it, and saves a copy before anything is deleted."
+   "p": "Describe the problem in your own words. The assistant reads the settings and logs, finds the cause and makes the changes; each one is shown on a card, and one button returns everything to how it was. No promo code is needed: connect your own Google Gemini key or any service with an OpenAI-compatible API."
   },
   "ru": {
    "h": "Или просто спросите помощника",
    "tag": "Новое в версии 2.27",
-   "p": "Опишите задачу своими словами. Помощник смотрит ваши настройки только после вашего разрешения, показывает каждое изменение до того, как его сделать, и сохраняет копию перед удалением."
+   "p": "Опишите задачу своими словами. Помощник читает настройки и журналы, находит причину и вносит изменения; каждое показано на карточке, а одна кнопка возвращает всё как было. Промокод не нужен: подключите свой ключ Google Gemini или любой сервис с API формата OpenAI."
   },
   "zh": {
    "h": "或者直接问助手",
    "tag": "2.27 新功能",
-   "p": "用自己的话说出需求。助手只有在你同意后才查看设置，每项改动先给你看再执行，删除之前先保存一份副本。"
+   "p": "用自己的话说出问题。助手读取设置和日志，找出原因并做出修改；每项改动都显示在卡片上，一个按钮即可全部恢复原状。不需要优惠码：接入自己的 Google Gemini 密钥，或任何兼容 OpenAI API 的服务。"
   }
  },
  "shots": [
