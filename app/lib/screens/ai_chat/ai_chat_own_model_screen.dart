@@ -633,7 +633,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         title: Text(getLocalText.s("Go through the L×Box server")),
         subtitle: Text(
             getLocalText.s(
-                "If the service does not answer from your country. The key passes through the server."),
+                "Turn on if the service does not answer from your country. The key passes through the server."),
             style: small),
       );
 
