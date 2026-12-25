@@ -9218,6 +9218,12 @@
   "Waiting for the network to check the connection…": {
     "value": "Жду сеть, чтобы проверить связь…"
   },
+  "Waiting until another conversation finishes changing the settings…": {
+    "value": "Жду, пока другой разговор закончит менять настройки…"
+  },
+  "Another conversation has changed the settings since. “Undo all” is there now.": {
+    "value": "Позже настройки менял другой разговор. «Откатить всё» теперь там."
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },

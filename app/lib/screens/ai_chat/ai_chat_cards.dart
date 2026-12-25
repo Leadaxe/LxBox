@@ -641,6 +641,8 @@ class AiRunCard extends StatelessWidget {
 /// Чем занято приложение после изменений; `null` — ничем.
 String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.idle => null,
+      AiGuardPhase.inLine => getLocalText.s(
+          "Waiting until another conversation finishes changing the settings…"),
       AiGuardPhase.checking =>
         getLocalText.s("Checking the connection to the assistant…"),
       AiGuardPhase.waitingNetwork =>
@@ -652,6 +654,8 @@ String aiAsksFirstText() =>
     getLocalText.s("Your own model will ask before every change. You can change this in the chat settings.");
 
 String aiSavedText(AiSavedEntry e) => switch (e.until) {
+      _ when e.elsewhere =>
+        getLocalText.s("Another conversation has changed the settings since. “Undo all” is there now."),
       null => getLocalText.s("Settings saved. You can bring them back with Undo all."),
       final at =>
         getLocalText.s("The settings were kept until %s.", formatTimeHm(at)),

@@ -121,6 +121,34 @@ class AiChatController extends ChangeNotifier {
   AiTalk? _shown;
   AiTalk get _now => _shown ??= _fresh();
 
+  // Настройки меняет один разговор за раз.
+  /// Чья сейчас очередь: меняет, проверяет связь или откатывает.
+  AiTalk? _changing;
+
+  /// Кто ждёт; [_moved] завершается, когда им пора посмотреть снова.
+  final List<AiTalk> _line = [];
+  Completer<void> _moved = Completer();
+
+  /// Сколько раз очередь отдавали: по нему видно, не меняли ли настройки, пока
+  /// шёл запрос.
+  int _turns = 0;
+
+  void _moveLine() {
+    if (_line.isEmpty) return;
+    final was = _moved;
+    _moved = Completer();
+    was.complete();
+  }
+
+  /// У кого снапшот `ai_step`: он на приложение один.
+  AiTalk? get _keeper => _talks.firstWhereOrNull((t) => t._held != null);
+
+  void _keepAwake() {
+    for (final t in _awake) {
+      t._keep();
+    }
+  }
+
   AiTalk _add(AiTalk t) {
     _talks.add(t);
     return t;
@@ -198,14 +226,24 @@ class AiChatController extends ChangeNotifier {
   /// Пустой разговор на экран; прежний остаётся в списке.
   void newConversation() => _show(_fresh());
 
-  /// Убрать разговор с телефона. Ответ, который ещё в пути, никто не увидит.
-  /// `false` — такого нет.
+  /// Убрать разговор с телефона. Ответ, который ещё в пути, никто не увидит, а
+  /// начатое изменение доделывается и проверяется; пропала связь —
+  /// откатывается. `false` — такого нет.
   bool deleteChat(String id) {
     final t = _chat(id);
     if (t == null) return false;
     _forgetRecent(t);
+    if (_changing != t) {
+      if (t == _shown) _show(_fresh());
+      t._bury();
+      _changed();
+      return true;
+    }
+    t._deleted = true; // остальное сделает _passTurn
+    t._unseen = false;
+    t.stop();
     if (t == _shown) _show(_fresh());
-    t._bury();
+    t._keep();
     _changed();
     return true;
   }
@@ -368,9 +406,13 @@ class AiChatController extends ChangeNotifier {
             t.readOnly != null ||
             now().difference(h.since) > AiTalk._heldFor ||
             other != null && !h.newerThan(other)) {
-          t._held = null;
+          t
+            .._held = null
+            .._keep();
         } else {
-          held?._held = null;
+          held
+            ?.._held = null
+            .._keep();
           held = t;
         }
       }
@@ -461,7 +503,9 @@ class AiChatController extends ChangeNotifier {
         _shown ??= _fresh();
         await _loadUndo();
         for (final t in _awake) {
-          if (t._deleted || t != _shown && t._blank && t._held == null) {
+          // Изменение удалённого разговора ещё не проверено — сначала это.
+          if (t._deleted && !t._unchecked ||
+              t != _shown && t._blank && t._held == null) {
             t._bury();
           }
         }
@@ -925,6 +969,7 @@ class AiChatController extends ChangeNotifier {
         server: _device.server,
         relay: _device.relay,
         level: _device.level));
+    _changing = null;
     for (final t in _talks.toList()) {
       t
         .._held = null

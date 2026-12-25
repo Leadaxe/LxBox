@@ -29,6 +29,7 @@ class Phone extends AiStepSystem {
   List<String> running = [];
   bool live = true;
   bool network = true;
+  bool failTake = false;
   final Map<String, List<String>> snaps = {};
   final log = <String>[];
 
@@ -38,6 +39,7 @@ class Phone extends AiStepSystem {
   Future<void> take(String name) async {
     snaps.remove(name); // как на деле: прежний снимок уходит до нового
     await Future<void>.delayed(Duration.zero);
+    if (failTake) throw const FileSystemException('no space');
     snaps[name] = [...rules];
     log.add('take $name');
   }

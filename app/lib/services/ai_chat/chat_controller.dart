@@ -153,6 +153,10 @@ final class AiAsksFirstEntry extends AiChatEntry {}
 final class AiSavedEntry extends AiChatEntry {
   AiSavedEntry([this.until]);
   DateTime? until;
+
+  /// Не стало его потому, что настройки менял другой разговор: «Откатить всё»
+  /// теперь у него.
+  bool elsewhere = false;
 }
 
 /// Изменения отменены: приложением, когда пропала связь, или человеком — все
@@ -246,7 +250,14 @@ final class _Held {
   /// Серверы, выбранные до последней пачки.
   String? picks;
 
-  bool newerThan(_Held o) => since.isAfter(o.since);
+  /// Пачки других разговоров, которые отменит тот же снапшот: они шли раньше.
+  List<({String chat, List<String> runs})> others = [];
+
+  /// Снапшот перешёл к другому разговору, а приложение убили между записью
+  /// двух файлов: верен тот, где он позже.
+  bool newerThan(_Held o) =>
+      since.isAfter(o.since) ||
+      since.isAtSameMomentAs(o.since) && others.length > o.others.length;
 }
 
 final class AiNoticeEntry extends AiChatEntry {
@@ -485,7 +496,7 @@ class AiTalk {
           AiNoticeKind.revoked,
           AiNoticeKind.ownModel,
         }.contains(e.kind));
-    _forgetUndo();
+    if (_all._changing != this) _forgetUndo();
     _keep();
   }
 
@@ -495,7 +506,10 @@ class AiTalk {
     if (_dead) return;
     final held = _held;
     _held = null;
-    if (_undo != null) _clearUndo();
+    if (_undo != null) {
+      _clearUndo();
+      if (held == null) _dropStep();
+    }
     _dead = true;
     _all._talks.remove(this);
     _halt(why);
@@ -521,6 +535,133 @@ class AiTalk {
     if (!_cut.isCompleted) _cut.complete();
     _cut = Completer();
     _stopTimers();
+    _all._moveLine();
+  }
+
+  // ─── очередь к настройкам ───
+
+  /// Дождаться, пока настройки не меняет ни один другой разговор. [cut] — ждать
+  /// уже незачем: ответ `false`. После `true` — обязательно [_passTurn].
+  Future<bool> _takeTurn(bool Function() cut) async {
+    _all._line.add(this);
+    var waited = false;
+    try {
+      while ((_all._changing != null || _all._line.first != this) && !cut()) {
+        if (!waited) {
+          waited = true;
+          _setPhase(AiGuardPhase.inLine);
+        }
+        await _all._moved.future;
+      }
+    } finally {
+      _all._line.remove(this);
+      if (waited) _setPhase(AiGuardPhase.idle);
+    }
+    if (cut()) {
+      _all._moveLine();
+      return false;
+    }
+    _all._changing = this;
+    return true;
+  }
+
+  void _passTurn() {
+    // Чат могли выключить посреди изменения: очередь уже не наша.
+    if (_all._changing == this) _all._changing = null;
+    _all._turns++;
+    if (!_dead) {
+      if (_deleted) {
+        _bury();
+      } else if (readOnly != null) {
+        _settle(); // код отозвали, пока шло изменение
+      }
+    }
+    _all._moveLine();
+    notifyListeners();
+  }
+
+  /// Вокруг изменений разговора ничего не происходит.
+  bool get _calm =>
+      !_busy && !_working && !_midBatch && _all._changing == null;
+
+  /// Чьи изменения ещё не проверены в деле, если судить о них сейчас можно.
+  AiTalk? get _holder {
+    final t = _all._keeper;
+    return t == this || (t?._calm ?? false) ? t : null;
+  }
+
+  static const _uncheckedError =
+      'not started: the connection to the assistant is not checked after the '
+      'previous changes';
+
+  /// Этот разговор меняет настройки после другого: изменения того сначала
+  /// проверяются, а снапшот до них, пока они не показали себя в деле, остаётся
+  /// и теперь защищает оба. Ответ — почему менять нельзя.
+  Future<String?> _takeOver() async {
+    while (true) {
+      final t = _all._keeper;
+      if (t == null || t == this) return null;
+      if (t._unchecked) {
+        await t._checkForOther();
+        if (_dead) return _uncheckedError;
+        if (t == _all._keeper && t._unchecked) return _uncheckedError;
+        continue;
+      }
+      final h = t._held!;
+      t._held = null;
+      t._lateTimer?.cancel();
+      if (h.runs.isNotEmpty) h.others.add((chat: t.key, runs: [...h.runs]));
+      // Настройки могли уже перейти туда и обратно.
+      final mine = [
+        for (final o in h.others)
+          if (o.chat == key) ...o.runs,
+      ];
+      h.others.removeWhere((o) => o.chat == key);
+      h.runs
+        ..clear()
+        ..addAll(mine);
+      _held = h;
+      // Сначала новый владелец: убьют между ними — защита не потеряется.
+      _keep();
+      t._keep();
+      return null;
+    }
+  }
+
+  /// Проверка по просьбе другого разговора, он держит очередь.
+  Future<void> _checkForOther() async {
+    if (!entries.any(_isUndoNotice)) return _lateCheckNow();
+    // Здесь ждут решения человека; но связь могла и вернуться.
+    final applied = await system.applied();
+    if (await _reachable() && !_dead) {
+      _linkIsBack(applied: applied);
+      _keep();
+    }
+  }
+
+  /// Снимок «Откатить всё» теперь этого разговора: вернуть прежний значило бы
+  /// стереть и его изменения. Прежние владельцы узнают об этом до того, как
+  /// снимок заменён.
+  Future<List<AiSavedEntry>> _releaseUndo() async {
+    final lines = <AiSavedEntry>[];
+    for (final t in _all._talks) {
+      if (t != this && t._undo != null) lines.addAll(t._loseUndo());
+    }
+    if (lines.isNotEmpty) await _all._saving;
+    return lines;
+  }
+
+  /// Откат в другом разговоре отменил и пачки [runs] этого.
+  Future<void> _undoneElsewhere(
+      List<String> runs, String note, Map<String, Object?> extra) async {
+    await _wake();
+    if (_dead || _broken) return;
+    _markUndone(runs, note);
+    _undo?.runs.removeWhere(runs.contains);
+    _outdated = true;
+    if (readOnly == null) await _tellUndone(runs, extra);
+    _unseen = true;
+    _keep();
   }
 
   void _stopTimers() {
@@ -659,6 +800,7 @@ class AiTalk {
     _status = null;
     entries.add(AiStoppedEntry());
     _keep();
+    _all._moveLine();
     notifyListeners();
   }
 
@@ -744,7 +886,8 @@ class AiTalk {
   /// Когда снят снапшот, к которому вернёт «Откатить эти».
   DateTime? get undoLastSince => _lastStep?.since;
 
-  bool get canUndo => _undo != null && !_busy && !_working;
+  bool get canUndo =>
+      _undo != null && !_busy && !_working && _all._changing == null;
 
   /// Есть что отменить и кроме последнего шага.
   bool get canUndoEarlier => canUndo && _undo!.runs.isNotEmpty;
@@ -775,12 +918,12 @@ class AiTalk {
   void _expireUndo() {
     if (_undo == null || _all._leftAt == null) return;
     // Посреди работы не отбирать: срок наступит после неё.
-    if (_busy || _working || _midBatch) {
+    if (_busy || _working || _midBatch || _all._changing != null) {
       _undoTimer = Timer(const Duration(seconds: 30), _expireUndo);
       return;
     }
     _clearUndo();
-    if (_held == null) _drop(SnapshotService.aiStep);
+    _dropStep();
     _keep();
     notifyListeners();
   }
@@ -811,12 +954,17 @@ class AiTalk {
 
   /// Разговор кончился: «Откатить всё» больше нет, переписка остаётся.
   void _forgetUndo() {
-    if (_undo != null) _clearUndo();
     _lateTimer?.cancel();
     _undoTimer?.cancel();
-    if (_held == null) return;
+    if (_undo == null && _held == null) return;
+    if (_undo != null) _clearUndo();
     _held = null;
-    _drop(SnapshotService.aiStep);
+    _dropStep();
+  }
+
+  /// `ai_step` больше никому не нужен.
+  void _dropStep() {
+    if (_all._keeper == null) _drop(SnapshotService.aiStep);
   }
 
   void _clearUndo() {
@@ -827,12 +975,18 @@ class AiTalk {
   }
 
   /// Снимок «Откатить всё» уже не этого разговора: сам он остаётся.
-  void _loseUndo() {
+  /// Ответ — строки «настройки сохранены», которым это теперь не так.
+  List<AiSavedEntry> _loseUndo() {
     _undo = null;
     _lastStep = null;
     _undoTimer?.cancel();
+    final lines = [
+      for (final e in entries)
+        if (e is AiSavedEntry && e.until == null) e,
+    ];
     _savedIsGone();
     _keep();
+    return lines;
   }
 
   void _clearLast() {
@@ -1114,6 +1268,10 @@ class AiTalk {
             'unchecked': h.unchecked,
             if (h.ask) 'ask': true,
             'picks': ?h.picks,
+            if (h.others.isNotEmpty)
+              'others': [
+                for (final o in h.others) {'chat': o.chat, 'runs': o.runs},
+              ],
           },
         'used': [_used.requests, _used.tokens],
         ..._extra,
@@ -1191,6 +1349,7 @@ class AiTalk {
         AiSavedEntry() => {
             't': 'saved',
             'until': ?e.until?.millisecondsSinceEpoch,
+            if (e.elsewhere) 'elsewhere': true,
           },
         AiLaterEntry() => {
             't': 'later',
@@ -1270,7 +1429,15 @@ class AiTalk {
     if (j['held'] case final Map h) {
       _held = _Held(_time(h['since'])!, [...(h['runs'] as List).cast<String>()],
           h['print'] as String?, h['unchecked'] == true, h['ask'] == true,
-          h['picks'] as String?);
+          h['picks'] as String?)
+        ..others = [
+          if (h['others'] case final List l)
+            for (final o in l.cast<Map>())
+              (
+                chat: o['chat'] as String,
+                runs: (o['runs'] as List).cast<String>(),
+              ),
+        ];
     }
     _midBatch = entries.any((e) =>
         e is AiRunEntry && e.offset > 0 && e.state == AiCardState.waiting);
@@ -1406,7 +1573,8 @@ class AiTalk {
       case 'vpn_back':
         return AiVpnBackEntry(j['error'] as String?);
       case 'saved':
-        return AiSavedEntry(_time(j['until']));
+        return AiSavedEntry(_time(j['until']))
+          ..elsewhere = j['elsewhere'] == true;
       case 'undone':
         return AiUndoneEntry(
             all: j['all'] == true,
@@ -1469,6 +1637,7 @@ class AiTalk {
     _last ??= now();
     _all._trim();
     _next.add({'type': 'message', 'text': text});
+    _all._moveLine();
     if (_busy || _working) {
       // Уйдёт, когда закончится начатое: шаг подхватит очередь сам.
       _keep();
@@ -1566,7 +1735,7 @@ class AiTalk {
   Future<void> approveRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy || _working) return;
     if (e.changes && !await _stepChecked(e)) return;
-    if (e.state != AiCardState.waiting || _busy || _working) return;
+    if (e.state != AiCardState.waiting || _busy || _working || _dead) return;
     final turn = _turn = _turn + 1;
     _halted = false;
     await _execute(e);
@@ -1583,7 +1752,8 @@ class AiTalk {
     if (!e.canDisable ||
         e.state != AiCardState.waiting ||
         _busy ||
-        _working) {
+        _working ||
+        _dead) {
       return;
     }
     final turn = _turn = _turn + 1;
@@ -1595,7 +1765,30 @@ class AiTalk {
   /// Новые изменения — только когда прошлые проверены: их снапшот иначе
   /// заменился бы состоянием, в котором связи уже нет.
   Future<bool> _stepChecked(AiRunEntry card) async {
-    if (_unchecked) await _lateCheck();
+    final keeper = _all._keeper;
+    if (keeper != null && keeper._unchecked) {
+      final epoch = _epoch;
+      if (!await _takeTurn(() =>
+          epoch != _epoch || card.state != AiCardState.waiting || _typed)) {
+        return false;
+      }
+      try {
+        if (keeper == this) {
+          await _lateCheckNow();
+        } else {
+          _setPhase(AiGuardPhase.checking);
+          await keeper._checkForOther();
+        }
+      } finally {
+        if (keeper != this) _setPhase(AiGuardPhase.idle);
+        _passTurn();
+      }
+      if (_dead) return false;
+      if (card.state != AiCardState.waiting) {
+        _resume();
+        return false;
+      }
+    }
     if (_outdated) {
       if (card.state == AiCardState.waiting && !_busy && !_working) {
         card.state = AiCardState.cancelled;
@@ -1604,7 +1797,7 @@ class AiTalk {
       }
       return false;
     }
-    if (!_unchecked) return true;
+    if (!(_all._keeper?._unchecked ?? false)) return true;
     if (!entries.any((e) =>
         _isUndoNotice(e) ||
         e is AiNoticeEntry && e.kind == AiNoticeKind.offline)) {
@@ -1626,6 +1819,7 @@ class AiTalk {
   Future<void> cancelRun(AiRunEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;
     e.state = AiCardState.cancelled;
+    _all._moveLine();
     _log(e.id, 'cancelled at the card');
     if (e.offset > 0) {
       _finishDeclined(e);
@@ -1701,6 +1895,10 @@ class AiTalk {
     notifyListeners();
     try {
       while (on()) {
+        if (readOnly != null) {
+          _settle(); // код отозвали в другом разговоре
+          return false;
+        }
         if (_step == null && !quiet) {
           await _answerAsks(on);
           if (!on() || _cardWaits) break;
@@ -1718,7 +1916,10 @@ class AiTalk {
         _step = step;
         if (!quiet) _keep(); // до отправки: повтор уйдёт теми же байтами
         // До отправки: ответ должен прийти уже через эти изменения.
-        final live = _held != null && await system.applied(wait: false);
+        // Настройки общие: ответ говорит и об изменениях другого разговора.
+        final holder = _holder;
+        final turns = _all._turns;
+        final live = holder != null && await system.applied(wait: false);
         if (!current()) return false;
         final halt = _cut.future;
         final reply = !on()
@@ -1733,7 +1934,13 @@ class AiTalk {
         if (reply != null) _last = now();
         // Отказ своей модели ничего не говорит о связи с её поставщиком.
         if (reply != null && (!ownOn || reply.errorCode == null)) {
-          _linkIsBack(applied: live);
+          final same = _all._turns == turns;
+          _linkIsBack(applied: live && (holder == this || same));
+          if (holder != null && holder != this && same && holder._calm) {
+            holder
+              .._linkIsBack(applied: live)
+              .._keep();
+          }
         }
         final last = reply?.items.lastOrNull;
         _status = last?['type'] == 'status'
@@ -1752,7 +1959,10 @@ class AiTalk {
             if (_typed) continue;
             return false;
           }
-          await _suspect();
+          if (holder != null && _all._turns == turns) {
+            await holder._suspect();
+            if (holder != this) holder._armLate();
+          }
           if (!current()) return false;
           if (!quiet && !entries.any(_isStillOffline)) {
             entries.add(AiNoticeEntry(AiNoticeKind.offline));
@@ -2536,6 +2746,31 @@ class AiTalk {
   }
 
   Future<void> _execute(AiRunEntry e, {bool disable = false}) async {
+    // Части одной пачки идут под одной очередью.
+    if (!e.changes || _all._changing == this) {
+      return await _perform(e, disable: disable);
+    }
+    final epoch = _epoch;
+    final turn = _turn;
+    e.state = AiCardState.running;
+    notifyListeners();
+    if (!await _takeTurn(() => epoch != _epoch || turn != _turn || _typed)) {
+      // Остановили или написали раньше, чем дошла очередь.
+      e.state = AiCardState.cancelled;
+      if (epoch != _epoch) return;
+      _log(e.id, 'dropped in the line');
+      if (e.offset > 0) _finishDeclined(e);
+      _keep();
+      return notifyListeners();
+    }
+    try {
+      await _perform(e, disable: disable);
+    } finally {
+      _passTurn();
+    }
+  }
+
+  Future<void> _perform(AiRunEntry e, {bool disable = false}) async {
     final epoch = _epoch;
     final turn = _turn;
     // Написал или остановил: дальше начатого действия не идти.
@@ -2550,6 +2785,14 @@ class AiTalk {
     List<AiCallResult> r;
     var before = '';
     var live = false, linked = false;
+    if (e.changes && chained == null) {
+      final why = await _takeOver();
+      if (epoch != _epoch) return;
+      // Пока ждали очереди, откат в другом разговоре мог отменить и прошлые
+      // изменения этого.
+      if (_outdated) return _refuse(e, 409, _outdatedError);
+      if (why != null) return _refuse(e, 503, why);
+    }
     if (e.changes) {
       try {
         before = aiPicksOf(await system.fingerprint());
@@ -2830,8 +3073,13 @@ class AiTalk {
       final touched = was != null && aiEdited(was, later, vpn: true);
       if (_undo == null) {
         final at = now();
+        final before = await _releaseUndo();
         await system.take(SnapshotService.aiStart);
         _undo = (since: at, runs: []);
+        for (final e in before) {
+          e.elsewhere = true;
+        }
+        if (before.isNotEmpty) _all._keepAwake();
       }
       // Вторая часть той же карточки: снимок перед карточкой уже есть.
       if (_lastStep?.run != run) {
@@ -3033,15 +3281,7 @@ class AiTalk {
     entries.removeWhere(_isUndoNotice);
     try {
       final note = await system.restore(SnapshotService.aiStep);
-      var at = entries.length;
-      for (final (i, e) in entries.indexed) {
-        if (e is AiRunEntry && h.runs.contains(e.id)) {
-          e.undone = true;
-          at = i + 1;
-        }
-      }
-      _dropParts(h.runs);
-      entries.insert(at, AiUndoneEntry(all: false, note: note ?? ''));
+      _markUndone(h.runs, note ?? '');
       _undo?.runs.removeWhere(h.runs.contains);
       // Состояние «Откатить всё» новее вернувшегося: в нём ещё есть изменения,
       // которые сейчас отменены.
@@ -3061,6 +3301,15 @@ class AiTalk {
         await _tellUndone([...h.runs]..remove(current), extra);
       } catch (x) {
         AppLog.I.error('[ai-chat] undo not reported: $x'); // настройки вернулись
+      }
+      for (final o in h.others) {
+        final t = _all._talks.firstWhereOrNull((t) => t.key == o.chat);
+        if (t == null || t == this) continue;
+        try {
+          await t._undoneElsewhere(o.runs, note ?? '', extra);
+        } catch (x) {
+          AppLog.I.error('[ai-chat] undo not reported: $x');
+        }
       }
       _keep(); // дальше ждать связи, приложение могут закрыть
       _setPhase(AiGuardPhase.checking);
@@ -3082,6 +3331,19 @@ class AiTalk {
     } finally {
       _keep();
     }
+  }
+
+  /// Отметка на карточках пачек [runs] и строка после последней из них.
+  void _markUndone(List<String> runs, String note) {
+    var at = entries.length;
+    for (final (i, e) in entries.indexed) {
+      if (e is AiRunEntry && runs.contains(e.id)) {
+        e.undone = true;
+        at = i + 1;
+      }
+    }
+    _dropParts(runs);
+    entries.insert(at, AiUndoneEntry(all: false, note: note));
   }
 
   /// Помощник ответил: связь есть, откатывать нечего.
@@ -3117,16 +3379,35 @@ class AiTalk {
   /// Отложенная проверка: сеть вернулась позже срока или приложение запустили
   /// заново. С тех пор человек мог сам поменять настройки.
   Future<void> _lateCheck() async {
+    if (_dead) return;
+    // Настройки сейчас меняет другой разговор: он проверит и эти изменения.
+    if (!_unchecked || _busy || _working || _all._changing != null) {
+      return _armLate();
+    }
+    if (entries.any(_isUndoNotice)) return;
+    _all._changing = this;
+    try {
+      await _lateCheckNow();
+    } finally {
+      _passTurn();
+    }
+    if (!_dead) _resume();
+  }
+
+  /// Очередь к настройкам — у того, кто проверяет.
+  Future<void> _lateCheckNow() async {
     final h = _held;
-    if (h == null || !h.unchecked || _busy || _working) return _armLate();
+    if (h == null || !h.unchecked || _busy || _working) return;
     if (entries.any(_isUndoNotice)) return;
     final epoch = _epoch;
     if (!await system.hasNetwork()) return _armLate();
-    if (_busy || _working || epoch != _epoch) return;
+    if (_busy || _working || epoch != _epoch || _held != h) return;
     try {
       _setPhase(AiGuardPhase.checking);
       final applied = await system.applied();
-      switch (await _checkLink()) {
+      final link = await _checkLink();
+      if (epoch != _epoch || _held != h) return;
+      switch (link) {
         case AiLink.ok:
           _checked(applied: applied);
           entries.removeWhere(_isUndoNotice);
@@ -3151,7 +3432,6 @@ class AiTalk {
     } finally {
       _setPhase(AiGuardPhase.idle);
     }
-    _resume();
   }
 
   /// VPN работает по-прежнему без последних изменений: связи нет не из-за них.
@@ -3176,7 +3456,7 @@ class AiTalk {
     // Шаг без ответа уходит заново — уже с отметкой. Мог и дойти, только ответ
     // пропал: тогда сервер повторит прежний, и нужно ещё событие.
     final step = _step;
-    if (step != null && step.events.any(mine)) {
+    if (step != null && !_busy && step.events.any(mine)) {
       final events = [
         for (final e in step.events) mine(e) ? {...e, ...extra} : e,
       ];
@@ -3205,7 +3485,8 @@ class AiTalk {
   /// Кнопка на плашке: откатить то, что не откатилось само.
   Future<void> undoStep() async {
     final h = _held;
-    if (h == null || _busy || _working) return;
+    if (h == null || _busy || _working || _all._changing != null) return;
+    _all._changing = this;
     try {
       _setPhase(AiGuardPhase.restoring);
       // Плашка о правках молчала, а человек успел что-то поменять.
@@ -3218,8 +3499,9 @@ class AiTalk {
       await _rollBack();
     } finally {
       _setPhase(AiGuardPhase.idle);
+      _passTurn();
     }
-    _resume();
+    if (!_dead) _resume();
   }
 
   /// «Откатить всё»: к состоянию до первого изменения разговора.
@@ -3241,7 +3523,8 @@ class AiTalk {
   /// узнаёт сразу; связи нет — со следующим сообщением.
   Future<void> _undoTo(String snapshot, DateTime since, List<String> runs,
       {bool last = false}) async {
-    if (_busy || _working) return;
+    if (_busy || _working || _all._changing != null) return;
+    _all._changing = this;
     try {
       _setPhase(AiGuardPhase.restoring);
       entries.removeWhere(_isUndoNotice);
@@ -3306,8 +3589,9 @@ class AiTalk {
     } finally {
       _keep();
       _setPhase(AiGuardPhase.idle);
+      _passTurn();
     }
-    _resume();
+    if (!_dead) _resume();
   }
 
   /// [carry] — ответы прошлых частей этой пачки, они идут первыми.

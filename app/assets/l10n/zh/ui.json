@@ -8864,6 +8864,12 @@
   "Waiting for the network to check the connection…": {
     "value": "正在等待网络以检查连接…"
   },
+  "Waiting until another conversation finishes changing the settings…": {
+    "value": "正在等待另一个对话完成设置更改…"
+  },
+  "Another conversation has changed the settings since. “Undo all” is there now.": {
+    "value": "此后另一个对话更改了设置。“全部撤销”现在在那里。"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

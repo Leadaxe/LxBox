@@ -15,7 +15,8 @@ import '../settings_storage.dart';
 import '../snapshots/snapshot_service.dart';
 
 /// Чем приложение занято вокруг изменений помощника.
-enum AiGuardPhase { idle, checking, waitingNetwork, restoring }
+/// [inLine] — ждёт, пока настройки меняет другой разговор.
+enum AiGuardPhase { idle, inLine, checking, waitingNetwork, restoring }
 
 /// Есть ли связь с помощником; [noNetwork] — у телефона нет сети вовсе.
 enum AiLink { ok, lost, noNetwork }
