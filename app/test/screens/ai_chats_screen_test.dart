@@ -321,10 +321,10 @@ void main() {
     expect(find.text('Conversation ended'), findsOneWidget);
     expect(field(tester), isEmpty);
     // Второй раз — причина в строке, отправка ничего не делает.
-    await type(tester, '/закон');
+    await type(tester, '/en');
     expect(find.text('End conversation. Already ended'), findsOneWidget);
     await act(tester, () => tester.tap(find.byIcon(Icons.send)));
-    expect(field(tester), '/закон');
+    expect(field(tester), '/en');
     await type(tester, '');
     await back(tester);
     expect(find.textContaining('· ended'), findsOneWidget);
@@ -393,10 +393,8 @@ void main() {
     bool selected(String t) =>
         tester.widget<ListTile>(find.widgetWithText(ListTile, t)).selected;
     for (final (text, want) in [
-      ('/', ['/compact', '/end']), ('/co', ['/compact']), ('/Сжать', ['/compact']),
-      ('/compress', ['/compact']), ('/c', ['/compact', '/end']),
-      ('/close', ['/end']), ('/finish', ['/end']),
-      ('/e', ['/end']), ('/закончить', ['/end']), ('/etc/hosts', <String>[]),
+      ('/', ['/compact', '/end']), ('/co', ['/compact']), ('/Compact', ['/compact']),
+      ('/e', ['/end']), ('/close', <String>[]), ('/etc/hosts', <String>[]),
       ('/help', <String>[]), (' /end', <String>[]), ('see /end', <String>[]),
       ('/end now', <String>[]), ('', <String>[]),
     ]) {

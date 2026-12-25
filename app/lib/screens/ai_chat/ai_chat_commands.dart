@@ -6,26 +6,23 @@ import '../../services/l10n/locale_controller.dart';
 /// Команда, набранная в поле сообщения после «/». Ни в переписку, ни на сервер
 /// она не попадает.
 enum AiCommand {
-  compact(Icons.compress, ['compact', 'compress', 'сжать']),
-  end(Icons.check_circle_outline, ['end', 'close', 'finish', 'закончить']);
+  compact(Icons.compress),
+  end(Icons.check_circle_outline);
 
-  const AiCommand(this.icon, this._names);
+  const AiCommand(this.icon);
 
   final IconData icon;
 
-  /// Первое — главное, его и видно в списке.
-  final List<String> _names;
-
-  String get command => '/${_names.first}';
+  String get command => '/$name';
 
   /// Подходящие к [text]. «/» не первым знаком, путь, адрес и незнакомое слово
   /// — обычный текст.
   static List<AiCommand> of(String text) {
     if (!text.startsWith('/')) return const [];
-    final typed = text.substring(1).trimRight().toLowerCase();
+    final typed = text.trimRight().toLowerCase();
     return [
       for (final c in values)
-        if (c._names.any((n) => n.startsWith(typed))) c,
+        if (c.command.startsWith(typed)) c,
     ];
   }
 

@@ -640,8 +640,8 @@ lock stood over the message field for a day; the owner, 2026-12-26: «А чё п
 
 **Commands** (owner, 2026-12-26: «давай через слэш компакт, слэш end сделаем. Может быть,
 даже с подсказками»). `/` as the first character opens a list above the message field:
-`/compact` (`/compress`, `/сжать`), `/end` (`/close`, `/finish`, `/закончить`); it narrows
-while typing and shows the main name. A tap, *Send* or
+`/compact`, `/end`; it narrows while typing. No other names (owner, 2026-12-26: «если есть
+автокомплит, то алиасы не нужны»). A tap, *Send* or
 Enter runs the chosen one, the arrows choose; on `/` alone *Send* does nothing. What is not
 available is pale with the reason. A command goes neither to the conversation nor to the
 server. An unknown word, a path, words after a command are an ordinary message. Both
