@@ -243,7 +243,7 @@ RuleSetOwner _ownerOfPreset(CustomRulePreset r, SelectableRule preset,
   return _ownerOf(r, name, out);
 }
 
-/// Правила конфига, которые называют набор [tag]: имени у них нет, есть номер.
+/// Правила конфига, которые называют набор [tag]: имени у них нет.
 List<RuleSetOwner> _ownersInConfig(Map route, String tag) {
   bool names(Object? r) =>
       r is Map &&
@@ -255,7 +255,7 @@ List<RuleSetOwner> _ownersInConfig(Map route, String tag) {
     for (final (i, r) in (rules is List ? rules : const []).indexed)
       if (names(r))
         (
-          name: 'route[$i]',
+          name: 'unnamed rule (route[$i])',
           enabled: true,
           action: '${(r as Map)['action'] ?? 'route'}',
           direction: r['outbound'] is String ? r['outbound'] as String : null,
