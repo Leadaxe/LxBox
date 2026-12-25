@@ -214,6 +214,14 @@ final class AiMessageEntry extends AiChatEntry {
   }
 }
 
+/// Чем кончилось «Сжать». Хранится только удача: остальное — ответ на нажатие.
+enum AiCompressOutcome { done, short, already, busy, failed }
+
+final class AiCompressedEntry extends AiChatEntry {
+  AiCompressedEntry([this.outcome = AiCompressOutcome.done]);
+  final AiCompressOutcome outcome;
+}
+
 /// Запись более новой сборки: на экране её нет, при перезаписи файла цела.
 final class AiUnknownEntry extends AiChatEntry {
   AiUnknownEntry(this.raw);
@@ -329,6 +337,9 @@ final class AiNoticeEntry extends AiChatEntry {
   /// До поставщика модели запрос не дошёл: дело в связи, а не в модели.
   final bool noConnection;
 
+  /// Оборвалось сжатие, а не сообщение.
+  bool compress = false;
+
   /// Сервис отказал по стране: предложить спросить его через сервер L×Box.
   bool askServer;
 
@@ -363,7 +374,10 @@ final class _Step {
         'data',
         'run_cancelled',
         'continue',
+        'compress', // повтор вернёт тот же итог, второй раз не сожмёт
       }.contains(e['type']));
+  bool get isCompress =>
+      events.length == 1 && events.single['type'] == 'compress';
   bool get isContinue =>
       events.length == 1 && events.single['type'] == 'continue';
 }
@@ -483,13 +497,59 @@ class AiTalk {
   void finish() {
     if (!canFinish) return;
     _close('person');
-    _finishSeq = _seq - 1;
+    // Остановленный шаг сервер мог и принять.
+    _finishSeq = _step == null ? _seq - 1 : _seq;
     _later = null; // спрашивать «получилось?» уже незачем
     _arm();
     _keep();
     notifyListeners();
     unawaited(_all._poll.now());
   }
+
+  /// Последнее сжатие из админки, секунды: о нём говорит опрос.
+  int _compressedAt = 0;
+
+  /// Сжать можно, когда никто никого не ждёт и в очереди пусто: событие в шаге
+  /// должно быть одно.
+  bool get canCompress =>
+      _all.active &&
+      _pollable &&
+      _seq > 1 &&
+      !_waitsAnswer &&
+      _step == null &&
+      _next.isEmpty;
+
+  bool get compressing => _busy && (_step?.isCompress ?? false);
+
+  /// Помощник дальше читает выжимку; переписка на экране та же.
+  Future<void> compress() async {
+    if (!canCompress) return;
+    _dropOutcomes();
+    _next.add({'type': 'compress'});
+    await _pump();
+  }
+
+  void _dropOutcomes() => entries.removeWhere((e) =>
+      e is AiCompressedEntry && e.outcome != AiCompressOutcome.done);
+
+  /// Итог — перед словами, которые ждут его в очереди.
+  void _sayCompressed(AiCompressOutcome o) {
+    _dropOutcomes();
+    var waiting = _next.where(_isMessage).length;
+    var at = entries.length;
+    while (at > 0 && waiting > 0) {
+      if (entries[--at] is AiUserEntry) waiting--;
+    }
+    entries.insert(at, AiCompressedEntry(o));
+  }
+
+  static AiCompressOutcome _outcomeOf(Object? j) => switch (j) {
+        {'done': true} => AiCompressOutcome.done,
+        {'why': 'already'} => AiCompressOutcome.already,
+        {'why': 'busy'} => AiCompressOutcome.busy,
+        {'done': false} => AiCompressOutcome.short,
+        _ => AiCompressOutcome.failed,
+      };
 
   /// Потрачено своей моделью.
   AiUsed _used = kAiNothingUsed;
@@ -536,7 +596,7 @@ class AiTalk {
       _busy ||
       _working ||
       _cardWaits ||
-      _step != null ||
+      _step != null && !_step!.stopped ||
       _asks.isNotEmpty ||
       _hasToSend;
 
@@ -867,9 +927,10 @@ class AiTalk {
     _models.cancel();
     _dropWaiting();
     _asks.clear();
-    _next
-      ..removeWhere((e) => const {'continue', 'start'}.contains(e['type']))
-      ..add({'type': 'stopped'}); // помощник узнает со следующим сообщением
+    _next.removeWhere((e) =>
+        const {'continue', 'start', 'compress'}.contains(e['type']));
+    // Помощник узнает со следующим сообщением. О сжатии он и не знал.
+    if (!(_step?.isCompress ?? false)) _next.add({'type': 'stopped'});
     _again = false;
     _later = null;
     _arm();
@@ -1293,7 +1354,7 @@ class AiTalk {
   static const _known = {
     'head', 'v', 'saved', 'conversation', 'seq', 'relay', 'labels', 'consent',
     'entries', 'asks', 'next', 'step', 'later', 'rate_at', 'rated', 'undo',
-    'held', 'used', 'shown', 'unseen_rating',
+    'held', 'used', 'shown', 'unseen_rating', 'compressed_at',
   };
 
   Map<String, Object?> _toJson() => {
@@ -1360,6 +1421,7 @@ class AiTalk {
         'used': [_used.requests, _used.tokens],
         if (_heard.isNotEmpty) 'shown': [..._heard],
         if (_onlyRating) 'unseen_rating': true,
+        if (_compressedAt > 0) 'compressed_at': _compressedAt,
         ..._extra,
       };
 
@@ -1459,6 +1521,9 @@ class AiTalk {
         AiNoticeEntry() => null,
         AiUnknownEntry() => e.raw,
         AiMessageEntry() => e.raw,
+        AiCompressedEntry() => e.outcome == AiCompressOutcome.done
+            ? {'t': 'compressed'}
+            : null,
       };
 
   static DateTime? _time(Object? ms) =>
@@ -1474,6 +1539,7 @@ class AiTalk {
     _saved = saved.millisecondsSinceEpoch;
     _extra = aiUnknownFields(j, _known);
     _onlyRating = _unseen && j['unseen_rating'] == true;
+    if (j['compressed_at'] case final int s) _compressedAt = s;
     if (j['shown'] case final List l) _heard.addAll(l.whereType<String>());
     _used = switch (j['used']) {
       [final int r, final int t] => (requests: r, tokens: t),
@@ -1533,7 +1599,9 @@ class AiTalk {
         e is AiRunEntry && e.offset > 0 && e.state == AiCardState.waiting);
     if (_typed) _dropWaiting();
     // Приложение закрыли посреди шага: сообщение цело, отправит человек.
+    // Сжатие повторит [resumeReads].
     if (!_cardWaits &&
+        (!_compressWaits || _typed) &&
         (_step != null || _hasToSend || _asks.isNotEmpty) &&
         entries.lastWhereOrNull((e) => e is! AiMessageEntry)
             is! AiStoppedEntry &&
@@ -1562,11 +1630,13 @@ class AiTalk {
   static const _entryKinds = {
     'user', 'answer', 'data', 'run', 'stopped', 'resumed', 'asks_first',
     'vpn_back', 'saved', 'undone', 'later', 'rating', 'own_refused', 'message',
+    'compressed',
   };
 
   AiChatEntry _entryFrom(Map<String, dynamic> j) {
     if (!_entryKinds.contains(j['t'])) return AiUnknownEntry(j);
     if (j['t'] == 'message') return AiMessageEntry(j, _labels);
+    if (j['t'] == 'compressed') return AiCompressedEntry();
     // Чего не успели сделать, спросим снова.
     final state = AiCardState.values.byName('${j['state'] ?? 'done'}');
     switch (j['t']) {
@@ -1780,6 +1850,9 @@ class AiTalk {
   /// Изменения сами не повторяются никогда. За чтениями в том же ответе стоит
   /// изменение — ждём кнопки: открыть чат не значит разрешить его.
   Future<void> resumeReads() async {
+    if (_compressWaits && !_typed && !_busy && !_working && !locked) {
+      return retry();
+    }
     if (!canWrite || _busy || _working || _unchecked || _typed) return;
     if (_asks.any(_isChange)) return;
     for (final e in entries.reversed.toList()) {
@@ -1814,6 +1887,13 @@ class AiTalk {
     await _sendData(e);
     if (turn == _turn || _typed) await _pump();
   }
+
+  /// Сжатие прервали закрытием приложения или обрывом: сервер отдаст готовый
+  /// итог.
+  bool get _compressWaits => switch (_step) {
+        final s? => s.isCompress && !s.stopped,
+        _ => false,
+      };
 
   /// Просьба из очереди, в которой есть изменение.
   static bool _isChange(Map<String, dynamic> ask) =>
@@ -1982,7 +2062,7 @@ class AiTalk {
       return false;
     }
     final quiet = aside != null;
-    final before = entries.lastOrNull;
+    var before = entries.lastOrNull;
     final epoch = _epoch;
     final turn = _turn;
     bool current() => epoch == _epoch;
@@ -2069,11 +2149,29 @@ class AiTalk {
           }
           if (!current()) return false;
           if (!quiet && !entries.any(_isStillOffline)) {
-            entries.add(AiNoticeEntry(AiNoticeKind.offline));
+            entries.add(AiNoticeEntry(AiNoticeKind.offline)
+              ..compress = step.isCompress);
           }
           return false;
         }
         final error = reply.errorCode;
+        if (step.isCompress &&
+            !const {'code_revoked', 'code_required', 'unknown_conversation'}
+                .contains(error)) {
+          // Отказ номера шага не занимает, разговор прежний.
+          _step = null;
+          if (error == null && reply.modelRequests.isEmpty) _seq++;
+          final outcome = error == null && reply.modelRequests.isEmpty
+              ? _outcomeOf(reply.body['compressed'])
+              : AiCompressOutcome.failed;
+          // Остановленное человек уже не ждёт: сказать только, что вышло.
+          if (!step.stopped || outcome == AiCompressOutcome.done) {
+            _sayCompressed(outcome);
+          }
+          before = entries.lastOrNull; // это не ответ помощника
+          notifyListeners();
+          continue;
+        }
         if (step.stopped &&
             (reply.modelRequests.isNotEmpty ||
                 error == 'upstream' ||
@@ -2279,7 +2377,9 @@ class AiTalk {
       {required bool mark}) {
     // Повтор того же шага после обрыва очередь не начинает.
     if (!identical(step, _queueStep) &&
-        (step.isStart || step.events.any(_isMessage))) {
+        (step.isStart ||
+            step.isCompress ||
+            step.events.any(_isMessage))) {
       _newQueue();
     }
     _queueStep = step;
@@ -2296,10 +2396,14 @@ class AiTalk {
         queue: _queue,
         patient: step.carriesPhoneAnswer,
         noModel: step.stopped,
+        atLeast: step.isCompress ? _compressFor : Duration.zero,
         mark: mark,
         current: current,
       );
   }
+
+  /// Сжатие длится больше минуты.
+  static const _compressFor = Duration(minutes: 3);
 
   /// Сколько раз за шаг телефон спрашивает модель и сколько раз начинает
   /// заново шаг, который сервер потерял.
@@ -2321,6 +2425,7 @@ class AiTalk {
     bool checking = false,
     bool noModel = false,
     bool mark = false,
+    Duration atLeast = Duration.zero,
   }) async {
     // Шаг доделывает та же модель; другую выбирают на следующий.
     var own = mode();
@@ -2354,6 +2459,7 @@ class AiTalk {
         talk: !checking,
         mark: mark,
         serverAsks: own?.serverAsks ?? false,
+        atLeast: atLeast,
         current: current,
       );
       // Опоздавший ответ — тоже расход.
@@ -2411,11 +2517,12 @@ class AiTalk {
     required bool mark,
     required bool serverAsks,
     required bool Function() current,
+    Duration atLeast = Duration.zero,
   }) async {
     final clock = Stopwatch()..start();
     // Сервер сам перебирает модели: до 25 секунд каждую, последнюю — до 50.
-    final limit =
-        serverAsks ? _client.stepLimit * 1.6 : _client.stepLimit;
+    final usual = serverAsks ? _client.stepLimit * 1.6 : _client.stepLimit;
+    final limit = usual > atLeast ? usual : atLeast;
     Duration left() => limit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,

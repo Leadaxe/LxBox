@@ -57,6 +57,9 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         out.add('${e.team ? aiTeamName() : getLocalText.s("Assistant")} '
             '(${e.at.toString().substring(0, 16)}):\n'
             '${aiPresent(e.labels, e.text)}');
+      case AiCompressedEntry(outcome: AiCompressOutcome.done):
+        out.add('✓ ${aiCompressedText(AiCompressOutcome.done)}');
+      case AiCompressedEntry():
       case AiRatingEntry():
       case AiNoticeEntry():
       case AiUnknownEntry():

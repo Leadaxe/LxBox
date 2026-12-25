@@ -865,7 +865,9 @@ class AiNoticeCard extends StatelessWidget {
     final (icon, text) = switch (e.kind) {
       AiNoticeKind.offline => (
           Icons.cloud_off_outlined,
-          getLocalText.s("No connection to the chat server. Your message is not lost."),
+          e.compress
+              ? getLocalText.s("No connection to the chat server. It is not known yet whether the conversation is compressed.")
+              : getLocalText.s("No connection to the chat server. Your message is not lost."),
         ),
       AiNoticeKind.upstream => (
           Icons.cloud_off_outlined,
@@ -1076,6 +1078,17 @@ class _RetryInState extends State<_RetryIn> {
         child: Text(aiRetryText(widget.at)),
       );
 }
+
+String aiCompressedText(AiCompressOutcome o) => switch (o) {
+      AiCompressOutcome.done => getLocalText.s("Conversation compressed"),
+      AiCompressOutcome.short =>
+        getLocalText.s("The conversation is short already"),
+      AiCompressOutcome.already =>
+        getLocalText.s("The conversation is compressed already"),
+      AiCompressOutcome.busy => getLocalText.s("Answer the assistant first"),
+      AiCompressOutcome.failed =>
+        getLocalText.s("Could not compress. The conversation has not changed."),
+    };
 
 String aiTeamName() => getLocalText.s("L×Box team");
 

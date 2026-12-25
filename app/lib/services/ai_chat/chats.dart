@@ -368,6 +368,11 @@ class AiChatController extends ChangeNotifier {
   bool get finished => _shown?.finished ?? false;
   bool get canFinish => _shown?.canFinish ?? false;
   void finish() => _shown?.finish();
+
+  /// «Сжать разговор»: доступно ли и идёт ли.
+  bool get canCompress => _shown?.canCompress ?? false;
+  bool get compressing => _shown?.compressing ?? false;
+  Future<void> compress() => _now.compress();
   bool get canWrite => _shown?.canWrite ?? false;
   String? get status => _shown?._status;
   bool get applying => _shown?.applying ?? false;

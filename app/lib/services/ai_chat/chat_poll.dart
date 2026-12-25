@@ -200,7 +200,8 @@ extension _TalkPoll on AiTalk {
     };
     // Слова, которые ещё не дошли до сервера, — разговор открыт.
     final change = sameTurn && now != finished && !(now && _waitsAnswer);
-    if (messages.isEmpty && !change) return false;
+    final squeezed = switch (d['compressed_at']) { final num s => s.toInt(), _ => 0 };
+    if (messages.isEmpty && !change && squeezed == 0) return false;
     await _wake();
     if (_dead || _broken) return false;
     if (change) {
@@ -213,11 +214,16 @@ extension _TalkPoll on AiTalk {
     for (final m in fresh) {
       entries.add(AiMessageEntry({'t': 'message', ...m, 'at': _millis(m['at'])}, _labels));
     }
+    final compressed = squeezed > _compressedAt;
+    if (compressed) {
+      _compressedAt = squeezed;
+      _sayCompressed(AiCompressOutcome.done);
+    }
     if (fresh.isNotEmpty) {
       _last = this.now();
       _unseen = true;
     }
-    if (change || fresh.isNotEmpty) {
+    if (change || compressed || fresh.isNotEmpty) {
       _keep();
       notifyListeners();
     }

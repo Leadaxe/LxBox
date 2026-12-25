@@ -121,6 +121,34 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _chat.deleteChat(id);
   }
 
+  Future<void> _compress() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getLocalText.s("Compress the conversation?")),
+        content: Text([
+          getLocalText.s("The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again."),
+          [
+            getLocalText.s("On the screen the conversation stays whole."),
+            if (_chat.ownOn)
+              getLocalText.s("With your own model it is one request with your key."),
+          ].join(' '),
+        ].join('\n\n')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(getLocalText.s("Cancel")),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(getLocalText.s("Compress")),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) unawaited(_chat.compress());
+  }
+
   bool get _saysClosed => _chat.entries
       .any((e) => e is AiNoticeEntry && e.kind == AiNoticeKind.revoked);
 
@@ -223,6 +251,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   List<Widget> _actions(BuildContext context) => [
         if (_chat.active && _modeInHeader) ..._mode(context),
+        if (_chat.active)
+          IconButton(
+            icon: const Icon(Icons.compress),
+            tooltip: getLocalText.s("Compress conversation"),
+            onPressed: _chat.canCompress ? _compress : null,
+          ),
         if (_chat.active)
           IconButton(
             icon: const Icon(Icons.check_circle_outline),
@@ -396,7 +430,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       if (aiGuardStatus(_chat.phase) case final text?)
         AiChatThinking(status: text)
       else if (_chat.busy && !_working)
-        AiChatThinking(status: _chat.status),
+        AiChatThinking(
+            status: _chat.compressing
+                ? getLocalText.s("Compressing the conversation…")
+                : _chat.status),
     ];
     return Align(
       alignment: Alignment.topCenter,
@@ -453,6 +490,12 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),
         AiUnknownEntry() => const SizedBox.shrink(),
         AiMessageEntry() => _message(context, e),
+        AiCompressedEntry() => AiServiceLine(
+            text: aiCompressedText(e.outcome),
+            state: AiCardState.done,
+            icon: e.outcome == AiCompressOutcome.done
+                ? Icons.compress
+                : Icons.info_outline),
       };
 
   Widget _copyButton(String text) => IconButton(

@@ -8936,6 +8936,45 @@
   "Asks first": {
     "value": "先询问"
   },
+  "Compress conversation": {
+    "value": "压缩对话"
+  },
+  "Compress the conversation?": {
+    "value": "压缩此对话？"
+  },
+  "Compress": {
+    "value": "压缩"
+  },
+  "The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again.": {
+    "value": "助手会记住要点：您的任务、设置和已做的更改。它会忘记先前消息的细节，可能会再次询问。"
+  },
+  "On the screen the conversation stays whole.": {
+    "value": "屏幕上的对话会完整保留。"
+  },
+  "With your own model it is one request with your key.": {
+    "value": "使用自己的模型时，这是用您的密钥发出的一次请求。"
+  },
+  "Compressing the conversation…": {
+    "value": "正在压缩对话…"
+  },
+  "Conversation compressed": {
+    "value": "对话已压缩"
+  },
+  "The conversation is short already": {
+    "value": "对话已经很短"
+  },
+  "The conversation is compressed already": {
+    "value": "对话已压缩过"
+  },
+  "Answer the assistant first": {
+    "value": "请先回复助手"
+  },
+  "Could not compress. The conversation has not changed.": {
+    "value": "无法压缩。对话没有变化。"
+  },
+  "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
+    "value": "无法连接到聊天服务器。尚不清楚对话是否已压缩。"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

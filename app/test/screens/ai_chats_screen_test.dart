@@ -334,6 +334,31 @@ void main() {
     expect(find.text('Conversation ended'), findsNothing);
   });
 
+  testWidgets('«Сжать»: карточка до нажатия, итог строкой', (tester) async {
+    await start(tester, before: () => b.talk('one'));
+    await act(tester, () async => tester.tap(find.text('one')));
+    await tester.pumpAndSettle();
+    b.replies['one'] = [
+      {
+        'items': <Object?>[], 'done': true,
+        'compressed': {'done': true, 'was': 9, 'now': 1},
+      },
+    ];
+    await tester.tap(find.byTooltip('Compress conversation'));
+    await tester.pumpAndSettle();
+    expect(find.text('Compress the conversation?'), findsOneWidget);
+    expect(find.textContaining('may ask again'), findsOneWidget);
+    expect(find.textContaining('request with your key'), findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(b.sent, hasLength(1));
+    await tester.tap(find.byTooltip('Compress conversation'));
+    await tester.pumpAndSettle();
+    await act(tester, () => tester.tap(find.text('Compress')));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversation compressed'), findsOneWidget);
+  });
+
   testWidgets('сообщение команды: подпись, время, кнопка; помощник — без '
       'подписи', (tester) async {
     await start(tester, before: () async {
@@ -390,9 +415,9 @@ void main() {
       await act(tester, () async => tester.tap(find.text('old')));
       await tester.pumpAndSettle();
       expect(find.text(ru ? 'Начать новый' : 'Start a new one'), findsOneWidget);
-      // Стрелка с точкой, название, три значка. Названию нужно 90 точек:
+      // Стрелка с точкой, название, четыре значка. Названию нужно 90 точек:
       // столько оно занимает в Roboto при этом шрифте.
-      expect(find.byType(IconButton), findsAtLeastNWidgets(4));
+      expect(find.byType(IconButton), findsAtLeastNWidgets(5));
       final title = tester.renderObject<RenderBox>(
           find.text(ru ? 'AI-чат' : 'AI chat'));
       expect(title.constraints.maxWidth, greaterThan(100));
