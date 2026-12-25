@@ -3159,8 +3159,8 @@ void main() {
       expect(chat.unseen, isTrue);
 
       replies = [{'items': <Object?>[], 'done': true}];
-      expect(await chat.rate(card, good: false, note: ' slow '), isTrue);
-      expect(event(1), {'type': 'rating', 'value': 'bad', 'note': 'slow'});
+      expect(await chat.rate(card, good: false), isTrue);
+      expect(event(1), {'type': 'rating', 'value': 'bad'});
       expect(card.good, isFalse);
       replies = [says('ok')];
       await chat.send('y');

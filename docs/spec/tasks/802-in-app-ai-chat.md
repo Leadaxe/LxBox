@@ -546,8 +546,9 @@ itself. The person may write at that time: the message stops the work.
   рекомендаций». The question appears in the chat at its time, with a clock. No
   notification («отложенный вопрос оставить все таки до открытия экрана а не в
   уведомление»); an orange dot calls to the chat.
-- «How was the conversation?» — Good or Bad, each with an optional note
-  («на положительную оценку тоже было бы здорово иметь поле ввода») — appears once
+- «How was the conversation?» — Good or Bad, one tap sends it. Until 25.12 each
+  had a field for words; the owner took it out: «оценку разговора просто без поля
+  ввода, а то лень два действия сделать». It appears once
   per conversation after 30 minutes of silence, with the same orange dot. A later
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».

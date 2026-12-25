@@ -9257,12 +9257,6 @@
   "The settings were kept until %s.": {
     "value": "Настройки были сохранены до %s."
   },
-  "What did you like? (optional)": {
-    "value": "Что понравилось? (необязательно)"
-  },
-  "What went wrong? (optional)": {
-    "value": "Что было не так? (необязательно)"
-  },
   "Thank you, the rating is sent": {
     "value": "Спасибо, оценка отправлена"
   },

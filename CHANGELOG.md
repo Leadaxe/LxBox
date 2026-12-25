@@ -39,6 +39,10 @@
 
 ### Changed
 
+- **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
+  without a field for words. (RU: AI-чат: оценка разговора одним нажатием.
+  «Хорошо» или «Плохо» отправляется сразу, без поля для слов.)
+
 - **WARP with Handshake detour: the app no longer offers to replace the server
   address.** The hint with **Fix** is gone: accounts such as Zero Trust have
   addresses of their own. (RU: WARP с Handshake detour: приложение больше не

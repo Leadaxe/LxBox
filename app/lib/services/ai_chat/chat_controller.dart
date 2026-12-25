@@ -1939,13 +1939,8 @@ class AiChatController extends ChangeNotifier {
   }
 
   /// Оценить разговор. `false` — не отправлено.
-  Future<bool> rate(AiRatingEntry e, {required bool good, String note = ''}) async {
-    if (!await _aside({
-      'type': 'rating',
-      'value': good ? 'good' : 'bad',
-      if (note.trim().isNotEmpty)
-        'note': _labels.maskText(note.trim(), message: true, open: _linksOpen),
-    })) {
+  Future<bool> rate(AiRatingEntry e, {required bool good}) async {
+    if (!await _aside({'type': 'rating', 'value': good ? 'good' : 'bad'})) {
       return false;
     }
     e.good = good;

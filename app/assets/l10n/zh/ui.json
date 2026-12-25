@@ -8903,12 +8903,6 @@
   "The settings were kept until %s.": {
     "value": "设置保存到 %s 为止。"
   },
-  "What did you like? (optional)": {
-    "value": "喜欢哪些地方？（可选）"
-  },
-  "What went wrong? (optional)": {
-    "value": "哪里不好？（可选）"
-  },
   "Thank you, the rating is sent": {
     "value": "谢谢，评价已发送"
   },

@@ -1483,22 +1483,13 @@ void main() {
     expect(find.text('Did it open?'), findsOneWidget);
     expect(find.byIcon(Icons.schedule), findsOneWidget);
     expect(aiChatTranscript(chat), contains('(asked later, 14:07):\nDid it open?'));
-    await tester.tap(find.text('Bad'));
-    await tester.pumpAndSettle();
-    expect(find.text('What went wrong? (optional)'), findsOneWidget);
-    // У хорошей оценки тоже есть поле для слов.
-    await tester.tap(find.text('Good'));
-    await tester.pumpAndSettle();
-    expect(find.text('What went wrong? (optional)'), findsNothing);
-    await tester.enterText(
-        find.widgetWithText(TextField, 'What did you like? (optional)'),
-        'quick');
     replies = [{'items': <Object?>[], 'done': true}];
     await act(tester, () async {
-      await tester.tap(find.text('Send'));
+      await tester.tap(find.text('Good'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
     await tester.pump();
+    // Одно нажатие: слов карточка не спрашивает.
     expect(find.text('Thank you, the rating is sent'), findsOneWidget);
     expect(find.byIcon(Icons.thumb_up), findsOneWidget);
   });
