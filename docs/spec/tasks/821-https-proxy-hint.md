@@ -5,6 +5,7 @@
 | Статус | Макет согласован владельцем 2026-12-25; L×Box написан, на эмуляторе не проверен |
 | Начало | 2026-12-25 |
 | Связано | [222](222-http-proxy-protocol.md) — схемы `proxy-http(s)://`; [добавление источника](../features/001-SUBSCRIPTIONS/FUNCTIONS/add-source.ru.md) |
+| Лаунчер | ветка `claude/https-proxy-hint`, контракт 1.1.267; [окно](821-mockup/launcher.png) |
 | Макет | [mockup.png](821-mockup/mockup.png), [mockup.html](821-mockup/mockup.html) |
 
 ## Проблема
