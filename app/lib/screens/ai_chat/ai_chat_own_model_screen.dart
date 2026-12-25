@@ -243,6 +243,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
       _service = m?.provider ?? p;
       _url.text = _service.baseUrl;
       _key.text = m?.key ?? '';
+      _via = m?.viaServer ?? false;
       _keyPlace = _service.place;
       _modelsOpen = _service.custom;
       _list = null;

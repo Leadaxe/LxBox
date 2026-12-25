@@ -1796,6 +1796,50 @@ void main() {
       expect((again['own_model'] as Map)['via'], 'server');
     });
 
+    test('свой адрес и незнакомый серверу сервис: галка не действует, '
+        'ключ на сервер не уходит', () async {
+      await via();
+      // Галка была включена у Google, человек перешёл на свой адрес.
+      final mine = AiOwnModel(
+          provider: kAiProviders.last
+              .at('https://my.example.com/v1')
+              .withModels(const {AiLevel.low: ['m']}),
+          key: 'my-own-key-123456',
+          viaServer: true);
+      final other = AiOwnModel(
+          provider: AiProvider(
+              id: 'other',
+              name: 'Other',
+              baseUrl: 'https://other.example.com/v1',
+              groups: const {AiLevel.low: ['m']},
+              keyPage: '',
+              limitsPage: '',
+              keySteps: () => const []),
+          key: 'other-key-123456',
+          viaServer: true);
+      for (final m in [mine, other]) {
+        expect([m.canViaServer, m.serverAsks], [false, false]);
+        expect(m.forServer.keys, ['model', 'auto']);
+      }
+      await chat.keepOwn(mine);
+      expect(chat.ownModel!.provider.custom, isTrue);
+      server = _Server()..finals = [_says('done')];
+      asked.clear();
+      await chat.send('hi');
+      await idle();
+      expect(answer(), 'done');
+      expect(asked.first.url.host, 'my.example.com');
+      for (final b in server.raw) {
+        expect(b, isNot(contains(mine.key)));
+        expect(b, isNot(contains(_key)));
+        expect(b, isNot(contains('"via"')));
+      }
+      // Отказ по стране у своего адреса — без вопроса.
+      provider = place;
+      await chat.send('again');
+      expect(notice().askServer, isFalse);
+    });
+
     test('проверка идёт тем же путём', () async {
       await activated();
       server = _ServerAsks([
