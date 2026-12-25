@@ -10,6 +10,27 @@
 
 ### Added
 
+- **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
+  longer erases the previous; answers come to their own conversation, with an orange
+  dot at what you have not read. The settings are changed by one conversation at a
+  time, and *Undo all* is in the one that changed them last. Your present conversation
+  becomes the first in the list. (RU: AI-чат: несколько разговоров. Меню → «Чаты» хранит
+  50 последних. Новый больше не стирает прежний; ответ приходит в свой разговор, у
+  непрочитанного стоит оранжевая точка. Настройки меняет один разговор за раз, «Откатить
+  всё» есть у того, который менял их последним. Нынешний разговор станет первым в
+  списке.)
+- **AI chat: end and compress a conversation.** *End conversation* says the task is
+  solved; write again to reopen it. *Compress conversation* makes the assistant keep the
+  main things of a long talk, the whole of it stays on the screen. (RU: AI-чат: разговор
+  можно закончить и сжать. «Закончить разговор» говорит, что задача решена; напишите
+  снова, и он откроется. «Сжать разговор» оставляет помощнице главное из длинной беседы, на
+  экране она остаётся целиком.)
+- **AI chat: messages from the L×Box team.** They come to the conversation they are
+  about, with an orange dot and no pop-ups. For that the open app asks the chat server
+  now and then, until the conversation is ended. (RU: AI-чат: сообщения команды L×Box.
+  Они приходят в тот разговор, о котором они, с оранжевой точкой и без всплывающих окон.
+  Для этого открытое приложение время от времени спрашивает сервер чата, пока разговор не
+  закончен.)
 - **An HTTPS proxy pasted as `https://host:port` can be added in one tap.** Such
   a link is still tried as a subscription first. If it has never loaded, its row
   offers "Add as HTTPS proxy"; the dialog warns about an untrusted certificate
@@ -55,6 +76,10 @@
   ответила поздно, например после включения телефона, — одна обычная строка.
   Список, не скачанный без связи, — предупреждение: приложение попробует снова.
   Красным осталось то, что вы заметите и сами.)
+
+- **AI chat: the level and the lock stand over the message field,** with words next to
+  the icons. (RU: AI-чат: уровень и замок теперь над полем сообщения, со словами рядом со
+  значками.)
 
 - **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
   without a field for words. (RU: AI-чат: оценка разговора одним нажатием.

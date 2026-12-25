@@ -27,10 +27,14 @@ text and a list of calls, and the app decides what to do with them.
 | A batch of read calls runs — allowed in the chat settings, or after **Allow** | The answers of those calls, secrets labelled except in logs | Chat server, then the AI service |
 | A change runs — allowed in the chat settings, or after **Apply all** | The result of each call (status code and answer), secrets labelled | Chat server, then the AI service |
 | The person presses the report flag on an answer | The number of the answer; the server copies that answer and the question to the developer | Chat server |
-| The person turns the AI chat off | A request that frees the code; the conversation is removed from the phone, the server keeps it until its term | Chat server |
+| The person compresses a conversation | A step with the event `compress` and nothing else from the phone | Chat server, then the AI service |
+| The app is on the screen and a conversation is not ended: after 10 minutes, then 30, then every 2 hours plus up to 15 minutes at random; a message, an answer or news starts from 10 minutes again | A question whether there is anything new: only the token | Chat server |
+| The person ends a conversation | The same question with the number of the conversation and of its last step | Chat server |
+| The person turns the AI chat off | A request that frees the code; all conversations are removed from the phone, the server keeps them until their term | Chat server |
 
-There is no microphone, no camera, no background listening and no periodic upload. The chat sends something only
-while it works on a message the person has sent.
+There is no microphone, no camera, no background listening and no periodic upload of data. Messages, settings and logs
+leave only while the chat works on a message the person has sent. The question about news carries none of them; the
+app does not ask when it is closed or in the background, or when all conversations are ended.
 
 The server does not read or store the sender's IP address, and its request logs are switched off. No device identifier
 is sent: the token is a random number made by the app for this purpose only, and it is lost when the app is
@@ -92,7 +96,7 @@ closes the path where a line planted in a server name or a log would make the mo
 
 ## The exchange
 
-Two requests, both JSON over HTTPS.
+Three requests, all JSON over HTTPS.
 
 Through the relay the same request travels inside an envelope, because the relay sees no headers and cannot choose the
 status code: `{"path":"/v1/chat", "token":"<token>", "body":{…}}` → `{"status":200, "body":{…}}`; `status: 0` means
@@ -162,8 +166,9 @@ tell the server what to expect, the app decides by itself.
 | `undone_all` | `runs[]`, `scope`, `error` | the person pressed **Undo all**: the settings are as before the first change of the conversation. With `scope: "last"` — **Undo these**: only the listed run, the last one, was undone, the earlier changes stay. After either button the event goes at once, in a step of its own; if there is no connection, with the next step. With `reason: "no_connection"` — the app itself put back only the listed runs, later than their `results` were sent. Goes with the next step, before the messages |
 | `run_cancelled` | `run` | the person pressed **Cancel** on a card |
 | `stopped` | — | the person pressed **Stop**: the last answer was not shown, the calls with `skipped` were not done. First in the step and only together with `message` |
-| `rating` | `value` (`good`, `bad`), `note` | the person rated the conversation; the app asks once, after 30 minutes of silence |
+| `rating` | `value` (`good`, `bad`), `note` | the person rated the conversation, `good` also ends it; the app asks once, after 30 minutes of silence |
 | `continue` | — | the last item of the previous answer was `status` |
+| `compress` | — | the person pressed **Compress**; always alone in the step, see [Compressing](#compressing-a-conversation) |
 | `report` | `seq` of the answer | the person reported an answer |
 | `help` | `routes[]` — the app's own API description with a class for every route | only when the server asks for it (`need_help`) |
 
@@ -203,6 +208,45 @@ writes a message instead, the asks not yet done are dropped.
 
 `done: false` means the server waits for the phone (`results`, `data` or `data_declined`). `limit.used_percent` is how
 much of the promo code's spending limit is used; the app shows it in the chat.
+
+### Compressing a conversation
+
+An ordinary step with the one event `compress`. The model makes a digest, and the assistant reads it in place of the
+earlier messages; the screen, the labels and **Undo all** stay as they are. `items` is empty, the outcome is in
+`compressed`: `{"done":true, "was":61000, "now":2400}` (tokens, about) or `{"done":false, "why":"short"}` — `short`: it
+is short already, `already`: nothing new since the last time, `busy`: the server waits for an answer of the phone.
+
+The app waits up to three minutes. A cut step is repeated with the same `seq` and gives the same outcome, the model is
+not called twice; a message written meanwhile goes after it. After an error the `seq` is free and the conversation has not
+changed. With an own model it is one usual request with the key.
+
+### News and the end of a conversation
+
+```
+POST /v1/poll
+Authorization: Bearer <token>
+
+{"v":1}
+{"v":1, "finish":[{"conversation":"c_9f2k41ab", "seq":12}]}
+
+200 {"v":1,
+     "dialogs":[
+       {"conversation":"c_9f2k41ab", "state":"open", "compressed_at":1798230000,
+        "messages":[{"id":"m_7hq2", "at":1798230000, "from":"team", "text":"…", "button":{"label":"Update", "url":"https://…"}}]},
+       {"conversation":"c_4m1x", "state":"finished", "by":"silence"}],
+     "next_s":[600,1800,7200], "spread_s":900}
+```
+
+One request covers all conversations. It does not call the model and does not count in the limits. `state` of the server
+goes before the copy on the phone, unless the person has written in the meantime. `by` — `person`, `rating` (Good),
+`silence` (seven days), `admin`. `finish` carries the last `seq` the app knows: if the server has a newer step, the
+conversation stays open. An end pressed without a connection goes with the next question; a new message throws it away.
+
+`messages` come in every answer, the app shows each `id` once. `from` is `team` (shown as *L×Box team*) or `assistant`.
+A button is shown only for `https://` and for `lxbox://` links this version knows. `compressed_at` — the developer has
+compressed the conversation; the app shows a line once. `next_s` and `spread_s` set the terms in seconds; the app keeps
+them. On an error or a cut nothing is shown, the app waits for the next term; only `code_required` and `code_revoked` act as
+in a step.
 
 ### Own model
 

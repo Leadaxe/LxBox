@@ -3719,7 +3719,7 @@ yet: connect to see the numbers.
 
 ## AI chat: an assistant sets up the app and finds problems
 
-Menu → **AI chat**. Describe the task or the problem in your own words, for example:
+Menu → **Chats** → **Ask AI**. Describe the task or the problem in your own words, for example:
 “YouTube does not open through the VPN, find out why”. The assistant reads the
 settings and logs, finds the cause and offers the changes.
 
@@ -3735,7 +3735,8 @@ There are two ways to connect the chat:
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. It always asks before
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The two buttons over the message field show
+and change how smart the assistant is and whether it asks. It always asks before
 deleting data.
 
 | Button | What it does |
@@ -3743,7 +3744,29 @@ deleting data.
 | **Undo these** | Takes back the last card of changes |
 | **Undo all** | Returns the settings to how they were before the first change |
 | The square in place of Send | Stops: the action in progress finishes, no new ones start |
-| The gear → **Turn off AI chat** | Turns the chat off and erases the conversation and the key from the phone |
+| The gear → **Turn off AI chat** | Turns the chat off and erases all conversations and the key from the phone |
+
+### Several conversations
+
+**Chats** keeps the last 50 conversations on the phone. **Ask AI** starts a new one, the
+others stay and go on: an answer comes to its own conversation. An orange dot marks what
+you have not read yet: on the menu button, at **Chats** and at the conversation.
+
+- The settings are changed by one conversation at a time, the others wait for their turn.
+  **Undo all** is in the one that changed them last.
+- The buttons at the top of a conversation: **Compress conversation**, **End
+  conversation**, **Delete conversation**. The last two are also in the list, by a long
+  press.
+- **Compress conversation** helps in a long talk: the assistant remembers the main things
+  and forgets the details, the whole conversation stays on the screen. With your own model
+  it is one request with your key.
+- **End conversation** says that the task is solved. Write again, and the conversation is
+  open again.
+- Until a conversation is ended and while the app is open, it asks the chat server now and then
+  whether there is anything new. A message from the L×Box team comes to the conversation it
+  is about.
+- A conversation can only be read when its last message is more than 30 days old, when it
+  was held with another promo code, or when the server no longer keeps it.
 
 AI makes mistakes: check what matters. The requests are prepared by the L×Box chat
 server, the key goes only to the service you chose. Keys and passwords are cut out of

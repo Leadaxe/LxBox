@@ -27,7 +27,7 @@ All application data stays on your device, unless you use the
 * Routing rules, DNS settings, per-app selections
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
-* The current AI chat conversation, when you use the chat
+* Your AI chat conversations, up to 50, when you use the chat
 
 Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
@@ -163,7 +163,7 @@ sent. The server can stop the sending remotely; it can never turn it on.
 
 ## AI chat
 
-The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
+The AI chat (menu → **Chats**) is an optional assistant that helps to set up
 the app and find problems. It works only after you enter a promo code or connect
 your own key, BYOK (Bring Your Own Key). Until then no message and none of your
 data is sent by the chat.
@@ -176,6 +176,10 @@ it. Keys, passwords and the secret part of subscription links in the settings ar
 replaced with labels before sending; when a subscription link is sent open, the
 [AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
+
+While the app is open and a conversation is not ended, the app asks the chat server
+now and then whether there are new messages. This request carries only the access key of
+the chat.
 
 What the assistant takes, where it is sent, how long it is kept and how to have it
 deleted is described in the [AI Policy](AI_POLICY.md).

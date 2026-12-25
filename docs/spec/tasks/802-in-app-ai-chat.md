@@ -543,10 +543,10 @@ itself. The person may write at that time: the message stops the work.
 
 ## The conversation on the phone, a later question, the rating (owner, 2026-12-23)
 
-- The current conversation is kept on the phone (`no_backup/ai_chat/conversation.json`)
-  and survives closing the app: the messages, the cards, the step without an
-  answer, the table of labels. It is erased by a new conversation, by turning the
-  chat off, by a revoked code and after 30 days. A batch of changes cut by
+- A conversation is kept on the phone (since 25.12 there are several, see
+  [Chats](#chats-several-conversations-owner-2026-12-25)) and survives closing
+  the app: the messages, the cards, the step without an answer, the table of
+  labels. A batch of changes cut by
   closing the app is not repeated: the assistant is told to look at the state.
 - The assistant may ask later: «надо сделать отложенный вопрос после
   рекомендаций». The question appears in the chat at its time, with a clock. No
@@ -558,6 +558,66 @@ itself. The person may write at that time: the message stops the work.
   per conversation after 30 minutes of silence, with the same orange dot. A later
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
+
+## Chats: several conversations (owner, 2026-12-25)
+
+The owner: «Так, а чё там нового? Я вот не вижу, чтобы там несколько чатов было
+до сих пор.» Menu → *Chats* always opens the list («да, «Чаты»»). No windows and no
+notifications: «попапов на сообщение больше не будет, будет точка оранжевая».
+
+**Files**, all in `no_backup/ai_chat`; «они в бекап не должны попадать!» is held by
+a test:
+
+- `chats/<key>.json` — one per conversation. The first key is `head` (`kind`,
+  `conversation`, `title`, `last`, `unseen`, `account`, `bound`, `gone`, `pending`,
+  `deleted`, `state`, `by`, `finish`); the list reads only it. Unknown fields and
+  entries survive a rewrite, a conversation of an unknown `kind` is neither shown
+  nor touched. The names are common with the launcher.
+- `account` — a random mark of one activation, also in `state.json`. Another one
+  means that the conversation is only read. A build with one conversation drops the
+  field; it is found again by `bound`, the prints of the token and the code.
+- `state.json.bak` — a second copy: a damaged file must not cost the access.
+- `answers/<conversation>/` — only of the open conversation.
+- The `conversation.json` of earlier builds is moved into the list. The old file
+  stays as `conversation.json.old` until the next start, and the conversation is
+  taken from it if the new file is not read.
+- A conversation without a message of the person is not kept, except when it has
+  taken over the guard of a deleted one.
+
+**Limits.** The last 50. A new one pushes out the oldest, but not the one on the
+screen, not one that waits for the server or the person, and not one with a way back.
+Only read: older than 30 days, another activation, forgotten by the server, a
+damaged file. Messages a forgotten conversation did not take go into a new one.
+
+**The settings are common.** One conversation changes them at a time: a line, held
+until the link is checked and, if needed, everything is put back. The snapshots stay
+one for the app and belong to the one that changed last:
+
+- Before the next one changes anything, the changes of the previous one are checked.
+  Not yet at work — their snapshot passes on and guards both. The link cannot be
+  checked — nothing is changed, the card stays.
+- An automatic undo tells every conversation whose batches it has undone.
+- *Undo all* is only in the one that changed last; the other has the line «Позже
+  настройки менял другой разговор. «Откатить всё» теперь там.»
+- Deleted in the middle of a change: the call that runs is finished and checked,
+  the next ones do not start, then the file goes. If the link is lost, everything is
+  put back; the app log and the open conversation say so.
+- Ten minutes for *Undo all* are counted from leaving the chats altogether.
+
+**News.** The owner: «если диалог не закончен, то приложение раз в 10 минут первый
+раз, потом попытка через 30 мин если пусто и далее раз в 2 часа»; «нет, закрытое не
+может и не должно, только открытое». One question for all conversations, the terms
+are kept by the clock in `state.json`. Errors are silent.
+
+**End conversation** — without a question; a new message opens it again. *Good* ends it
+too. Not available while the assistant works or a card waits.
+
+**Compress conversation** — a card first, then the step `compress`. Not available while
+anything waits to be sent. *Stop* leaves the step unfinished, it is repeated before the
+next message; after a restart it goes on when the conversation is opened.
+
+**The header:** back with a dot, compress, end, delete, settings. The level and the
+lock stand over the message field with words (`_modeInHeader` brings them back).
 
 ## Writing while the assistant works (owner, 2026-12-23)
 
