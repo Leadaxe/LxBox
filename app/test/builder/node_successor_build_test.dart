@@ -230,23 +230,23 @@ void main() {
   test('непереводимый узел: снят с предупреждением, остальной конфиг цел',
       () async {
     final bad = parseAll(decode(jsonEncode({
-      ..._node(_uri('w-tcp', 'h2')).emit(TemplateVars.empty).map,
-      'network_list': 'tcp',
+      ..._node(_uri('w-http', 'h2')).emit(TemplateVars.empty).map,
+      'uri': 'http://own.example/ip',
     })));
     expect(bad, hasLength(1));
     final r = await _build(_core115, extra: bad);
     _dump('build-115-dropped', r.config);
     final text = jsonEncode(r.config);
-    expect(text, isNot(contains('"w-tcp"')));
+    expect(text, isNot(contains('"w-http"')));
     expect(text, contains('"w-h2"'));
-    expect(r.emitWarnings.where((w) => w.contains('w-tcp')), hasLength(1));
-    final w = r.nodeBuildWarningsByEmittedTag['w-tcp']!.single
+    expect(r.emitWarnings.where((w) => w.contains('w-http')), hasLength(1));
+    final w = r.nodeBuildWarningsByEmittedTag['w-http']!.single
         as RegistryWarning;
     expect(w.code, 'masque_core_unsupported');
-    expect(w.params['reason'], contains('network_list'));
+    expect(w.params['reason'], contains('uri'));
     // На 1.14 тот же узел работает.
     final old = await _build(_core114, extra: bad);
-    expect(jsonEncode(old.config), contains('"w-tcp"'));
+    expect(jsonEncode(old.config), contains('"w-http"'));
   });
 
   test('проба: на 1.15 новая форма ждёт туннель, на 1.14 — прежний конфиг',

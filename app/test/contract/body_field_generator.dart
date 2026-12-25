@@ -324,7 +324,11 @@ final class _Generator {
       final rivals = <String>[
         for (final r in f.conflicts)
           if (r['with'] is String) r['with'] as String,
-      ].where((p) => p != 'transport' && !p.startsWith('tls.')).toList();
+      ]
+          .where((p) =>
+              p == 'tls.server_name' || // не ось: masque `sni` (1.1.269)
+              (p != 'transport' && !p.startsWith('tls.')))
+          .toList();
       if (rivals.isEmpty) continue;
       // `detour` тело не несёт вовсе — конфликт с ним не мешает.
       if (rivals.every((r) => _kBuildManaged.contains(r))) continue;

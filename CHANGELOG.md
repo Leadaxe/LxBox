@@ -104,6 +104,15 @@
   обновления снова включены, а выключенные вами остаются выключенными.
   Принимается и сервер, вставленный как JSON с типом `masque-client`.)
 
+- **A WARP over MASQUE server written for the previous core keeps its settings.**
+  A server with `sni`, `skip_cert_verify` or some `tls` fields used to drop out of
+  the config on core 1.15; now they are rewritten for it. A setting the new core
+  does not have is left out with a warning, and the server stays. (RU: Сервер WARP
+  по MASQUE, написанный для прежнего ядра, сохраняет настройки. С `sni`,
+  `skip_cert_verify` или некоторыми полями `tls` он на ядре 1.15 выпадал из
+  конфига, теперь они переписываются под него. Настройка, которой в новом ядре
+  нет, снимается с предупреждением, а сервер остаётся.)
+
 - **A folder takes a server of a type the app does not know.** Such sing-box
   JSON, `masque-client` included, used to be accepted only as a separate server;
   a folder answered "No servers found in input". (RU: Папка принимает сервер

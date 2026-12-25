@@ -33,7 +33,12 @@ void main() {
               as Map<String, dynamic>;
       final input = read('.config.json');
       final config = input['config'] as Map<String, dynamic>;
-      promoteNodes(config, coreVersion: input['core'] as String);
+      final lost =
+          promoteNodes(config, coreVersion: input['core'] as String).lost;
+      expect(
+        [for (final l in lost) [l.tag, l.warning.path, l.warning.code]],
+        input['notes'] ?? isEmpty,
+      );
       expect(config, read('.expected.json'));
     });
   }

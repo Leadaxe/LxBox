@@ -1259,8 +1259,8 @@ Future<BuildResult?> _buildConfig({
   // Контракт 1.1.254 — ядру 1.15 узел WARP MASQUE пишется новой формой, в
   // `endpoints`. Здесь: тела больше никто не правит, а ссылки на снятый узел
   // дочистят шаги ниже. Невыразимый узел обычно снят раньше, гардом реестра.
-  for (final d in promoteNodes(config, coreVersion: settings.coreVersion)
-      .dropped) {
+  final promoted = promoteNodes(config, coreVersion: settings.coreVersion);
+  for (final d in [...promoted.dropped, ...promoted.lost]) {
     emitWarnings.add('${d.tag}: ${reportLineOf(d.warning)}');
     registryReport.warningsByEmittedTag
         .putIfAbsent(d.tag, () => [])

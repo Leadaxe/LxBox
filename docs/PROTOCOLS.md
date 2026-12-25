@@ -1555,7 +1555,9 @@ the same. The table is `body.successor` of `masque` in the registry.
 | `vhttp: auto` or no key | neither key: HTTP/3 with a fallback to HTTP/2 |
 | `ip`, `ipv6` | `address`, always with a mask |
 | `profile: standard` | no `profile`, `tls.enabled: true` |
-| `uri` | `headers.Host` and `path` |
+| `uri` | `headers.Host` and `path`, the query included |
+| `sni`, `skip_cert_verify` | `tls.server_name`, `tls.insecure`; with both names set the `tls` one decides |
+| `tls` fields the new client has | unchanged; `max_version` only with `vhttp: h2`, certificates only with `profile: standard` |
 | `idle_timeout` | `lx.masque.idle_timeout` of the config, one for all nodes |
 | `detour` and other dial fields | unchanged |
 
@@ -1563,8 +1565,11 @@ The shared timeout is the setting **MASQUE idle timeout**. With Off it is the
 longest timeout of the nodes; if a node has none, or `0`, it is not written and
 the tunnels stay up.
 
-A node the new form cannot express (a single network in `network_list`, a
-negative `keep_alive_period`, no address, an unknown key) is left out of the
+A setting with no counterpart (a single network in `network_list`, a negative
+`keep_alive_period`, `private_key` with `profile: standard`, `tls.max_version`
+outside HTTP/2) is left out with the warning `masque_field_not_carried`, and the
+node stays in the config. A node the new form cannot express (no address, a
+request address that is not https, a key core 1.14 did not know) is left out of the
 config with the warning `masque_core_unsupported`; the rest of the config works.
 
 The core brings these tunnels up at its start; a connection made before that,
