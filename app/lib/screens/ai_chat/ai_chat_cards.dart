@@ -873,6 +873,10 @@ class AiNoticeCard extends StatelessWidget {
           Icons.cloud_off_outlined,
           getLocalText.s("The assistant did not answer. Your message is not lost."),
         ),
+      AiNoticeKind.interrupted => (
+          Icons.info_outline,
+          getLocalText.s("The app was closed while the assistant was working."),
+        ),
       AiNoticeKind.hourLimit ||
       AiNoticeKind.dayLimit =>
         (Icons.hourglass_empty, _limitText(e)),
@@ -927,6 +931,8 @@ class AiNoticeCard extends StatelessWidget {
             AiNoticeKind.codeLimit ||
             AiNoticeKind.ownModel =>
               (getLocalText.s("Try again"), chat.retry),
+            AiNoticeKind.interrupted =>
+              (getLocalText.s("Continue"), chat.retry),
             AiNoticeKind.hourLimit || AiNoticeKind.dayLimit when !chat.locked =>
               (getLocalText.s("Try again"), chat.retry),
             AiNoticeKind.undoFailed =>

@@ -8975,6 +8975,9 @@
   "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
     "value": "无法连接到聊天服务器。尚不清楚对话是否已压缩。"
   },
+  "The app was closed while the assistant was working.": {
+    "value": "助手工作时应用被关闭。"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

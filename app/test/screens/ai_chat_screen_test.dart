@@ -1401,6 +1401,18 @@ void main() {
       expect(chat.level, AiLevel.values[(was.index + i) % 3]);
     }
     expect(chat.permissions.bypass, isTrue);
+    // TalkBack: и что это за кнопка, и что сейчас стоит — одним узлом.
+    final voice = tester.ensureSemantics();
+    for (final (tip, label) in [
+      ('Bypass permissions', 'Without questions'),
+      ('Intelligence: High', 'High'),
+    ]) {
+      final d = tester.getSemantics(find.byTooltip(tip)).getSemanticsData();
+      expect([d.tooltip, d.label, d.flagsCollection.isButton],
+          [tip, label, true]);
+      expect(d.hasAction(SemanticsAction.tap), isTrue);
+    }
+    voice.dispose();
     await tester.tap(find.byIcon(Icons.lock_open_outlined));
     await tester.pumpAndSettle();
     expect(chat.permissions.bypass, isFalse);

@@ -377,6 +377,16 @@ void main() {
       expect(b.phone.rules, ['mine']);
       await show('A');
       expect(b.cards.single.undone, isTrue);
+      // Откат сказан строкой; «не ответила» и «Повторить» здесь были бы
+      // неправдой: результаты ждут следующего сообщения.
+      await b.calm();
+      expect(b.chat.entries.whereType<AiNoticeEntry>(), isEmpty);
+      final had = b.eventsOf('A').length;
+      b.replies['A'] = [Bench.says('i see')];
+      await b.chat.send('and?');
+      expect([for (final e in b.eventsOf('A').skip(had)) e['type']],
+          ['results', 'message']);
+      expect(b.eventsOf('A')[had]['rolled_back'], isTrue);
     });
 
     test('связь есть: настройки остаются, изменение не повторяется', () async {
@@ -391,6 +401,8 @@ void main() {
       expect(await keepers('held'), isEmpty, reason: 'проверено');
       expect(b.phone.rules, ['a']);
       await show('A');
+      expect([b.has(AiNoticeKind.interrupted), b.has(AiNoticeKind.upstream)],
+          [true, false]);
       await b.chat.retry();
       final e = b.eventsOf('A').skip(had).single;
       expect([e['type'], ((e['results'] as List).single as Map)['status']],
@@ -654,6 +666,35 @@ void main() {
       expect(await keepers('undo'), isEmpty);
       expect(b.phone.snaps, isEmpty);
     });
+  });
+
+  test('в журнале — строка на каждый откат: что, почему, вышло ли', () async {
+    List<String> log() => [
+          for (final e in AppLog.I.entries)
+            if (e.message.contains('undone:') ||
+                e.message.contains('undo failed'))
+              e.message.replaceFirst('[ai-chat] ', ''),
+        ]..sort();
+    await b.on();
+    AppLog.I.clear();
+    await b.talk('A', changes(['bad'], id: 'r1'));
+    expect(log().single, 'undone: batches r1, the connection was lost; '
+        'the settings are back; the connection is checked: ok');
+    b.replies['A'] = [
+      ...changes(['a'], id: 'r2'), ...changes(['b'], id: 'r3'),
+      Bench.says('x'), Bench.says('y'),
+    ];
+    await b.chat.send('1');
+    await b.chat.send('2');
+    AppLog.I.clear();
+    await b.chat.undoLast();
+    await b.calm();
+    expect(log().single, 'undone: batches r3, the person, the last card; '
+        'the settings are back; the connection is checked: ok');
+    AppLog.I.clear();
+    b.phone.snaps.remove('ai_start');
+    await b.chat.undoAll();
+    expect(log().single, startsWith('undo failed: batches r2, the person, all'));
   });
 
   test('вперемешку: сорок действий наугад в нескольких разговорах, связь '

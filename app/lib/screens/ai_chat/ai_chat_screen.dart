@@ -307,16 +307,18 @@ class _AiChatScreenState extends State<AiChatScreen> {
           ),
         ),
       ),
-      Tooltip(
-        message: getLocalText.s("Bypass permissions"),
-        child: Semantics(
-          toggled: bypass,
-          child: _modeButton(
-            Icon(aiPermissionsIcon(bypass: bypass)),
-            bypass
-                ? getLocalText.s("Without questions")
-                : getLocalText.s("Asks first"),
-            _toggleBypass,
+      MergeSemantics(
+        child: Tooltip(
+          message: getLocalText.s("Bypass permissions"),
+          child: Semantics(
+            toggled: bypass,
+            child: _modeButton(
+              Icon(aiPermissionsIcon(bypass: bypass)),
+              bypass
+                  ? getLocalText.s("Without questions")
+                  : getLocalText.s("Asks first"),
+              _toggleBypass,
+            ),
           ),
         ),
       ),

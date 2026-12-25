@@ -9329,6 +9329,9 @@
   "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
     "value": "Нет связи с сервером чата. Сжат ли разговор, пока неизвестно."
   },
+  "The app was closed while the assistant was working.": {
+    "value": "Приложение закрыли, пока помощница работала."
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },

@@ -246,6 +246,10 @@ final class AiRatingEntry extends AiChatEntry {
 enum AiNoticeKind {
   offline,
   upstream,
+
+  /// Работу прервало закрытие приложения, слова человека при этом не ждут:
+  /// ждут результаты.
+  interrupted,
   hourLimit,
   dayLimit,
   codeLimit,
@@ -789,6 +793,7 @@ class AiTalk {
     await _wake();
     if (_dead || _broken) return;
     _markUndone(runs, note);
+    _dropInterrupted();
     _undo?.runs.removeWhere(runs.contains);
     _outdated = true;
     if (readOnly == null) await _tellUndone(runs, extra);
@@ -1607,7 +1612,10 @@ class AiTalk {
             is! AiStoppedEntry &&
         !entries.any((e) =>
             e is AiNoticeEntry && e.kind == AiNoticeKind.ownModel)) {
-      entries.add(AiNoticeEntry(AiNoticeKind.upstream));
+      final words =
+          _typed || (_step?.events.any(_isMessage) ?? false);
+      entries.add(AiNoticeEntry(
+          words ? AiNoticeKind.upstream : AiNoticeKind.interrupted));
     }
   }
 
@@ -3398,6 +3406,7 @@ class AiTalk {
   /// пропадут и его правки.
   void _askUndo({required bool edited}) {
     entries.removeWhere(_isUndoNotice);
+    _dropInterrupted();
     entries.add(AiNoticeEntry(
         edited ? AiNoticeKind.undoAsk : AiNoticeKind.undoAskPlain));
     _unseen = true;
@@ -3480,6 +3489,8 @@ class AiTalk {
       _markUndone(h.runs, note ?? '',
           deleted: h.runs.isEmpty && h.others.isEmpty);
       if (_deleted) _all._tellOfDeleted(note ?? '');
+      // Сказано строкой об откате; результаты уйдут со следующим сообщением.
+      _dropInterrupted();
       _undo?.runs.removeWhere(h.runs.contains);
       // Состояние «Откатить всё» новее вернувшегося: в нём ещё есть изменения,
       // которые сейчас отменены.
@@ -3511,12 +3522,14 @@ class AiTalk {
       }
       _keep(); // дальше ждать связи, приложение могут закрыть
       _setPhase(AiGuardPhase.checking);
-      if (await _checkLink() == AiLink.lost) {
-        _sayStillOffline();
-      }
+      final link = await _checkLink();
+      _logUndo([...h.runs, for (final o in h.others) ...o.runs],
+          'the connection was lost', note, link);
+      if (link == AiLink.lost) _sayStillOffline();
       return extra;
     } catch (x) {
-      AppLog.I.error('[ai-chat] rollback failed: $x');
+      AppLog.I.error('[ai-chat] undo failed: ${_batches(h.runs)}, '
+          'the connection was lost: $x');
       entries.add(AiNoticeEntry(AiNoticeKind.undoFailed));
       _unseen = true;
       final extra = {
@@ -3530,6 +3543,26 @@ class AiTalk {
       _keep();
     }
   }
+
+  static String _batches(Iterable<String> runs) => runs.isEmpty
+      ? 'batches of a deleted conversation'
+      : 'batches ${[
+          for (final r in runs) r.length > 40 ? r.substring(0, 40) : r,
+        ].join(', ')}';
+
+  /// Откат — одной строкой: что отменено, почему, вышло ли и есть ли связь.
+  static void _logUndo(
+          Iterable<String> runs, String why, String? note, AiLink link) =>
+      AppLog.I.info('[ai-chat] undone: ${_batches(runs)}, $why; '
+          'the settings are back${note == null ? '' : ', the VPN is not'}; '
+          'the connection is checked: ${switch (link) {
+        AiLink.ok => 'ok',
+        AiLink.lost => 'no answer',
+        AiLink.noNetwork => 'no network',
+      }}');
+
+  void _dropInterrupted() => entries.removeWhere((e) =>
+      e is AiNoticeEntry && e.kind == AiNoticeKind.interrupted);
 
   /// Отметка на карточках пачек [runs] и строка после последней из них.
   /// [deleted] — своих пачек среди отменённых нет: защита досталась от
@@ -3730,6 +3763,7 @@ class AiTalk {
       _setPhase(AiGuardPhase.restoring);
       entries.removeWhere(_isUndoNotice);
       final note = await system.restore(snapshot);
+      _dropInterrupted();
       if (entries.any(_isStillOffline)) {
         entries.removeWhere(_isStillOffline);
         _again = true; // результаты всё ещё ждут отправки
@@ -3770,7 +3804,10 @@ class AiTalk {
       }
       _keep();
       _setPhase(AiGuardPhase.checking);
-      if (await _checkLink() == AiLink.lost) {
+      final link = await _checkLink();
+      _logUndo(runs, last ? 'the person, the last card' : 'the person, all',
+          note, link);
+      if (link == AiLink.lost) {
         if (older) {
           h
             ..unchecked = true
@@ -3783,7 +3820,8 @@ class AiTalk {
         _tellUndo = _again = true;
       }
     } catch (x) {
-      AppLog.I.error('[ai-chat] undo failed ($snapshot): $x');
+      AppLog.I.error('[ai-chat] undo failed: ${_batches(runs)}, '
+          '${last ? 'the person, the last card' : 'the person, all'}: $x');
       entries.add(AiNoticeEntry(last
           ? AiNoticeKind.undoLastFailed
           : AiNoticeKind.undoAllFailed));
