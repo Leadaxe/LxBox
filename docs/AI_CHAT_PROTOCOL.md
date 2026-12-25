@@ -225,8 +225,8 @@ never the key. With *Go through the L×Box server* on it is different, see below
 | `own_model_failed` | 424 | the model did not answer; `model_status`, `detail` — the provider's words |
 | `model_lost` | 409 | the server has dropped the step; the app sends it again without `model_results` |
 
-**Go through the L×Box server** (off by default, only for the services on the server's list, now Google; never for an own
-address): the server asks the service itself and there are no `model_requests`. Every request of the step, `continue` too,
+**Go through the L×Box server** (off by default, only for the services on the server's list: Google, OpenAI, OpenRouter,
+DeepSeek, the last three by the exact address typed by hand; never for another address): the server asks the service itself and there are no `model_requests`. Every request of the step, `continue` too,
 carries `"own_model": {"model", "auto":true, "via":"server", "service":"google", "models":["<first>","<next>"], "key":"<key>"}`;
 the server does not store the key. The step a refusal has broken is sent again whole: the same `seq` and `events`, no
 `model_results`. A refusal by country has `"region": true`: with `own_model_failed` the app offers to turn the setting on,

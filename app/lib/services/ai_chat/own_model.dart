@@ -241,7 +241,7 @@ final class AiOwnModel {
         'auto': true,
         if (serverAsks) ...{
           'via': 'server',
-          'service': provider.id,
+          'service': serverService!.id,
           'models': queue,
           'key': key,
         },
@@ -255,9 +255,22 @@ final class AiOwnModel {
   /// уходит только сервису.
   final bool viaServer;
 
-  /// Кого сервер умеет спрашивать: список в его коде, своего адреса там нет.
-  static const _serverAsks = {'google'};
-  bool get canViaServer => _serverAsks.contains(provider.id);
+  /// Кого сервер умеет спрашивать: список в его коде, адрес в запросе он не
+  /// принимает. Вписанный адрес узнаётся точным совпадением, похожий — свой.
+  static const _serverAsks = {
+    'https://api.openai.com/v1': (id: 'openai', name: 'OpenAI'),
+    'https://openrouter.ai/api/v1': (id: 'openrouter', name: 'OpenRouter'),
+    'https://api.deepseek.com': (id: 'deepseek', name: 'DeepSeek'),
+    'https://api.deepseek.com/v1': (id: 'deepseek', name: 'DeepSeek'),
+  };
+
+  ({String id, String name})? get serverService => provider.id == 'google'
+      ? (id: 'google', name: provider.name)
+      : provider.custom
+          ? _serverAsks[aiCleanUrl(provider.baseUrl)]
+          : null;
+
+  bool get canViaServer => serverService != null;
 
   /// Модель спрашивает сервер, а не телефон.
   bool get serverAsks => viaServer && canViaServer;
@@ -630,14 +643,18 @@ class AiModelCaller {
   /// У своего адреса 402 и 403 бывают и об одной модели: её нет в тарифе.
   static bool _another(int status, String body, bool custom) =>
       status == 429 ||
-      custom && (status == 402 || status == 403) ||
+      custom &&
+              (status == 402 || status == 403) &&
+              !_aboutPlace.hasMatch(body) ||
       status == 404 ||
       status >= 500 ||
       status == 400 && !_aboutKey.hasMatch(body) && !_aboutPlace.hasMatch(body);
 
   /// Google: `status` отказа по стране — и всего API, и бесплатного лимита.
   static final _aboutPlace =
-      RegExp('FAILED_PRECONDITION|location is not supported');
+      RegExp('FAILED_PRECONDITION|location is not supported'
+          // OpenAI и те, кто отвечает как он.
+          '|unsupported_country_region_territory');
 
   /// Те же признаки, что у сервера чата.
   static final _aboutKey = RegExp(

@@ -653,7 +653,8 @@ on 29 servers, and the card named it after the first of them.
 писать как идут». The look is by the mockups, approved by AI PM.
 
 - **Go through the L×Box server** (owner, 25.12.2026: «галка задает маршурт»). A permanent setting of *Own model*, off by default, only for services from
-  the server's list (now Google), never for an own address. On: every request of a step carries
+  the server's list: Google, and OpenAI, OpenRouter, DeepSeek when the address typed by hand is
+  exactly theirs; never for another own address (owner: «любой урл не работает»). On: every request of a step carries
   `own_model.via` with the key and the queue, the phone does not ask the service itself; a refusal
   by country (`region_unsupported`, `region: true`) sends the same step by the relay, a
   refusal there too is an error with *Try again*. Off: the key goes only to the service; a refusal

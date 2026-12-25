@@ -74,7 +74,9 @@ Phone ◄─ assistant's answer ── L×Box server
 ```
 
 The server contacts only the services on its fixed list. There is no such checkbox
-for an address you entered yourself: requests there always go from the phone.
+for an address you entered yourself, unless it is the address of a known service:
+OpenAI, OpenRouter or DeepSeek. Requests to other addresses always go from the
+phone.
 
 If the service refuses because of the country and the checkbox is off, the chat
 offers to turn it on. It is never turned on without your consent.

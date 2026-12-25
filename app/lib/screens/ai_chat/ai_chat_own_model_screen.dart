@@ -499,7 +499,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API key"),
               border: const OutlineInputBorder(),
               // Свой адрес: «ключ остаётся на устройстве» было бы неправдой.
-              helperText: _service.custom
+              helperText: !own.canViaServer
                   ? getLocalText.s("The key does not go to our server. The conversation is kept there for 30 days.")
                   : getLocalText.s("The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days."),
               helperMaxLines: 5,
@@ -602,7 +602,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
             Padding(
               padding: const EdgeInsets.only(top: 16),
               child: AiAskServer(
-                name: _service.name,
+                name: own.serverService?.name ?? '',
                 onYes: _busy
                     ? null
                     : () {

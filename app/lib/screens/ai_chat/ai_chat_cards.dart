@@ -838,7 +838,7 @@ class AiNoticeCard extends StatelessWidget {
     final e = entry;
     if (e.askServer) {
       return AiAskServer(
-        name: chat.ownModel?.provider.name ?? '',
+        name: chat.ownModel?.serverService?.name ?? '',
         onYes: chat.busy ? null : () => unawaited(chat.goViaServer(e)),
         onNo: chat.busy ? null : () => chat.notViaServer(e),
       );

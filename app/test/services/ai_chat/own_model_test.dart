@@ -1840,6 +1840,55 @@ void main() {
       expect(notice().askServer, isFalse);
     });
 
+    test('вписанный адрес известного сервиса — только точное совпадение', () {
+      String? service(String url) => AiOwnModel(
+              provider: kAiProviders.last
+                  .at(aiCleanUrl(url) ?? url)
+                  .withModels(const {AiLevel.low: ['m']}),
+              key: _key,
+              viaServer: true)
+          .forServer['service'] as String?;
+      for (final (url, id) in [
+        ('https://api.openai.com/v1', 'openai'),
+        ('api.openai.com/v1/', 'openai'),
+        ('https://api.openai.com/v1/chat/completions', 'openai'),
+        ('https://openrouter.ai/api/v1', 'openrouter'),
+        ('https://api.deepseek.com', 'deepseek'),
+        ('https://api.deepseek.com/v1', 'deepseek'),
+      ]) {
+        expect(service(url), id, reason: url);
+      }
+      for (final url in [
+        'http://api.openai.com/v1',
+        'https://api.openai.com',
+        'https://api.openai.com/v2',
+        'https://api.openai.com:8443/v1',
+        'https://api.openai.com.example.com/v1',
+        'https://my.example.com/api.openai.com/v1',
+        'https://openrouter.ai/v1',
+        'https://deepseek.com',
+      ]) {
+        expect(service(url), isNull, reason: url);
+      }
+    });
+
+    test('отказ OpenAI по стране — вопрос, другую модель не спрашивают',
+        () async {
+      await activated();
+      await chat.keepOwn(AiOwnModel(
+          provider: kAiProviders.last
+              .at('https://api.openai.com/v1')
+              .withModels(const {AiLevel.low: ['m', 'n']}),
+          key: 'my-own-key-123456'));
+      asked.clear();
+      provider = (n, r) => http.Response(
+          '{"error":{"code":"unsupported_country_region_territory",'
+          '"message":"Country, region, or territory not supported"}}',
+          403);
+      await chat.send('hi');
+      expect([notice().askServer, asked.length], [true, 1]);
+    });
+
     test('проверка идёт тем же путём', () async {
       await activated();
       server = _ServerAsks([
