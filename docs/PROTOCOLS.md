@@ -936,6 +936,11 @@ inside subscription bodies would turn into junk nodes. The scheme is the TLS
 discriminator: `proxy-https://` → `tls.enabled=true`. The default ports are **80**
 and **443** respectively.
 
+Inside a subscription body, a file or a list added to a folder, a bare
+`http://` / `https://` line is read as a proxy when it has an explicit port or a
+username and neither a path nor query parameters. With a path or parameters it is
+another protocol (TrustTunnel, naive) or a web page and does not become a proxy.
+
 ### Parsed Parameters
 
 | Parameter | Source | Description |

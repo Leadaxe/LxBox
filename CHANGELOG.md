@@ -8,6 +8,22 @@
 
 ## [Unreleased]
 
+### Added
+
+- **An HTTPS proxy pasted as `https://host:port` can be added in one tap.** Such
+  a link is still tried as a subscription first. If it has never loaded, its row
+  offers "Add as HTTPS proxy"; the dialog warns about an untrusted certificate
+  and leaves verification on unless you turn it off. (RU: HTTPS-прокси,
+  вставленный как `https://адрес:порт`, добавляется одним нажатием. Сначала
+  ссылка по-прежнему проверяется как подписка. Если она ни разу не загрузилась,
+  в строке появляется «Добавить как HTTPS-прокси»; окно предупреждает о
+  сертификате, не прошедшем проверку, и не отключает её без вас.)
+- **Subscriptions and lists with plain `http://` and `https://` proxies load.**
+  A line is a proxy when it has a port or a username and neither a path nor
+  parameters. (RU: Загружаются подписки и списки с обычными прокси `http://` и
+  `https://`. Строка считается прокси, если в ней есть порт или логин и нет ни
+  пути, ни параметров.)
+
 ### Changed
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,

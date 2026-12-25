@@ -36,7 +36,7 @@ def phone(t,mode):
     hint=f'<p class=hint>{ic(ERR,14,"#B45F00")}<span>{t["q"]} <a>{t["act"]}</a></span></p>'
     if mode==0: r=row('proxy.example.com',base)
     elif mode in(1,2): r=row('proxy.example.com',base+hint)
-    else: r=row('⚡ Office',f'<p>{ic(INFO,14)} {t["res"]}</p>',ic(DNS,20))
+    else: r=row('Office',f'<p>{ic(INFO,14)} {t["res"]}</p>',ic(DNS,20))
     dlg=''
     if mode==2: dlg=f'''<div class=scrim><div class=dlg><h3>{t["act"]}</h3><b>Office</b><p class=m>proxy.example.com:8443<br>{t["user"]}</p><p class=m>{t["rep"]}</p>
 <p class="hint c">{ic(ERR,14,"#B45F00")}<span>{t["cert"]}</span></p><div class=opt><div><div>{t["skip"]}</div><p class=m>{t["risk"]}</p></div><div class=sw><i></i></div></div>

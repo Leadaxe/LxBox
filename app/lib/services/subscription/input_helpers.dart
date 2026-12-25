@@ -22,6 +22,14 @@ bool isSubscriptionUrl(String input) {
   return t.startsWith('http://') || t.startsWith('https://');
 }
 
+/// Задача 821 — ссылка прокси [link] без проверки сертификата сервера.
+String proxyLinkWithoutCertCheck(String link) {
+  final hash = link.indexOf('#');
+  final base = hash < 0 ? link : link.substring(0, hash);
+  final name = hash < 0 ? '' : link.substring(hash);
+  return '$base?allowInsecure=1$name';
+}
+
 /// Имя параметра кода отказа, в котором едет адрес подписки (контракт
 /// 1.1.176, MAPPER_ENGINE §2.1).
 const kSubscriptionUrlParam = 'subscription_url';

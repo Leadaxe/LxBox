@@ -9291,5 +9291,29 @@
   },
   "Your own model will ask before every change. You can change this in the chat settings.": {
     "value": "您自己的模型会在每次更改前询问。可在聊天设置中修改。"
+  },
+  "Is this a proxy, not a subscription?": {
+    "value": "这是代理而不是订阅？"
+  },
+  "Add as HTTPS proxy": {
+    "value": "添加为 HTTPS 代理"
+  },
+  "Add as HTTP proxy": {
+    "value": "添加为 HTTP 代理"
+  },
+  "Username: %s": {
+    "value": "用户名：%s"
+  },
+  "Replaces the subscription entry in the list.": {
+    "value": "将替换列表中的订阅条目。"
+  },
+  "The server certificate did not pass verification. While verification is on, this proxy will not connect.": {
+    "value": "服务器证书未通过验证。只要验证开启，此代理就无法连接。"
+  },
+  "Do not verify the certificate": {
+    "value": "不验证证书"
+  },
+  "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
+    "value": "开启后，网络中的他人可能冒充此代理，并看到您的用户名、密码和未加密的流量。"
   }
 }

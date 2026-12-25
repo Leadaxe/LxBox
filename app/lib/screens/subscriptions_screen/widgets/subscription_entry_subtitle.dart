@@ -13,6 +13,7 @@ import '../../subscription_detail_screen/subscription_detail_format.dart';
 import '../../subscription_detail_screen/widgets/node_budget_cut_row.dart';
 import '../../subscription_detail_screen/widgets/node_warning_row.dart';
 import '../entry_warnings.dart';
+import 'proxy_hint.dart';
 
 /// Строка под именем подписки. Для SubscriptionServers показываем:
 /// `{nodes} · 🔄 24h · 🕐 3h ago · (2 fails)`
@@ -25,6 +26,7 @@ Widget? buildSubscriptionEntrySubtitle(
   SubscriptionEntry entry,
   SubscriptionController subController, {
   int folderChains = 0,
+  VoidCallback? onAddAsProxy,
 }) {
   final scheme = Theme.of(context).colorScheme;
   final muted = entry.enabled ? scheme.onSurfaceVariant : scheme.onSurfaceVariant.withValues(alpha: 0.6);
@@ -219,6 +221,14 @@ Widget? buildSubscriptionEntrySubtitle(
         parts.insert(
             0, Padding(padding: const EdgeInsets.only(right: 2), child: NodeInfoBadge(userWarnings)));
       }
+    }
+  }
+
+  // Задача 821 — подписка не загрузилась, а адрес похож на HTTP(S)-прокси.
+  if (onAddAsProxy != null && entry.lastUpdateStatus == UpdateStatus.failed) {
+    final link = entry.proxyLink;
+    if (link != null) {
+      warningRows.add(ProxyHintRow(link: link, onTap: onAddAsProxy));
     }
   }
 
