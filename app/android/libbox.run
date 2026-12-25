@@ -1,4 +1,4 @@
-v1.15.0-lx.1-rc.13 51826024699 c178df27d3d8d20cbb11403fdca373df543f7ff603ae8aaecd57d9a0cc7df4ff
+v1.15.0-lx.1-rc.13 51837878901 73f5be6412967dec158a21307b742fa3b4c89448db82266e66742d391acb26c4
 # TRIAL CORE. This file is the only mark of it. When the core tag v1.15.0-lx.1-rc.13
 # is released: git rm this file, check that libbox.version names that tag, and drop
 # "(trial build)" from the rc.13 lines of docs/KERNEL.md. CI reads the first line only:
