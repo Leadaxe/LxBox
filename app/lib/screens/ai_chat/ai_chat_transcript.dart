@@ -55,6 +55,7 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
             '${e.at.toString().substring(11, 16)}):\n${e.text}');
       case AiRatingEntry():
       case AiNoticeEntry():
+      case AiUnknownEntry():
         break;
     }
   }

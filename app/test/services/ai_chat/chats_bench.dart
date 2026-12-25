@@ -1,0 +1,316 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lxbox/controllers/home_controller.dart';
+import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/tunnel_status.dart';
+import 'package:lxbox/services/ai_chat/batch_runner.dart';
+import 'package:lxbox/services/ai_chat/chat_client.dart';
+import 'package:lxbox/services/ai_chat/chat_controller.dart';
+import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/ai_chat/step_guard.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/debug/transport/router.dart';
+import 'package:lxbox/services/settings_storage.dart';
+
+import '../assistant/assistant_fixtures.dart';
+
+/// Телефон: настройки (список правил), снимки с их содержимым и VPN, который
+/// работает либо на сохранённых настройках ([live]), либо ещё на прежних.
+class Phone extends AiStepSystem {
+  List<String> rules = [];
+
+  /// На чём работает VPN.
+  List<String> running = [];
+  bool live = true;
+  bool network = true;
+  final Map<String, List<String>> snaps = {};
+  final log = <String>[];
+
+  List<String> get works => live ? rules : running;
+
+  @override
+  Future<void> take(String name) async {
+    snaps.remove(name); // как на деле: прежний снимок уходит до нового
+    await Future<void>.delayed(Duration.zero);
+    snaps[name] = [...rules];
+    log.add('take $name');
+  }
+
+  @override
+  Future<String?> restore(String name) async {
+    final s = snaps[name];
+    if (s == null) throw StateError('snapshot is gone');
+    await Future<void>.delayed(Duration.zero);
+    rules = [...s];
+    running = [...s];
+    log.add('restore $name');
+    return null;
+  }
+
+  @override
+  Future<void> delete(String name) async {
+    snaps.remove(name);
+    log.add('delete $name');
+  }
+
+  @override
+  Future<bool> has(String name) async => snaps.containsKey(name);
+  @override
+  Future<bool> applied({bool wait = true}) async =>
+      live || '$running' == '$rules';
+  @override
+  Future<AiVpnMark> vpnMark() async =>
+      (reloadsSent: 0, reloadsDone: 0, status: TunnelStatus.connected);
+  @override
+  Future<bool> vpnSettled(AiVpnMark mark, {bool starting = false}) async =>
+      false;
+  @override
+  Future<T> watched<T>(Future<T> Function() body, void Function() onEdit) =>
+      body();
+  @override
+  Future<bool> hasNetwork() async => network;
+  @override
+  Future<String> fingerprint() async => '${rules.join(',')}::on';
+}
+
+/// Чат с несколькими разговорами. Правило с «bad» в имени обрывает связь, как
+/// только VPN начинает на нём работать.
+class Bench {
+  Bench(this.dir) : store = AiChatStore(dir);
+
+  final Directory dir;
+  AiChatStore store;
+  final phone = Phone();
+  late AiChatController chat = create();
+  DateTime clock = DateTime(2026, 12, 25, 12);
+
+  /// Что ушло серверу.
+  final sent = <Map<String, dynamic>>[];
+
+  /// Ответы — по первому сообщению разговора: чей ответ, видно сразу.
+  final Map<String, List<Object?>> replies = {};
+  final Map<String, String> _names = {};
+
+  /// Что случается, пока идёт вызов API и пока сервер думает.
+  FutureOr<void> Function(String call)? onApi;
+  FutureOr<void> Function(String talk)? onChat;
+  bool up = true;
+
+  bool get _linked => up && !phone.works.any((r) => r.contains('bad'));
+
+  String _nameOf(Map<String, dynamic> body) {
+    final id = body['conversation'] as String;
+    for (final e in body['events'] as List) {
+      if (e is Map && e['type'] == 'message') {
+        _names.putIfAbsent(id, () => '${e['text']}');
+      }
+    }
+    return _names[id] ?? '?';
+  }
+
+  AiChatController create() => AiChatController(
+        now: () => clock,
+        system: phone,
+        store: () async => store,
+        turnStatisticsOn: () async {},
+        retryDelays: const [],
+        times: const AiGuardTimes(
+          pingEvery: Duration(milliseconds: 1),
+          pingFor: Duration(milliseconds: 5),
+          networkEvery: Duration(milliseconds: 1),
+          networkFor: Duration(milliseconds: 5),
+          lateEvery: Duration(milliseconds: 10),
+          vpnGrace: Duration(milliseconds: 1),
+        ),
+        client: AiChatClient(
+          client: () => MockClient((req) async {
+            if (req.url.host == 'script.google.com' || !_linked) {
+              throw const SocketException('no link');
+            }
+            if (req.url.path == '/health') {
+              return http.Response('{"ok":true}', 200);
+            }
+            if (req.method == 'GET') return http.Response('', 404);
+            if (req.url.path != '/v1/chat') {
+              return http.Response('{"v":1,"ok":true}', 200);
+            }
+            final body = jsonDecode(req.body) as Map<String, dynamic>;
+            final name = _nameOf(body);
+            sent.add({...body, 'talk': name});
+            await onChat?.call(name);
+            if (!_linked) throw const SocketException('no link');
+            final r = replies[name]?.removeAt(0);
+            if (r == null) throw const SocketException('cut');
+            return http.Response.bytes(
+                utf8.encode(jsonEncode({'v': 1, ...r as Map})), 200);
+          }),
+        ),
+        runner: (labels, collect) => AiBatchRunner(
+          labels: labels,
+          collectSecrets: collect,
+          router: Router()
+            ..mount('/state', (req, _) async {
+              await onApi?.call('GET /state');
+              return const JsonResponse({'ok': true});
+            })
+            ..mount('/subs', (req, _) async => const JsonResponse({'ok': true}))
+            ..mount('/action', (req, _) async {
+              await onApi?.call('POST ${req.path}');
+              phone.running = [...phone.rules];
+              return const JsonResponse({'ok': true});
+            })
+            ..mount('/rules', (req, _) async {
+              final name = '${jsonDecode(utf8.decode(req.body))['name']}';
+              await onApi?.call('POST $name');
+              phone.rules = [...phone.rules, name];
+              return const JsonResponse({'ok': true});
+            }),
+        ),
+      );
+
+  static Map<String, Object?> says(String t) => {
+        'items': [
+          {'type': 'text', 'text': t},
+        ],
+        'done': true,
+      };
+
+  static Map<String, Object?> runs(String id, List<Map<String, Object?>> calls,
+          {bool noRollback = false}) =>
+      {
+        'items': [
+          {
+            'type': 'run', 'id': id, 'calls': calls,
+            if (noRollback) 'no_rollback': true,
+          },
+        ],
+        'done': false,
+      };
+  static Map<String, Object?> rule(String name) => {
+        'label': name, 'method': 'POST', 'api': '/rules',
+        'body': {'name': name},
+      };
+  static const read = {'label': 'Read', 'method': 'GET', 'api': '/state'};
+  static const del = {'label': 'D', 'method': 'DELETE', 'api': '/subs/old'};
+
+  static Map<String, Object?> fails(String code) => {
+        'error': {'code': code, 'message': code},
+      };
+
+  Future<void> on({bool bypass = true}) async {
+    await store.write(AiChatDeviceState(
+        token: 't' * 43,
+        code: 'AB2C-3D4E-5FGH',
+        active: true,
+        permissions: bypass
+            ? const AiPermissions()
+            : const AiPermissions(bypass: false, change: false)));
+    await chat.load();
+  }
+
+  /// Новый разговор, начатый словами [name]; ответ на всё — «ok [name]».
+  /// Возвращает его номер.
+  Future<String> talk(String name, [List<Object?>? answers]) async {
+    chat.newConversation();
+    replies[name] = answers ?? [says('ok $name')];
+    await chat.send(name);
+    clock = clock.add(const Duration(minutes: 1));
+    return chat.chatId!;
+  }
+
+  /// Закрыть приложение и открыть снова; [killed] — диск, каким он был в миг
+  /// гибели процесса.
+  Future<void> restart({Directory? killed}) async {
+    await chat.saved;
+    chat.dispose();
+    if (killed != null) {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+      copy(killed, dir);
+    }
+    store = AiChatStore(dir);
+    chat = create();
+    await chat.load();
+  }
+
+  /// Диск чата на этот миг.
+  Directory snapshot() {
+    final to = Directory('${dir.path}_${_shots++}');
+    copy(dir, to);
+    addTearDown(() {
+      if (to.existsSync()) to.deleteSync(recursive: true);
+    });
+    return to;
+  }
+
+  int _shots = 0;
+
+  static void copy(Directory from, Directory to) {
+    to.createSync(recursive: true);
+    for (final e in from.listSync()) {
+      final name = e.path.substring(from.path.length + 1);
+      if (e is Directory) {
+        copy(e, Directory('${to.path}/$name'));
+      } else if (e is File && !name.endsWith('.tmp')) {
+        e.copySync('${to.path}/$name');
+      }
+    }
+  }
+
+  List<String> get titles => [for (final c in chat.chats) c.title];
+  AiChatLine line(String title) =>
+      chat.chats.firstWhere((c) => c.title == title);
+  List<String> get answers => [
+        for (final e in chat.entries)
+          if (e is AiAnswerEntry) e.text,
+      ];
+  List<AiRunEntry> get cards =>
+      chat.entries.whereType<AiRunEntry>().where((e) => e.changes).toList();
+  bool has(AiNoticeKind k) =>
+      chat.entries.any((e) => e is AiNoticeEntry && e.kind == k);
+
+  /// События, ушедшие в разговор [talk].
+  List<Map> eventsOf(String talk) => [
+        for (final s in sent)
+          if (s['talk'] == talk) ...(s['events'] as List).cast<Map>(),
+      ];
+
+  static Future<void> until(bool Function() ok, [String? what]) async {
+    for (var i = 0; i < 1000 && !ok(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+    expect(ok(), isTrue, reason: what);
+  }
+
+  /// Ничего не идёт ни в одном разговоре.
+  Future<void> calm() async {
+    await until(() => !chat.chats.any((c) => c.busy) && !chat.busy, 'calm');
+    await chat.saved;
+  }
+}
+
+/// Стенд на один тест.
+Future<Bench> bench() async {
+  await setUpTempStorage();
+  SettingsStorage.configDirty = false;
+  DebugRegistry.I.home = HomeController();
+  DebugRegistry.I.sub = SubscriptionController();
+  final dir = await Directory.systemTemp.createTemp('ai_chats_');
+  final b = Bench(dir);
+  addTearDown(() async {
+    await b.chat.saved;
+    b.chat.dispose();
+    await b.chat.saved;
+    DebugRegistry.I.home?.dispose();
+    DebugRegistry.I.sub?.dispose();
+    DebugRegistry.I.home = null;
+    DebugRegistry.I.sub = null;
+    if (dir.existsSync()) await dir.delete(recursive: true);
+  });
+  return b;
+}

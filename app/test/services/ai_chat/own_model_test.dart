@@ -28,6 +28,7 @@ import 'package:lxbox/services/workspaces/workspace_store.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
+import 'chat_store_fixture.dart';
 
 const _key = 'AIzaSyTEST-abcdefghijklmnop_1234567890';
 /// В каждой группе одна модель: разговор на Low спрашивает её одну.
@@ -59,6 +60,9 @@ Map<String, Object?> _says(String t, {String? model}) => {
 /// запросов и кончается [finals].
 /// Приложение под откатом.
 class _System extends AiStepSystem {
+  @override
+  Future<bool> has(String name) async => true;
+
   final log = <String>[];
   void Function()? onRestore;
   @override
@@ -1004,6 +1008,9 @@ void main() {
       ];
     }
 
+    /// Хранилище модели и его копия на случай испорченного файла.
+    const both = ['state.json', 'state.json.bak'];
+
     Future<void> restart() async {
       await chat.saved;
       chat.dispose();
@@ -1040,7 +1047,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), ['state.json']);
+      expect(await holders(), both);
       expect(await store.readConversation(), isNotNull);
 
       await restart();
@@ -1054,7 +1061,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), ['state.json']);
+      expect(await holders(), both);
 
       await chat.removeOwn();
       expect(await holders(), isEmpty);
@@ -1067,6 +1074,7 @@ void main() {
     test('файл прежней сборки: ключ уходит при первой загрузке, метки те же',
         () async {
       for (final kept in [true, false]) {
+        await store.eraseChats();
         final l = AiSecretLabels()
           ..collect({'token': _key})
           ..collect({'password': 'server-password-1'});
@@ -1096,7 +1104,7 @@ void main() {
         chat = create();
         await chat.load();
         expect(chat.entries, hasLength(1));
-        expect(await holders(), [if (kept) 'state.json']);
+        expect(await holders(), [if (kept) ...both]);
         expect(chat.debugRestore(label), 'server-password-1');
       }
     });
@@ -1261,7 +1269,7 @@ void main() {
     hit = hits.stream.first;
     final dropped = chat.send('b');
     await hit;
-    chat.newConversation();
+    chat.deleteChat(chat.chatId!);
     await dropped.timeout(const Duration(seconds: 5));
     expect([chat.entries, chat.busy], [isEmpty, false]);
     expect(server.steps.last.containsKey('model_results'), isFalse);
@@ -1730,7 +1738,7 @@ void main() {
       // Ключ — только в запросе: не в разговоре на диске и не в журнале.
       await chat.saved;
       for (final f in store.dir.listSync().whereType<File>()) {
-        if (f.path == store.file.path) continue;
+        if (f.path.startsWith(store.file.path)) continue; // и копия
         expect(f.readAsStringSync(), isNot(contains(_key)), reason: f.path);
       }
       for (final e in AppLog.I.entries) {

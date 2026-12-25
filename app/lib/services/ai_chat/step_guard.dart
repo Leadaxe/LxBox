@@ -67,6 +67,11 @@ class AiStepSystem {
 
   Future<void> delete(String name) => SnapshotService.I.delete(name);
 
+  /// Цел ли снапшот: сборка с одним разговором, запущенная между делом, стирает
+  /// чужие.
+  Future<bool> has(String name) async =>
+      await SnapshotService.I.read(name) != null;
+
   Future<AiVpnMark> vpnMark() async => (
         reloadsSent: DebugRegistry.I.home?.reloadCount ?? 0,
         reloadsDone: await BoxVpnClient().getReloadsDone(),

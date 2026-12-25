@@ -34,6 +34,9 @@ import '../services/assistant/assistant_fixtures.dart';
 
 class _NoSnapshots extends AiStepSystem {
   @override
+  Future<bool> has(String name) async => true;
+
+  @override
   Future<void> take(String name) async {}
   @override
   Future<String?> restore(String name) async => null;

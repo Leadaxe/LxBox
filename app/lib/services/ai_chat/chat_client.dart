@@ -173,6 +173,10 @@ String _reason(Object e) {
   return all.length > 200 ? all.substring(0, 200) : all;
 }
 
+class _Region {
+  bool blocked = false;
+}
+
 /// Запросы к серверу чата. `null` вместо ответа — связи нет.
 class AiChatClient {
   AiChatClient({
@@ -180,9 +184,21 @@ class AiChatClient {
     this.otherPathAfter = const Duration(seconds: 60),
     this.relayRetries = const [Duration(seconds: 2), Duration(seconds: 5)],
     this.stepLimit = const Duration(seconds: 150),
-  }) : _newClient = client ??
+  })  : _newClient = client ??
             (() => IOClient(HttpClient()
-              ..connectionTimeout = const Duration(seconds: 15)));
+              ..connectionTimeout = const Duration(seconds: 15))),
+        _region = _Region();
+
+  AiChatClient._of(AiChatClient c)
+      : _newClient = c._newClient,
+        otherPathAfter = c.otherPathAfter,
+        relayRetries = c.relayRetries,
+        stepLimit = c.stepLimit,
+        _region = c._region;
+
+  /// Для ещё одного разговора: свои запросы и свой путь, о стране известно то
+  /// же.
+  AiChatClient another() => AiChatClient._of(this);
 
   final http.Client Function() _newClient;
 
@@ -217,7 +233,8 @@ class AiChatClient {
 
   /// Сервер напрямую ответил, что страну не обслуживает: живой `/health` тогда
   /// ничего не обещает, разговор идёт только через ретранслятор.
-  bool _regionBlocked = false;
+  bool get _regionBlocked => _region.blocked;
+  final _Region _region;
 
   /// Дойдёт ли до помощника следующий шаг: оба пути сразу, без модели.
   Future<bool> ping(AiChatAddress at) async {
@@ -316,7 +333,7 @@ class AiChatClient {
       _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk, talk && mark);
 
   /// `region` в ошибке — отказал сервис модели, а не сервер чата.
-  void _noteRegion(AiChatReply r) => _regionBlocked =
+  void _noteRegion(AiChatReply r) => _region.blocked =
       r.errorCode == 'region_unsupported' && r.error['region'] != true;
 
   /// Шаг разговора. Ретранслятор — сразу, когда напрямую не дошло, или через

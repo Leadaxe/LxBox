@@ -362,6 +362,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         AiLaterEntry() => _laterQuestion(context, e),
         AiRatingEntry() => AiRatingCard(entry: e, chat: _chat),
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),
+        AiUnknownEntry() => const SizedBox.shrink(),
       };
 
   Widget _copyButton(String text) => IconButton(

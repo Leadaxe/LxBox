@@ -30,9 +30,17 @@ class _Chat extends AiChatStore {
   @override
   Future<void> write(AiChatDeviceState next) async => s = next;
   @override
-  Future<Map<String, dynamic>?> readConversation() async => null;
+  Future<void> adoptOld() async {}
   @override
-  Future<void> writeConversation(String? json) async {}
+  Future<void> sweepTemporary() async {}
+  @override
+  Future<Map<String, AiChatHead>> readHeads() async => {};
+  @override
+  Future<void> writeChat(String key, String json) async {}
+  @override
+  Future<void> eraseChat(String key) async {}
+  @override
+  Future<void> eraseChats() async {}
 }
 
 void main() {
