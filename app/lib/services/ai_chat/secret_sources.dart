@@ -35,6 +35,8 @@ class AiSecretCollector {
       }
     }
     labels.collect(await SettingsStorage.exportRaw());
+    // В хранилище история сетей — строка с JSON внутри.
+    labels.collect(await SettingsStorage.getWifiHistory());
     for (final e in _registry.sub?.entries ?? const []) {
       for (final NodeSpec n in e.list.nodes) {
         if (_seen.add(n)) labels.collect(aiNodeJson(n));

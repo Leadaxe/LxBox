@@ -144,7 +144,8 @@ String aiOrigin(String url) {
 }
 
 /// Введённый адрес API: без пробелов, косых черт на конце и хвостов, с
-/// которыми его копируют из документации. `null` — это не адрес.
+/// которыми его копируют из документации. `null` — это не адрес или он без
+/// шифрования: `http://` нельзя, ключ и разговор ушли бы открыто.
 String? aiCleanUrl(String raw) {
   var s = raw.replaceAll(RegExp('[\u200B-\u200D\u2060\uFEFF]'), '').trim();
   if (s.isEmpty || s.contains(RegExp(r'\s'))) return null;
@@ -154,7 +155,12 @@ String? aiCleanUrl(String raw) {
     s = 'https://$s';
   }
   final u = Uri.tryParse(s);
-  if (u == null || aiOrigin(s).isEmpty || u.userInfo.isNotEmpty) return null;
+  if (u == null ||
+      !u.isScheme('https') ||
+      aiOrigin(s).isEmpty ||
+      u.userInfo.isNotEmpty) {
+    return null;
+  }
   var path = u.path;
   for (var was = ''; was != path;) {
     was = path;
@@ -162,6 +168,10 @@ String? aiCleanUrl(String raw) {
   }
   return '${u.origin}$path';
 }
+
+/// Адрес без шифрования.
+bool aiIsPlainHttp(String url) =>
+    url.trim().toLowerCase().startsWith('http://');
 
 /// Имя модели, которое примет сервер чата.
 bool aiModelNameOk(String name) =>
@@ -293,6 +303,7 @@ final class AiOwnModel {
   bool get complete =>
       key.isNotEmpty &&
       aiOrigin(provider.baseUrl).isNotEmpty &&
+      !(provider.custom && aiIsPlainHttp(provider.baseUrl)) &&
       provider.modelsOf(AiLevel.low).isNotEmpty;
 
   /// Человек ещё ничего не ввёл.

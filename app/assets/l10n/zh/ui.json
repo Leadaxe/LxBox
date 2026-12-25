@@ -8609,8 +8609,8 @@
   "Names and package names.": {
     "value": "名称和包名。"
   },
-  "Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS.": {
-    "value": "网络类型、Wi-Fi 名称、VPN 是否开启、IPv4 和 IPv6、本地网络地址、DNS。"
+  "Network type, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS. Wi-Fi names are hidden.": {
+    "value": "网络类型、VPN 是否开启、IPv4 和 IPv6、本地网络地址、DNS。Wi-Fi 名称已隐藏。"
   },
   "New conversation": {
     "value": "新对话"
@@ -9015,8 +9015,8 @@
   "The chat does not use this key, the conversation stays.": {
     "value": "聊天未使用此密钥，对话会保留。"
   },
-  "An http:// address: the key goes unencrypted": {
-    "value": "http:// 地址：密钥以未加密方式传输"
+  "Only https:// addresses work: over http:// the key and the conversation go unencrypted": {
+    "value": "仅支持 https:// 地址：通过 http:// 时密钥和对话以未加密方式传输"
   },
   "Fits": {
     "value": "适用"

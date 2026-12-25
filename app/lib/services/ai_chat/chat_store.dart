@@ -231,17 +231,29 @@ class AiChatDeviceState {
     final code = j['code'];
     final server = j['server'];
     final relay = j['relay'];
+    final own = AiOwnModel.fromJson(j['own_model']);
+    // Прежние сборки пускали адрес http://: модель выключена, но введённое
+    // остаётся черновиком на её экране.
+    final typed = own == null
+        ? AiOwnModel.fromJson(j['own_model'], draft: true)
+        : null;
+    final refused =
+        typed != null && aiIsPlainHttp(typed.provider.baseUrl) ? typed : null;
     return AiChatDeviceState(
       token: token is String && token.isNotEmpty ? token : null,
       code: code is String && code.isNotEmpty ? code : null,
-      active: j['active'] == true && token is String && token.isNotEmpty,
+      active: j['active'] == true &&
+          token is String &&
+          token.isNotEmpty &&
+          !(refused != null && j['own_only'] == true),
       permissions: AiPermissions.fromJson(j['permissions']),
       server: server is String && server.isNotEmpty ? server : null,
       relay: relay is String && relay.isNotEmpty ? relay : null,
       level: AiLevel.parse(j['level']),
       ownOnly: j['own_only'] == true,
-      own: AiOwnModel.fromJson(j['own_model']),
-      ownDraft: AiOwnModel.fromJson(j['own_draft'], draft: true),
+      own: own,
+      ownDraft: refused?.turned(on: false) ??
+          AiOwnModel.fromJson(j['own_draft'], draft: true),
       services: [
         if (j['own_services'] case final List l)
           for (final x in l)

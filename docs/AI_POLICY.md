@@ -108,15 +108,14 @@ card, and you can refuse.
 Usually it takes:
 
 * app settings: servers with their addresses, rules, subscriptions, DNS;
-* logs, as they are — they may contain addresses of sites and servers;
+* logs, as they are except Wi-Fi names — they may contain addresses of sites and servers;
 * the state of the app: whether the VPN is on, current connections (address and
   app), results of checks (a site, a server, your Tailscale devices), crash
   reports and performance data, usage counters, the list of files received over
   Taildrop without their contents;
 * phone model, Android version, language, app version, battery optimisation
   state;
-* the network: its type, names and addresses of Wi-Fi access points, whether
-  there is IPv4 and IPv6, addresses in the local network, routes, DNS. Of the
+* the network: its type, whether there is IPv4 and IPv6, addresses in the local network, routes, DNS. Of the
   phone's public address only the beginning is taken;
 * the list of installed apps.
 
@@ -130,7 +129,8 @@ In settings and configs the app replaces keys, passwords and the secret part of
 subscription links with labels before sending; the addresses of servers and of
 subscription sites stay visible. Links to public sites — GitHub, Wikipedia, Telegram
 and the like — are sent whole, only a password or a key in their parameters is cut
-out. Nothing is cut out of the logs. A password typed
+out. Names and addresses of Wi-Fi networks are replaced with labels too, in
+the logs as well; nothing else is cut out of the logs. A password typed
 as plain text in a message may not be recognised — do not write passwords in the
 chat.
 

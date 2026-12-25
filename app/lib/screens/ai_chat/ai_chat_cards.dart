@@ -113,7 +113,7 @@ class AiDataCard extends StatelessWidget {
         AiDataKind.network => (
             Icons.wifi_outlined,
             getLocalText.s("Network"),
-            getLocalText.s("Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS."),
+            getLocalText.s("Network type, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS. Wi-Fi names are hidden."),
           ),
       };
 

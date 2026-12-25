@@ -3727,7 +3727,7 @@ There are two ways to connect the chat:
 
 - **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
   key, or pick **Custom address** and enter the address, the key and the models of any
-  service with an OpenAI-compatible API. **Check connection** tells whether each model fits: it
+  service with an OpenAI-compatible API; the address must start with `https://`. **Check connection** tells whether each model fits: it
   has to be able to call functions. The models are tried from top to bottom: if the
   first one does not answer, the request goes to the next.
   If Google does not answer from your country, turn on **Go through the L×Box

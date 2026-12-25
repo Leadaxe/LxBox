@@ -58,7 +58,7 @@ stays agreed until the end of the conversation.
 | `logs` | The error log, as it is. It may contain addresses of sites and servers |
 | `apps` | Installed apps: package name and title |
 | `device` | Device model, Android version, app and core version, battery optimisation state |
-| `network` | Network type, Wi-Fi name, whether the VPN is on; whether the network under the VPN has IPv4 and IPv6, whether it is metered; interfaces with addresses, default routes, DNS and MTU. Of a public address of the phone only the beginning is sent |
+| `network` | Network type, the Wi-Fi name as a label, whether the VPN is on; whether the network under the VPN has IPv4 and IPv6, whether it is metered; interfaces with addresses, default routes, DNS and MTU. Of a public address of the phone only the beginning is sent |
 
 ### Secrets
 

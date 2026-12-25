@@ -23,7 +23,7 @@ const int kAiListedServers = 200;
 const Set<String> _kSkippedVars = {'donate_cache_json', 'wifi_history'};
 
 /// Данные телефона для события `data` — по ключу на вид. Секреты заменены
-/// метками везде, кроме журнала: он уходит как есть.
+/// метками везде, кроме журнала: в нём — только имена и адреса сетей Wi-Fi.
 class AiAppSnapshot {
   AiAppSnapshot({
     required this.labels,
@@ -43,7 +43,8 @@ class AiAppSnapshot {
     for (final k in AiDataKind.values) {
       if (!kinds.contains(k)) continue;
       if (k == AiDataKind.logs) {
-        out[k.name] = await runner.read('/logs?level=error,warning');
+        out[k.name] =
+            labels.maskWifi(await runner.read('/logs?level=error,warning'));
         continue;
       }
       out[k.name] = labels.mask(switch (k) {
