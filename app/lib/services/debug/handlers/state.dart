@@ -39,7 +39,10 @@ Future<DebugResponse> _root(DebugRequest req, DebugContext ctx) async {
   final json = serializeHomeState(home.state);
   // §076: добавляем config_dirty из SubscriptionController (in-memory флаг,
   // не в HomeState). Computed read-only для диагностики lazy rebuild flow.
-  json['config_dirty'] = ctx.requireSub().configDirty;
+  final sub = ctx.requireSub();
+  json['config_dirty'] = sub.configDirty;
+  json['servers_in_settings'] =
+      sub.entries.fold<int>(0, (n, e) => n + e.list.nodes.length);
   return JsonResponse(json);
 }
 

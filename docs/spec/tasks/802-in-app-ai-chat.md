@@ -1010,6 +1010,10 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
+- Settings with more than 50 servers go as a short list, 200 at most: separate servers and folders
+  first, then subscriptions. The rest are counted by source in `servers.not_listed[]`
+  (`source`, `source_id`, `count`). With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
+  `servers_in_settings` counts the servers in the settings.
 - The app was closed during reads: when the person opens the chat screen they go on by
   themselves, only if allowed without a question and the conversation is younger than 30 days,
   with a line above. A change is never repeated, the model is told to read the state.

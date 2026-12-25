@@ -1,6 +1,7 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 
 import '../../models/node_spec.dart';
+import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
@@ -15,7 +16,8 @@ import 'secret_labels.dart';
 /// До этого числа серверы уходят целиком, больше — кратким списком.
 const int kAiFullServers = 50;
 
-/// Предел краткого списка; остальные модель находит вызовами API.
+/// Предел краткого списка; об остальных модель знает, сколько их и в каких
+/// источниках (`not_listed`), и находит их вызовами API.
 const int kAiListedServers = 200;
 
 /// Переменные, которые не настройки: сохранённый ответ сети и история Wi-Fi
@@ -61,12 +63,24 @@ class AiAppSnapshot {
     final doc = await SettingsStorage.exportRaw();
     // Исходный текст сервера прячется меткой целиком и модели ничего не
     // говорит, поэтому сами серверы идут отдельным списком разобранных узлов.
+    // Сначала то, что человек добавил сам: за большой подпиской отдельный
+    // сервер выпал бы из списка, и модель решила бы, что его нет.
+    final entries = _registry.sub?.entries ?? const [];
     final nodes = <({NodeSpec node, String source, String sourceId})>[
-      for (final e in _registry.sub?.entries ?? const [])
-        for (final NodeSpec n in e.list.nodes)
-          (node: n, source: e.name, sourceId: e.id),
+      for (final subscription in const [false, true])
+        for (final e in entries)
+          if (e.list is SubscriptionServers == subscription)
+            for (final NodeSpec n in e.list.nodes)
+              (node: n, source: e.name, sourceId: e.id),
     ];
     final full = nodes.length <= kAiFullServers;
+    final left = <String, ({String source, int count})>{};
+    if (!full) {
+      for (final n in nodes.skip(kAiListedServers)) {
+        left[n.sourceId] =
+            (source: n.source, count: (left[n.sourceId]?.count ?? 0) + 1);
+      }
+    }
     return {
       for (final e in doc.entries)
         e.key: switch (e.key) {
@@ -97,6 +111,11 @@ class AiAppSnapshot {
               },
             },
         ],
+        if (left.isNotEmpty)
+          'not_listed': [
+            for (final MapEntry(key: id, value: s) in left.entries)
+              {'source': s.source, 'source_id': id, 'count': s.count},
+          ],
       },
     };
   }

@@ -5,12 +5,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/home_state.dart';
 import 'package:lxbox/services/ai_chat/app_snapshot.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/data_kinds.dart';
 import 'package:lxbox/services/ai_chat/secret_labels.dart';
 import 'package:lxbox/services/ai_chat/secret_sources.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/serializers/home_state.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../../contract_paths.dart';
@@ -70,6 +72,53 @@ void main() {
     expect(servers['items'], hasLength(200));
     expect(((servers['items'] as List).first as Map).keys,
         ['source', 'source_id', 'tag', 'type', 'server']);
+  });
+
+  test('свой сервер и папка за большой подпиской — первыми, прочие по источникам',
+      () async {
+    final lists = [
+      subscription('s1', [for (var i = 0; i < 230; i++) wgNode('wg-$i')]),
+      userServer('u1', wgNode('my-server')),
+      folder('f1', 'Work', [member(wgNode('in-folder'))]),
+      subscription('s2', [wgNode('last-1'), wgNode('last-2')]),
+    ];
+    await SettingsStorage.saveServerLists(lists);
+    DebugRegistry.I.sub!.debugSetEntries(
+        [for (final l in lists) SubscriptionEntry(list: l)]);
+    final servers = ((await snapshot.build({AiDataKind.config}))['config']
+        as Map)['servers'] as Map;
+    final items = servers['items'] as List;
+    expect([for (final n in items.take(3)) (n as Map)['tag']],
+        ['my-server', 'in-folder', 'wg-0']);
+    expect([servers['total'], servers['listed']], [234, 200]);
+    expect([
+      for (final x in servers['not_listed'] as List)
+        [(x as Map)['source_id'], x['count']],
+    ], [
+      ['s1', 32],
+      ['s2', 2],
+    ]);
+  });
+
+  test('вошли все — перечня не вошедших нет', () async {
+    for (final n in [50, 200]) {
+      expect(((await config(n))['servers'] as Map).keys,
+          isNot(contains('not_listed')));
+    }
+  });
+
+  test('VPN выключен: число узлов в ядре неизвестно, в настройках — есть',
+      () async {
+    expect(serializeHomeState(HomeState())['nodes_count'], isNull);
+    expect(
+        serializeHomeState(HomeState(
+            tunnel: TunnelStatus.connected,
+            nodes: const ['a', 'b']))['nodes_count'],
+        2);
+    await config(230);
+    final runner = AiBatchRunner(labels: labels, collectSecrets: () async {});
+    final state = await runner.read('/state') as Map;
+    expect([state['nodes_count'], state['servers_in_settings']], [null, 230]);
   });
 
   test('история Wi-Fi с настройками не уходит', () async {
