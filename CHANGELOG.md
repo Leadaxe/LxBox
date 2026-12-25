@@ -93,10 +93,6 @@
   Список, не скачанный без связи, — предупреждение: приложение попробует снова.
   Красным осталось то, что вы заметите и сами.)
 
-- **AI chat: the level and the lock stand over the message field,** with words next to
-  the icons. (RU: AI-чат: уровень и замок теперь над полем сообщения, со словами рядом со
-  значками.)
-
 - **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
   without a field for words. (RU: AI-чат: оценка разговора одним нажатием.
   «Хорошо» или «Плохо» отправляется сразу, без поля для слов.)

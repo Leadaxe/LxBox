@@ -416,29 +416,38 @@ void main() {
       await act(tester, () async => tester.tap(find.text('old')));
       await tester.pumpAndSettle();
       expect(find.text(ru ? 'Начать новый' : 'Start a new one'), findsOneWidget);
-      // Стрелка с точкой, название, четыре значка. Названию нужно 90 точек:
-      // столько оно занимает в Roboto при этом шрифте.
-      expect(find.byType(IconButton), findsAtLeastNWidgets(5));
-      final title = tester.renderObject<RenderBox>(
-          find.text(ru ? 'AI-чат' : 'AI chat'));
-      expect(title.constraints.maxWidth, greaterThan(100));
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pumpAndSettle();
       expect(find.text(ru ? 'Удалить разговор?' : 'Delete the conversation?'),
           findsOneWidget);
       await tester.tap(find.text(ru ? 'Отмена' : 'Cancel'));
       await tester.pumpAndSettle();
-      // Уровень и замок — над полем, со словами; касание не меньше 48.
+      // Стрелка и шесть значков в одном ряду, каждый 48 точек; название — где
+      // помещается целиком. Экран уже — значки делят его поровну.
       await tester.tap(find.text(ru ? 'Начать новый' : 'Start a new one'));
       await tester.pumpAndSettle();
-      for (final t in ru ? ['Высокий', 'Без вопросов'] : ['High', 'Without questions']) {
-        final button = find.ancestor(
-            of: find.text(t), matching: find.byWidgetPredicate((w) => w is TextButton));
-        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      final name = find.text(ru ? 'AI-чат' : 'AI chat');
+      for (final (width, cell, named) in [
+        (360.0, 48.0, false), (411.0, 48.0, false), (320.0, 320 / 7, false),
+        (600.0, 48.0, true),
+      ]) {
+        tester.view.physicalSize = Size(width, 800);
+        await tester.pumpAndSettle();
+        final bar = find.descendant(
+            of: find.byType(AppBar), matching: find.byType(IconButton));
+        expect(bar, findsNWidgets(7));
+        for (var i = 0; i < 7; i++) {
+          final r = tester.getRect(bar.at(i));
+          expect(r.width, closeTo(cell, 0.01));
+          expect(r.height, 48);
+          expect(r.left, closeTo(i == 0 ? 0 : width - (7 - i) * cell, 0.01));
+        }
+        expect(name, named ? findsOneWidget : findsNothing);
       }
-      await tester.tap(find.text(ru ? 'Без вопросов' : 'Without questions'));
-      await tester.pumpAndSettle();
-      expect(find.text(ru ? 'Спрашивает' : 'Asks first'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byType(AppBar), matching: find.byIcon(Icons.lock_open_outlined)),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

@@ -3727,7 +3727,7 @@ There are two ways to connect the chat:
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The two buttons over the message field show
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The level icon and the lock at the top show
 and change how smart the assistant is and whether it asks. It always asks before
 deleting data.
 

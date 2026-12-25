@@ -634,8 +634,10 @@ too. Not available while the assistant works or a card waits.
 anything waits to be sent. *Stop* leaves the step unfinished, it is repeated before the
 next message; after a restart it goes on when the conversation is opened.
 
-**The header:** back with a dot, compress, end, delete, settings. The level and the
-lock stand over the message field with words (`_modeInHeader` brings them back).
+**The header:** back with a dot, level, lock, compress, end, delete, settings, 48 points
+each. The level and the lock stood over the message field for a day; the owner,
+2026-12-26: «А чё перенесли кнопки выбора интеллекта и замок вниз? Как будто бы это не
+очень удобно.» The name of the screen is shown only where it fits whole next to them.
 
 ## The L×Box chat: news and letters (owner, 2026-12-25, 2026-12-26)
 

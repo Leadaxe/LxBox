@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -89,8 +90,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
-  /// Что теперь стоит: по одному значку в шапке не прочесть. Над полем ввода
-  /// слова уже есть, а строка внизу закрыла бы сами кнопки.
+  /// Что теперь стоит: по одному значку не прочесть.
   void _tell(String text) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
@@ -99,19 +99,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
   void _nextLevel() {
     final l = AiLevel.values[(_chat.level.index + 1) % AiLevel.values.length];
     unawaited(_chat.setLevel(l));
-    if (_modeInHeader) {
-      _tell('${getLocalText.s("Intelligence")}: ${aiLevelLabel(l)}');
-    }
+    _tell('${getLocalText.s("Intelligence")}: ${aiLevelLabel(l)}');
   }
 
   void _toggleBypass() {
     final p = _chat.permissions;
     unawaited(_chat.setPermissions(p.copyWith(bypass: !p.bypass)));
-    if (_modeInHeader) {
-      _tell(p.bypass
-          ? getLocalText.s("The assistant asks before what is not allowed in the settings")
-          : getLocalText.s("The assistant acts without asking"));
-    }
+    _tell(p.bypass
+        ? getLocalText.s("The assistant asks before what is not allowed in the settings")
+        : getLocalText.s("The assistant acts without asking"));
   }
 
   /// Разговор исчезнет — исчезнет и его экран.
@@ -202,13 +198,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
         // Прежние разговоры читаются и при выключенном чате.
         final talking = _chat.active || _chat.closed || _chat.chatId != null;
         return Scaffold(
-          appBar: AppBar(
-            leading: canLeave ? _back(context) : null,
-            // На 360 точках при крупном шрифте название иначе обрезается.
-            titleSpacing: canLeave ? 0 : null,
-            title: Text(getLocalText.s("AI chat")),
-            actions: _actions(context),
-          ),
+          appBar: _header(context, canLeave: canLeave),
           body: !_chat.loaded
               ? const Center(child: CircularProgressIndicator())
               : !talking
@@ -252,11 +242,44 @@ class _AiChatScreenState extends State<AiChatScreen> {
         onPressed: () => Navigator.of(context).maybePop(),
       );
 
-  /// Уровень и замок: в шапке значками или над полем ввода со словами.
-  static const _modeInHeader = false;
+  static const _cell = 48.0;
+
+  /// Стрелка и шесть значков занимают 336 точек. Название — только когда рядом
+  /// с ними помещается целиком; TalkBack называет экран всегда.
+  AppBar _header(BuildContext context, {required bool canLeave}) {
+    final actions = _actions(context);
+    final media = MediaQuery.of(context);
+    final width = media.size.width - media.padding.horizontal;
+    // Уже 336 точек (крупный масштаб экрана) значки делят то, что есть.
+    final cell = min(_cell, width / (actions.length + 1));
+    final name = getLocalText.s("AI chat");
+    final theme = Theme.of(context);
+    final text = TextPainter(
+      text: TextSpan(
+          text: name,
+          style: theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge),
+      textDirection: Directionality.of(context),
+      // Крупнее AppBar название не делает.
+      textScaler: media.textScaler.clamp(maxScaleFactor: 1.34),
+      maxLines: 1,
+    )..layout();
+    final fits = text.width + 8 <= width - cell * (actions.length + 1);
+    text.dispose();
+    return AppBar(
+      leading: canLeave ? _back(context) : null,
+      leadingWidth: cell,
+      titleSpacing: canLeave ? 0 : null,
+      title: fits
+          ? Text(name)
+          : Semantics(
+              label: name,
+              child: const SizedBox(width: double.infinity, height: _cell)),
+      actions: [for (final a in actions) SizedBox(width: cell, child: a)],
+    );
+  }
 
   List<Widget> _actions(BuildContext context) => [
-        if (_chat.active && _modeInHeader) ..._mode(context),
+        if (_chat.active) ..._mode(context),
         if (_chat.active)
           IconButton(
             icon: const Icon(Icons.compress),
@@ -301,10 +324,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
             onLongPressHint: own == null
                 ? null
                 : getLocalText.s("open the settings of your model"),
-            child: _modeButton(
-              own == null ? AiLevelIcon(_chat.level) : AiOwnLevelIcon(own),
-              level,
-              own == null ? _nextLevel : () => pickAiOwnLevel(context, _chat),
+            child: IconButton(
+              icon: own == null ? AiLevelIcon(_chat.level) : AiOwnLevelIcon(own),
+              onPressed:
+                  own == null ? _nextLevel : () => pickAiOwnLevel(context, _chat),
               onLongPress: own == null
                   ? null
                   : () => Navigator.of(context).push(MaterialPageRoute<void>(
@@ -318,34 +341,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
           message: getLocalText.s("Bypass permissions"),
           child: Semantics(
             toggled: bypass,
-            child: _modeButton(
-              Icon(aiPermissionsIcon(bypass: bypass)),
-              bypass
-                  ? getLocalText.s("Without questions")
-                  : getLocalText.s("Asks first"),
-              _toggleBypass,
+            child: IconButton(
+              icon: Icon(aiPermissionsIcon(bypass: bypass)),
+              onPressed: _toggleBypass,
             ),
           ),
         ),
       ),
     ];
   }
-
-  Widget _modeButton(Widget icon, String label, VoidCallback onPressed,
-          {VoidCallback? onLongPress}) =>
-      _modeInHeader
-          ? IconButton(
-              icon: icon, onPressed: onPressed, onLongPress: onLongPress)
-          : TextButton.icon(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(48, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              icon: icon,
-              label: Text(label),
-              onPressed: onPressed,
-              onLongPress: onLongPress,
-            );
 
   Widget _readOnlyBar(BuildContext context, AiReadOnly why) {
     final theme = Theme.of(context);
@@ -656,13 +660,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             Text(getLocalText.s("Limit used: %d%%", used),
                 textAlign: TextAlign.center, style: small),
           if (_chat.ownOn) AiUsageLine(chat: _chat),
-          if (_modeInHeader)
-            SizedBox(height: _chat.ownOn ? 2 : 8)
-          else
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Wrap(children: _mode(context)),
-            ),
+          SizedBox(height: _chat.ownOn ? 2 : 8),
           TextField(
             controller: _input,
             enabled: !_chat.locked,

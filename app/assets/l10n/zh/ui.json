@@ -8930,12 +8930,6 @@
   "ended": {
     "value": "已结束"
   },
-  "Without questions": {
-    "value": "不询问"
-  },
-  "Asks first": {
-    "value": "先询问"
-  },
   "Compress conversation": {
     "value": "压缩对话"
   },
