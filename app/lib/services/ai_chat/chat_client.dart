@@ -8,6 +8,7 @@ import 'package:http/io_client.dart';
 import '../app_log.dart';
 import '../subscription/user_agent.dart';
 import 'link_check.dart';
+import 'model_usage.dart';
 
 /// Адрес сервера чата по умолчанию.
 const kAiChatServer = String.fromEnvironment(
@@ -48,6 +49,7 @@ final class AiChatReply {
     this.model,
     this.modelRequests = const [],
     this.check,
+    this.ownUsed = const {},
     this.ok = true,
   });
 
@@ -73,6 +75,9 @@ final class AiChatReply {
   /// Итог «Проверить»: `ok`, `tools`.
   final Map<String, dynamic>? check;
 
+  /// Модель спрашивал сервер: сколько ушло на этот `seq` всего, по моделям.
+  final Map<String, AiUsed> ownUsed;
+
   /// `false` — ответа не было: нет связи.
   final bool ok;
 
@@ -89,6 +94,7 @@ final class AiChatReply {
           model: model,
           modelRequests: modelRequests,
           check: check,
+          ownUsed: ownUsed,
           ok: ok);
 
   DateTime? get retryAt {
@@ -115,6 +121,17 @@ final class AiChatReply {
         : e is Map && e['code'] == 'code_limit'
             ? 100
             : null;
+    final own = j['own_used'];
+    int count(Object? v) => v is num && v > 0 ? v.toInt() : 0;
+    final ownUsed = <String, AiUsed>{
+      if (own is Map)
+        for (final MapEntry(:key, :value) in own.entries)
+          if (value is Map)
+            '$key': (
+              requests: count(value['requests']),
+              tokens: count(value['tokens']),
+            ),
+    };
     if (e is Map<String, dynamic>) {
       final m = e['message'];
       return AiChatReply(
@@ -122,6 +139,7 @@ final class AiChatReply {
         errorMessage: m is String ? m : '',
         error: e,
         usedPct: used,
+        ownUsed: ownUsed,
       );
     }
     final items = j['items'];
@@ -143,6 +161,7 @@ final class AiChatReply {
             if (a is Map<String, dynamic>) a,
       ],
       check: check is Map<String, dynamic> ? check : null,
+      ownUsed: ownUsed,
     );
   }
 }

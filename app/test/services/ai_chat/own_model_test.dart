@@ -1889,6 +1889,38 @@ void main() {
       expect([notice().askServer, asked.length], [true, 1]);
     });
 
+    test('счётчик: число сервера за шаг, повтор не удваивает', () async {
+      await via();
+      Map<String, Object?> used(int requests, int tokens, Map<String, Object?> r) => {
+            ...r,
+            'own_used': {
+              _low: {'requests': requests, 'tokens': tokens},
+              if (requests > 2) 'gemini-big': {'requests': 1, 'tokens': 0},
+            },
+          };
+      server = _ServerAsks([
+        used(2, 100, refusal), // прямо отказано
+        used(3, 150, refusal), // повтор того же шага
+        used(1, 40, _says('done')),
+      ]);
+      relayed = (_) => used(2, 100, refusal);
+      await chat.send('hi');
+      await idle();
+      expect(chat.usedToday, (requests: 2, tokens: 100));
+      relayed = (_) => used(3, 150, _says('done'));
+      await chat.retry();
+      await idle();
+      expect(answer(), 'done');
+      expect(chat.usedToday, (requests: 4, tokens: 150));
+      expect(chat.usedTodayByModel['gemini-big'], (requests: 1, tokens: 0));
+      expect(chat.usedInConversation, (requests: 4, tokens: 150));
+      // Следующий шаг считается заново.
+      relayed = (_) => used(1, 40, _says('more'));
+      await chat.send('again');
+      await idle();
+      expect(chat.usedToday, (requests: 5, tokens: 190));
+    });
+
     test('проверка идёт тем же путём', () async {
       await activated();
       server = _ServerAsks([

@@ -660,7 +660,8 @@ on 29 servers, and the card named it after the first of them.
   refusal there too is an error with *Try again*. Off: the key goes only to the service; a refusal
   by country, in the chat or in *Check connection*, shows a question, its first button turns the
   setting on and repeats the step. The key is added when a request is sent and is not in the
-  conversation file or the log. Requests asked by the server are not in *Today: N requests*.
+  conversation file or the log. *Today: N requests* counts the
+  requests of the server too: `own_used` is the total of the step, the difference is added.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button

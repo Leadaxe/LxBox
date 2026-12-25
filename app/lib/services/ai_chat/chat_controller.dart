@@ -812,12 +812,36 @@ class AiChatController extends ChangeNotifier {
 
   /// Записи идут по одной: настройку меняют и посреди шага, который пишет сам.
   /// Своя модель спрошена ещё раз.
-  void _count(String model, int tokens, String? conversation) {
+  void _count(String model, int tokens, String? conversation,
+      {int requests = 1}) {
     if (_device.token == null) return; // чат уже выключен, расход стёрт
     unawaited(_save(_device.copyWith(
         usage: _device.usage.plus(model, tokens,
-            now: now(), from: conversation, current: _conversation))));
+            now: now(),
+            from: conversation,
+            current: _conversation,
+            requests: requests))));
     notifyListeners();
+  }
+
+  /// Что уже учтено из ответов сервера: разговор с номером шага → модель.
+  final Map<String, Map<String, AiUsed>> _counted = {};
+
+  /// Модель спрашивал сервер: он называет, сколько ушло на шаг всего, и повтор
+  /// шага несёт то же число — прибавляется разница.
+  void _countServer(String conversation, int seq, AiChatReply r) {
+    if (r.ownUsed.isEmpty) return;
+    // Прежние шаги не повторяются; рядом с разговором идёт «Проверить».
+    if (_counted.length > 20) _counted.remove(_counted.keys.first);
+    final counted = _counted.putIfAbsent('$conversation $seq', () => {});
+    for (final MapEntry(key: model, value: all) in r.ownUsed.entries) {
+      final was = counted[model] ?? kAiNothingUsed;
+      final requests = max(0, all.requests - was.requests);
+      final tokens = max(0, all.tokens - was.tokens);
+      if (requests == 0 && tokens == 0) continue;
+      counted[model] = all;
+      _count(model, tokens, conversation, requests: requests);
+    }
   }
 
   /// Расход своей модели: всех вместе и каждой за сегодня, и в этом разговоре.
@@ -2228,6 +2252,8 @@ class AiChatController extends ChangeNotifier {
         serverAsks: own?.serverAsks ?? false,
         current: current,
       );
+      // Опоздавший ответ — тоже расход.
+      if (r != null) _countServer(conversation, seq, r);
       if (r == null || !current()) return r;
       if (r.errorCode == 'model_lost') {
         if (++lost > _maxLost) break;

@@ -231,6 +231,7 @@ carries `"own_model": {"model", "auto":true, "via":"server", "service":"google",
 the server does not store the key. The step a refusal has broken is sent again whole: the same `seq` and `events`, no
 `model_results`. A refusal by country has `"region": true`: with `own_model_failed` the app offers to turn the setting on,
 with `region_unsupported` it repeats the step by the relay, then shows `message` with *Try again*.
+Every answer, a refusal too, may have `"own_used": {"<model>": {"requests", "tokens"}}` — the total spent on this `seq`.
 
 **Check connection** is a separate one-time conversation with the event `check_model`; the answer is
 `"check":{"ok":true, "tools":true}`. `tools: false` means that the model cannot call functions, so it cannot act.
