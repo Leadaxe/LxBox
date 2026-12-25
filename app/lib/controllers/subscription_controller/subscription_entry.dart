@@ -175,6 +175,10 @@ class SubscriptionEntry extends ChangeNotifier {
           ? _list.nodes.first.label
           : _list.nodes.first.tag;
     }
+    if (_list case final UserServer u) {
+      final own = unreadableName(u.nameHint, u.rawBody);
+      if (own.isNotEmpty) return own;
+    }
     final conns = connections;
     if (conns.isNotEmpty) {
       final c = conns.first;
