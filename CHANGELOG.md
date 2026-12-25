@@ -108,14 +108,18 @@
 ### Fixed
 
 - **The AI assistant no longer says that a server is missing when it is there.**
-  With more than 200 servers it now gets the enabled ones first, your own before
-  subscriptions, and knows how many are left in each source; with the VPN off it
-  is not told “0 servers”. For each server it sees whether it is on, whether it
+  It used to get the first 200 servers only; now it gets a line about each one,
+  the disabled in folders too, and with the VPN off it is not told “0 servers”.
+  For each server it sees whether it is on, whether it
   got into the config and why not. (RU: AI-помощница больше не говорит, что сервера нет, когда он
-  есть. Если серверов больше 200, она сначала получает включённые, ваши раньше
-  подписок, и знает, сколько осталось в каждом источнике; при выключенном VPN ей
-  не сообщают «0 серверов». Про каждый сервер она видит, включён ли он, попал ли
+  есть. Раньше она получала только первые 200 серверов, теперь — строку о каждом, и о
+  выключенных в папках тоже; при выключенном VPN ей не сообщают «0 серверов». Про каждый сервер она видит, включён ли он, попал ли
   в конфиг и почему нет.)
+- **A server switched on again no longer shows the old reason of the core.** The
+  red line stayed when the AI chat or an automation switched the server on.
+  (RU: У снова включённого сервера больше не висит старая причина ядра. Красная
+  строка оставалась, если сервер включил AI-чат или автоматизация.)
+
 - **A DNS rule works by domains; IP addresses in its list no longer matter.**
   With a list of both, only its domains go to the server of the rule: the
   addresses used to send other sites' queries there too. A list of IP addresses

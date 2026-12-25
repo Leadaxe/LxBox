@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
+import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
+import '../../controllers/subscription_controller.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
@@ -17,9 +19,10 @@ import 'server_facts.dart';
 /// До этого числа серверы уходят целиком, больше — кратким списком.
 const int kAiFullServers = 50;
 
-/// Предел краткого списка; об остальных модель знает, сколько их и в каких
-/// источниках (`not_listed`), и находит их вызовами API.
-const int kAiListedServers = 200;
+/// Подписка больше этого — длинный список из непонятного источника: по одному
+/// идут только включённые и вошедшие в конфиг, прочие числом (`not_listed`).
+/// С открытого сайта — все: тел у них нет (решения владельца, 25.12).
+const int kAiLongSource = 500;
 
 /// Переменные, которые не настройки: сохранённый ответ сети и история Wi-Fi
 /// (она относится к виду `network`).
@@ -80,9 +83,21 @@ class AiAppSnapshot {
         ? null
         : AiBuiltConfig(sub, _registry.home?.state.configModel);
     final whole = allServers || nodes.length <= kAiFullServers;
+    final public = {
+      for (final e in sub?.entries ?? const <SubscriptionEntry>[])
+        if (e.list case final SubscriptionServers l when aiPublicSource(l))
+          l.id,
+    };
+    final large = {
+      if (allServers)
+        for (final e in sub?.entries ?? const <SubscriptionEntry>[])
+          if (e.list case final SubscriptionServers l
+              when l.nodes.length > kAiLongSource && !public.contains(l.id))
+            l.id,
+    };
 
-    Future<Map<String, Object?>> form({required bool whole, int? limit}) async {
-      final n = (limit ?? nodes.length).clamp(0, nodes.length);
+    Future<Map<String, Object?>> form(
+        {required bool whole, required Set<AiServerFact> without}) async {
       final rest = labels.mask({
         for (final e in doc.entries)
           e.key: switch (e.key) {
@@ -91,40 +106,87 @@ class AiAppSnapshot {
                   if (!_kSkippedVars.contains(v.key)) '${v.key}': v.value,
               },
             'sources' when e.value is List => [
-                for (final s in e.value as List) _source(s, full: whole),
+                for (final s in _sorted(e.value as List))
+                  _source(s, full: whole),
               ],
             _ => e.value,
           },
       }) as Map;
+      if (whole && allServers) {
+        for (final x in rest['sources'] as List? ?? const []) {
+          if (x is Map && public.contains(x['id'])) x['bodies'] = false;
+        }
+      }
+      final listed = [
+        for (final f in nodes)
+          if (!without.contains(f)) f,
+      ];
+      // Порядок разделов — слова владельца, 25.12: серверы, Направления,
+      // источники (папки, цепочки и группы, подписки), остальное.
       return {
-        for (final e in rest.entries) '${e.key}': e.value,
         'servers': {
           'total': nodes.length,
-          'listed': n,
+          'listed': listed.length,
           'full': whole,
           // Настройки новее собранного конфига: `in_config` — о прежнем.
           'config_stale': built?.stale ?? false,
-          'items': await _items(nodes.take(n).toList(), built, whole: whole),
-          if (n < nodes.length)
-            'not_listed': labels.mask(_left(nodes.skip(n))),
+          'items': await _items(listed, built,
+              body: (f) =>
+                  whole && !(allServers && public.contains(f.list.id))),
+          if (without.isNotEmpty)
+            'not_listed': labels.mask(_left(nodes.where(without.contains))),
         },
+        for (final k in const ['directions', 'sources'])
+          if (rest.containsKey(k)) k: rest[k],
+        for (final e in rest.entries)
+          if (!const {'directions', 'sources'}.contains(e.key))
+            '${e.key}': e.value,
       };
     }
 
-    var out = await form(
-        whole: whole, limit: whole || allServers ? null : kAiListedServers);
+    final without = {
+      for (final f in nodes)
+        if (large.contains(f.list.id) &&
+            !f.enabled &&
+            built!.stateOf(f)['in_config'] != true)
+          f,
+    };
+    var out = await form(whole: whole, without: without);
     if (room == null || _size(out) <= room) return out;
-    // Не поместилось: все серверы, но коротко, а потом — сколько войдёт.
-    if (whole) out = await form(whole: false);
-    final over = _size(out) - room;
+    // Не поместилось: сначала без тел, потом без выключенных с конца списка,
+    // потом и без включённых.
+    if (whole) out = await form(whole: false, without: without);
+    var over = _size(out) - room;
     if (over <= 0) return out;
+    over += 4096; // место на перечень не вошедших
     final items = (out['servers'] as Map)['items'] as List;
-    // Запас — на перечень не вошедших.
-    var free = over + 4096, n = items.length;
-    while (n > 0 && free > 0) {
-      free -= _size(items[--n]) + 1;
+    final listed = [
+      for (final f in nodes)
+        if (!without.contains(f)) f,
+    ];
+    for (final on in const [false, true]) {
+      for (var i = listed.length - 1; i >= 0 && over > 0; i--) {
+        if (listed[i].enabled != on) continue;
+        without.add(listed[i]);
+        over -= _size(items[i]) + 1;
+      }
     }
-    return form(whole: false, limit: n);
+    return form(whole: false, without: without);
+  }
+
+  /// Источники в порядке владельца; внутри вида — как в настройках.
+  static List<Object?> _sorted(List<Object?> sources) {
+    int rank(Object? s) => switch (s is Map ? s['kind'] : null) {
+          'server' => 0,
+          'folder' => 1,
+          'subscription' => 3,
+          _ => 2, // цепочки, автогруппы, группа из ссылки
+        };
+    return [
+      for (var i = 0; i < 4; i++)
+        for (final s in sources)
+          if (rank(s) == i) s,
+    ];
   }
 
   static int _size(Object? json) => utf8.encode(jsonEncode(json)).length;
@@ -134,7 +196,7 @@ class AiAppSnapshot {
   static const _portion = 25;
 
   Future<List<Object?>> _items(List<AiServerFact> nodes, AiBuiltConfig? built,
-      {required bool whole}) async {
+      {required bool Function(AiServerFact) body}) async {
     final out = <Object?>[];
     for (var at = 0; at < nodes.length; at += _portion) {
       if (at > 0) await Future<void>.delayed(Duration.zero);
@@ -144,7 +206,7 @@ class AiAppSnapshot {
             {
               'source': f.source.name,
               'source_id': f.list.id,
-              if (whole)
+              if (body(f))
                 ...f.node.emit(TemplateVars.empty).map
               else ...{
                 'tag': f.node.tag,

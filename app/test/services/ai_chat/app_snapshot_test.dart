@@ -69,39 +69,14 @@ void main() {
     expect(text, isNot(contains('example.com/s1')));
   });
 
-  test('больше 50 — краткий список, не больше 200', () async {
-    final servers = (await config(230))['servers'] as Map;
+  test('больше 50 — коротко, но каждый сервер', () async {
+    final servers = (await config(1230))['servers'] as Map;
     expect([servers['total'], servers['listed'], servers['full']],
-        [230, 200, false]);
-    expect(servers['items'], hasLength(200));
+        [1230, 1230, false]);
+    expect(servers['items'], hasLength(1230));
+    expect(servers, isNot(contains('not_listed')));
     expect(((servers['items'] as List).first as Map).keys,
         ['source', 'source_id', 'tag', 'type', 'server', 'enabled', 'in_config']);
-  });
-
-  test('свой сервер и папка за большой подпиской — первыми, прочие по источникам',
-      () async {
-    final lists = [
-      subscription('s1', [for (var i = 0; i < 230; i++) wgNode('wg-$i')]),
-      userServer('u1', wgNode('my-server')),
-      folder('f1', 'Work', [member(wgNode('in-folder'))]),
-      subscription('s2', [wgNode('last-1'), wgNode('last-2')]),
-    ];
-    await SettingsStorage.saveServerLists(lists);
-    DebugRegistry.I.sub!.debugSetEntries(
-        [for (final l in lists) SubscriptionEntry(list: l)]);
-    final servers = ((await snapshot.build({AiDataKind.config}))['config']
-        as Map)['servers'] as Map;
-    final items = servers['items'] as List;
-    expect([for (final n in items.take(3)) (n as Map)['tag']],
-        ['my-server', 'in-folder', 'wg-0']);
-    expect([servers['total'], servers['listed']], [234, 200]);
-    expect([
-      for (final x in servers['not_listed'] as List)
-        [(x as Map)['source_id'], x['count'], x['enabled']],
-    ], [
-      ['s1', 32, 32],
-      ['s2', 2, 2],
-    ]);
   });
 
   /// Серверы сводки после сборки [config]; [stale] — настройки новее её.
@@ -138,10 +113,11 @@ void main() {
         member(wgNode('both'), enabled: false),
       ], enabled: false),
     ]);
-    // Включённые первыми, в каждой части сначала свои.
+    // Свои, папки, подписки; внутри вида сначала включённые.
     expect(s.keys, [
-      'on', 'on-sub', // включённые
-      'off-own', 'off-member', 'by-folder', 'both', 'off-sub',
+      'off-own',
+      'on', 'off-member', 'by-folder', 'both',
+      'on-sub', 'off-sub',
     ]);
     expect({for (final e in s.entries) e.key: e.value['off_by']}, {
       'on': null,
@@ -175,14 +151,14 @@ void main() {
     };
     var s = await states(lists,
         config: config, built: built, warnings: warnings);
-    expect([for (final n in s.values) n['in_config']], [true, false, false]);
+    expect([for (final n in s.values) n['in_config']], [false, true, false]);
     expect((s['lost']!['not_in_config_because'] as List).single,
         contains('zzz'));
     expect(s['off'], isNot(contains('not_in_config_because')));
     // Настройки новее: про не вошедший пока неизвестно.
     s = await states(lists,
         config: config, built: built, warnings: warnings, stale: true);
-    expect([for (final n in s.values) n['in_config']], [true, null, false]);
+    expect([for (final n in s.values) n['in_config']], [false, true, null]);
   });
 
   test('выключило приложение по ответу ядра — причина дословно', () async {
@@ -201,49 +177,94 @@ void main() {
     expect(s['bad']!['off_reason'], 'unknown outbound type: x');
   });
 
-  /// Сводка с [n] серверами, когда сервер чата просит все.
-  Future<Map> all(int n, {int? room}) async {
-    await config(n);
+  /// Сводка, когда сервер чата просит все серверы.
+  Future<Map> all(List<ServerList> lists, {int? room}) async {
+    await SettingsStorage.saveServerLists(lists);
+    DebugRegistry.I.sub!.debugSetEntries(
+        [for (final l in lists) SubscriptionEntry(list: l)]);
     final c = (await snapshot
         .build({AiDataKind.config}, allServers: true, room: room))['config'];
     if (room != null) {
       expect(utf8.encode(jsonEncode(c)).length, lessThanOrEqualTo(room));
     }
-    return (c as Map)['servers'] as Map;
+    return c as Map;
   }
 
-  test('просят все — целиком, ключи метками', () async {
-    final s = await all(1000);
-    expect([s['total'], s['listed'], s['full']], [1000, 1000, true]);
+  List<NodeSpec> many(int n) => [for (var i = 0; i < n; i++) wgNode('wg-$i')];
+
+  test('просят все — целиком, ключи метками, порядок разделов', () async {
+    final c = await all([
+      subscription('s1', many(500)),
+      folder('f1', 'Work', [member(wgNode('in-folder'))]),
+      userServer('u1', wgNode('mine')),
+    ]);
+    expect(c.keys.first, 'servers');
+    expect([for (final x in c['sources'] as List) (x as Map)['kind']],
+        ['server', 'folder', 'subscription']);
+    final s = c['servers'] as Map;
+    expect([s['total'], s['listed'], s['full']], [502, 502, true]);
     expect(s, isNot(contains('not_listed')));
     final items = s['items'] as List;
-    expect(items, hasLength(1000));
+    expect([for (final x in items.take(3)) (x as Map)['tag']],
+        ['mine', 'in-folder', 'wg-0']);
     expect(jsonEncode(items.last), contains('192.0.2.1'));
     // По этим полям сервер чата считает серверы, не читая тел.
     expect((items.last as Map).keys,
         containsAll(['tag', 'type', 'source', 'enabled', 'in_config']));
-    expect(jsonEncode(s), isNot(contains('cHJpdmF0ZUtleUJhc2U2NA==')));
+    expect(jsonEncode(c), isNot(contains('cHJpdmF0ZUtleUJhc2U2NA==')));
+    expect(jsonEncode(c), isNot(contains('example.com/s1')));
+  });
+
+  test('подписка с GitHub: ссылка открыта, тел нет, строки всех есть', () async {
+    const url = 'https://raw.githubusercontent.com/a/b/main/list.txt';
+    SubscriptionServers at(String url) =>
+        subscription('s1', many(700)).copyWith(url: url);
+    var c = await all([at(url)]);
+    final s = c['servers'] as Map;
+    expect([s['total'], s['listed']], [700, 700]);
+    expect((s['items'] as List).first, isNot(contains('peers')));
+    final source = (c['sources'] as List).single as Map;
+    expect([source['url'], source['bodies']], [url, false]);
+    // С ключом в ссылке сервер чата файла не откроет.
+    c = await all([at('$url?token=abcdef0123456789abcdef')]);
+    expect(((c['sources'] as List).single as Map), isNot(contains('bodies')));
+    expect(jsonEncode(c), isNot(contains('abcdef0123456789abcdef')));
+  });
+
+  test('больше 500 из непонятного источника: включённые, прочие числом',
+      () async {
+    final c = await all([
+      subscription('s1', many(600), disabled: {
+        for (var i = 10; i < 600; i++) 'wg-$i': DateTime(2026),
+      }),
+    ]);
+    final s = c['servers'] as Map;
+    expect([s['total'], s['listed']], [600, 10]);
+    expect((s['not_listed'] as List).single,
+        allOf(containsPair('count', 590), containsPair('enabled', 0)));
+    // Ссылка скрыта: владелец ещё не ответил про такие.
+    expect(jsonEncode(c), isNot(contains('example.com/s1')));
   });
 
   test('не поместились целиком — все, но коротко', () async {
-    final s = await all(1000, room: 250 * 1024);
-    expect([s['total'], s['listed'], s['full']], [1000, 1000, false]);
+    final s = (await all([subscription('s1', many(500))],
+        room: 130 * 1024))['servers'] as Map;
+    expect([s['total'], s['listed'], s['full']], [500, 500, false]);
     expect((s['items'] as List).last, isNot(contains('peers')));
   });
 
-  test('не поместились и коротко — сколько вошло, остаток назван', () async {
-    final s = await all(1000, room: 40 * 1024);
+  test('не поместились и коротко — первыми уходят выключенные', () async {
+    final s = (await all([
+      subscription('s1', many(400), disabled: {
+        for (var i = 0; i < 300; i++) 'wg-$i': DateTime(2026),
+      }),
+    ], room: 40 * 1024))['servers'] as Map;
     final listed = s['listed'] as int;
-    expect(listed, inInclusiveRange(50, 400));
-    expect(s['items'], hasLength(listed));
-    expect(((s['not_listed'] as List).single as Map)['count'], 1000 - listed);
-  });
-
-  test('вошли все — перечня не вошедших нет', () async {
-    for (final n in [50, 200]) {
-      expect(((await config(n))['servers'] as Map).keys,
-          isNot(contains('not_listed')));
-    }
+    expect(listed, inInclusiveRange(100, 399));
+    expect((s['items'] as List).take(100).every((x) => (x as Map)['enabled']),
+        isTrue);
+    expect((s['not_listed'] as List).single,
+        allOf(containsPair('count', 400 - listed), containsPair('enabled', 0)));
   });
 
   test('VPN выключен: число узлов в ядре неизвестно, в настройках — есть',

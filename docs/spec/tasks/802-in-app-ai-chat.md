@@ -1010,21 +1010,24 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
-- Settings with more than 50 servers go as a short list, 200 at most: enabled
-  servers first, then disabled; in each part separate servers and folders, then subscriptions.
-  Disabled members of folders are in the list too. The rest are counted by source in
-  `servers.not_listed[]` (`source`, `source_id`, `count`, `enabled`).
+- Up to 50 servers go with their bodies, more — a short line for each, none is left out: name, type,
+  address and state. The order is the owner's, 25.12: servers, Directions, folders, chains and auto
+  groups, subscriptions; inside a kind the enabled ones first. Disabled members of folders are in the
+  list too. What does not fit into the step (1.5 MB) goes short; if that is not enough, disabled
+  servers leave the list first and are counted by source in `servers.not_listed[]` (`source`,
+  `source_id`, `count`, `enabled`). Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
+- `"full": true` in the server's `request` item: it takes all the servers with their bodies, keys as
+  labels. The owner, 25.12: the client does not cut information, saving tokens is the server's task.
+  A subscription on a public site (the same list as for links, no key in the link) has an open `url`,
+  `bodies: false` and no bodies: the server reads the file itself. A subscription of more than 500
+  servers from another source gives only the enabled ones and those in the config, the rest as a number in
+  `not_listed[]`; its link stays hidden until the owner decides. The keys are hidden 25 servers at a time, the
+  window stays alive (3000 servers: the longest stop is 22 ms on a Mac; not measured on a phone).
 - Each server says what became of it: `enabled` (itself and its source), `off_by`
   (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
   `in_config` (`true`, `false`; `null` — unknown: there is no config yet, or the settings are newer),
   `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
   The owner, 25.12: it was not clear whether a server is on and would get into the build.
-- `"full": true` in the server's `request` item: it takes all the servers with their bodies,
-  keys as labels. The owner, 25.12: the client does not cut information, saving tokens is the
-  server's task. Without the field — the short list above. If all of them do not fit into the step
-  (1.5 MB): `full: false` and every server in the short form; if that does not fit either, as many
-  as fit and `not_listed[]`. The keys are hidden 25 servers at a time, the window stays alive
-  (1000 servers: the longest stop is 9 ms on a Mac; not measured on a phone).
 - With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
   `servers_in_settings` counts the servers in the settings.
 - The app was closed during reads: when the person opens the chat screen they go on by
