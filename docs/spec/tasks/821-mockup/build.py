@@ -17,7 +17,7 @@ T={
  cert='The server certificate did not pass verification. While verification is on, this proxy will not connect.',
  skip='Do not verify the certificate',
  risk='If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.',
- cancel='Cancel',add='Add',res='HTTP server',
+ cancel='Cancel',add='Add',res='HTTPS server',
  h=['Now','New: hint in the row','Tap: confirmation','Result, switch turned on']),
 'ru':dict(srv='Серверы',sub='Подписки и прокси',ph='URL подписки или proxy-ссылка',nodes='8 узлов',ago='только что',
  err='Ошибка: HandshakeException: Handshake error in client (OS Error: CERTIFICATE_VERIFY_FAILED: self signed certificate(handshake.cc:393))',
@@ -26,7 +26,7 @@ T={
  cert='Сертификат сервера не прошёл проверку. Пока проверка включена, этот прокси не подключится.',
  skip='Не проверять сертификат',
  risk='Если включить, кто-то в сети сможет выдать себя за этот прокси и увидеть имя пользователя, пароль и незашифрованный трафик.',
- cancel='Отмена',add='Добавить',res='Сервер HTTP',
+ cancel='Отмена',add='Добавить',res='Сервер HTTPS',
  h=['Было','Стало: подсказка в строке','Нажатие: подтверждение','Итог, переключатель включён'])}
 def row(title,body,right=''):
     return f'<div class=row><div class=grab>⠿</div><div class="sw on"><i></i></div><div class=tx><b>{title}</b>{body}</div><div class=rt>{right}</div></div>'

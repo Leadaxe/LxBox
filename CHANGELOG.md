@@ -24,6 +24,13 @@
   `https://`. Строка считается прокси, если в ней есть порт или логин и нет ни
   пути, ни параметров.)
 
+### Fixed
+
+- **An HTTPS proxy is labeled HTTPS.** The list and the server screen used to say
+  HTTP. The protocol filter still has one HTTP chip for both. (RU: HTTPS-прокси
+  подписан как HTTPS. Раньше в списке и на экране сервера стояло HTTP. В фильтре
+  по протоколу для обоих по-прежнему одна кнопка HTTP.)
+
 ### Changed
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,

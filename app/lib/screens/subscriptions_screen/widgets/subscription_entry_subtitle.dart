@@ -73,7 +73,7 @@ Widget? buildSubscriptionEntrySubtitle(
     if (!hideUserProtocol) {
       final node = entry.list.nodes.isNotEmpty ? entry.list.nodes.first : null;
       statusText = node != null
-          ? getLocalText.s("%s server", protocolCaps(node.protocol))
+          ? getLocalText.s("%s server", protocolCaps(node.shownProtocol))
           : '';
       // §722 D — запись из нескольких узлов (владелец + звенья): число
       // узлов, как «N hops» у строки цепочки.

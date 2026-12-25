@@ -8,14 +8,17 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/protocol_names.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/proxy_hint.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_tile.dart';
 import 'package:lxbox/services/parser/bare_proxy_url.dart';
 import 'package:lxbox/services/parser/body_decoder.dart';
 import 'package:lxbox/services/parser/parse_all.dart';
+import 'package:lxbox/services/parser/uri_parsers.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/sources.dart';
+import 'package:lxbox/widgets/detour_target_picker.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -218,6 +221,54 @@ https://user:pass@naive.example:443?padding=true#N
     if (link.evaluate().isNotEmpty) await tester.tap(link);
     return taps;
   }
+
+  test('подпись HTTPS — только у прокси по TLS, тип прежний', () {
+    final tls = parseUri('proxy-https://h.example:8443#A')!;
+    final plain = parseUri('proxy-http://h.example:8080#B')!;
+    final vless = parseUri('vless://u@h.example:443?security=tls#C')!;
+    expect([for (final n in [tls, plain, vless]) n.shownProtocol],
+        ['https', 'http', 'vless']);
+    expect(tls.protocol, 'http');
+    expect(detourNodeSubline(tls), 'HTTPS · h.example:8443');
+    expect(shownTypeOfBody('http', {'type': 'http', 'tls': {'enabled': true}}),
+        'https');
+    expect(shownTypeOfBody('http', {'type': 'http', 'tls': {'enabled': false}}),
+        'http');
+    expect(shownTypeOfBody('http', null), 'http');
+  });
+
+  testWidgets('строка сервера: HTTPS server и HTTP server', (tester) async {
+    for (final (uri, text) in [
+      ('proxy-https://h.example:8443#A', 'HTTPS server'),
+      ('proxy-http://h.example:8080#B', 'HTTP server'),
+    ]) {
+      final entry = SubscriptionEntry(
+        list: UserServer(
+          id: 'u',
+          name: '',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          rawBody: uri,
+          nodes: [parseUri(uri)!],
+        ),
+      );
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SubscriptionEntryTile(
+            entry: entry,
+            subController: SubscriptionController()..debugSetEntries([entry]),
+            dragIndex: 0,
+            onToggle: () {},
+            onLaunchUrl: (_) {},
+            onLongPress: (_) {},
+            onTap: (_) {},
+          ),
+        ),
+      ));
+      expect(find.text(text), findsOneWidget);
+    }
+  });
 
   testWidgets('подсказка: только у незагрузившейся с адресом прокси',
       (tester) async {

@@ -23,6 +23,7 @@ import '../node_actions.dart';
 import '../node_filter_view_model.dart';
 import '../../../models/auto_select.dart';
 import '../../../models/node_spec.dart';
+import '../../../models/protocol_names.dart';
 import '../manual_reorder.dart';
 import '../node_list_presenter.dart';
 import '../special_node_display.dart';
@@ -400,7 +401,7 @@ class HomeNodeList extends StatelessWidget {
                   protocolLabel: protoType == null
                       ? null
                       : [
-                          protoLabel(protoType),
+                          protoLabel(shownTypeOfBody(protoType, node?.raw)),
                           ?node?.transportLabel,
                           ?node?.securityLabel,
                         ].join('·'),
@@ -744,7 +745,7 @@ class HomeNodeList extends StatelessWidget {
               ? (showDirLabel ? tag : null)
               : [
                   if (showDirLabel) tag,
-                  protoLabel(protoType),
+                  protoLabel(shownTypeOfBody(protoType, cache.rawOf(tag))),
                   ?transport,
                   ?security,
                   if (exitName != null) getLocalText.s("via %s", exitName),
