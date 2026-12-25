@@ -222,6 +222,7 @@ final class AiOwnModel {
     required this.key,
     this.level = AiLevel.low,
     this.on = true,
+    this.viaServer = false,
   });
 
   final AiProvider provider;
@@ -233,19 +234,60 @@ final class AiOwnModel {
   List<String> get queue => provider.queueFrom(level);
 
   /// Чем назваться серверу чата: на весь шаг одно и то же.
-  Map<String, Object?> get forServer => {'model': queue.first, 'auto': true};
+  /// С галкой — и всё, чтобы сервер спросил сам: ключ нужен в каждом запросе,
+  /// сервер его не помнит.
+  Map<String, Object?> get forServer => {
+        'model': queue.first,
+        'auto': true,
+        if (serverAsks) ...{
+          'via': 'server',
+          'service': serverService!.id,
+          'models': queue,
+          'key': key,
+        },
+      };
 
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
 
-  AiOwnModel turned({required bool on}) =>
-      AiOwnModel(provider: provider, key: key, level: level, on: on);
+  /// «Ходить через сервер L×Box»: сервис всегда спрашивает сервер, и ключ
+  /// проходит через него; телефон сам не пробует. Без этого ключ с телефона
+  /// уходит только сервису.
+  final bool viaServer;
+
+  /// Кого сервер умеет спрашивать: список в его коде, адрес в запросе он не
+  /// принимает. Вписанный адрес узнаётся точным совпадением, похожий — свой.
+  static const _serverAsks = {
+    'https://api.openai.com/v1': (id: 'openai', name: 'OpenAI'),
+    'https://openrouter.ai/api/v1': (id: 'openrouter', name: 'OpenRouter'),
+    'https://api.deepseek.com': (id: 'deepseek', name: 'DeepSeek'),
+    'https://api.deepseek.com/v1': (id: 'deepseek', name: 'DeepSeek'),
+  };
+
+  ({String id, String name})? get serverService => provider.id == 'google'
+      ? (id: 'google', name: provider.name)
+      : provider.custom
+          ? _serverAsks[aiCleanUrl(provider.baseUrl)]
+          : null;
+
+  bool get canViaServer => serverService != null;
+
+  /// Модель спрашивает сервер, а не телефон.
+  bool get serverAsks => viaServer && canViaServer;
+
+  AiOwnModel withVia(bool v) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: v);
+
+  AiOwnModel turned({required bool on}) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: viaServer);
 
   AiOwnModel withLevel(AiLevel l) =>
-      AiOwnModel(provider: provider, key: key, level: l, on: on);
+      AiOwnModel(
+          provider: provider, key: key, level: l, on: on, viaServer: viaServer);
 
   AiOwnModel withProvider(AiProvider p) =>
-      AiOwnModel(provider: p, key: key, level: level, on: on);
+      AiOwnModel(
+          provider: p, key: key, level: level, on: on, viaServer: viaServer);
 
   /// Есть всё, чтобы спрашивать: адрес, ключ и хотя бы одна модель Low.
   bool get complete =>
@@ -271,6 +313,7 @@ final class AiOwnModel {
         'key': key,
         'level': level.name,
         'on': on,
+        if (viaServer) 'via_server': true,
       };
 
   static AiProvider _provider(AiProvider p, Map<Object?, Object?> j) {
@@ -300,7 +343,8 @@ final class AiOwnModel {
             level: j['level'] == null
                 ? p.levelOf(j['model'])
                 : AiLevel.parse(j['level']),
-            on: j['on'] == true);
+            on: j['on'] == true,
+            viaServer: j['via_server'] == true);
         return draft || own.complete ? own : null;
       }
     }
@@ -471,6 +515,17 @@ class AiModelCaller {
   Future<AiModelPath>? get lostPath => _lostPath;
   Future<AiModelPath>? _lostPath;
 
+  /// Последний ответ поставщика — отказ по стране.
+  bool get placeRefused => _placePath != null;
+
+  /// Последний ответ — отказ по стране: каким путём шёл запрос.
+  Future<AiModelPath>? get placePath => _placePath;
+  Future<AiModelPath>? _placePath;
+
+  /// Кого спрашивали последней.
+  String get lastModel => _lastModel;
+  String _lastModel = '';
+
   /// Сколько шёл последний ответ поставщика.
   Duration? get lastTook => _lastTook;
   Duration? _lastTook;
@@ -595,14 +650,20 @@ class AiModelCaller {
   /// У своего адреса 402 и 403 бывают и об одной модели: её нет в тарифе.
   static bool _another(int status, String body, bool custom) =>
       status == 429 ||
-      custom && (status == 402 || status == 403) ||
+      custom &&
+              (status == 402 || status == 403) &&
+              !_aboutPlace.hasMatch(body) ||
       status == 404 ||
       status >= 500 ||
       status == 400 && !_aboutKey.hasMatch(body) && !_aboutPlace.hasMatch(body);
 
   /// Google: `status` отказа по стране — и всего API, и бесплатного лимита.
   static final _aboutPlace =
-      RegExp('FAILED_PRECONDITION|location is not supported');
+      RegExp('FAILED_PRECONDITION|location is not supported'
+          // OpenAI и те, кто отвечает как он.
+          '|unsupported_country_region_territory'
+          '|country, region, or territory not supported',
+          caseSensitive: false);
 
   /// Те же признаки, что у сервера чата.
   static final _aboutKey = RegExp(
@@ -636,9 +697,10 @@ class AiModelCaller {
     void used(int tokens) => onUsed?.call(model, tokens, conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();
-    _lostPath = null;
+    _lostPath = _placePath = null;
     _lastTook = null;
     _lastWords = '';
+    _lastModel = model;
     for (var i = 0;; i++) {
       final from = DateTime.now();
       final client = _newClient();
@@ -663,16 +725,18 @@ class AiModelCaller {
           _lastWords = _wordsOf(own, r);
         }
         used(_tokensOf(answer));
+        final words = utf8.decode(r.bodyBytes, allowMalformed: true);
+        if (r.statusCode >= 400 && _aboutPlace.hasMatch(words)) {
+          _placePath = findPath(own.provider.baseUrl,
+              (from: from, to: DateTime.now(), lost: false));
+        }
         return (
           answer: <String, Object?>{
             'id': id,
             'status': r.statusCode,
             'body': answer,
           },
-          next: _another(
-              r.statusCode,
-              utf8.decode(r.bodyBytes, allowMalformed: true),
-              own.provider.custom),
+          next: _another(r.statusCode, words, own.provider.custom),
         );
       } catch (e) {
         if (!_notConnected(client, e)) used(0);
@@ -680,7 +744,7 @@ class AiModelCaller {
         _lostPath = generation == _generation && _notConnected(client, e)
             ? _lostPath ??
                 findPath(
-                    own.provider.baseUrl, (from: from, to: DateTime.now()))
+                    own.provider.baseUrl, (from: from, to: DateTime.now(), lost: true))
             : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
         AppLog.I.warning('[ai-chat] model $model: '

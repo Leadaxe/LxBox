@@ -37,7 +37,7 @@ class AiModelUsage {
   AiUsed inConversation(String id) =>
       conversation == id ? talk : kAiNothingUsed;
 
-  /// Ещё один запрос. [from] — чей он, [current] — разговор на экране:
+  /// Ещё [requests] запросов. [from] — чей он, [current] — разговор на экране:
   /// «Проверить» и брошенный разговор идут только в «Сегодня».
   AiModelUsage plus(
     String model,
@@ -45,8 +45,9 @@ class AiModelUsage {
     required DateTime now,
     required String? from,
     required String current,
+    int requests = 1,
   }) {
-    final one = (requests: 1, tokens: tokens);
+    final one = (requests: requests, tokens: tokens);
     final today = modelsOn(now);
     return AiModelUsage(
       day: dayOf(now),

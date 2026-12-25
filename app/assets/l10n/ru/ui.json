@@ -9065,6 +9065,39 @@
   "What do you need help with?": {
     "value": "С чем нужна помощь?"
   },
+  "Folder “%2$s”. %1$d servers from it become standalone.": {
+    "value": {
+      "one": "Папка «%2$s». %1$d сервер из неё станет одиночным",
+      "few": "Папка «%2$s». %1$d сервера из неё станут одиночными",
+      "many": "Папка «%2$s». %1$d серверов из неё станут одиночными",
+      "other": "Папка «%2$s». %1$d сервера из неё станут одиночными"
+    }
+  },
+  "Folder “%2$s” and %1$d servers in it": {
+    "value": {
+      "one": "Папка «%2$s» и %1$d сервер в ней",
+      "few": "Папка «%2$s» и %1$d сервера в ней",
+      "many": "Папка «%2$s» и %1$d серверов в ней",
+      "other": "Папка «%2$s» и %1$d сервера в ней"
+    }
+  },
+  "Subscription “%2$s” and its %1$d servers": {
+    "value": {
+      "one": "Подписка «%2$s» и %1$d её сервер",
+      "few": "Подписка «%2$s» и %1$d её сервера",
+      "many": "Подписка «%2$s» и %1$d её серверов",
+      "other": "Подписка «%2$s» и %1$d её сервера"
+    }
+  },
+  "Folder “%s”. 1 server from it becomes standalone.": {
+    "value": "Папка «%s». 1 сервер из неё станет одиночным"
+  },
+  "Folder “%s” and 1 server in it": {
+    "value": "Папка «%s» и 1 сервер в ней"
+  },
+  "Subscription “%s” and its 1 server": {
+    "value": "Подписка «%s» и 1 её сервер"
+  },
   "What will be lost": {
     "value": "Что будет потеряно"
   },
@@ -9292,6 +9325,26 @@
   },
   "Choose or type": {
     "value": "Выбрать или вписать"
+  },
+  "pool of %d servers": {
+    "value": {
+      "one": "пул из %d сервера",
+      "few": "пул из %d серверов",
+      "many": "пул из %d серверов",
+      "other": "пул из %d серверов"
+    }
+  },
+  "Request path: %s": {
+    "value": "Путь запроса: %s"
+  },
+  "Connect anyway": {
+    "value": "Всё равно подключить"
+  },
+  "Did not pass the check:": {
+    "value": "Не прошли проверку:"
+  },
+  "The service did not send a list of models. The ones below are already chosen.": {
+    "value": "Сервис не прислал список моделей. Ниже уже выбраны готовые."
   },
   "The service did not send a list of models. Type the names by hand": {
     "value": "Сервис не отдал список моделей. Впишите имена вручную"
@@ -9622,8 +9675,26 @@
   "Open Google AI Studio": {
     "value": "Открыть Google AI Studio"
   },
-  "The key stays on this device. The conversation is kept on our server for 30 days.": {
-    "value": "Ключ остаётся на устройстве. Переписка хранится на нашем сервере 30 дней."
+  "%s does not answer from this country": {
+    "value": "%s не отвечает из этой страны"
+  },
+  "Requests can be sent through the L×Box server. Your key will pass through it.": {
+    "value": "Можно отправлять запросы через сервер L×Box. Ваш ключ будет проходить через него."
+  },
+  "through the L×Box server": {
+    "value": "через сервер L×Box"
+  },
+  "Through the L×Box server": {
+    "value": "Через сервер L×Box"
+  },
+  "Go through the L×Box server": {
+    "value": "Ходить через сервер L×Box"
+  },
+  "Turn on if the service does not answer from your country. The key passes through the server.": {
+    "value": "Включите, если сервис не отвечает из вашей страны. Ключ проходит через сервер."
+  },
+  "The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days.": {
+    "value": "Ключ остаётся на устройстве, если не включена галка «Ходить через сервер L×Box». Переписка хранится на нашем сервере 30 дней."
   },
   "Enter the key to connect the model.": {
     "value": "Чтобы подключить модель, введите ключ."

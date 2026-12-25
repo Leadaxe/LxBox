@@ -208,7 +208,7 @@ much of the promo code's spending limit is used; the app shows it in the chat.
 
 The person may use their own key of a provider (now Google). The server still keeps the conversation and prepares the
 requests, but the phone sends them to the provider by itself. The server receives the name of the model and the answers,
-never the key.
+never the key. With *Go through the L×Box server* on it is different, see below.
 
 1. Every step carries `"own_model": {"model": "<the first of the queue>", "auto": true}`, the same for the whole step.
    The phone asks its models one after another, only `model` in `body` differs, and sends the good answer or the
@@ -229,6 +229,14 @@ never the key.
 | `own_model_missing` | 424 | the provider does not know the model |
 | `own_model_failed` | 424 | the model did not answer; `model_status`, `detail` — the provider's words |
 | `model_lost` | 409 | the server has dropped the step; the app sends it again without `model_results` |
+
+**Go through the L×Box server** (off by default, only for the services on the server's list: Google, OpenAI, OpenRouter,
+DeepSeek, the last three by the exact address typed by hand; never for another address): the server asks the service itself and there are no `model_requests`. Every request of the step, `continue` too,
+carries `"own_model": {"model", "auto":true, "via":"server", "service":"google", "models":["<first>","<next>"], "key":"<key>"}`;
+the server does not store the key. The step a refusal has broken is sent again whole: the same `seq` and `events`, no
+`model_results`. A refusal by country has `"region": true`: with `own_model_failed` the app offers to turn the setting on,
+with `region_unsupported` it repeats the step by the relay, then shows `message` with *Try again*.
+Every answer, a refusal too, may have `"own_used": {"<model>": {"requests", "tokens"}}` — the total spent on this `seq`.
 
 **Check connection** is a separate one-time conversation with the event `check_model`; the answer is
 `"check":{"ok":true, "tools":true}`. `tools: false` means that the model cannot call functions, so it cannot act.
