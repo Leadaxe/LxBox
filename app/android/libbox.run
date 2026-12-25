@@ -1,5 +1,6 @@
-v1.15.0-lx.1-rc.13 51837878901 73f5be6412967dec158a21307b742fa3b4c89448db82266e66742d391acb26c4
-# TRIAL CORE. This file is the only mark of it. When the core tag v1.15.0-lx.1-rc.13
-# is released: git rm this file, check that libbox.version names that tag, and drop
-# "(trial build)" from the rc.13 lines of docs/KERNEL.md. CI reads the first line only:
-# version, sing-box-lx run id, sha256 of the AAR.
+v1.15.0-lx.1-rc.13 51843642645 d54010999ed6caec85f68cb77788f0e87d23585f77fdd4fe9126277ee4d370be
+# The RELEASE file of the core tag v1.15.0-lx.1-rc.13 (3b497e6ce), not a trial one: the
+# release page waits for the macOS builds, so the AAR comes from the run of the tag.
+# Once the page is out and its SHA256SUMS gives the same sum, git rm this file.
+# scripts/fetch-libbox.sh reads the first line only: version, sing-box-lx run id,
+# sha256 of the AAR.
