@@ -100,6 +100,7 @@ void main() {
       for (final t in tester.widgetList<ListTile>(find.byType(ListTile)))
         ((t.title! as Text).data, (t.subtitle! as Text).data),
     ], [
+      ('L×Box', 'No messages yet'),
       ('fresh', 'today · there is an answer'),
       ('seen', 'today, 08:05'),
       ('card', 'yesterday · waiting for you'),
@@ -160,7 +161,7 @@ void main() {
             .onPressed,
         isNull);
     await back(tester);
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(ListTile), findsNWidgets(2), reason: '«L×Box» и one');
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
     expect(find.text('half'), findsOneWidget);

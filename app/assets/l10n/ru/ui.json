@@ -3192,12 +3192,6 @@
   "Goroutines": {
     "value": "Горутины"
   },
-  "Got it": {
-    "value": "Прочитал"
-  },
-  "Got it (%d)": {
-    "value": "Прочитал (%d)"
-  },
   "Granted — real SSID/BSSID accessible": {
     "value": "Выдано — доступны настоящие SSID/BSSID"
   },
@@ -9300,7 +9294,7 @@
     "value": "Сжать"
   },
   "The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again.": {
-    "value": "Помощница запомнит главное: вашу задачу, настройки и сделанные изменения. Подробности прежних сообщений она забудет и может переспросить."
+    "value": "AI-помощь запомнит главное: вашу задачу, настройки и сделанные изменения. Подробности прежних сообщений она забудет и может переспросить."
   },
   "On the screen the conversation stays whole.": {
     "value": "На экране переписка останется целиком."
@@ -9321,7 +9315,7 @@
     "value": "Разговор уже сжат"
   },
   "Answer the assistant first": {
-    "value": "Сначала ответьте помощнице"
+    "value": "Сначала ответьте AI-помощи"
   },
   "Could not compress. The conversation has not changed.": {
     "value": "Не получилось сжать. Разговор не изменился."
@@ -9330,7 +9324,10 @@
     "value": "Нет связи с сервером чата. Сжат ли разговор, пока неизвестно."
   },
   "The app was closed while the assistant was working.": {
-    "value": "Приложение закрыли, пока помощница работала."
+    "value": "Приложение закрыли, пока AI-помощь работала."
+  },
+  "No messages yet": {
+    "value": "Сообщений пока нет"
   },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"

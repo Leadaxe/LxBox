@@ -22,8 +22,8 @@ import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
 
 /// Рамка карточки чата.
-class _CardFrame extends StatelessWidget {
-  const _CardFrame({required this.children, this.danger = false});
+class AiCardFrame extends StatelessWidget {
+  const AiCardFrame({super.key, required this.children, this.danger = false});
 
   final List<Widget> children;
   final bool danger;
@@ -132,7 +132,7 @@ class AiDataCard extends StatelessWidget {
         ok: entry.state != AiCardState.cancelled,
       );
     }
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       _title(context, getLocalText.s("Data request")),
       if (entry.why.isNotEmpty) Text(entry.why),
       for (final k in kinds)
@@ -445,7 +445,7 @@ class AiRunCard extends StatelessWidget {
     final ended =
         last.state == AiCardState.done || last.state == AiCardState.cancelled;
     final undo = parts.any(chat.offersUndo);
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       _title(
           context,
           parts.any((e) => e.changes)
@@ -532,7 +532,7 @@ class AiRunCard extends StatelessWidget {
       Padding(
         key: ValueKey('red ${e.offset + from}'),
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: _CardFrame(danger: true, children: [
+        child: AiCardFrame(danger: true, children: [
           _title(
             context,
             e.calls.sublist(from, to).any((c) => c.method == 'DELETE')
@@ -1109,7 +1109,7 @@ class AiTeamCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       Wrap(
         spacing: 12,
         alignment: WrapAlignment.spaceBetween,
@@ -1179,7 +1179,7 @@ class _AiRatingCardState extends State<AiRatingCard> {
     }
     final free =
         !_sending && !widget.chat.busy && widget.chat.readOnly == null;
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       Text(getLocalText.s("How was the conversation?")),
       const SizedBox(height: 10),
       Wrap(spacing: 10, runSpacing: 8, children: [

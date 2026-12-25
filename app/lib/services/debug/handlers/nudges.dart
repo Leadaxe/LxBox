@@ -1,3 +1,4 @@
+import '../../lxbox_chat/lxbox_chat.dart';
 import '../../nudges/active_time_tracker.dart';
 import '../../nudges/nudge_service.dart';
 import '../../nudges/nudge_state.dart';
@@ -11,19 +12,16 @@ import '_body.dart';
 /// §357 — `/nudges/*`: тестирование nudges-ленты (§356) без наработки часов.
 ///
 /// - `GET  /nudges/state`    — сырое `nudges_state.json` + производные;
-/// - `POST /nudges/reset`    — сброс read/baseline/снуза/кэша
+/// - `POST /nudges/reset`    — сброс read/arrived/baseline/кэша
 ///                              (`?keep_active=false` — обнулить и счётчик);
 /// - `POST /nudges/preview`  — body = JSON ОДНОГО сообщения формата ленты →
-///                              немедленный полноэкранный показ ВНЕ гейтов
+///                              сразу открывает чат «L×Box» с ним, ВНЕ гейтов
 ///                              (пороги/очередь/туннель не проверяются).
-///                              `?dry=true` (default) — кнопки работают, но
-///                              markRead/snooze НЕ пишутся; `?dry=false` —
-///                              пишут (сквозной тест очереди).
-///                              `?snooze_hours=N` — snooze_active_hours
-///                              синтетической ленты для кнопки «Later» (def 10).
+///                              `?dry=true` (default) — прочитанным не
+///                              отмечается; `?dry=false` — отмечается.
 ///
 /// Показ — паттерн preview-empty-state: `home.requestNudgePreview` +
-/// notify → home_screen пушит NudgeScreen. Нужен живой UI-процесс.
+/// notify → home_screen открывает чат. Нужен живой UI-процесс.
 Future<DebugResponse> nudgesHandler(DebugRequest req, DebugContext ctx) async {
   return switch ((req.method, req.path)) {
     ('GET', '/nudges/state') => _state(),
@@ -44,13 +42,16 @@ Future<DebugResponse> _state() async {
       'read': await s.getStringMap('read'),
       'baseline_seconds': await s.getInt('baseline_seconds'),
       'baseline_version': await s.getString('baseline_version'),
-      'snooze_after_seconds': await s.getInt('snooze_after_seconds'),
+      'arrived': {
+        for (final MapEntry(:key, value: a) in (await s.arrived()).entries)
+          key: {'version': a.version, 'at': a.at.toIso8601String()},
+      },
       'cache_json_bytes': (await s.getString('cache_json')).length,
     },
   });
 }
 
-/// Сброс решённого (read/baseline/снуз/кэш) — лента начинает с чистого листа.
+/// Сброс решённого (read/arrived/baseline/кэш) — лента начинает с чистого листа.
 /// Наработку по умолчанию НЕ трогаем (`keep_active=false` — обнулить и её,
 /// вместе с `session_credited`, иначе native-кредит тут же вернёт хвост).
 Future<DebugResponse> _reset(DebugRequest req) async {
@@ -60,12 +61,13 @@ Future<DebugResponse> _reset(DebugRequest req) async {
     'read': <String, String>{},
     'baseline_seconds': 0,
     'baseline_version': '',
-    'snooze_after_seconds': 0,
+    'arrived': <String, Object>{},
     'cache_json': '',
     if (!keepActive) 'active_seconds': 0,
     if (!keepActive) 'session_credited': 0,
   };
   await NudgeState.I.setAll(wiped);
+  await LxboxChat.I.reload();
   return JsonResponse({
     'ok': true,
     'action': 'nudges-reset',
@@ -84,9 +86,7 @@ Future<DebugResponse> _preview(DebugRequest req, DebugContext ctx) async {
         'body must be a feed message object: {"id", "i18n": {"en": {"title", "message", "links"}}}');
   }
   final dry = (req.query['dry'] ?? 'true').toLowerCase() != 'false';
-  final snoozeHours = int.tryParse(req.query['snooze_hours'] ?? '') ?? 10;
   home.requestNudgePreview(NudgePreviewRequest(
-    feed: NudgeFeed(snoozeActiveHours: snoozeHours, messages: [message]),
     message: message,
     dryRun: dry,
   ));

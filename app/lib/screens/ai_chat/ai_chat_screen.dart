@@ -7,6 +7,7 @@ import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/format_utils.dart' show formatDayMonthTime;
 import '../../services/l10n/locale_controller.dart';
+import '../../services/lxbox_chat/lxbox_chat.dart';
 import '../../services/nudges/nudge_nav.dart';
 import '../../services/url_launcher.dart';
 import '../../widgets/safe_bottom.dart';
@@ -236,11 +237,14 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   /// «Назад» — в список; точка — непрочитанное в другом разговоре.
   Widget _back(BuildContext context) => IconButton(
-        icon: Badge(
-          isLabelVisible: _chat.unseenElsewhere,
-          smallSize: 9,
-          backgroundColor: Colors.orange,
-          child: const BackButtonIcon(),
+        icon: ListenableBuilder(
+          listenable: LxboxChat.I,
+          builder: (context, _) => Badge(
+            isLabelVisible: _chat.unseenElsewhere || LxboxChat.I.unseen,
+            smallSize: 9,
+            backgroundColor: Colors.orange,
+            child: const BackButtonIcon(),
+          ),
         ),
         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
         onPressed: () => Navigator.of(context).maybePop(),

@@ -6,10 +6,12 @@ import 'package:intl/intl.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/format_utils.dart' show formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
+import '../../services/lxbox_chat/lxbox_chat.dart';
 import '../../services/nudges/nudge_nav.dart';
 import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/ui_helpers.dart';
+import '../lxbox_chat_screen.dart';
 import 'ai_chat_screen.dart';
 
 /// «Удалить разговор?» — из списка и с экрана самого разговора.
@@ -52,7 +54,8 @@ String aiChatAbout(AiChatLine c, DateTime now) {
   return [aiChatDay(c.last, now, clock: state == null), ?state].join(' · ');
 }
 
-/// «Чаты» (802): разговоры с помощником, новые сверху.
+/// «Чаты» (802): первым всегда «L×Box», под ним разговоры с помощником, новые
+/// сверху.
 class AiChatsScreen extends StatefulWidget {
   const AiChatsScreen({super.key, required this.buildScreen, this.chat});
 
@@ -73,6 +76,7 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
     super.initState();
     _chat.entered();
     unawaited(_chat.open());
+    unawaited(LxboxChat.I.load());
   }
 
   @override
@@ -135,22 +139,68 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
           label: Text(getLocalText.s("Ask AI")),
         ),
         body: ListenableBuilder(
-          listenable: _chat,
+          listenable: Listenable.merge([_chat, LxboxChat.I]),
           builder: (context, _) {
-            if (!_chat.loaded) {
-              return const Center(child: CircularProgressIndicator());
-            }
             final chats = _chat.chats;
-            if (chats.isEmpty) return const _NoChats();
+            if (!_chat.loaded || chats.isEmpty) {
+              return Column(children: [
+                _lxbox(context),
+                Expanded(
+                  child: _chat.loaded
+                      ? const _NoChats()
+                      : const Center(child: CircularProgressIndicator()),
+                ),
+              ]);
+            }
             return ListView(
               // Последняя строка не должна остаться под кнопкой.
-              padding: const EdgeInsets.only(top: 4, bottom: 88)
+              padding: const EdgeInsets.only(bottom: 88)
                   .withSafeBottom(context),
-              children: [for (final c in chats) _row(context, c)],
+              children: [
+                _lxbox(context),
+                for (final c in chats) _row(context, c),
+              ],
             );
           },
         ),
       );
+
+  /// Закреплён: ни удалить, ни закончить.
+  Widget _lxbox(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final chat = LxboxChat.I;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          leading: const Icon(Icons.push_pin_outlined),
+          title: Text(kLxboxChatName,
+              style: chat.unseen
+                  ? const TextStyle(fontWeight: FontWeight.w600)
+                  : null),
+          subtitle: Text(
+            chat.news.lastOrNull?.message
+                    .contentFor(LocaleController.I.effectiveTag)
+                    .expandLinks()
+                    .title ??
+                getLocalText.s("No messages yet"),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: chat.unseen
+              ? const Icon(Icons.circle, size: 10, color: Colors.orange)
+              : null,
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              settings: const RouteSettings(name: kAiChatRouteName),
+              builder: (_) => LxboxChatScreen(buildScreen: widget.buildScreen))),
+        ),
+      ),
+    );
+  }
 
   Widget _row(BuildContext context, AiChatLine c) => ListTile(
         key: ValueKey(c.id),

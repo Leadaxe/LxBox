@@ -2940,12 +2940,6 @@
   "Goroutines": {
     "value": "Goroutine 数"
   },
-  "Got it": {
-    "value": "知道了"
-  },
-  "Got it (%d)": {
-    "value": "知道了（%d）"
-  },
   "Granted — real SSID/BSSID accessible": {
     "value": "已授权——可读取真实 SSID/BSSID"
   },
@@ -8977,6 +8971,9 @@
   },
   "The app was closed while the assistant was working.": {
     "value": "助手工作时应用被关闭。"
+  },
+  "No messages yet": {
+    "value": "暂无消息"
   },
   "Undoing the changes…": {
     "value": "正在撤销更改…"

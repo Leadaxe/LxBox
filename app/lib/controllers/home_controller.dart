@@ -173,7 +173,7 @@ class HomeController extends ChangeNotifier
   /// §357 — одноразовый запрос показа nudge-сообщения от Debug API
   /// (`POST /nudges/preview`). Паттерн preview-empty-state: handler кладёт
   /// запрос + notify, home_screen забирает через [takeNudgePreview] и
-  /// пушит полноэкранный NudgeScreen вне гейтов ленты.
+  /// открывает чат «L×Box» с этим сообщением вне гейтов ленты.
   NudgePreviewRequest? _nudgePreview;
   void requestNudgePreview(NudgePreviewRequest req) {
     _nudgePreview = req;

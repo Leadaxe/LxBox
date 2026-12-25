@@ -15,6 +15,7 @@ import '../../stats_screen.dart';
 import '../../subscriptions_screen.dart';
 import '../../../services/ai_chat/chat_controller.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/lxbox_chat/lxbox_chat.dart';
 import '../../../services/nudges/nudge_nav.dart';
 
 /// Навигационное меню (Drawer) главного экрана: переход в разделы приложения.
@@ -105,13 +106,13 @@ class HomeDrawer extends StatelessWidget {
                   _go(context, DiagnosticsScreen(homeController: controller)),
             ),
             ListenableBuilder(
-              listenable: talks,
+              listenable: Listenable.merge([talks, LxboxChat.I]),
               builder: (context, _) => ListTile(
                 leading: const Icon(Icons.forum_outlined),
                 title: Text(getLocalText.s("Chats")),
                 subtitle: Text(getLocalText.s("Ask for help with the setup")),
                 // Где-то в разговорах есть непрочитанное.
-                trailing: talks.unseenAnywhere
+                trailing: talks.unseenAnywhere || LxboxChat.I.unseen
                     ? const Icon(Icons.circle, size: 10, color: Colors.orange)
                     : null,
                 onTap: () =>
