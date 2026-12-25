@@ -1724,6 +1724,22 @@ class AiChatController extends ChangeNotifier {
 
   // ─── действия человека ───
 
+  bool get _linksOpen => permissions.bypass || permissions.links;
+
+  /// Ссылки сообщения, о которых надо спросить до отправки.
+  Future<List<String>> linksToAsk(String text) async {
+    if (_linksOpen || !text.contains('://')) return const [];
+    await _collect();
+    return _labels.linksToAsk(text);
+  }
+
+  /// Ответ человека о них; [always] — больше не спрашивать.
+  Future<void> decideLinks(List<String> links,
+      {required bool send, bool always = false}) async {
+    _labels.decide(links, send: send);
+    if (send && always) await setPermissions(permissions.copyWith(links: true));
+  }
+
   Future<void> send(String raw) async {
     final text = raw.trim();
     if (text.isEmpty || !canWrite) return;
@@ -1913,7 +1929,7 @@ class AiChatController extends ChangeNotifier {
       'type': 'rating',
       'value': good ? 'good' : 'bad',
       if (note.trim().isNotEmpty)
-        'note': _labels.maskText(note.trim(), message: true),
+        'note': _labels.maskText(note.trim(), message: true, open: _linksOpen),
     })) {
       return false;
     }
@@ -2186,7 +2202,8 @@ class AiChatController extends ChangeNotifier {
           e['type'] == 'message'
               ? {
                   ...e,
-                  'text': _labels.maskText('${e['text']}', message: true),
+                  'text': _labels.maskText('${e['text']}',
+                      message: true, open: _linksOpen),
                 }
               : {
                   ...e,

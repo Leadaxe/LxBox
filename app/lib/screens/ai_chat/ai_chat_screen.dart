@@ -12,6 +12,7 @@ import '../../widgets/safe_bottom.dart';
 import 'ai_chat_cards.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
+import 'ai_chat_link_dialog.dart';
 import 'ai_chat_own_model_screen.dart';
 import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
@@ -56,9 +57,27 @@ class _AiChatScreenState extends State<AiChatScreen> {
     super.dispose();
   }
 
-  void _send([String? text]) {
+  bool _asking = false;
+
+  Future<void> _send([String? text]) async {
     final t = text ?? _input.text;
-    if (t.trim().isEmpty || !_chat.canWrite) return;
+    if (t.trim().isEmpty || !_chat.canWrite || _asking) return;
+    // Без ссылок — сразу: ждать нечего.
+    if (t.contains('://')) {
+      _asking = true;
+      try {
+        final links = await _chat.linksToAsk(t);
+        if (!mounted) return;
+        if (links.isNotEmpty) {
+          final a = await askAboutLinks(context, links);
+          if (a == null || !mounted) return; // текст остаётся в поле
+          await _chat.decideLinks(links, send: a.send, always: a.always);
+          if (!mounted || !_chat.canWrite) return;
+        }
+      } finally {
+        _asking = false;
+      }
+    }
     if (text == null) _input.clear();
     // Ответу нужен экран: клавиатура закрывает половину.
     FocusManager.instance.primaryFocus?.unfocus();

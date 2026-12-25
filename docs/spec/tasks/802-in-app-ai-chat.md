@@ -390,6 +390,12 @@ and puts the secret back in the model's calls before running them.
    - an error while hiding never stops the conversation (AI PM, 2026-12-24, after a
      defect of the launcher): every link becomes one label, known keys too, the log gets
      a line without the text;
+   - a new link in a message is asked about before sending (owner, 25.12.2026: «в вашем сообщении
+     есть, ссылка. Вырезать или отправить с ней», «поставить галочку "Всегда так делать"»,
+     «весь замочек убрать, тогда все галочки разрешают все»; the label — «ну да типа URL1»).
+     Closing the window sends nothing, the text stays in the field. The answer holds for the
+     link until the end of the conversation. A `.conf`, PEM or JSON without a link is hidden as
+     before, without a question;
    - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
      википедии и прочих публичных источников скрывать и кодировать не надо»):
      GitHub with raw and `*.github.io`, GitLab, Codeberg, Bitbucket,

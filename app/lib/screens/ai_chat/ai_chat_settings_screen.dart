@@ -193,6 +193,13 @@ class AiChatSettingsScreen extends StatelessWidget {
                 (v) => p.copyWith(keys: v),
               ),
               row(
+                Icons.link,
+                getLocalText.s("Send links from messages"),
+                getLocalText.s("Without asking. The keys the app already has are always hidden."),
+                p.links,
+                (v) => p.copyWith(links: v),
+              ),
+              row(
                 Icons.troubleshoot_outlined,
                 getLocalText.s("Use the app API"),
                 getLocalText.s("Checks, information about apps, device and network."),

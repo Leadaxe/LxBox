@@ -134,6 +134,13 @@ out. Nothing is cut out of the logs. A password typed
 as plain text in a message may not be recognised — do not write passwords in the
 chat.
 
+If your message has a new link to a subscription, a server or a page, the app asks
+before sending: send with it or cut it out. The assistant does not see a link that
+was cut out, but can add it to the app. A link goes without asking if you ticked
+**Always trust** or if **Bypass permissions** is on; with a promo code it is on from
+the start. The keys and subscriptions the app
+already has are replaced with labels in any case.
+
 ## Where the data goes
 
 * **The L×Box chat server** — always.

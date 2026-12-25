@@ -1407,7 +1407,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_open_outlined), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -750));
     await tester.pumpAndSettle();
     expect(find.text('High'), findsOneWidget);
   });
@@ -1451,7 +1451,7 @@ void main() {
     expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.copy_outlined).first);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(chat.supportId, matches(RegExp(r'^LX-[0-9A-F]{4}-[0-9A-F]{4}$')));
     expect(find.text(chat.supportId!), findsOneWidget);
@@ -1578,6 +1578,56 @@ void main() {
     await act(tester,
         () => Future<void>.delayed(const Duration(milliseconds: 50)));
     expect([chat.permissions.logs, chat.permissions.config], [false, true]);
+  });
+
+  testWidgets('ссылка в сообщении: вопрос до отправки', (tester) async {
+    await start(tester,
+        permissions: const AiPermissions(bypass: false));
+    const link = 'https://sub.example.com/api/k3yk3yk3y';
+    final field = find.byType(TextField).last;
+    const done = {'items': [{'type': 'text', 'text': 'Done'}], 'done': true};
+    // Перед вопросом читаются настройки с диска.
+    Future<void> press(Finder f) async {
+      await act(tester, () async {
+        await tester.tap(f);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+      });
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> type(String t) async {
+      await tester.enterText(field, t);
+      await tester.pump();
+      await press(find.byTooltip('Send'));
+    }
+
+    // Мимо окна — ничего не ушло, текст на месте.
+    await type('look $link');
+    expect(find.text('Your message has a link'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect(chat.entries.whereType<AiUserEntry>(), isEmpty);
+    expect(find.text('look $link'), findsOneWidget);
+
+    replies = [done];
+    await press(find.byTooltip('Send'));
+    await press(find.text('Cut out'));
+    expect(chat.entries.whereType<AiUserEntry>(), hasLength(1));
+
+    // О другой ссылке спросят снова; «Всегда доверять» — последний раз.
+    replies = [done];
+    await type('and ${link}2');
+    await tester.tap(find.text('Always trust'));
+    await tester.pump();
+    expect(
+        tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cut out')).onPressed,
+        isNull);
+    await press(find.text('Send with it'));
+    expect(chat.permissions.links, isTrue);
+    replies = [done];
+    await type('and ${link}3');
+    expect(find.text('Your message has a link'), findsNothing);
+    expect(chat.entries.whereType<AiUserEntry>(), hasLength(3));
   });
 
   testWidgets('галка «через сервер» — у Google, у своего адреса её нет',

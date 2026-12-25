@@ -66,6 +66,11 @@ Before settings, configs or a message leave the phone, the app collects every se
 account data, its own API token) and replaces each with a label such as `⟦q7x⟧KEY1⟦q7x⟧`. The table that maps labels
 back to values stays on the phone, for one conversation.
 
+A new link in the words of the person (one with something to hide, not yet known to the app) is asked about before the
+message is sent: *Send with it* — it goes as it was written; *Cut out* — the whole link becomes `⟦q7x⟧URL1⟦q7x⟧`, numbered
+apart from `KEYn` and turned back in a call in the same way. With *Always trust* (the permission *Send links from
+messages*) or *Bypass permissions* there is no question. What the app already knows is a label in any case.
+
 Links keep everything that is not a key:
 
 | What | What is sent |

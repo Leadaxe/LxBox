@@ -9098,6 +9098,30 @@
       "other": "之后还有 %d 项操作。"
     }
   },
+  "Your message has a link": {
+    "value": "您的消息中有链接"
+  },
+  "Your message has links": {
+    "value": "您的消息中有多个链接"
+  },
+  "Always trust": {
+    "value": "始终信任"
+  },
+  "Cut out": {
+    "value": "剪除"
+  },
+  "Send with it": {
+    "value": "连同链接发送"
+  },
+  "Send with them": {
+    "value": "连同这些链接发送"
+  },
+  "Send links from messages": {
+    "value": "发送消息中的链接"
+  },
+  "Without asking. The keys the app already has are always hidden.": {
+    "value": "无需询问。应用中已有的密钥始终隐藏。"
+  },
   "Send keys to new addresses": {
     "value": "将密钥发送到新地址"
   },
