@@ -3475,6 +3475,9 @@
   "Modified by import rules": {
     "value": "已被导入规则修改"
   },
+  "more": {
+    "value": "展开"
+  },
   "More": {
     "value": "更多"
   },
