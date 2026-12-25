@@ -1,1 +1,5 @@
-v1.15.0-lx.1-rc.12 51685511880 c92c16eed898b114f569422bf2a7b8943b0b6a47713de8f17e5ebdf6a0a643a7
+v1.15.0-lx.1-rc.13 51826024699 c178df27d3d8d20cbb11403fdca373df543f7ff603ae8aaecd57d9a0cc7df4ff
+# TRIAL CORE. This file is the only mark of it. When the core tag v1.15.0-lx.1-rc.13
+# is released: git rm this file, check that libbox.version names that tag, and drop
+# "(trial build)" from the rc.13 lines of docs/KERNEL.md. CI reads the first line only:
+# version, sing-box-lx run id, sha256 of the AAR.
