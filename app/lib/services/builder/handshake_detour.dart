@@ -29,8 +29,8 @@ const String kHandshakeDetourKey = 'handshake_detour';
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
 
-/// Ключ несовместим с самим узлом: свой detour, HTTP/2, профиль, адрес IPv6
-/// (на ядре младше [kHandshakeDetourIpv6MinCore] или без своего IPv6).
+/// Ключ несовместим с самим узлом: свой detour, HTTP/2, профиль, адрес IPv6 (на
+/// ядре старше порога реестра или без своего IPv6).
 const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
 
 /// Ядро ключа не знает.
@@ -43,11 +43,6 @@ const String kChainHopHandshakeDetourCode = 'chain_hop_handshake_detour';
 /// Первая версия ядра с ключом. Действует, пока реестр контракта о ключе не
 /// знает: дальше порог (`min_core`) судит он.
 const String kHandshakeDetourMinCore = '1.15.0-lx.1-rc.10';
-
-/// Первая версия ядра, которая открывает туннель через помощника и к серверу с
-/// адресом IPv6. Реестр (контракт 1.1.270) порога не несёт и отказывает такому
-/// адресу всегда, поэтому порог здесь.
-const String kHandshakeDetourIpv6MinCore = '1.15.0-lx.1-rc.13';
 
 const _oldType = 'masque';
 const _newType = 'masque-client';
@@ -114,44 +109,14 @@ HandshakeConflict? handshakeConflictOf(
   required bool hasDetour,
   required String coreVersion,
 }) {
-  final c = _conflictOf(body, hasDetour: hasDetour);
-  if (c != HandshakeConflict.ipv6 ||
-      !coreKnownAtLeast(coreVersion, kHandshakeDetourIpv6MinCore)) {
-    return c;
-  }
-  return _hasOwnIpv6(body) ? null : HandshakeConflict.ownIpv6;
-}
-
-/// Есть ли у узла свой адрес IPv6 в туннеле: без него ядро с сервером IPv6
-/// отвергает конфиг целиком.
-bool _hasOwnIpv6(Map<String, dynamic> body) {
-  final address = body['address'];
-  return [
-    body['ipv6'],
-    if (address is List) ...address else address,
-  ].any((a) => a is String && a.contains(':'));
-}
-
-/// Проверка адреса сервера стоит последней и в реестре, и здесь: ответ
-/// [HandshakeConflict.ipv6] значит, что прочее совместимо.
-HandshakeConflict? _conflictOf(
-  Map<String, dynamic> body, {
-  required bool hasDetour,
-}) {
   if (hasDetour) return HandshakeConflict.detour;
   if (!isMasqueBody(body)) return HandshakeConflict.protocol;
   final known = _registryField(body);
   if (known != null) {
     final c = managedConflictOf(
-        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey);
-    return c == null
-        ? null
-        : switch (c['with']) {
-            'detour' => HandshakeConflict.detour,
-            'vhttp' => HandshakeConflict.http2,
-            'server' => HandshakeConflict.ipv6,
-            _ => HandshakeConflict.profile,
-          };
+        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey,
+        coreVersion: coreVersion);
+    return c == null ? null : _kindOf(c) ?? HandshakeConflict.profile;
   }
   final old = body['type'] == _oldType;
   final profile = body['profile'];
@@ -168,8 +133,45 @@ HandshakeConflict? _conflictOf(
   if (server is String) {
     final host = server.replaceAll(RegExp(r'^\[|\]$'), '');
     if (InternetAddress.tryParse(host)?.type == InternetAddressType.IPv6) {
-      return HandshakeConflict.ipv6;
+      final since = _ipv6Since();
+      if (since == null || !coreKnownAtLeast(coreVersion, since)) {
+        return HandshakeConflict.ipv6;
+      }
+      // Без своего IPv6 ядро отвергает конфиг целиком.
+      final address = body['address'];
+      final own = address is List ? address : [address];
+      if (!own.any((a) => a is String && a.contains(':'))) {
+        return HandshakeConflict.ownIpv6;
+      }
     }
+  }
+  return null;
+}
+
+List<Map<String, dynamic>> _registryConflicts() => ContractRegistry.I.isLoaded
+    ? ContractRegistry.I
+            .schemaFor(_oldType)
+            ?.fields[kHandshakeDetourKey]
+            ?.conflicts ??
+        const []
+    : const [];
+
+/// Связь реестра → причина; `null` — связь незнакома.
+HandshakeConflict? _kindOf(Map<String, dynamic> c) => switch (c['with']) {
+      'detour' => HandshakeConflict.detour,
+      'vhttp' => HandshakeConflict.http2,
+      // Две связи с адресом: ядру старше порога и узлу без своего IPv6.
+      'server' when c['unless_set'] != null => HandshakeConflict.ownIpv6,
+      'server' => HandshakeConflict.ipv6,
+      'profile' => HandshakeConflict.profile,
+      _ => null,
+    };
+
+/// С какой версии ядра сервер бывает и с адресом IPv6 (`max_core` связи): тело
+/// новой формы реестр сам не судит.
+String? _ipv6Since() {
+  for (final c in _registryConflicts()) {
+    if (_kindOf(c) == HandshakeConflict.ipv6) return c['max_core'] as String?;
   }
   return null;
 }
@@ -215,23 +217,9 @@ RegistryWarning handshakeDropCode(HandshakeDrop d) {
   String? shown;
   if (d.code == kHandshakeDetourConflictCode &&
       registryLangForTag(LocaleController.I.effectiveTag) == RegistryLang.ru) {
-    final field = ContractRegistry.I.isLoaded
-        ? ContractRegistry.I.schemaFor(_oldType)?.fields[kHandshakeDetourKey]
-        : null;
-    for (final c in field?.conflicts ?? const <Map<String, dynamic>>[]) {
-      final by = switch (c['with']) {
-        'detour' => HandshakeConflict.detour,
-        'vhttp' => HandshakeConflict.http2,
-        'server' => HandshakeConflict.ipv6,
-        'profile' => HandshakeConflict.profile,
-        _ => null,
-      };
-      if (by?.reason == d.reason) shown = c['reason_ru'] as String?;
+    for (final c in _registryConflicts()) {
+      if (_kindOf(c)?.reason == d.reason) shown = c['reason_ru'] as String?;
     }
-  }
-  if (d.reason == HandshakeConflict.ownIpv6.reason) {
-    shown = getLocalText.s(
-        "with an IPv6 server address the node needs its own IPv6 address");
   }
   return RegistryWarning(
     code: d.code,

@@ -2574,9 +2574,6 @@
   "With an IPv6 server address, this server also needs its own IPv6 address": {
     "value": "С адресом сервера IPv6 этому серверу нужен и собственный адрес IPv6"
   },
-  "with an IPv6 server address the node needs its own IPv6 address": {
-    "value": "с адресом сервера IPv6 узлу нужен и собственный адрес IPv6"
-  },
   "The WARP address is IPv6, so the jump server has to support IPv6 too": {
     "value": "Адрес WARP — IPv6, поэтому IPv6 нужен и jump-серверу"
   },

@@ -11,6 +11,7 @@ import '../builder/detour_yields.dart' show yieldToBuildDetour;
 import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
 import '../builder/handshake_detour.dart';
 import '../builder/node_successor.dart' show promoteNodes;
+import '../builder/line_tags_gate.dart' show removeUnreadableLines;
 import '../builder/omit_defaults.dart' show omitDefaults;
 import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
 import '../builder/registry_gate.dart';
@@ -566,6 +567,7 @@ ProbeConfig _assemble(
     if (e is Map && promoted.contains(e['tag'])) e['on_demand'] = true;
   }
   omitDefaults(config, coreVersion: coreVersion);
+  removeUnreadableLines(config, coreVersion: coreVersion);
   return ProbeConfig(
     configJson: jsonEncode(config),
     tagByIndex: tagByIndex,

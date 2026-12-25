@@ -124,14 +124,24 @@
   longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
   чтение» и «Буферы отправки по MTU». Новое ядро берёт памяти столько, сколько
   нужно пакету, и они больше ни на что не влияли.)
-- **An AmneziaWG server with a wrong setting is switched off with the reason.**
-  This is about h1–h4, i1–i5 and sizes. Such a server used to stay on the list as
-  a working one and never connected. (RU: Сервер AmneziaWG с ошибкой в настройке
-  выключается, и причина видна. Речь о h1–h4, i1–i5 и размерах. Раньше такой
-  сервер стоял в списке как рабочий и никогда не подключался.)
 
 ### Fixed
 
+- **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
+  after mobile data.** The connection could be lost for 15–18 seconds. (RU:
+  AmneziaWG и WireGuard с WARP больше не замолкают, когда после мобильной сети
+  появляется Wi-Fi. Связь могла пропасть на 15–18 секунд.)
+- **An AmneziaWG server with a line I1–I5 the core cannot read connects without
+  that line.** The server shows a warning that names it. The part `<c>`, a packet
+  counter, is supported now. (RU: Сервер AmneziaWG со строкой I1–I5, которую ядро
+  не читает, подключается без этой строки. У сервера стоит предупреждение, где
+  она названа. Часть `<c>`, счётчик пакетов, теперь поддерживается.)
+- **A WARP server without a key in hand-written JSON no longer keeps the VPN from
+  starting.** Only that server is switched off, with the reason. A chain of one
+  server and the inner type `chain-hop` are not accepted from JSON. (RU: Сервер
+  WARP без ключа в JSON, вписанном руками, больше не мешает VPN запуститься.
+  Выключается только он, причина видна. Цепочка из одного сервера и внутренний
+  тип `chain-hop` из JSON не принимаются.)
 - **WARP with a handshake detour loads sites right after it connects on a bad
   line.** The tunnel looked open while the first requests hung. It now opens
   again by itself, so *Connecting…* may stay for 10–15 seconds. IPv6 inside the

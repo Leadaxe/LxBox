@@ -47,6 +47,7 @@ import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
+import 'line_tags_gate.dart';
 import 'omit_defaults.dart';
 import 'registry_gate.dart';
 import 'rule_origins.dart';
@@ -1256,6 +1257,8 @@ Future<BuildResult?> _buildConfig({
         .add(d.warning);
   }
   omitDefaults(config, coreVersion: settings.coreVersion);
+  final removedLines =
+      removeUnreadableLines(config, coreVersion: settings.coreVersion);
 
   handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
 
@@ -1550,6 +1553,27 @@ Future<BuildResult?> _buildConfig({
     if (handshakeSource[d.node] case final id?) {
       sourceBuildCodes.putIfAbsent(id, () => []).add(w);
     }
+  }
+  // Контракт 1.1.271 — строки I1–I5, которые это ядро не прочтёт.
+  for (final r in removedLineCodes(removedLines,
+      sourceOf: (node) => sourceOfTag[node]?.id)) {
+    buildCodes.add(r.warning);
+    emitWarnings.add(_buildCodeLine(r.warning));
+    for (final node in r.nodes) {
+      registryReport.warningsByEmittedTag
+          .putIfAbsent(node, () => [])
+          .add(r.warning);
+    }
+    if (r.sourceId case final id?) {
+      sourceBuildCodes.putIfAbsent(id, () => []).add(r.warning);
+    }
+  }
+  // Контракт 1.1.271 — свой сервер, записанный до правила о h1–h4: разбор его
+  // узла не даёт, и отчёт обязан сказать почему.
+  for (final (id, w) in overlappedHeaders(lists)) {
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+    sourceBuildCodes.putIfAbsent(id, () => []).add(w);
   }
   // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
   // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и

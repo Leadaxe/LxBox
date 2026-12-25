@@ -23,9 +23,11 @@ import 'dart:typed_data' show Uint8List;
 
 import '../../models/node_warning.dart';
 import '../app_log.dart';
+import '../l10n/locale_controller.dart';
 import '../parser/uri_utils.dart'
     show decodeBase64Lenient, normalizeSingboxDuration, urlPathOk;
 import 'registry.dart';
+import 'registry_warning.dart' show RegistryLang, registryLangForTag;
 
 /// §473 — вход, которым тело приехало в приложение.
 ///
@@ -297,13 +299,19 @@ List<RegistryWarning> yieldToManaged(
 /// `action: drop_node` у поля [field], которое пишет сборка, действующая при
 /// теле [body]: такая пара снимает узел. [body] — со всеми ссылками, которые
 /// сборка впишет (сам [field], `detour`). `null` — пары нет.
+///
+/// `max_core` связи (контракт 1.1.272): ядру [coreVersion] этой версии и новее
+/// пара годится; неизвестной версии — нет.
 Map<String, dynamic>? managedConflictOf(
-    Map<String, dynamic> body, String field) {
+    Map<String, dynamic> body, String field,
+    {required String coreVersion}) {
   final f =
       ContractRegistry.I.schemaFor('${body['type'] ?? ''}')?.fields[field];
   if (f == null || !f.managed || !_Ctx._meaningful(body[field])) return null;
   for (final c in f.conflicts) {
     if (c['action'] != 'drop_node') continue;
+    final maxCore = c['max_core'];
+    if (maxCore is String && coreKnownAtLeast(coreVersion, maxCore)) continue;
     final with0 = c['with'];
     if (with0 is! String || !_Ctx._meaningful(_Ctx.finalAt(body, with0))) {
       continue;
@@ -628,6 +636,7 @@ final class _Ctx {
     Object? value,
     bool secret = false,
     Map<String, String> params = const {},
+    Map<String, String> displayParams = const {},
   }) {
     warnings.add(RegistryWarning(
       code: code,
@@ -636,6 +645,7 @@ final class _Ctx {
           ? null
           : RegistrySanitizer.renderWarningValue(value, secret: secret),
       params: params,
+      displayParams: displayParams,
     ));
   }
 
@@ -1463,6 +1473,16 @@ final class _Ctx {
     // заменяется, узел уходит целиком (см. [_applyMinWhen]).
     if (_applyMinWhen(v, f, path)) return const _Value.drop();
 
+    // Контракт 1.1.271 — строка тегов, которую не прочтёт ни одно ядро: код на
+    // узле при разборе, запись не меняется. Снимает её сборка
+    // (`builder/line_tags_gate.dart`) и сообщает своим кодом.
+    if (f.lineTags case final rule? when !applyCoreGates) {
+      final bad = rule.badTag(v);
+      if (bad != null) {
+        warn(rule.invalidCode, path: path, params: {'path': path, 'value': bad});
+      }
+    }
+
     // `advisory` — ядро значение принимает, но узел получает info-код.
     // Поле НЕ меняется.
     //
@@ -1647,6 +1667,7 @@ final class _Ctx {
             // сошлись, а не только что где-то есть пересечение.
             warn(code,
                 path: names[a],
+                params: {'a': names[a], 'b': names[b]},
                 value: '${names[a]}=${clean[names[a]] ?? ''} '
                     '${names[b]}=${clean[names[b]] ?? ''}'.trim());
           }
@@ -2013,6 +2034,13 @@ final class _Ctx {
       // (`999`) не показывает, какое поле негодно, и расходился с Go.
       final min = f.min;
       final max = f.max;
+      // Контракт 1.1.272 — у `string_array` границы — число элементов: у
+      // элемента-строки числовых границ нет (`chain.outbounds`, минимум 2).
+      if (f.type == 'string_array') {
+        if (min != null && v.length < min) return v;
+        if (max != null && v.length > max) return v;
+        return null;
+      }
       if (min != null || max != null) {
         for (final e in v) {
           if (e is! num) continue;
@@ -2106,7 +2134,17 @@ final class _Ctx {
             path: path,
             value: value,
             secret: secret || f.secret,
-            params: {'field': path});
+            params: {
+              'field': path,
+              // Контракт 1.1.272 — причина словами для параметра `reason`.
+              if (rule?['reason_en'] case final String reason) 'reason': reason,
+            },
+            displayParams: {
+              if (rule?['reason_ru'] case final String reason
+                  when registryLangForTag(LocaleController.I.effectiveTag) ==
+                      RegistryLang.ru)
+                'reason': reason,
+            });
         dropNode = true;
         explicitDropNode = true;
         return const _Value.drop();

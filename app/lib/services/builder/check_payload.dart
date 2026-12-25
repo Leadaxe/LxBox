@@ -8,6 +8,7 @@ import '../parser/body_decoder.dart';
 import '../parser/parse_all.dart';
 import 'core_chain_capability.dart' show CoreVersionCache;
 import 'node_successor.dart';
+import 'line_tags_gate.dart';
 import 'omit_defaults.dart';
 import 'verbatim_body.dart';
 
@@ -25,6 +26,7 @@ Future<String?> coreRejectionOf(String text, SourceDialect dialect) async {
   final dropped = promoteNodes(config, coreVersion: version).dropped;
   if (dropped.isNotEmpty) return dropped.first.warning.params['reason'];
   omitDefaults(config, coreVersion: version);
+  removeUnreadableLines(config, coreVersion: version);
   final check = await BoxVpnClient.I.checkConfig(jsonEncode(config));
   return check == null || check.ok ? null : check.error;
 }
