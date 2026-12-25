@@ -183,6 +183,9 @@ class _BlockHintState extends State<BlockHint> {
         shown = cut(low);
       }
       return Semantics(
+        // Отдельный элемент для TalkBack: иначе текст сливается с названием
+        // строки, а раскрыть его нельзя отдельно от самой строки.
+        container: true,
         button: true,
         expanded: _open,
         label: widget.text,
