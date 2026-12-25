@@ -53,6 +53,10 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         out.add('${getLocalText.s("Assistant")} '
             '(${getLocalText.s("asked later")}, '
             '${e.at.toString().substring(11, 16)}):\n${e.text}');
+      case AiMessageEntry():
+        out.add('${e.team ? aiTeamName() : getLocalText.s("Assistant")} '
+            '(${e.at.toString().substring(0, 16)}):\n'
+            '${aiPresent(e.labels, e.text)}');
       case AiRatingEntry():
       case AiNoticeEntry():
       case AiUnknownEntry():

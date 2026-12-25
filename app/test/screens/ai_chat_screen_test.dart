@@ -437,7 +437,7 @@ void main() {
     // Те же названия и порядок, что у промокода; под ними — модели группы.
     final rows = [
       for (final l in ['Low', 'Medium', 'High'])
-        tester.getTopLeft(find.text(l)).dy,
+        tester.getTopLeft(find.text(l).last).dy, // «Low» стоит и над полем
     ];
     expect(rows, [...rows]..sort());
     expect(find.text('lite-1\nlite-2'), findsOneWidget);

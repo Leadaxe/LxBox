@@ -22,6 +22,10 @@ typedef AiChatLine = ({
   /// Карточка ждёт решения человека.
   bool waits,
   AiReadOnly? readOnly,
+
+  /// Закончен.
+  bool finished,
+  bool canFinish,
 });
 
 /// AI-чат: доступ, права, своя модель и список разговоров. Живёт до смерти
@@ -37,6 +41,7 @@ class AiChatController extends ChangeNotifier {
     this.times = const AiGuardTimes(),
     AiModelCaller Function()? models,
     this.now = DateTime.now,
+    Random? random,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -53,11 +58,13 @@ class AiChatController extends ChangeNotifier {
             ((labels, collect) =>
                 AiBatchRunner(labels: labels, collectSecrets: collect)) {
     _checks.onUsed = _count;
+    _poll = _Poll(this, random ?? Random());
   }
 
   static final AiChatController I = AiChatController();
 
   final AiChatClient _client;
+  late final _Poll _poll;
   final Future<AiChatStore> Function() _store;
   final Future<void> Function() _statisticsOn;
 
@@ -193,6 +200,8 @@ class AiChatController extends ChangeNotifier {
           busy: t._busy || t._working,
           waits: t._cardWaits,
           readOnly: t.readOnly,
+          finished: t.finished,
+          canFinish: t.canFinish,
         ),
     ];
   }
@@ -301,6 +310,43 @@ class AiChatController extends ChangeNotifier {
     }
   }
 
+  /// Приложение на экране или нет: в фоне сервер ни о чём не спрашиваем.
+  void appShown(bool shown) {
+    if (shown) checkTimers();
+    _poll.appShown(shown);
+  }
+
+  /// «Закончить разговор»: новое сообщение откроет его снова.
+  Future<void> finishChat(String id) async {
+    final t = _chat(id);
+    await t?._wake();
+    t?.finish();
+  }
+
+  /// Код отозван: чат закрыт, переписка остаётся. [by] — где это узнали.
+  Future<void> _revoked(AiChatReply r, {AiTalk? by}) async {
+    await _save(AiChatDeviceState(
+        permissions: _device.permissions,
+        server: _device.server,
+        relay: _device.relay,
+        level: _device.level,
+        own: _device.own,
+        ownDraft: _device.ownDraft,
+        services: _device.services));
+    _closed = true;
+    for (final t in _talks.toList()) {
+      if (!t._asleep) t._settle();
+    }
+    final where = by ?? _now;
+    where.entries.add(AiNoticeEntry(
+        r.errorCode == 'code_revoked'
+            ? AiNoticeKind.revoked
+            : AiNoticeKind.message,
+        message: r.errorMessage));
+    if (by == null) where._unseen = true;
+    notifyListeners();
+  }
+
   AiTalk _of(AiChatEntry e) =>
       _talks.firstWhereOrNull((t) => t.entries.contains(e)) ?? _now;
 
@@ -317,6 +363,11 @@ class AiChatController extends ChangeNotifier {
   void markSeen() => _shown?.markSeen();
   bool get busy => _shown?._busy ?? false;
   AiReadOnly? get readOnly => _shown?.readOnly;
+
+  /// Разговор на экране закончен.
+  bool get finished => _shown?.finished ?? false;
+  bool get canFinish => _shown?.canFinish ?? false;
+  void finish() => _shown?.finish();
   bool get canWrite => _shown?.canWrite ?? false;
   String? get status => _shown?._status;
   bool get applying => _shown?.applying ?? false;
@@ -536,6 +587,7 @@ class AiChatController extends ChangeNotifier {
         _trim();
         checkTimers();
         notifyListeners();
+        _poll.arm();
         for (final t in _awake) {
           t._armUndo();
           if (t._held case final h?) {
@@ -1052,6 +1104,7 @@ class AiChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _poll.stop();
     _unlock?.cancel();
     for (final t in _talks) {
       t._stopTimers();

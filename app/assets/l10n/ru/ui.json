@@ -9272,6 +9272,24 @@
   "The connection to the assistant was lost, the changes made in a deleted conversation were undone.": {
     "value": "Связь с AI-помощью пропала, изменения удалённого разговора отменены."
   },
+  "L×Box team": {
+    "value": "Команда L×Box"
+  },
+  "Conversation ended": {
+    "value": "Разговор закончен"
+  },
+  "End conversation": {
+    "value": "Закончить разговор"
+  },
+  "ended": {
+    "value": "закончен"
+  },
+  "Without questions": {
+    "value": "Без вопросов"
+  },
+  "Asks first": {
+    "value": "Спрашивает"
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },

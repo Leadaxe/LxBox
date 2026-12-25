@@ -353,15 +353,16 @@ void main() {
       final j = read(id);
       expect((j['head'] as Map).keys,
           containsAll(['kind', 'conversation', 'title', 'last', 'account']));
-      (j['head'] as Map)['state'] = 'finished';
-      j['shown'] = ['m1'];
+      (j['head'] as Map)['later_field'] = {'a': 1};
+      j['later_list'] = ['m1'];
       final message = {'t': 'message', 'id': 'm1', 'text': 'hi', 'state': 'x'};
+      final later = {'t': 'later_kind', 'state': 'x'};
       (j['entries'] as List)
         ..add(message)
-        ..add({'t': 'compressed'});
+        ..add(later);
       await b.store.writeChat(id, jsonEncode(j));
       final s = jsonDecode(b.store.file.readAsStringSync()) as Map;
-      s['poll'] = {'at': 5};
+      s['later_state'] = {'at': 5};
       b.store.file.writeAsStringSync(jsonEncode(s));
       await b.restart();
       await b.chat.setLevel(AiLevel.low);
@@ -369,10 +370,10 @@ void main() {
       await b.chat.send('again');
       await b.chat.saved;
       final after = read(id);
-      expect((after['head'] as Map)['state'], 'finished');
-      expect(after['shown'], ['m1']);
-      expect(after['entries'], containsAll([message, {'t': 'compressed'}]));
-      expect((jsonDecode(b.store.file.readAsStringSync()) as Map)['poll'],
+      expect((after['head'] as Map)['later_field'], {'a': 1});
+      expect(after['later_list'], ['m1']);
+      expect(after['entries'], containsAll([message, later]));
+      expect((jsonDecode(b.store.file.readAsStringSync()) as Map)['later_state'],
           {'at': 5});
     });
 

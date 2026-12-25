@@ -51,7 +51,11 @@ final class AiChatReply {
     this.check,
     this.ownUsed = const {},
     this.ok = true,
+    this.body = const {},
   });
+
+  /// Весь ответ: для опроса.
+  final Map<String, dynamic> body;
 
   final List<Map<String, dynamic>> items;
 
@@ -161,6 +165,7 @@ final class AiChatReply {
             if (a is Map<String, dynamic>) a,
       ],
       check: check is Map<String, dynamic> ? check : null,
+      body: j,
       ownUsed: ownUsed,
     );
   }
@@ -322,6 +327,19 @@ class AiChatClient {
   Future<AiChatReply?> deactivate(AiChatAddress at, String token) =>
       _send(at, '/v1/deactivate', '{}',
           token: token, timeout: _shortTimeout);
+
+  /// Нет ли нового в разговорах; [finish] — какие человек закончил.
+  Future<AiChatReply?> poll(AiChatAddress at, String token,
+          List<Map<String, Object?>> finish) =>
+      _send(
+          at,
+          '/v1/poll',
+          jsonEncode({
+            'v': kAiChatProtocol,
+            if (finish.isNotEmpty) 'finish': finish,
+          }),
+          token: token,
+          timeout: _shortTimeout);
 
   /// [limit] — сколько осталось шагу; [repeated] — оборванный шаг повторит
   /// вызывающий, ретранслятор здесь второй раз не спрашивается. [talk] —

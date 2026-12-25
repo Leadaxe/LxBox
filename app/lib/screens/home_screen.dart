@@ -380,6 +380,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       unawaited(_maybeShowNudge());
       // 802 — разговор с прошлого запуска: вопросу чата могло прийти время.
       unawaited(AiChatController.I.load());
+      AiChatController.I.appShown(true);
       // §654 C — холодный старт тапом по «Sign-in required».
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
@@ -897,7 +898,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _lifecycle = state;
     if (state == AppLifecycleState.resumed) {
       _controller.onAppResumed();
-      AiChatController.I.checkTimers(); // вопрос и оценка AI-чата
+      AiChatController.I.appShown(true); // вопросы по времени и новое в чатах
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
@@ -918,6 +919,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // переходы (шторка, звонок, app-switcher preview), не настоящий фон.
       _pausedAt = DateTime.now(); // §216
       _controller.onAppPaused();
+      AiChatController.I.appShown(false);
       _filter.flushPersist(); // задача 083 — фильтры на диск до фона
       // §366 — в фоне rule-set'ы не качаем: отменяем запланированную проверку.
       _ruleSetAutoUpdater.onAppPaused();

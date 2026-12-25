@@ -104,6 +104,28 @@ class Bench {
   FutureOr<void> Function(String talk)? onChat;
   bool up = true;
 
+  /// Тела запросов опроса и что на них отвечает сервер; `null` — обрыв.
+  final polls = <Map<String, dynamic>>[];
+  FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body) onPoll =
+      (_) => {'v': 1, 'dialogs': <Object?>[], 'next_s': [600, 1800, 7200], 'spread_s': 0};
+
+  /// Прямого пути нет, ретранслятор отвечает.
+  bool relayOnly = false;
+
+  Map<String, dynamic> get savedPoll =>
+      (jsonDecode(store.file.readAsStringSync()) as Map)['poll']
+          as Map<String, dynamic>;
+
+  /// Через сколько минут следующий опрос.
+  Future<double> nextPoll() async {
+    await chat.saved;
+    return ((savedPoll['next'] as int) - clock.millisecondsSinceEpoch) / 60000;
+  }
+
+  /// Номер разговора [title] на сервере.
+  String serverId(String title) => sent
+      .lastWhere((s) => s['talk'] == title)['conversation'] as String;
+
   bool get _linked => up && !phone.works.any((r) => r.contains('bad'));
 
   String _nameOf(Map<String, dynamic> body) {
@@ -132,6 +154,21 @@ class Bench {
         ),
         client: AiChatClient(
           client: () => MockClient((req) async {
+            if (req.url.host == 'script.google.com' && relayOnly) {
+              final j = jsonDecode(req.body) as Map;
+              if (j['path'] == '/v1/poll') {
+                polls.add({...j['body'] as Map<String, dynamic>, 'relay': true});
+                return http.Response.bytes(
+                    utf8.encode(jsonEncode({
+                      'status': 200,
+                      'body': await onPoll(polls.last),
+                    })),
+                    200);
+              }
+            }
+            if (relayOnly && req.url.path == '/v1/poll') {
+              throw const SocketException('no way');
+            }
             if (req.url.host == 'script.google.com' || !_linked) {
               throw const SocketException('no link');
             }
@@ -139,6 +176,15 @@ class Bench {
               return http.Response('{"ok":true}', 200);
             }
             if (req.method == 'GET') return http.Response('', 404);
+            if (req.url.path == '/v1/poll') {
+              polls.add({
+                ...jsonDecode(req.body) as Map<String, dynamic>,
+                'auth': req.headers['authorization'],
+              });
+              final r = await onPoll(polls.last);
+              if (r == null) throw const SocketException('cut');
+              return http.Response.bytes(utf8.encode(jsonEncode(r)), 200);
+            }
             if (req.url.path != '/v1/chat') {
               return http.Response('{"v":1,"ok":true}', 200);
             }

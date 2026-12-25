@@ -84,6 +84,47 @@ class AiPermissions {
   }
 }
 
+/// Когда спросить сервер о новом: срок по часам и числа из последнего ответа.
+class AiPollTimes {
+  const AiPollTimes(
+      {this.next, this.step = 0, this.waits = const [], this.spread});
+
+  /// `null` — ещё не спрашивали.
+  final DateTime? next;
+
+  /// Который из [waits] взять после следующего пустого ответа.
+  final int step;
+
+  /// Сроки в секундах и разброс последнего; пусто — сервер их ещё не назвал.
+  final List<int> waits;
+  final int? spread;
+
+  AiPollTimes at(DateTime next, int step) =>
+      AiPollTimes(next: next, step: step, waits: waits, spread: spread);
+
+  Map<String, Object?> toJson() => {
+        'next': ?next?.millisecondsSinceEpoch,
+        'step': step,
+        if (waits.isNotEmpty) 'next_s': waits,
+        'spread_s': ?spread,
+      };
+
+  static AiPollTimes? fromJson(Object? j) => j is! Map
+      ? null
+      : AiPollTimes(
+          next: switch (j['next']) {
+            final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+            _ => null,
+          },
+          step: switch (j['step']) { final int n when n > 0 => n, _ => 0 },
+          waits: [
+            if (j['next_s'] case final List l)
+              for (final x in l)
+                if (x is int && x > 0) x,
+          ],
+          spread: switch (j['spread_s']) { final int n => n, _ => null });
+}
+
 /// Состояние чата на устройстве.
 class AiChatDeviceState {
   const AiChatDeviceState({
@@ -102,6 +143,7 @@ class AiChatDeviceState {
     this.services = const [],
     this.usage = const AiModelUsage(),
     this.account,
+    this.poll,
     this.extra = const {},
   });
 
@@ -158,6 +200,8 @@ class AiChatDeviceState {
   /// только читаются — серверу они уже чужие.
   final String? account;
 
+  final AiPollTimes? poll;
+
   /// Поля более новой сборки: переживают перезапись.
   final Map<String, Object?> extra;
 
@@ -189,6 +233,7 @@ class AiChatDeviceState {
     List<AiOwnModel>? services,
     AiModelUsage? usage,
     String? account,
+    AiPollTimes? poll,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -209,6 +254,7 @@ class AiChatDeviceState {
         services: services ?? this.services,
         usage: usage ?? this.usage,
         account: account ?? this.account,
+        poll: poll ?? this.poll,
         extra: extra,
       );
 
@@ -229,6 +275,7 @@ class AiChatDeviceState {
         ],
         usage: usage,
         account: account,
+        poll: poll,
         extra: extra,
       );
 
@@ -249,13 +296,14 @@ class AiChatDeviceState {
           'own_services': [for (final s in services) s.toJson()],
         if (usage.day.isNotEmpty) 'own_usage': usage.toJson(),
         'account': ?account,
+        'poll': ?poll?.toJson(),
         ...extra,
       };
 
   static const _known = {
     'token', 'code', 'active', 'permissions', 'server', 'relay', 'used_pct',
     'level', 'recent', 'own_only', 'own_model', 'own_draft', 'own_services',
-    'own_usage', 'account',
+    'own_usage', 'account', 'poll',
   };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -302,6 +350,7 @@ class AiChatDeviceState {
         final String a when a.isNotEmpty => a,
         _ => null,
       },
+      poll: AiPollTimes.fromJson(j['poll']),
       extra: aiUnknownFields(j, _known),
     );
   }
@@ -338,6 +387,9 @@ class AiChatHead {
     this.gone = false,
     this.pending = false,
     this.deleted = false,
+    this.finished = false,
+    this.by = '',
+    this.finish,
     this.broken = false,
     this.extra = const {},
   });
@@ -367,6 +419,13 @@ class AiChatHead {
   /// Удалён человеком, пока шло его изменение.
   final bool deleted;
 
+  /// Закончен: человек, оценка, тишина или команда — [by].
+  final bool finished;
+  final String by;
+
+  /// Закрытие, о котором сервер ещё не знает: последний номер шага.
+  final int? finish;
+
   /// Файл не читается.
   final bool broken;
 
@@ -378,7 +437,7 @@ class AiChatHead {
 
   static const _known = {
     'kind', 'conversation', 'title', 'last', 'unseen', 'account', 'bound',
-    'gone', 'pending', 'deleted',
+    'gone', 'pending', 'deleted', 'state', 'by', 'finish',
   };
 
   Map<String, Object?> toJson() => {
@@ -392,6 +451,9 @@ class AiChatHead {
         if (gone) 'gone': true,
         if (pending) 'pending': true,
         if (deleted) 'deleted': true,
+        'state': finished ? 'finished' : 'open',
+        if (by.isNotEmpty) 'by': by,
+        'finish': ?finish,
         ...extra,
       };
 
@@ -408,6 +470,9 @@ class AiChatHead {
       gone: j['gone'] == true,
       pending: j['pending'] == true,
       deleted: j['deleted'] == true,
+      finished: j['state'] == 'finished',
+      by: text('by'),
+      finish: switch (j['finish']) { final int n => n, _ => null },
       extra: aiUnknownFields(j, _known),
     );
   }
@@ -487,9 +552,12 @@ class AiChatStore {
     return const AiChatDeviceState();
   }
 
+  /// Две записи разом не должны делить временный файл.
+  static int _seq = 0;
+
   static Future<void> _put(File f, String text) async {
     await f.parent.create(recursive: true);
-    final tmp = File('${f.path}.tmp');
+    final tmp = File('${f.path}.${_seq++}.tmp');
     await tmp.writeAsString(text, flush: true);
     await tmp.rename(f.path);
   }
@@ -704,9 +772,11 @@ class AiChatStore {
 
   /// Незаконченная запись остаётся от убитого процесса.
   Future<void> sweepTemporary() async {
-    if (!await _chats.exists()) return;
-    await for (final f in _chats.list()) {
-      if (f is File && f.path.endsWith('.tmp')) await f.delete();
+    for (final d in [dir, _chats]) {
+      if (!await d.exists()) continue;
+      await for (final f in d.list()) {
+        if (f is File && f.path.endsWith('.tmp')) await f.delete();
+      }
     }
   }
 

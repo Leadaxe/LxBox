@@ -1077,6 +1077,38 @@ class _RetryInState extends State<_RetryIn> {
       );
 }
 
+String aiTeamName() => getLocalText.s("L×Box team");
+
+/// Сообщение от команды: пришло само, поэтому с подписью и временем.
+class AiTeamCard extends StatelessWidget {
+  const AiTeamCard({super.key, required this.entry, required this.when, this.buttons});
+
+  final AiMessageEntry entry;
+  final String when;
+  final Widget? buttons;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return _CardFrame(children: [
+      Wrap(
+        spacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(aiTeamName(), style: theme.textTheme.titleSmall),
+          Text(when,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ),
+      const SizedBox(height: 6),
+      AiChatText(aiPresent(entry.labels, entry.text)),
+      ?buttons,
+    ]);
+  }
+}
+
 /// «Как вам разговор?» — через полчаса тишины, один раз за разговор.
 class AiRatingCard extends StatefulWidget {
   const AiRatingCard({super.key, required this.entry, required this.chat});

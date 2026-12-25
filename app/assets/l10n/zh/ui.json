@@ -8918,6 +8918,24 @@
   "The connection to the assistant was lost, the changes made in a deleted conversation were undone.": {
     "value": "与助手的连接已断开，已撤销在已删除对话中所做的更改。"
   },
+  "L×Box team": {
+    "value": "L×Box 团队"
+  },
+  "Conversation ended": {
+    "value": "对话已结束"
+  },
+  "End conversation": {
+    "value": "结束对话"
+  },
+  "ended": {
+    "value": "已结束"
+  },
+  "Without questions": {
+    "value": "不询问"
+  },
+  "Asks first": {
+    "value": "先询问"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

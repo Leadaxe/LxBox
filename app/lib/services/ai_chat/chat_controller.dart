@@ -30,6 +30,7 @@ import 'step_answer.dart';
 import 'step_guard.dart';
 import '../snapshots/snapshot_service.dart' show SnapshotService;
 
+part 'chat_poll.dart';
 part 'chats.dart';
 
 /// Запись на экране чата.
@@ -175,6 +176,42 @@ final class AiUndoneEntry extends AiChatEntry {
 
   /// Отменены изменения разговора, которого на телефоне уже нет.
   final bool deleted;
+}
+
+/// Сообщение, которое пришло само: от команды L×Box или от помощника.
+final class AiMessageEntry extends AiChatEntry {
+  AiMessageEntry(this.raw, this.labels);
+
+  /// Как на диске: `id`, `from`, `text`, `at`, `button`.
+  final Map<String, dynamic> raw;
+  final AiSecretLabels labels;
+
+  /// Подписано командой; незнакомый отправитель — тоже она.
+  bool get team => raw['from'] != 'assistant';
+  DateTime get at => AiTalk._time(raw['at']) ?? DateTime.now();
+
+  final List<({String label, NudgeLinkAction action})> opens = [];
+
+  /// Текст без разметки ссылок, как у ответов; экраны из него — в [opens].
+  late final String text =
+      AiTalk._withoutLinks('${raw['text']}', opens).trim();
+
+  /// Кнопка под текстом; `null` — её нет или ссылка приложению незнакома.
+  ({String label, String? url, NudgeLinkAction? action})? get button {
+    final b = raw['button'];
+    if (b is! Map) return null;
+    final label = '${b['label'] ?? ''}'.trim();
+    final url = '${b['url'] ?? ''}'.trim();
+    if (label.isEmpty) return null;
+    if (Uri.tryParse(url) case final u?
+        when u.scheme == 'https' && u.host.isNotEmpty) {
+      return (label: label, url: url, action: null);
+    }
+    final a = NudgeLinkAction.parse(url);
+    return a != null && isResolvableNudgeAction(a)
+        ? (label: label, url: null, action: a)
+        : null;
+  }
 }
 
 /// Запись более новой сборки: на экране её нет, при перезаписи файла цела.
@@ -427,6 +464,33 @@ class AiTalk {
   Map<String, Object?> _extra = const {};
   Map<String, Object?> _headExtra = const {};
 
+  /// Закончен. Слово сервера главнее, слова человека открывают снова.
+  bool finished = false;
+  String _by = '';
+
+  /// Закрытие, о котором сервер ещё не знает: последний номер шага.
+  int? _finishSeq;
+
+  /// Сколько раз состояние меняли на телефоне.
+  int _stateTurn = 0;
+
+  /// Показанные сообщения сервера: он отдаёт их в каждом ответе.
+  final Set<String> _heard = {};
+
+  /// Закончить можно, когда никто никого не ждёт.
+  bool get canFinish => _open && !_waitsAnswer;
+
+  void finish() {
+    if (!canFinish) return;
+    _close('person');
+    _finishSeq = _seq - 1;
+    _later = null; // спрашивать «получилось?» уже незачем
+    _arm();
+    _keep();
+    notifyListeners();
+    unawaited(_all._poll.now());
+  }
+
   /// Потрачено своей моделью.
   AiUsed _used = kAiNothingUsed;
 
@@ -475,10 +539,6 @@ class AiTalk {
       _step != null ||
       _asks.isNotEmpty ||
       _hasToSend;
-
-  /// Непрочитана одна просьба об оценке: это не ответ.
-  bool get _onlyRating =>
-      switch (entries.lastOrNull) { AiRatingEntry() => true, _ => false };
 
   /// Не вытесняется новым разговором.
   bool get _precious =>
@@ -718,7 +778,16 @@ class AiTalk {
   /// Недописанное сообщение: экран чата закрывали, не отправив.
   String draft = '';
 
-  bool _unseen = false;
+  bool _isUnseen = false;
+
+  /// Непрочитана одна просьба об оценке: это не ответ.
+  bool _onlyRating = false;
+
+  bool get _unseen => _isUnseen;
+  set _unseen(bool v) {
+    _isUnseen = v;
+    _onlyRating = false;
+  }
 
   /// Бот ответил или ждёт решения, а экрана чата человек с тех пор не видел.
   bool get unseen => _unseen;
@@ -1151,7 +1220,10 @@ class AiTalk {
       _rateAt = null;
       _rated = true;
       // Просьба об оценке там, откуда человек ушёл в другой, — не новость.
-      if (_all._now == this) _unseen = true;
+      if (_all._now == this && !_unseen) {
+        _unseen = true;
+        _onlyRating = true;
+      }
     } else {
       return _arm();
     }
@@ -1221,7 +1293,7 @@ class AiTalk {
   static const _known = {
     'head', 'v', 'saved', 'conversation', 'seq', 'relay', 'labels', 'consent',
     'entries', 'asks', 'next', 'step', 'later', 'rate_at', 'rated', 'undo',
-    'held', 'used',
+    'held', 'used', 'shown', 'unseen_rating',
   };
 
   Map<String, Object?> _toJson() => {
@@ -1238,6 +1310,9 @@ class AiTalk {
           gone: _gone,
           pending: _pending,
           deleted: _deleted,
+          finished: finished,
+          by: _by,
+          finish: _finishSeq,
           extra: _headExtra,
         ).toJson(),
         'v': 1,
@@ -1283,6 +1358,8 @@ class AiTalk {
               ],
           },
         'used': [_used.requests, _used.tokens],
+        if (_heard.isNotEmpty) 'shown': [..._heard],
+        if (_onlyRating) 'unseen_rating': true,
         ..._extra,
       };
 
@@ -1381,6 +1458,7 @@ class AiTalk {
           },
         AiNoticeEntry() => null,
         AiUnknownEntry() => e.raw,
+        AiMessageEntry() => e.raw,
       };
 
   static DateTime? _time(Object? ms) =>
@@ -1395,6 +1473,8 @@ class AiTalk {
     _last ??= saved;
     _saved = saved.millisecondsSinceEpoch;
     _extra = aiUnknownFields(j, _known);
+    _onlyRating = _unseen && j['unseen_rating'] == true;
+    if (j['shown'] case final List l) _heard.addAll(l.whereType<String>());
     _used = switch (j['used']) {
       [final int r, final int t] => (requests: r, tokens: t),
       // Прежняя сборка считала только последний разговор.
@@ -1455,7 +1535,8 @@ class AiTalk {
     // Приложение закрыли посреди шага: сообщение цело, отправит человек.
     if (!_cardWaits &&
         (_step != null || _hasToSend || _asks.isNotEmpty) &&
-        entries.lastOrNull is! AiStoppedEntry &&
+        entries.lastWhereOrNull((e) => e is! AiMessageEntry)
+            is! AiStoppedEntry &&
         !entries.any((e) =>
             e is AiNoticeEntry && e.kind == AiNoticeKind.ownModel)) {
       entries.add(AiNoticeEntry(AiNoticeKind.upstream));
@@ -1470,6 +1551,9 @@ class AiTalk {
     _bound = h.bound;
     _gone = h.gone;
     _deleted = h.deleted;
+    finished = h.finished;
+    _by = h.by;
+    _finishSeq = h.finish;
     _headExtra = h.extra;
   }
 
@@ -1477,11 +1561,12 @@ class AiTalk {
 
   static const _entryKinds = {
     'user', 'answer', 'data', 'run', 'stopped', 'resumed', 'asks_first',
-    'vpn_back', 'saved', 'undone', 'later', 'rating', 'own_refused',
+    'vpn_back', 'saved', 'undone', 'later', 'rating', 'own_refused', 'message',
   };
 
   AiChatEntry _entryFrom(Map<String, dynamic> j) {
     if (!_entryKinds.contains(j['t'])) return AiUnknownEntry(j);
+    if (j['t'] == 'message') return AiMessageEntry(j, _labels);
     // Чего не успели сделать, спросим снова.
     final state = AiCardState.values.byName('${j['state'] ?? 'done'}');
     switch (j['t']) {
@@ -1646,7 +1731,9 @@ class AiTalk {
       ..add(AiUserEntry(text));
     if (title.isEmpty) title = aiChatTitle(_labels.withoutOwnKeys(text));
     _last ??= now();
+    _reopen();
     _all._trim();
+    _all._poll.reset();
     _next.add({'type': 'message', 'text': text});
     _all._moveLine();
     if (_busy || _working) {
@@ -1857,6 +1944,12 @@ class AiTalk {
       return false;
     }
     e.good = good;
+    if (good) {
+      _close('rating'); // сервер закрывает сам
+    } else if (_by == 'rating') {
+      _reopen();
+    }
+    _all._poll.arm();
     _keep();
     notifyListeners();
     return true;
@@ -2045,6 +2138,7 @@ class AiTalk {
           notifyListeners();
         }
         if (reply.done && !_typed) _armAfter(reply.items);
+        _all._poll.reset();
       }
       return current();
     } catch (e, st) {
@@ -2380,23 +2474,7 @@ class AiTalk {
 
     switch (code) {
       case 'code_revoked' || 'code_required':
-        await _save(AiChatDeviceState(
-            permissions: _device.permissions,
-            server: _device.server,
-            relay: _device.relay,
-            level: _device.level,
-            own: _device.own,
-            ownDraft: _device.ownDraft,
-            services: _device.services));
-        _all._closed = true;
-        for (final t in _all._talks.toList()) {
-          if (!t._asleep) t._settle();
-        }
-        entries.add(AiNoticeEntry(
-            code == 'code_revoked'
-                ? AiNoticeKind.revoked
-                : AiNoticeKind.message,
-            message: reply.errorMessage));
+        await _all._revoked(reply, by: this);
       case 'rate_limited':
         keep();
         notice(AiNoticeKind.hourLimit);

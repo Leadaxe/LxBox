@@ -261,7 +261,9 @@ void main() {
       b.chat.markSeen();
       b.clock = b.clock.add(const Duration(minutes: 40));
       b.chat.checkTimers();
+      await b.restart();
     });
+    expect(b.line('two').answered, isFalse);
     expect(dots(), findsOneWidget);
     expect(b.line('two').unseen, isTrue);
     expect(find.textContaining('there is an answer'), findsNothing);
@@ -293,6 +295,84 @@ void main() {
     b.chat.entered(); // экраны закроются — таймер ухода не нужен
   });
 
+  testWidgets('«Закончить»: из шапки и долгим нажатием; новое сообщение '
+      'открывает снова', (tester) async {
+    await start(tester, before: () async {
+      await b.talk('one');
+      await b.talk('two');
+    });
+    await act(tester, () async => tester.tap(find.text('two')));
+    await tester.pumpAndSettle();
+    await act(tester,
+        () => tester.tap(find.byTooltip('End conversation')));
+    expect(find.text('Conversation ended'), findsOneWidget);
+    expect(
+        tester
+            .widget<IconButton>(find.ancestor(
+                of: find.byTooltip('End conversation'),
+                matching: find.byType(IconButton)))
+            .onPressed,
+        isNull);
+    await back(tester);
+    expect(find.textContaining('· ended'), findsOneWidget);
+    await tester.longPress(find.text('one'));
+    await tester.pumpAndSettle();
+    await act(tester, () => tester.tap(find.text('End conversation')));
+    await tester.pumpAndSettle();
+    // Непрочитанный ответ в строке важнее.
+    expect(b.line('one').finished, isTrue);
+    await tester.longPress(find.text('one'));
+    await tester.pumpAndSettle();
+    expect(find.text('End conversation'), findsNothing);
+    expect(find.text('Delete conversation'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Delete conversation'))).pop();
+    await tester.pumpAndSettle();
+    b.replies['two'] = [Bench.says('ok')];
+    await act(tester, () => b.chat.send('again'));
+    await act(tester, () async => tester.tap(find.text('two')));
+    await tester.pumpAndSettle();
+    expect(find.text('Conversation ended'), findsNothing);
+  });
+
+  testWidgets('сообщение команды: подпись, время, кнопка; помощник — без '
+      'подписи', (tester) async {
+    await start(tester, before: () async {
+      await b.talk('one');
+      b.chat.markSeen();
+      b.onPoll = (_) => {
+            'v': 1,
+            'dialogs': [
+              {
+                'conversation': b.serverId('one'), 'state': 'open',
+                'messages': [
+                  {
+                    'id': 'm1', 'from': 'team', 'text': 'We **fixed** it',
+                    'at': b.clock.millisecondsSinceEpoch ~/ 1000,
+                    'button': {'label': 'Update', 'url': 'https://example.com'},
+                  },
+                  {
+                    'id': 'm2', 'from': 'assistant', 'text': 'Hello again',
+                    'at': b.clock.millisecondsSinceEpoch ~/ 1000,
+                  },
+                ],
+              },
+            ],
+          };
+      b.clock = b.clock.add(const Duration(minutes: 12));
+      b.chat.appShown(true);
+      await Bench.until(() => b.chat.unseenAnywhere);
+    });
+    expect(find.text('today · there is an answer'), findsOneWidget);
+    await act(tester, () async => tester.tap(find.text('one')));
+    await tester.pumpAndSettle();
+    expect(find.text('L×Box team'), findsOneWidget);
+    expect(find.text('today, 12:13'), findsOneWidget);
+    expect(find.text('Update'), findsOneWidget);
+    expect(find.text('Hello again', findRichText: true), findsOneWidget);
+    expect(dots(), findsNothing);
+    b.chat.appShown(false); // таймер опроса
+  });
+
   for (final lang in ['en', 'ru']) {
     testWidgets('$lang: 360 точек и шрифт 1.3 — всё помещается', (tester) async {
       await start(tester, lang: lang, font: 1.3, before: () async {
@@ -310,9 +390,9 @@ void main() {
       await act(tester, () async => tester.tap(find.text('old')));
       await tester.pumpAndSettle();
       expect(find.text(ru ? 'Начать новый' : 'Start a new one'), findsOneWidget);
-      // Стрелка с точкой, название, четыре значка. Названию нужно 90 точек:
+      // Стрелка с точкой, название, три значка. Названию нужно 90 точек:
       // столько оно занимает в Roboto при этом шрифте.
-      expect(find.byType(IconButton), findsAtLeastNWidgets(5));
+      expect(find.byType(IconButton), findsAtLeastNWidgets(4));
       final title = tester.renderObject<RenderBox>(
           find.text(ru ? 'AI-чат' : 'AI chat'));
       expect(title.constraints.maxWidth, greaterThan(100));
@@ -320,6 +400,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(ru ? 'Удалить разговор?' : 'Delete the conversation?'),
           findsOneWidget);
+      await tester.tap(find.text(ru ? 'Отмена' : 'Cancel'));
+      await tester.pumpAndSettle();
+      // Уровень и замок — над полем, со словами; касание не меньше 48.
+      await tester.tap(find.text(ru ? 'Начать новый' : 'Start a new one'));
+      await tester.pumpAndSettle();
+      for (final t in ru ? ['Высокий', 'Без вопросов'] : ['High', 'Without questions']) {
+        final button = find.ancestor(
+            of: find.text(t), matching: find.byWidgetPredicate((w) => w is TextButton));
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(find.text(ru ? 'Без вопросов' : 'Without questions'));
+      await tester.pumpAndSettle();
+      expect(find.text(ru ? 'Спрашивает' : 'Asks first'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

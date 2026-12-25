@@ -46,7 +46,9 @@ String aiChatAbout(AiChatLine c, DateTime now) {
               ? getLocalText.s("there is an answer")
               : c.readOnly != null
                   ? getLocalText.s("read only")
-                  : null;
+                  : c.finished
+                      ? getLocalText.s("ended")
+                      : null;
   return [aiChatDay(c.last, now, clock: state == null), ?state].join(' · ');
 }
 
@@ -97,6 +99,17 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
         context: context,
         builder: (ctx) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
+            // Недоступно, пока помощник занят или ждёт решения.
+            if (_chat.active && !c.finished && c.readOnly == null)
+              ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(getLocalText.s("End conversation")),
+                enabled: c.canFinish,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(_chat.finishChat(c.id));
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
               title: Text(getLocalText.s("Delete conversation")),
@@ -141,7 +154,9 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
 
   Widget _row(BuildContext context, AiChatLine c) => ListTile(
         key: ValueKey(c.id),
-        leading: const Icon(Icons.chat_bubble_outline),
+        leading: Icon(c.finished
+            ? Icons.check_circle_outline
+            : Icons.chat_bubble_outline),
         title: Text(
           c.title.isEmpty ? getLocalText.s("New conversation") : c.title,
           maxLines: 1,
