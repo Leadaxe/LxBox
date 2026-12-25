@@ -9098,6 +9098,9 @@
   "Subscription “%s” and its 1 server": {
     "value": "Подписка «%s» и 1 её сервер"
   },
+  "Reading was interrupted when the app closed. It goes on now.": {
+    "value": "Чтение прервалось, когда приложение закрылось. Сейчас оно продолжено."
+  },
   "What will be lost": {
     "value": "Что будет потеряно"
   },
