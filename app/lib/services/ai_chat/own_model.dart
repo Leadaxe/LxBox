@@ -222,6 +222,7 @@ final class AiOwnModel {
     required this.key,
     this.level = AiLevel.low,
     this.on = true,
+    this.viaServer = false,
   });
 
   final AiProvider provider;
@@ -238,14 +239,28 @@ final class AiOwnModel {
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
 
-  AiOwnModel turned({required bool on}) =>
-      AiOwnModel(provider: provider, key: key, level: level, on: on);
+  /// «Ходить через сервер L×Box»: сервис отказал по стране — его спрашивает
+  /// сервер, и ключ проходит через него. Без этого ключ с телефона уходит
+  /// только сервису.
+  final bool viaServer;
+
+  /// Кого сервер умеет спрашивать: список в его коде, своего адреса там нет.
+  static const _serverAsks = {'google'};
+  bool get canViaServer => _serverAsks.contains(provider.id);
+
+  AiOwnModel withVia(bool v) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: v);
+
+  AiOwnModel turned({required bool on}) => AiOwnModel(
+      provider: provider, key: key, level: level, on: on, viaServer: viaServer);
 
   AiOwnModel withLevel(AiLevel l) =>
-      AiOwnModel(provider: provider, key: key, level: l, on: on);
+      AiOwnModel(
+          provider: provider, key: key, level: l, on: on, viaServer: viaServer);
 
   AiOwnModel withProvider(AiProvider p) =>
-      AiOwnModel(provider: p, key: key, level: level, on: on);
+      AiOwnModel(
+          provider: p, key: key, level: level, on: on, viaServer: viaServer);
 
   /// Есть всё, чтобы спрашивать: адрес, ключ и хотя бы одна модель Low.
   bool get complete =>
@@ -271,6 +286,7 @@ final class AiOwnModel {
         'key': key,
         'level': level.name,
         'on': on,
+        if (viaServer) 'via_server': true,
       };
 
   static AiProvider _provider(AiProvider p, Map<Object?, Object?> j) {
@@ -300,7 +316,8 @@ final class AiOwnModel {
             level: j['level'] == null
                 ? p.levelOf(j['model'])
                 : AiLevel.parse(j['level']),
-            on: j['on'] == true);
+            on: j['on'] == true,
+            viaServer: j['via_server'] == true);
         return draft || own.complete ? own : null;
       }
     }
@@ -471,6 +488,10 @@ class AiModelCaller {
   Future<AiModelPath>? get lostPath => _lostPath;
   Future<AiModelPath>? _lostPath;
 
+  /// Последний ответ поставщика — отказ по стране.
+  bool get placeRefused => _placeRefused;
+  bool _placeRefused = false;
+
   /// Сколько шёл последний ответ поставщика.
   Duration? get lastTook => _lastTook;
   Duration? _lastTook;
@@ -637,6 +658,7 @@ class AiModelCaller {
     final generation = _generation;
     final clock = Stopwatch()..start();
     _lostPath = null;
+    _placeRefused = false;
     _lastTook = null;
     _lastWords = '';
     for (var i = 0;; i++) {
@@ -663,16 +685,15 @@ class AiModelCaller {
           _lastWords = _wordsOf(own, r);
         }
         used(_tokensOf(answer));
+        final words = utf8.decode(r.bodyBytes, allowMalformed: true);
+        _placeRefused = r.statusCode >= 400 && _aboutPlace.hasMatch(words);
         return (
           answer: <String, Object?>{
             'id': id,
             'status': r.statusCode,
             'body': answer,
           },
-          next: _another(
-              r.statusCode,
-              utf8.decode(r.bodyBytes, allowMalformed: true),
-              own.provider.custom),
+          next: _another(r.statusCode, words, own.provider.custom),
         );
       } catch (e) {
         if (!_notConnected(client, e)) used(0);

@@ -29,6 +29,8 @@ typedef AiModelProbe = ({
   AiChatReply reply,
   Duration? took,
   Future<AiModelPath>? lostPath,
+  // Отказ по стране, и сервис может спросить сервер L×Box.
+  bool askServer,
 });
 
 /// «Проверить»: сервер чата и своя модель, у каждого свой путь. Строки

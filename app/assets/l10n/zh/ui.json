@@ -9241,8 +9241,23 @@
   "Open Google AI Studio": {
     "value": "打开 Google AI Studio"
   },
-  "The key stays on this device. The conversation is kept on our server for 30 days.": {
-    "value": "密钥保留在此设备上。对话在我们的服务器上保留 30 天。"
+  "%s does not answer from this country": {
+    "value": "%s 无法在此国家/地区使用"
+  },
+  "Requests can be sent through the L×Box server. Your key will pass through it.": {
+    "value": "可以通过 L×Box 服务器发送请求。您的密钥将经过该服务器。"
+  },
+  "Through the L×Box server": {
+    "value": "通过 L×Box 服务器"
+  },
+  "Go through the L×Box server": {
+    "value": "通过 L×Box 服务器访问"
+  },
+  "If the service does not answer from your country. The key passes through the server.": {
+    "value": "当服务在您所在的国家/地区无法使用时。密钥会经过服务器。"
+  },
+  "The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days.": {
+    "value": "除非开启“通过 L×Box 服务器访问”，否则密钥保留在此设备上。对话在我们的服务器上保留 30 天。"
   },
   "Enter the key to connect the model.": {
     "value": "请输入密钥以连接模型。"

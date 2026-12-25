@@ -233,6 +233,7 @@ final class AiNoticeEntry extends AiChatEntry {
       this.detail = '',
       this.modelLimit = false,
       this.noConnection = false,
+      this.askServer = false,
       this.retryAt,
       this.limit});
   final AiNoticeKind kind;
@@ -246,6 +247,9 @@ final class AiNoticeEntry extends AiChatEntry {
 
   /// До поставщика модели запрос не дошёл: дело в связи, а не в модели.
   final bool noConnection;
+
+  /// Сервис отказал по стране: предложить спросить его через сервер L×Box.
+  bool askServer;
 
   /// Каким путём он шёл; узнаётся после показа, до этого — `null`.
   AiModelPath? path;
@@ -984,6 +988,7 @@ class AiChatController extends ChangeNotifier {
       a != null &&
       a.provider.same(b.provider) &&
       a.key == b.key &&
+      a.viaServer == b.viaServer &&
       a.level == b.level;
 
   /// Другая сила — со следующего сообщения: начатый ответ доделывают прежние
@@ -1084,7 +1089,33 @@ class AiChatController extends ChangeNotifier {
       reply: r.withDetail(_wordsOf(r, _checks)),
       took: _checks.lastTook,
       lostPath: checkLostPath(r),
+      askServer: _askServer(own, _checks),
     );
+  }
+
+  static bool _askServer(AiOwnModel? own, AiModelCaller models) =>
+      own != null &&
+      own.canViaServer &&
+      !own.viaServer &&
+      models.placeRefused;
+
+  /// Ответ на вопрос карточки [e]: сервис спрашивает сервер L×Box, тот же шаг
+  /// уходит ещё раз.
+  Future<void> goViaServer(AiNoticeEntry e) async {
+    final own = _device.own;
+    if (_busy || own == null) return;
+    e.askServer = false;
+    _device = _device.copyWith(own: own.withVia(true));
+    notifyListeners();
+    await _save(_device);
+    await retry();
+  }
+
+  /// «Не сейчас»: остаётся обычный отказ с «Повторить».
+  void notViaServer(AiNoticeEntry e) {
+    e.askServer = false;
+    _keep();
+    notifyListeners();
   }
 
   /// Путь, которым «Проверить» не дошла до поставщика; `null` — дошла.
@@ -1459,6 +1490,7 @@ class AiChatController extends ChangeNotifier {
             'detail': e.detail,
             if (e.modelLimit) 'limit': true,
             if (e.noConnection) 'no_connection': true,
+            if (e.askServer) 'ask_server': true,
             'path': ?e.path?.toJson(),
             'retry_at': ?e.retryAt?.millisecondsSinceEpoch,
           },
@@ -1637,6 +1669,7 @@ class AiChatController extends ChangeNotifier {
             detail: j['detail'] as String,
             modelLimit: j['limit'] == true,
             noConnection: j['no_connection'] == true,
+            askServer: j['ask_server'] == true,
             retryAt: _time(j['retry_at']))
           ..path = AiModelPath.fromJson(j['path']);
       default:
@@ -2340,6 +2373,7 @@ class AiChatController extends ChangeNotifier {
             detail: _wordsOf(reply, _models),
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
+            askServer: _askServer(_mode, _models),
             retryAt:
                 wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
         entries.add(e);

@@ -14,6 +14,7 @@ import '../../services/format_utils.dart' show formatTimeHm;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/project_links.dart';
 import '../../services/url_launcher.dart' as ul;
+import 'ai_chat_ask_server.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_path_text.dart';
 import 'ai_chat_step.dart';
@@ -835,6 +836,13 @@ class AiNoticeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final e = entry;
+    if (e.askServer) {
+      return AiAskServer(
+        name: chat.ownModel?.provider.name ?? '',
+        onYes: chat.busy ? null : () => unawaited(chat.goViaServer(e)),
+        onNo: chat.busy ? null : () => chat.notViaServer(e),
+      );
+    }
     final closed = chat.closed && identical(chat.entries.lastOrNull, e);
     final red = e.kind == AiNoticeKind.revoked;
     final (icon, text) = switch (e.kind) {

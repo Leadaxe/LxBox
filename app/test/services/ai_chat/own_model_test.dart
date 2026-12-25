@@ -1645,6 +1645,67 @@ void main() {
     });
   });
 
+  group('отказ по стране: спросить сервер L×Box', () {
+    http.Response place(int n, http.Request r) => http.Response(
+        '[{"error":{"code":400,"message":"User location is not supported for '
+        'the API use.","status":"FAILED_PRECONDITION"}}]',
+        400);
+
+    test('вопрос; «Не сейчас» — обычный отказ; ключ серверу не ушёл', () async {
+      await activated();
+      provider = place;
+      await chat.send('hi');
+      expect([notice().kind, notice().askServer], [AiNoticeKind.ownModel, true]);
+      // Вопрос переживает перезапуск.
+      await chat.saved;
+      final again = create();
+      await again.open();
+      expect((again.entries.last as AiNoticeEntry).askServer, isTrue);
+      again.dispose();
+      chat.notViaServer(notice());
+      expect([notice().askServer, chat.ownModel!.viaServer], [false, false]);
+      for (final b in server.raw) {
+        expect(b, isNot(contains(_key)));
+      }
+    });
+
+    test('согласие включает галку, она хранится, шаг повторён', () async {
+      await activated();
+      provider = place;
+      await chat.send('hi');
+      final before = asked.length;
+      provider = (n, r) => http.Response('{"n":$n}', 200);
+      server.finals = [_says('done')];
+      await chat.goViaServer(notice());
+      await idle();
+      expect(chat.ownModel!.viaServer, isTrue);
+      expect(asked.length, greaterThan(before));
+      final saved = AiOwnModel.fromJson(
+          (jsonDecode(await store.file.readAsString()) as Map)['own_model'])!;
+      expect([saved.viaServer, saved.withLevel(AiLevel.medium).viaServer],
+          [true, true]);
+    });
+
+    test('другой отказ и свой адрес — без вопроса', () async {
+      await activated();
+      provider = (n, r) => http.Response('{"error":{"message":"busy"}}', 500);
+      await chat.send('hi');
+      expect(notice().askServer, isFalse);
+      expect(own().canViaServer, isTrue);
+      expect(
+          AiOwnModel(provider: kAiProviders.last, key: _key).canViaServer,
+          isFalse);
+    });
+
+    test('при проверке', () async {
+      await activated();
+      provider = place;
+      final r = await chat.probeOwn(own(), _low);
+      expect(r.askServer, isTrue);
+      expect((await chat.probeOwn(own().withVia(true), _low)).askServer, isFalse);
+    });
+  });
+
   test('ключ с пробелами и переводом строки', () {
     expect(AiOwnModel.cleanKey(' AIza\nSy \u200B12\t3\r\n'), 'AIzaSy123');
   });

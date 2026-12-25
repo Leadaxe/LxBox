@@ -25,7 +25,7 @@ void main() {
     model = (
       reply: const AiChatReply(check: {'ok': true, 'tools': true}),
       took: const Duration(milliseconds: 1180),
-      lostPath: null,
+      lostPath: null, askServer: false
     );
     paths = {'srv': _direct, 'google': _exit};
     opened = [];
@@ -87,7 +87,7 @@ void main() {
       reply: const AiChatReply(
           errorCode: 'own_model_failed', error: {'model_status': 0}),
       took: null,
-      lostPath: Future.value(_direct),
+      lostPath: Future.value(_direct), askServer: false
     );
     expect((await shown(tester)).skip(1), [
       'Google model: no connection · via Direct',
@@ -106,7 +106,7 @@ void main() {
           reply: AiChatReply(
               errorCode: 'x', errorMessage: 'Bad key', error: error),
           took: const Duration(milliseconds: 300),
-          lostPath: null,
+          lostPath: null, askServer: false
         );
     model = refused({'model_status': 401});
     expect((await shown(tester)).skip(1),
@@ -118,7 +118,7 @@ void main() {
       reply: const AiChatReply(
           check: {'ok': true, 'tools': false, 'model': 'gemini-x'}),
       took: const Duration(seconds: 2),
-      lostPath: null,
+      lostPath: null, askServer: false
     );
     expect((await shown(tester)).skip(1), [
       'Google model: answers · 2.0\u00A0s · via Netherlands',
