@@ -8744,6 +8744,9 @@
   "Subscription “%s” and its 1 server": {
     "value": "订阅“%s”及其 1 个服务器"
   },
+  "Reading was interrupted when the app closed. It goes on now.": {
+    "value": "应用关闭时读取被中断，现已继续。"
+  },
   "What will be lost": {
     "value": "将会丢失的内容"
   },

@@ -62,6 +62,9 @@ final class AiDataEntry extends AiChatEntry {
   final Set<AiDataKind> what;
   final String why;
   AiCardState state;
+
+  /// Прервано закрытием приложения, ждёт [AiChatController.resumeReads].
+  bool interrupted = false;
 }
 
 /// Пачка вызовов: изменения — карточкой, чтения — служебными строками.
@@ -81,6 +84,9 @@ final class AiRunEntry extends AiChatEntry {
 
   /// Прочитана с диска: ответы лежат отдельно, [AiAnswerFiles].
   bool fromDisk = false;
+
+  /// Чтения прерваны закрытием приложения, ждут [AiChatController.resumeReads].
+  bool interrupted = false;
 
   /// Пачка показана частями ([aiBatchParts]), карточка — одна из них, [id] у
   /// всех один. Сколько вызовов было до неё.
@@ -130,6 +136,9 @@ final class AiVpnBackEntry extends AiChatEntry {
 
 /// Человек остановил помощника.
 final class AiStoppedEntry extends AiChatEntry {}
+
+/// Чтения прервало закрытие приложения, дальше они пошли сами.
+final class AiResumedEntry extends AiChatEntry {}
 
 /// Подключили свою модель: изменения теперь только после вопроса.
 final class AiAsksFirstEntry extends AiChatEntry {}
@@ -1500,6 +1509,7 @@ class AiChatController extends ChangeNotifier {
             'note': e.note,
           },
         AiStoppedEntry() => {'t': 'stopped'},
+        AiResumedEntry() => {'t': 'resumed'},
         AiAsksFirstEntry() => {'t': 'asks_first'},
         AiVpnBackEntry() => {'t': 'vpn_back', 'error': ?e.error},
         AiSavedEntry() => {
@@ -1612,7 +1622,7 @@ class AiChatController extends ChangeNotifier {
           {for (final k in j['what'] as List) ?AiDataKind.parse(k)},
           j['why'] as String,
           state == AiCardState.running ? AiCardState.waiting : state,
-        );
+        )..interrupted = state == AiCardState.running;
       case 'run':
         final e = AiRunEntry(
           j['id'] as String,
@@ -1672,12 +1682,16 @@ class AiChatController extends ChangeNotifier {
               ...e.carryExtra,
             });
           } else {
-            e.state = AiCardState.waiting;
+            e
+              ..state = AiCardState.waiting
+              ..interrupted = true;
           }
         }
         return e;
       case 'stopped':
         return AiStoppedEntry();
+      case 'resumed':
+        return AiResumedEntry();
       case 'asks_first':
         return AiAsksFirstEntry();
       case 'vpn_back':
@@ -1768,6 +1782,31 @@ class AiChatController extends ChangeNotifier {
 
   /// Текст без ключа своей модели — для файла, который отправляют другим.
   String withoutOwnKey(String text) => _device.own?.hideKey(text) ?? text;
+
+  /// Человек вернулся в чат, а чтения прервало закрытие приложения: они идут
+  /// дальше сами, если разрешены без вопроса, и об этом сказано строкой.
+  /// Изменения сами не повторяются никогда.
+  Future<void> resumeReads() async {
+    await load();
+    if (_busy || _working || _unchecked || _typed) return;
+    for (final e in entries.reversed.toList()) {
+      switch (e) {
+        case AiRunEntry(interrupted: true, state: AiCardState.waiting)
+            when !e.changes:
+          if (!await _isFree(e) || _busy || _working || _typed) return;
+          e.interrupted = false;
+          _log(e.id, 'goes on: the chat is open again');
+          entries.insert(entries.indexOf(e), AiResumedEntry());
+          return approveRun(e);
+        case AiDataEntry(interrupted: true, state: AiCardState.waiting):
+          if (!_granted.containsAll(e.what)) return;
+          e.interrupted = false;
+          entries.insert(entries.indexOf(e), AiResumedEntry());
+          return approveData(e);
+        default:
+      }
+    }
+  }
 
   Future<void> approveData(AiDataEntry e) async {
     if (e.state != AiCardState.waiting || _busy) return;

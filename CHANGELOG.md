@@ -46,6 +46,12 @@
   результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
   раньше чат при нём выключался молча.)
 
+- **AI chat goes on reading after the app was closed.** When you open the chat
+  again, interrupted reads continue by themselves if they are allowed without a
+  question, and a line says so. Changes are never repeated. (RU: AI-чат
+  продолжает чтение, прерванное закрытием приложения. Когда вы снова откроете
+  чат, оно пойдёт дальше само, если разрешено без вопроса, и об этом скажет
+  строка. Изменения сами не повторяются никогда.)
 - **Own model: *Connect* checks the models first.** If one does not fit, it is
   named with the reason, with *Restore defaults* and *Connect anyway*; it takes
   one request per model. A refusal in the chat names the model, a refusal by
@@ -58,13 +64,21 @@
 
 - **WARP over MASQUE servers are no longer switched off with "unknown outbound
   type: masque".** It happened when the app rebuilt the config with its window
-  closed: on a subscription update or on a start from the tile. Servers that are
-  already off have to be switched on once. A server pasted as `masque-client`
-  JSON is accepted too. (RU: Серверы WARP по MASQUE больше не выключаются с
-  ошибкой «unknown outbound type: masque». Так бывало, когда приложение
-  пересобирало конфиг при закрытом окне: при обновлении подписки или старте с
-  плитки. Уже выключенные серверы нужно один раз включить. Принимается и сервер,
-  вставленный как JSON с типом `masque-client`.)
+  closed: on a subscription update or on a start from the tile. Servers switched
+  off this way are on again after the update; those you switched off yourself
+  stay off. A server pasted as `masque-client` JSON is accepted too. (RU: Серверы
+  WARP по MASQUE больше не выключаются с ошибкой «unknown outbound type: masque».
+  Так бывало, когда приложение пересобирало конфиг при закрытом окне: при
+  обновлении подписки или старте с плитки. Выключенные так серверы после
+  обновления снова включены, а выключенные вами остаются выключенными.
+  Принимается и сервер, вставленный как JSON с типом `masque-client`.)
+
+- **A folder takes a server of a type the app does not know.** Such sing-box
+  JSON, `masque-client` included, used to be accepted only as a separate server;
+  a folder answered "No servers found in input". (RU: Папка принимает сервер
+  незнакомого приложению типа. Такой JSON sing-box, в том числе `masque-client`,
+  раньше принимался только отдельным сервером, а папка отвечала «No servers found
+  in input».)
 
 - **AI chat: a damaged link in the assistant's call does not break its step.** And
   if hiding the keys ever fails, the link is hidden whole and the conversation

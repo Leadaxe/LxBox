@@ -41,6 +41,8 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         out.add(aiVpnBackText(e));
       case AiStoppedEntry():
         out.add('■ ${getLocalText.s("Stopped")}');
+      case AiResumedEntry():
+        out.add('✓ ${aiResumedText()}');
       case AiAsksFirstEntry():
         out.add('✓ ${aiAsksFirstText()}');
       case AiSavedEntry():
