@@ -79,6 +79,22 @@ void main() {
         'sub.example.com');
   });
 
+  test('разрешённая не прячется после журнала и после перезапуска', () {
+    for (final always in [false, true]) {
+      final l = AiSecretLabels(delimiter: _d);
+      if (!always) l.decide([sub, node], send: true);
+      final text = 'вот $sub и $node';
+      expect(l.maskText(text, message: true, open: always), text);
+      expect(l.maskText('GET $sub 404; dial $node'), 'GET $sub 404; dial $node');
+      l.maskText(sub, links: true);
+      final again = AiSecretLabels.fromJson(l.toJson());
+      for (final x in [l, again]) {
+        expect(x.linksToAsk(text), isEmpty);
+        expect(x.maskText(text, message: true, open: always), text);
+      }
+    }
+  });
+
   test('не ответил — скрыта, как раньше', () {
     expect(said(sub), startsWith('https://sub.example.com/$_d'));
   });

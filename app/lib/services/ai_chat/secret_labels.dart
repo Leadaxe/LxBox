@@ -99,6 +99,7 @@ class AiSecretLabels {
   /// модели, а удалённый не вернётся ([_forgotten]).
   factory AiSecretLabels.fromJson(Map<String, dynamic> j, {String? ownKey}) {
     final l = AiSecretLabels(delimiter: j['delimiter'] as String);
+    if (j['open'] case final List open) l._open.addAll(open.cast<String>());
     for (final s in (j['secrets'] as List).cast<List>()) {
       final value = s[0];
       // Прежние сборки ключ писали; удалённый узнаётся по виду.
@@ -153,6 +154,12 @@ class AiSecretLabels {
   /// [ownKey] — нынешний ключ своей модели: по нему место узнают при чтении.
   Map<String, Object?> toJson({String? ownKey}) => {
         'delimiter': delimiter,
+        // Ссылка с ключом своей модели — как и сам ключ, не на диск.
+        if (_open.isNotEmpty)
+          'open': [
+            for (final l in _open)
+              if (!_ownKeys.any(l.contains)) l,
+          ],
         'secrets': [
           for (final s in _all)
             if (s.value.isEmpty || _ownKeys.contains(s.value))
@@ -349,7 +356,9 @@ class AiSecretLabels {
     final origin = message ? AiSecretOrigin.message : AiSecretOrigin.other;
     try {
       debugBreak?.call(text);
-      return _render(text, _spans(text, message || links, open), origin, '');
+      // Разрешённая без вопроса — разрешена и в журнале.
+      if (open) decide(linksToAsk(text), send: true);
+      return _render(text, _spans(text, message || links), origin, '');
     } catch (e) {
       return _whenBroken(text, origin, e);
     }
@@ -529,7 +538,7 @@ class AiSecretLabels {
 
   /// Куски текста, на место которых встают метки: ключи внутри ссылок, ключи
   /// INI и JSON, PEM.
-  _Spans _spans(String text, bool message, [bool open = false]) {
+  _Spans _spans(String text, bool message) {
     final out = _Spans();
     void add(int start, int end,
             {String? value, Set<String> home = const {}}) =>
@@ -546,9 +555,8 @@ class AiSecretLabels {
         add(l.start, l.end);
         continue;
       }
-      // Человек разрешил: скрываются только известные ключи.
-      if (message && (open || _open.contains(link)) &&
-          !_webSecrets.contains(link)) {
+      // Человек разрешил: скрываются только известные ключи, и в журнале тоже.
+      if (_open.contains(link) && !_webSecrets.contains(link)) {
         if (l.node) {
           final keys = _nodeKeys(link);
           if (keys == null && _known(link)) {
