@@ -15,6 +15,24 @@ class SubscriptionEntry extends ChangeNotifier {
   /// build), `null` = статуса нет.
   UiMsg? status;
 
+  /// Задача 821 — последняя загрузка упала на проверке сертификата сервера.
+  /// Живёт до перезапуска, как [status].
+  bool certCheckFailed = false;
+
+  /// Задача 821 — ссылка прокси для подписки, которая ни разу не загрузилась,
+  /// а её адрес похож на HTTP(S)-прокси; иначе `null`.
+  String? get proxyLink {
+    final l = _list;
+    if (l is! SubscriptionServers ||
+        l.lastUpdated != null ||
+        l.lastNodeCount > 0 ||
+        l.nodes.isNotEmpty) {
+      return null;
+    }
+    final link = proxyLinkOfBareUrl(l.url.trim());
+    return link == null || parseUri(link) == null ? null : link;
+  }
+
   SubscriptionEntry({
     required ServerList list,
     int? nodeCount,

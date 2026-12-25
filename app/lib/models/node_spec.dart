@@ -6,6 +6,7 @@ import 'emit_context.dart';
 import 'node_entries.dart';
 import 'node_spec_emit.dart' as e;
 import 'node_warning.dart';
+import 'protocol_names.dart';
 import 'singbox_entry.dart';
 import 'tcp_keep_alive_spec.dart';
 import 'template_vars.dart';
@@ -218,6 +219,9 @@ sealed class NodeSpec {
 
   /// Тип протокола — для UI иконок и дебага.
   String get protocol;
+
+  /// Протокол для показа человеку ([shownType]); логика смотрит на [protocol].
+  String get shownProtocol => protocol;
 
   /// §322 — узел-группа (пул автовыбора), а не соединение. У такого нет
   /// адреса: `server`/`port` пусты, пинг берётся у выбранного члена. Гейт для
@@ -727,6 +731,9 @@ final class HttpSpec extends NodeSpec {
 
   @override
   String get protocol => 'http';
+
+  @override
+  String get shownProtocol => shownType(protocol, tls: tls.enabled);
 
   @override
   SingboxEntry emitRaw(TemplateVars vars) => e.emitHttp(this, vars);

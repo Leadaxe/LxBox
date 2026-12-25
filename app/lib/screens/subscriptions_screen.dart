@@ -42,6 +42,7 @@ import '../widgets/new_entry_highlight.dart';
 import 'subscriptions_screen/widgets/parse_input_error_banner.dart';
 import 'subscriptions_screen/widgets/chains_section.dart';
 import 'subscriptions_screen/widgets/link_group_tile.dart';
+import 'subscriptions_screen/widgets/proxy_hint.dart';
 import 'subscriptions_screen/widgets/subscription_entry_tile.dart';
 import 'subscriptions_screen/widgets/subscriptions_empty_state.dart';
 import '../services/l10n/locale_controller.dart';
@@ -839,6 +840,21 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     return false;
   }
 
+  /// Задача 821 — подписка, которая не загрузилась, на деле HTTP(S)-прокси:
+  /// после подтверждения запись становится сервером.
+  Future<void> _addAsProxy(SubscriptionEntry entry) async {
+    _onUserInteractionDismissHighlight();
+    final link = entry.proxyLink;
+    if (link == null) return;
+    final skipCertCheck = await showAddAsProxyDialog(context,
+        link: link, name: entry.name, certCheckFailed: entry.certCheckFailed);
+    if (skipCertCheck == null || !mounted) return;
+    final baseline = _entryIds(widget.subController);
+    final replaced = await widget.subController
+        .replaceSubscriptionWithProxy(entry.id, skipCertCheck: skipCertCheck);
+    if (replaced && mounted) await _regenerateAndSave(entryBaseline: baseline);
+  }
+
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text?.trim() ?? '';
@@ -1452,6 +1468,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                   unawaited(widget.subController.toggleAt(at));
                 },
                 onLaunchUrl: _launchUrl,
+                onAddAsProxy: () => unawaited(_addAsProxy(entry)),
                 onLongPress: (context) => _showContextMenu(context, at, entry),
                 onTap: (context) {
                   _onUserInteractionDismissHighlight();

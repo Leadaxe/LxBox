@@ -2098,7 +2098,7 @@ class _MemberTile extends StatelessWidget {
             : node is AutoSelectSpec && node.isManual
                 // §565 — род ручного выбора и выбранный член.
                 ? [
-                    protocolCaps(node.protocol),
+                    protocolCaps(node.shownProtocol),
                     if (node.manualDefault.isNotEmpty) node.manualDefault,
                   ].join(' · ')
                 : detourNodeSubline(node);

@@ -4,6 +4,7 @@ import '../contract/parse_warnings.dart';
 import '../contract/registry.dart';
 import '../node_hash.dart';
 import 'authored_scope.dart';
+import 'bare_proxy_url.dart';
 import 'body_decoder.dart';
 import 'engine/document.dart';
 import 'ini_parser.dart';
@@ -451,7 +452,8 @@ List<NodeSpec> parseUriLinesPart(
       continue;
     }
     final verdict = XrayDropVerdict();
-    final n = parseUri(l, dropped: verdict);
+    // Задача 821 — обычный `http(s)://` с портом или логином — прокси.
+    final n = parseUri(proxyLinkOfBareUrl(l) ?? l, dropped: verdict);
     if (n != null) {
       nodes.add(n);
     } else if (verdict.reason != null) {

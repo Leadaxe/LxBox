@@ -66,6 +66,7 @@ import '../services/parser/parse_env_snapshot.dart';
 import '../services/parser/source_classify.dart';
 import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
+import '../services/parser/bare_proxy_url.dart';
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
@@ -1254,7 +1255,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint,
       UserSource origin = UserSource.paste,
       String subscriptionName = ''}) async {
-    final pasted = input.trim();
+    // Задача 821 — несколько обычных `http(s)://`, и все — прокси: список
+    // серверов, как несколько ссылок любой другой схемы.
+    final pasted = proxyListOfBareUrls(input) ?? input.trim();
     if (pasted.isEmpty) return;
     _usageOrigin(isSubscriptionUrl(pasted)
         ? UsageFirstServer.subscription
@@ -1954,6 +1957,58 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     );
     await _persist();
     notifyListeners();
+  }
+
+  /// Задача 821 — подписка [id], которая ни разу не загрузилась, становится
+  /// HTTP(S)-прокси по тому же адресу ([SubscriptionEntry.proxyLink]) на своём
+  /// месте в списке. Имя, данное подписке, важнее имени после `#`.
+  /// [skipCertCheck] — не проверять сертификат прокси. `false` — заменять
+  /// нечего: записи нет или она успела загрузиться.
+  Future<bool> replaceSubscriptionWithProxy(String id,
+      {bool skipCertCheck = false}) async {
+    final diskKeys = await SettingsStorage.getSourceKeys();
+    final index = _entries.indexWhere((e) => e.id == id);
+    if (index < 0) return false;
+    final entry = _entries[index];
+    var raw = entry.proxyLink;
+    if (raw == null) return false;
+    if (skipCertCheck) raw = proxyLinkWithoutCertCheck(raw);
+    final given = entry.name.trim();
+    if (given.isNotEmpty) raw = rawWithName(raw, given);
+    final spec = parseUri(raw);
+    if (spec == null) return false;
+    final old = entry.list;
+    final server = _autoEmoji(UserServer(
+      id: newUuidV4(),
+      name: '',
+      enabled: old.enabled,
+      tagPrefix: old.tagPrefix,
+      detourPolicy: old.detourPolicy,
+      tls: old.tls,
+      origin: UserSource.paste,
+      rawBody: raw,
+      nodes: [spec],
+    ));
+    final before = _lists();
+    // Соседка сверху в общем списке — может быть цепочкой или группой.
+    final diskAt = diskKeys.indexOf(sourceKeyForIdOf(id));
+    final prevKey = diskAt > 0 ? diskKeys[diskAt - 1] : null;
+    _entries[index] =
+        SubscriptionEntry(list: server, nodeCount: server.nodes.length);
+    forgetSubscriptionFormat(id);
+    final freed = await _freeNewNames(before);
+    await _relink(
+      before,
+      renamed: freed,
+      goneContainers: {id},
+      subject: NodeLinkSubject.of(old, name: entry.displayName),
+    );
+    await _persist();
+    if (diskAt >= 0) await _placeOnDiskAfterKey(prevKey, [server.id]);
+    notifyListeners();
+    AppLog.I.info('Subscription replaced with an HTTP proxy server: '
+        '${maskSubscriptionUrl((old as SubscriptionServers).url)}');
+    return true;
   }
 
   Future<void> renameAt(int index, String name) async {
@@ -3141,6 +3196,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     var compositionChanged = false;
     try {
       entry.status = const SubStatusFetching();
+      entry.certCheckFailed = false;
       // Помечаем попытку до начала fetch'а, чтобы при крэше app
       // (или kill процесса) AutoUpdater всё равно увидел, что мы пробовали.
       //
@@ -3465,6 +3521,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     } catch (e) {
       timing = null;
       AppLog.I.error('Fetch failed for $shortUrl: $e');
+      entry.certCheckFailed = '$e'.contains('CERTIFICATE_VERIFY_FAILED');
       entry.status = entry.nodeCount > 0
           ? SubStatusUpdateFailed(entry.nodeCount, reason: humanizeError(e))
           : PrefixedMsg(ErrPrefix.error, RawMsg('$e'));

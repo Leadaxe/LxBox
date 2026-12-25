@@ -32,7 +32,7 @@ class RuleTargetServer {
   final String tag;
   final RuleTargetKind kind;
 
-  /// Протокол узла (`vless`, …) — у [RuleTargetKind.server].
+  /// Протокол узла для показа (`vless`, …) — у [RuleTargetKind.server].
   final String protocol;
 
   /// Число членов группы или позиций цепочки.
@@ -350,7 +350,7 @@ List<RuleTargetServer> collectRuleTargetServers({
         kind: node.protocol == 'tailscale'
             ? RuleTargetKind.tailscale
             : RuleTargetKind.server,
-        protocol: node.protocol,
+        protocol: node.shownProtocol,
         folderId: folder?.id ?? '',
         folderName: folder?.name ?? '',
       ),

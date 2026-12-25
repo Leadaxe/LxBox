@@ -1,6 +1,8 @@
 import '../../models/body_address.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
+import '../../services/l10n/count_label.dart';
+import '../../services/parser/bare_proxy_url.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/lxbox_links.dart';
 import '../../services/parser/body_decoder.dart';
@@ -118,6 +120,9 @@ String lxboxLinkErrorText(String message) => switch (message) {
     };
 
 ClipboardAnalysis analyzeClipboard(String text) {
+  // Задача 821 — список обычных `http(s)://`-прокси импорт добавит серверами.
+  final proxies = proxyListOfBareUrls(text);
+  if (proxies != null) return _proxyListAnalysis(proxies);
   // Контракт 1.1.176 — ссылка-указатель на подписку показывается подпиской:
   // импорт заведёт её по адресу из ссылки (`addFromInput`).
   text = subscriptionUrlOfLink(text) ?? text;
@@ -204,6 +209,25 @@ ClipboardAnalysis analyzeClipboard(String text) {
   if (printed != null) return printed;
 
   return ClipboardAnalysis(type: 'unknown', title: getLocalText.s("Unknown"), subtitle: '');
+}
+
+/// Превью списка прокси: сколько серверов и первый из них — список бывает на
+/// сотни строк, а окно не прокручивается.
+ClipboardAnalysis _proxyListAnalysis(String links) {
+  final dropped = <NodeWarning>[];
+  final nodes = parseAll(decode(links), dropped: dropped);
+  final first = nodes.isEmpty ? null : nodes.first;
+  final subtitle = first == null
+      ? ''
+      : [first.label, addressText(first.server, first.port)]
+          .where((t) => t.isNotEmpty)
+          .join('\n');
+  return ClipboardAnalysis(
+    type: 'direct',
+    title: countLabel(nodes.length,
+        getLocalText.plural("%d nodes", nodes.length), getLocalText.s("1 node")),
+    subtitle: nodes.length > 1 ? '$subtitle …' : subtitle,
+  ).withDropped(dropped);
 }
 
 /// Вид [text] объявляет контейнер (`container.scheme`) — превью ссылки этой

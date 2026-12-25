@@ -285,7 +285,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   String get _sourceTabLabel {
     if (_autoGroup != null) return getLocalText.s("Source");
     if (_isAwg) return 'AmneziaWG'; // l10n-exempt: protocol name
-    final p = _node?.protocol ?? '';
+    final p = _node?.shownProtocol ?? '';
     // l10n-exempt: protocol names
     const names = {
       'vless': 'VLESS',
@@ -300,6 +300,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       'ssh': 'SSH',
       'socks': 'SOCKS',
       'http': 'HTTP',
+      'https': 'HTTPS',
       'wireguard': 'WireGuard',
       'masque': 'MASQUE',
       'tailscale': 'Tailscale',
@@ -378,7 +379,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // подпись «AmneziaWG (wireguard)», чтобы юзер видел, что это AWG-разновидность.
     _scheme = _isAwg
         ? 'AmneziaWG (wireguard)' // l10n-exempt: protocol name
-        : node.protocol;
+        : node.shownProtocol;
     // §435 — у безадресного узла нет «server:port»: Tailscale входит в
     // tailnet сам (tsnet), группа §322 — правило выбора. «:0» не показываем.
     _serverInfo = node is TailscaleSpec
