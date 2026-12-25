@@ -170,7 +170,9 @@ data is sent by the chat.
 
 While it is on, your messages, app settings and logs go to the L×Box chat server
 and to an AI service; with your own key — to the service you chose, Google or the
-address you entered yourself, from the phone and under that key. Keys, passwords and the secret part of subscription links in the settings are
+address you entered yourself, under that key: from the phone or, if you turned on
+**Go through the L×Box server**, from the chat server, and then the key passes through
+it. Keys, passwords and the secret part of subscription links in the settings are
 replaced with labels before sending. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
 
