@@ -115,26 +115,25 @@ void main() {
       expect(calls, 1);
     });
 
-    test('пустой ответ НЕ кэшируется — следующая сборка спросит снова',
-        () async {
-      // Пусто значит «ядро не ответило», а не «версии нет». Закэшировав его,
-      // мы бы навсегда зафиксировали fail-open вердикт по сорванному вызову.
+    test('ядро не ответило — версия вкомпилированного, следующая сборка '
+        'спросит снова', () async {
       var calls = 0;
       Future<String> read() async {
         calls++;
         return calls == 1 ? '' : '1.14.0-lx.27-rc.6';
       }
 
-      expect(await CoreVersionCache.ensure(read), '');
+      expect(await CoreVersionCache.ensure(read), CoreVersionCache.bundled);
       expect(await CoreVersionCache.ensure(read), '1.14.0-lx.27-rc.6');
       expect(calls, 2);
     });
 
-    test('исключение канала гасится в пустую строку (fail-open)', () async {
+    test('исключение канала — тоже версия вкомпилированного ядра', () async {
       expect(
           await CoreVersionCache.ensure(() async => throw StateError('no core')),
-          '');
-      expect(coreSupportsChain(CoreVersionCache.value), isTrue);
+          CoreVersionCache.bundled);
+      expect(CoreVersion.parse(CoreVersionCache.bundled), isNotNull);
+      expect(CoreVersionCache.value, isEmpty);
     });
   });
 }

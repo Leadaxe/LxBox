@@ -34,6 +34,16 @@
 
 ### Fixed
 
+- **WARP over MASQUE servers are no longer switched off with "unknown outbound
+  type: masque".** It happened when the app rebuilt the config with its window
+  closed: on a subscription update or on a start from the tile. Servers that are
+  already off have to be switched on once. A server pasted as `masque-client`
+  JSON is accepted too. (RU: Серверы WARP по MASQUE больше не выключаются с
+  ошибкой «unknown outbound type: masque». Так бывало, когда приложение
+  пересобирало конфиг при закрытом окне: при обновлении подписки или старте с
+  плитки. Уже выключенные серверы нужно один раз включить. Принимается и сервер,
+  вставленный как JSON с типом `masque-client`.)
+
 - **AI chat: a damaged link in the assistant's call does not break its step.** And
   if hiding the keys ever fails, the link is hidden whole and the conversation
   goes on. (RU: AI-чат: испорченная ссылка в вызове помощника не обрывает его шаг.
