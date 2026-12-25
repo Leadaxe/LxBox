@@ -656,6 +656,12 @@ on 29 servers, and the card named it after the first of them.
 связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
 писать как идут». The look is by the mockups, approved by AI PM.
 
+- **Connect** asks every model that has not been checked yet (one request each). All fit: it
+  connects at once. Otherwise «Did not pass the check:» lists them with reasons, with *Restore
+  defaults*, and the button becomes *Connect anyway*: no ban. For Google without a list the text is
+  «The ones below are already chosen» instead of «Type the names by hand»: people typed the name
+  of their key there. A refusal in the chat starts with the name of the model; a refusal by country
+  has a line «Request path: via <server> · <Direction> · pool of N servers», a fact without advice.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button

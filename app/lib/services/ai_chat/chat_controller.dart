@@ -240,6 +240,7 @@ final class AiNoticeEntry extends AiChatEntry {
   AiNoticeEntry(this.kind,
       {this.message = '',
       this.detail = '',
+      this.model = '',
       this.modelLimit = false,
       this.noConnection = false,
       this.retryAt,
@@ -249,6 +250,9 @@ final class AiNoticeEntry extends AiChatEntry {
 
   /// Слова поставщика модели.
   final String detail;
+
+  /// Какая модель ответила отказом.
+  final String model;
 
   /// Исчерпан лимит модели: у другой он свой.
   final bool modelLimit;
@@ -1467,6 +1471,7 @@ class AiChatController extends ChangeNotifier {
             't': 'own_refused',
             'message': e.message,
             'detail': e.detail,
+            if (e.model.isNotEmpty) 'model': e.model,
             if (e.modelLimit) 'limit': true,
             if (e.noConnection) 'no_connection': true,
             'path': ?e.path?.toJson(),
@@ -1649,6 +1654,7 @@ class AiChatController extends ChangeNotifier {
         return AiNoticeEntry(AiNoticeKind.ownModel,
             message: j['message'] as String,
             detail: j['detail'] as String,
+            model: '${j['model'] ?? ''}',
             modelLimit: j['limit'] == true,
             noConnection: j['no_connection'] == true,
             retryAt: _time(j['retry_at']))
@@ -2377,12 +2383,13 @@ class AiChatController extends ChangeNotifier {
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
             detail: _wordsOf(reply, _models),
+            model: _models.lastModel,
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
             retryAt:
                 wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
         entries.add(e);
-        unawaited(path?.then((p) {
+        unawaited((path ?? _models.placePath)?.then((p) {
           e.path = p;
           if (entries.contains(e)) _keep();
           notifyListeners();

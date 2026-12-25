@@ -1,11 +1,14 @@
 // 802 — своя модель: «соединения не было» и «модель не ответила» — разные
 // отказы, и у первого есть путь, которым шёл запрос.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/ai_chat/ai_level.dart';
 import 'package:lxbox/services/ai_chat/model_path.dart';
 import 'package:lxbox/services/usage_stats/usage_sender.dart' show UsagePath;
@@ -224,6 +227,36 @@ void main() {
       // Имя адреса бывает только в назначении.
       live = [conn('Свой', 1500, domain: '', destination: 'google.example:443')];
       expect((await find()).exit, 'Свой');
+    });
+
+    test('пул: сколько серверов, и при обрыве; без группы — нет', () async {
+      final home = HomeController();
+      DebugRegistry.I.home = home;
+      addTearDown(() {
+        DebugRegistry.I.home = null;
+        home.dispose();
+      });
+      home.debugSetConfigRaw(jsonEncode({
+        'outbounds': [
+          {
+            'type': 'urltest',
+            'tag': 'vpn-4-auto',
+            'outbounds': [for (var i = 0; i < 12; i++) 'n$i'],
+            'balancer': {'pool': 10},
+          },
+        ],
+      }));
+      check = () => route(direction: 'vpn-4', exit: 'x');
+      live = [conn('Свой', 1500)];
+      expect((await find()).pool, 10);
+      final p =
+          await AiModelPath.ofModel('https://google.example/', lost);
+      expect([p.exit, p.pool], ['', 10]);
+      expect(AiModelPath.fromJson(p.toJson())!.pool, 10);
+      live = [conn('Свой', 1500, groups: ['vpn-4'])];
+      expect((await find()).pool, 0);
+      live = [];
+      expect((await find()).pool, 0);
     });
 
     test('кто принёс ответ, не понять — одно направление', () async {

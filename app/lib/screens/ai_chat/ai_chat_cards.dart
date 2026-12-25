@@ -869,7 +869,11 @@ class AiNoticeCard extends StatelessWidget {
         ),
       AiNoticeKind.ownModel => (
           Icons.error_outline,
-          e.detail.isEmpty ? e.message : '${e.message}\n${e.detail}',
+          [
+            e.message,
+            if (e.detail.isNotEmpty)
+              e.model.isEmpty ? e.detail : '${e.model}: ${e.detail}',
+          ].join('\n'),
         ),
       AiNoticeKind.message => (Icons.info_outline, e.message),
       AiNoticeKind.undoFailed => (
@@ -936,6 +940,16 @@ class AiNoticeCard extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(text, style: TextStyle(color: fg)),
+            if (e.kind == AiNoticeKind.ownModel && !e.noConnection)
+              if (e.path case final p?)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(getLocalText.s("Request path: %s", aiPathWhole(p)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .bodySmall
+                          ?.copyWith(color: cs.onSurfaceVariant)),
+                ),
             if (e.kind == AiNoticeKind.ownModel)
               if (e.retryAt case final at?) _RetryIn(at),
             if (e.noConnection)
