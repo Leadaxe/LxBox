@@ -65,7 +65,7 @@ void main() {
         (tester) async {
       final handle = tester.ensureSemantics();
       await host(tester, [row]);
-      final node = tester.getSemantics(find.byType(BlockHint));
+      final node = tester.getSemantics(find.bySemanticsLabel(long));
       expect(node.label, long);
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
       handle.dispose();
