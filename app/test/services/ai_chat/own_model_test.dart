@@ -1882,8 +1882,8 @@ void main() {
           key: 'my-own-key-123456'));
       asked.clear();
       provider = (n, r) => http.Response(
-          '{"error":{"code":"unsupported_country_region_territory",'
-          '"message":"Country, region, or territory not supported"}}',
+          // Только слова: код в их описании не назван.
+          '{"error":{"message":"Country, region, or territory not supported"}}',
           403);
       await chat.send('hi');
       expect([notice().askServer, asked.length], [true, 1]);

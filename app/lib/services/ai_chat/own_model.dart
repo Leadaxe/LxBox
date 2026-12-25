@@ -654,7 +654,9 @@ class AiModelCaller {
   static final _aboutPlace =
       RegExp('FAILED_PRECONDITION|location is not supported'
           // OpenAI и те, кто отвечает как он.
-          '|unsupported_country_region_territory');
+          '|unsupported_country_region_territory'
+          '|country, region, or territory not supported',
+          caseSensitive: false);
 
   /// Те же признаки, что у сервера чата.
   static final _aboutKey = RegExp(
