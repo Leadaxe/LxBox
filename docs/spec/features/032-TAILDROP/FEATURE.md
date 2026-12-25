@@ -320,7 +320,7 @@ Node deleted   → its Taildrop directory removed with its state
   this spec are the current values, and the contract wins on a mismatch. The
   source of a clip is the Taildrop sender, the file name carries no marker.
 - **Core API for the app** (present in the lx.29 pin): `subscribeTaildropInbox`,
-  `sendTaildropFiles` (+ `TaildropSendSession.writeChunk` / `finishFile`),
+  `sendTaildropFiles` (the core pulls data through `TaildropSendHandler.readChunk`),
   `downloadTaildropFile`, `deleteTaildropFile`, `cancelTaildropReceiving`,
   `markTaildropInboxRead`; the node status has `canShareFiles`, a peer has
   `canReceiveFiles` (the core already applied the send right and own/foreign).

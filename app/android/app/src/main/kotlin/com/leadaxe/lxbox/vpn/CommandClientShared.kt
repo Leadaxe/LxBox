@@ -214,6 +214,16 @@ internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
     )
 }
 
+/// С 1.15.0-lx.1-rc.12 подписка на входящие узла с `disable_taildrop` кончается
+/// этой ошибкой (`adapter.ErrTaildropDisabled`); раньше ядро отдавало пустой список.
+internal fun isTaildropDisabledError(message: String): Boolean =
+    message.contains("Taildrop is disabled on this node")
+
+/// Пустой снимок входящих [tag] — то, что ядро отдавало у выключенного Taildrop.
+internal fun emptyTaildropInboxMap(tag: String): Map<String, Any> = mapOf(
+    "tag" to tag, "files" to emptyList<Any>(), "receiving" to emptyList<Any>(),
+)
+
 internal fun taildropInboxMap(inbox: TaildropInbox, tag: String): Map<String, Any> {
     return mapOf(
         "tag" to inbox.endpointTag.ifEmpty { tag },
@@ -350,7 +360,10 @@ internal fun taildropInboxOnceCall(tag: String, timeoutMs: Long): Map<String, An
             }
 
             override fun onError(message: String) {
-                runCatching { latch.countDown() }
+                runCatching {
+                    if (isTaildropDisabledError(message)) out.set(emptyTaildropInboxMap(tag))
+                    latch.countDown()
+                }
             }
         })
         latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
