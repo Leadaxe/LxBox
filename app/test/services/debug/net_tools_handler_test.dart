@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
-import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -14,7 +13,6 @@ import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/server.dart';
 import 'package:lxbox/services/diagnostics/exact_time.dart';
-import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../../parser/engine_test_setup.dart';
@@ -133,7 +131,6 @@ void main() {
       'addresses': ['192.0.2.1'], 'error': '', //
     });
     // Подставной HttpClient биндинга отвечает 400 — сайт «достигнут».
-    await SettingsStorage.setDirections([Direction(tag: 'vpn-1', label: 'Main')]);
     final exits = await call('POST', 'exits', body: {'url': 'x.com'});
     expect([exits['outcome'], exits['complete'], exits['results']],
         ['vpn_off', false, isEmpty]);
@@ -167,6 +164,9 @@ void main() {
         isEmpty);
     expect(DebugRegistry.I.home!.state.activeInGroup, 'b');
     await expectLater(call('POST', 'exits', body: {'url': 'x.com', 'exits': ['nope']}),
+        throwsA(isA<NotFound>()));
+    await expectLater(
+        call('POST', 'exits', body: {'url': 'x.com', 'direction': 'nope'}),
         throwsA(isA<NotFound>()));
   });
 

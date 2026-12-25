@@ -1,10 +1,5 @@
-import 'dart:convert';
-
-import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../controllers/home_controller.dart';
 import '../../../models/config_node.dart';
-import '../../../vpn/box_vpn_client.dart';
-import '../../../vpn/cc_channel.dart';
 import '../../diagnostics/connection_test.dart';
 import '../../diagnostics/dns_lookup.dart';
 import '../../diagnostics/dns_message.dart' show kDnsTypes;
@@ -12,20 +7,15 @@ import '../../diagnostics/dns_server_query.dart';
 import '../../diagnostics/exact_time.dart';
 import '../../diagnostics/exit_scan.dart';
 import '../../diagnostics/key_tools.dart';
-import '../../diagnostics/match_route.dart';
 import '../../diagnostics/net_target.dart';
-import '../../diagnostics/route_check.dart';
 import '../../diagnostics/rule_set_search.dart';
-import '../../diagnostics/system_dns.dart';
+import '../../diagnostics/tool_runs.dart';
 import '../../diagnostics/whois.dart';
-import '../../selector_info.dart';
-import '../../subscription/user_agent.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '_body.dart';
 import '_shared.dart' show fieldBool, fieldString;
-import 'nodes_measure.dart' show tagsOfDirections;
 
 /// Задача 822 — инструменты сети и ключей. Все только читают: ни выбор
 /// серверов, ни настройки не меняются. Имена полей — общие с лаунчером.
@@ -35,16 +25,8 @@ Future<ExactTimeResult> Function(List<NtpServer> servers) exactTimeCheck =
     (servers) => checkExactTime(servers: servers);
 Future<WhoisResult> Function(NetTarget target) whoisLookup = lookupWhois;
 
-Future<bool> _vpnUp() async => (await BoxVpnClient().getVpnStatus()).isUp;
-
-Map<String, dynamic> _config(DebugContext ctx) {
-  try {
-    final v = jsonDecode(ctx.home?.state.configRaw ?? '');
-    return v is Map<String, dynamic> ? v : const {};
-  } on FormatException {
-    return const {};
-  }
-}
+Map<String, dynamic> _config(DebugContext ctx) =>
+    toolsConfig(ctx.home?.state.configRaw ?? '');
 
 String _text(Map<String, dynamic> body, String key) =>
     fieldString(body, key)?.trim() ?? '';
@@ -133,13 +115,7 @@ Future<Map<String, Object?>> netToolKeys(
 Future<Map<String, Object?>> netToolRuleSets(
     DebugRequest req, DebugContext ctx) async {
   final target = _target(strictBody(req, const {'target'}), 'target');
-  final config = _config(ctx);
-  final r = (await _vpnUp() ? await MatchRoute.ruleSets(target) : null) ??
-      await searchRuleSets(
-        target,
-        await collectRuleSets(config: config),
-        resolve: (d) => resolveRealAddresses(d, fakeIpRanges(config)),
-      );
+  final r = await findRuleSets(target, _config(ctx));
   List<Object?> owners(RuleSetSource s) => [
         for (final o in s.rules)
           {
@@ -197,7 +173,7 @@ Future<Map<String, Object?>> netToolDns(
     throw const BadRequest('server: https://…, tls://host, IP or IP:port');
   }
   final r = await lookupDns(target,
-      types: types, server: server, vpnUp: await _vpnUp());
+      types: types, server: server, vpnUp: await toolsVpnUp());
   return {
     'outcome': r.answers.any((a) => a.outcome == DnsOutcome.ok)
         ? 'ok'
@@ -274,44 +250,10 @@ Future<Map<String, Object?>> netToolRoute(
   final udp = fieldBool(body, 'udp') ?? false;
   final target = NetTarget.parse(url) ??
       (throw const BadRequest('body must contain a valid "url"'));
-  final RouteCheck r;
-  final String outcome;
-  if (!await _vpnUp()) {
-    // Без ядра виден только ответ DNS сети.
-    final dns = target.isIp
-        ? null
-        : await askSystemDns(target.value, const ['A', 'AAAA']);
-    r = RouteCheck(
-      dnsServer: dns?.server,
-      addresses: dns?.addresses.toList() ?? [target.value],
-      dnsError: dns?.error ?? '',
-    );
-    outcome = 'vpn_off';
-  } else if (await MatchRoute.route(url, app: app, udp: udp) case final got?) {
-    r = got;
-    outcome = got.error.isEmpty ? 'ok' : 'failed';
-  } else {
-    final cc = CcChannel.instance;
-    if (cc.connectionTestBusy) {
-      r = const RouteCheck();
-      outcome = 'busy';
-    } else {
-      final trace = await cc.connectionTestByRules(
-          link: url,
-          packageName: app,
-          depth: ConnectionTestDepth.route,
-          network: udp ? 'udp' : '');
-      final got = routeCheckOfTrace(trace,
-          host: target.value,
-          config: ctx.home?.state.activeModel ?? const ParsedConfig.empty());
-      r = got;
-      outcome = switch (got.error) {
-        '' => 'ok',
-        'timeout' || 'busy' => got.error,
-        _ => 'failed',
-      };
-    }
-  }
+  final (:outcome, route: r) = await findRoute(url, target,
+      app: app,
+      udp: udp,
+      config: ctx.home?.state.activeModel ?? const ParsedConfig.empty());
   final known = outcome == 'ok';
   return {
     'outcome': outcome,
@@ -353,67 +295,21 @@ int _int(Map<String, dynamic> body, String key, int fallback, int max) {
   return v;
 }
 
-/// Серверы для обхода: сначала выбранный, дальше по известной задержке;
-/// не измеренные — в порядке конфига, не ответившие — последними.
-List<String> orderExits(Iterable<String> tags,
-    {String? selected, required int? Function(String tag) delayOf}) {
-  int rank(String t) => switch (delayOf(t)) {
-        _ when t == selected => -1,
-        null => 1 << 29,
-        final d when d < 0 => 1 << 30,
-        final d => d,
-      };
-  final list = tags.toList();
-  final place = {for (final (i, t) in list.indexed) t: i};
-  return list
-    ..sort((a, b) {
-      final c = rank(a).compareTo(rank(b));
-      return c != 0 ? c : place[a]!.compareTo(place[b]!);
-    });
-}
-
-Future<List<String>> _exitsOf(HomeController home, String direction,
-    Object? wanted) async {
+/// Серверы запроса: названные или вся группа.
+List<String> _exitsOf(HomeController home, String direction, Object? wanted) {
   final model = home.state.activeModel;
-  if (wanted != null) {
-    if (wanted is! List || wanted.isEmpty || wanted.any((e) => e is! String)) {
-      throw const BadRequest('exits: a list of server tags');
-    }
-    for (final t in wanted) {
-      if (model[t as String] == null) throw NotFound('exit: $t');
-    }
-    return {...wanted.cast<String>()}.toList();
+  if (wanted == null) {
+    if (model[direction] == null) throw NotFound('direction: $direction');
+    return exitsOfGroup(model, direction, delayOf: home.state.delayOf);
   }
-  final inside = await tagsOfDirections([direction], model);
-  String? selected = direction;
-  for (var i = 0; i < 8 && selected != null; i++) {
-    if (model[selected]?.raw['outbounds'] is! List) break;
-    selected = SelectorInfo.I.selectedOf(selected);
+  if (wanted is! List || wanted.isEmpty || wanted.any((e) => e is! String)) {
+    throw const BadRequest('exits: a list of server tags');
   }
-  return orderExits(
-    [
-      for (final n in model.nodes)
-        if (inside.contains(n.tag) &&
-            !n.isControl &&
-            !model.hasNoInternetRoute(n.tag))
-          n.tag,
-    ],
-    selected: selected,
-    delayOf: home.state.delayOf,
-  );
+  for (final t in wanted) {
+    if (model[t as String] == null) throw NotFound('exit: $t');
+  }
+  return {...wanted.cast<String>()}.toList();
 }
-
-/// Одна проверка через тег работающего ядра. Тело не нужно — один байт.
-Future<ExitCheckResult> _checkByCore(String url, String exit) async =>
-    ExitCheckResult.ofTrace(
-      exit == kDirectOutboundTag ? '' : exit,
-      await CcChannel.instance.connectionTestOnce(
-          link: url,
-          tag: exit,
-          userAgent: resolveAppUserAgent(),
-          maxBytes: 1,
-          timeout: kExitCheckTimeout),
-    );
 
 Map<String, Object?> _exit(ExitCheckResult r) => {
       'outcome': r.outcome,
@@ -437,14 +333,12 @@ Future<Map<String, Object?>> netToolExits(
   if (direction.isEmpty && body['exits'] == null) {
     throw const BadRequest('no group is selected: name "direction"');
   }
-  final exits = await _exitsOf(home, direction, body['exits']);
-  final up = await _vpnUp();
-  final r = await ExitScan(
-    exits: up ? exits : const [],
-    check: (tag) => _checkByCore(url, tag),
-    checkDirect: () => up
-        ? _checkByCore(url, kDirectOutboundTag)
-        : checkDirectWithoutCore(url),
+  final exits = _exitsOf(home, direction, body['exits']);
+  final up = await toolsVpnUp();
+  final r = await exitScan(
+    url,
+    exits,
+    vpnUp: up,
     // Названные серверы проверяются все.
     limit: body['exits'] != null && body['limit'] == null
         ? kExitScanMaxLimit

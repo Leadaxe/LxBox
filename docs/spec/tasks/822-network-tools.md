@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: the logic and the Debug API are written; the screens wait for the approved drawing |
+| Status | In progress: written; not checked on the emulator |
 | Start date | 2026-12-26 |
 | End date | — |
 | Related specs | [013-DIAGNOSTICS](../features/013-DIAGNOSTICS/FEATURE.md), [027-DEBUG_API](../features/027-DEBUG_API/FEATURE.md), [url-check](../features/013-DIAGNOSTICS/FUNCTIONS/url-check.md) |
@@ -56,6 +56,14 @@ routes are in [`debug-api-reference.md`](../../api/debug-api-reference.md).
 - **`MatchRoute`.** The core will get a call that names the rule and the sets at
   once. `match_route.dart` is the place for it: it answers `null` until then.
 
+### Screens
+
+The Diagnostics section is a list in three blocks instead of a row of tabs; the
+owner approved the drawing on 2026-12-26. "Where it goes" is the start of the
+address check, not a tool of its own. The way is counted on Enter or after 0.8 s
+of silence; a new count cancels the old one. The depth, headers and "From
+scratch" rows stay under a result, so a check can be repeated another way.
+
 ### Who receives the address
 
 The Debug API help names the receiver: NTP servers of Cloudflare, Google and
@@ -94,5 +102,4 @@ rule sets and exits on a running core.
 
 ## Unresolved / follow-up
 
-- The screens.
 - `MatchRoute` after the core release.

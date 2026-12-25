@@ -5,10 +5,10 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/config_node.dart';
-import 'package:lxbox/services/debug/handlers/net_tools.dart' show orderExits;
 import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/exit_scan.dart';
 import 'package:lxbox/services/diagnostics/route_check.dart';
+import 'package:lxbox/services/diagnostics/tool_runs.dart';
 
 void main() {
   Future<ExitCheckResult> direct() async =>

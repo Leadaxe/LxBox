@@ -15,6 +15,7 @@ class RouteCheck {
     this.dnsRule,
     this.addresses = const [],
     this.dnsError = '',
+    this.dnsMs = 0,
     this.ruleIndex,
     this.ruleText,
     this.action = '',
@@ -30,6 +31,9 @@ class RouteCheck {
   final String? dnsServer, dnsRule;
   final List<String> addresses;
   final String dnsError;
+
+  /// Сколько ждали первый ответ с адресом.
+  final int dnsMs;
 
   /// Номер и условия правила; `null` — ни одно не подошло.
   final int? ruleIndex;
@@ -85,12 +89,14 @@ RouteCheck routeCheckOfTrace(
   String? dnsServer, dnsRule;
   final addresses = <String>[];
   final dnsErrors = <String>[];
+  var dnsMs = 0;
   for (final s in stages.where((s) => s.kind == 'app_dns')) {
     if (s.result == StageResult.failed) dnsErrors.add(s.error);
     for (final a in s.attrsOf('answer')) {
       final r = parseCoreAnswer(a, host);
       if (r != null && (r.type == 'A' || r.type == 'AAAA')) {
         addresses.add(r.value);
+        if (dnsMs == 0) dnsMs = s.durationMs;
       }
     }
     if (s.attr('dns_rule').isNotEmpty) dnsRule ??= s.attr('dns_rule');
@@ -110,6 +116,7 @@ RouteCheck routeCheckOfTrace(
       dnsRule: dnsRule,
       addresses: addresses,
       dnsError: addresses.isEmpty ? dnsErrors.firstOrNull ?? '' : '',
+      dnsMs: dnsMs,
       error: error.isNotEmpty
           ? error
           : trace.rootStage?.error ?? 'the core named no route',
@@ -153,6 +160,7 @@ RouteCheck routeCheckOfTrace(
     dnsRule: dnsRule,
     addresses: addresses,
     dnsError: addresses.isEmpty ? dnsErrors.firstOrNull ?? '' : '',
+    dnsMs: dnsMs,
     ruleIndex: m == null ? null : int.parse(m[1]!),
     ruleText: m?[2],
     action: action.isEmpty ? 'route' : action.split('(').first,

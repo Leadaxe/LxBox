@@ -5268,6 +5268,432 @@
   "Source: local file": {
     "value": "Источник: локальный файл"
   },
+  "Opens the site and shows its answer": {
+    "value": "Открывает сайт и показывает его ответ"
+  },
+  "Connects to the server and sends nothing to the site": {
+    "value": "Соединяется с сервером, сайту ничего не шлёт"
+  },
+  "The rule and the server, without a connection": {
+    "value": "Правило и сервер, без соединения"
+  },
+  "Only the DNS answer": {
+    "value": "Только ответ DNS"
+  },
+  "Depth": {
+    "value": "Глубина"
+  },
+  "Site": {
+    "value": "Сайт"
+  },
+  "Rules may depend on the app": {
+    "value": "Правила могут зависеть от программы"
+  },
+  "Headers": {
+    "value": "Заголовки"
+  },
+  "Check again": {
+    "value": "Проверить ещё раз"
+  },
+  "Start VPN to see where it goes": {
+    "value": "Запустите VPN, чтобы увидеть путь"
+  },
+  "Finding the way…": {
+    "value": "Ищем путь…"
+  },
+  "Enter a site to see where it goes": {
+    "value": "Введите сайт, чтобы увидеть путь"
+  },
+  "Could not find the way": {
+    "value": "Путь узнать не удалось"
+  },
+  "Blocked": {
+    "value": "Заблокировано"
+  },
+  "Directly, without VPN": {
+    "value": "Напрямую, без VPN"
+  },
+  "Through VPN": {
+    "value": "Через VPN"
+  },
+  "By default": {
+    "value": "По умолчанию"
+  },
+  "No rule matched": {
+    "value": "Ни одно правило не совпало"
+  },
+  "Address from DNS": {
+    "value": "Адрес от DNS"
+  },
+  "%s answered in %d ms": {
+    "value": "Ответил %s за %d мс"
+  },
+  "%s answered": {
+    "value": "Ответил %s"
+  },
+  "Where it goes": {
+    "value": "Куда пойдёт"
+  },
+  "Connection": {
+    "value": "Соединение"
+  },
+  "Opens · %d ms": {
+    "value": "Открывается · %d мс"
+  },
+  "A private key is 32 bytes in base64, 44 characters.": {
+    "value": "Закрытый ключ — 32 байта в base64, 44 знака."
+  },
+  "New pair": {
+    "value": "Новая пара"
+  },
+  "Private key": {
+    "value": "Закрытый ключ"
+  },
+  "Public key": {
+    "value": "Открытый ключ"
+  },
+  "The phone makes the keys and saves them nowhere: copy them before you leave.": {
+    "value": "Ключи создаёт телефон и нигде не сохраняет: скопируйте их, прежде чем уйти."
+  },
+  "Public key from a private one": {
+    "value": "Открытый ключ по закрытому"
+  },
+  "New identifier": {
+    "value": "Новый идентификатор"
+  },
+  "New UUID": {
+    "value": "Новый UUID"
+  },
+  "It serves as the key of a VLESS, VMess or TUIC server. It is saved nowhere.": {
+    "value": "Служит ключом сервера VLESS, VMess или TUIC. Нигде не сохраняется."
+  },
+  "The name was not found": {
+    "value": "Имя не найдено"
+  },
+  "No way out": {
+    "value": "Нет выхода"
+  },
+  "The server did not answer": {
+    "value": "Сервер не ответил"
+  },
+  "No connection": {
+    "value": "Нет соединения"
+  },
+  "The site broke off TLS": {
+    "value": "Сайт оборвал TLS"
+  },
+  "The site sent no answer": {
+    "value": "Сайт не прислал ответ"
+  },
+  "No answer in time": {
+    "value": "Нет ответа в срок"
+  },
+  "Answer %d": {
+    "value": "Ответ %d"
+  },
+  "no": {
+    "value": "нет"
+  },
+  "Up to %d: the selected one, then the fastest": {
+    "value": "До %d: выбранный, затем самые быстрые"
+  },
+  "Start VPN to try the servers": {
+    "value": "Запустите VPN, чтобы проверить серверы"
+  },
+  "Opens through %d of %d": {
+    "value": "Открывается через %d из %d"
+  },
+  "Does not open through any server": {
+    "value": "Не открывается ни через один сервер"
+  },
+  "Result": {
+    "value": "Итог"
+  },
+  "Checked %d of %d": {
+    "value": "Проверено %d из %d"
+  },
+  "Directly, without a server": {
+    "value": "Напрямую, без сервера"
+  },
+  "Servers not checked: %d.": {
+    "value": "Не проверено серверов: %d."
+  },
+  "The selected server does not change. A check takes a few kilobytes per server.": {
+    "value": "Выбранный сервер не меняется. Проверка тратит несколько килобайт на сервер."
+  },
+  "Enter a site or an IP address": {
+    "value": "Введите сайт или IP-адрес"
+  },
+  "blocked": {
+    "value": "блокировка"
+  },
+  "rule is off": {
+    "value": "правило выключено"
+  },
+  "By the address %s": {
+    "value": "По адресу %s"
+  },
+  "The address is in the set": {
+    "value": "Адрес есть в наборе"
+  },
+  "The name is in the set": {
+    "value": "Имя есть в наборе"
+  },
+  "The set also asks for something else: a port, an app or a network": {
+    "value": "У набора есть и другие условия: порт, программа или сеть"
+  },
+  "No rule uses it": {
+    "value": "Ни одно правило его не использует"
+  },
+  "Partly": {
+    "value": "Частично"
+  },
+  "In the set": {
+    "value": "Есть"
+  },
+  "The file cannot be read": {
+    "value": "Файл не читается"
+  },
+  "Too large, not checked in full": {
+    "value": "Слишком большой, проверен не целиком"
+  },
+  "Site or IP": {
+    "value": "Сайт или IP"
+  },
+  "Searching…": {
+    "value": "Ищем…"
+  },
+  "In none of the sets": {
+    "value": "Ни в одном наборе"
+  },
+  "Found in sets: %d": {
+    "value": "Найден в наборах: %d"
+  },
+  "Sets checked: %d.": {
+    "value": "Проверено наборов: %d."
+  },
+  "DNS did not answer: only the name was checked, not its addresses.": {
+    "value": "DNS не ответил: проверено только имя, без адресов."
+  },
+  "Not checked": {
+    "value": "Не проверены"
+  },
+  "https://…, tls://host, an IP or IP:port": {
+    "value": "https://…, tls://хост, IP или IP:порт"
+  },
+  "Phone network, without VPN": {
+    "value": "Сеть телефона, без VPN"
+  },
+  "What apps get": {
+    "value": "Что получают программы"
+  },
+  "Chosen server": {
+    "value": "Выбранный сервер"
+  },
+  "%s is an address of a private network, a site cannot be there": {
+    "value": "%s — адрес частной сети, сайта там быть не может"
+  },
+  "%s is a stub, a site cannot be there": {
+    "value": "%s — заглушка, сайта там быть не может"
+  },
+  "%s answers with a certificate of another site": {
+    "value": "%s отвечает с сертификатом другого сайта"
+  },
+  "%s is given to apps by the core (FakeIP), this is not tampering": {
+    "value": "%s выдаёт программам ядро (FakeIP), это не подмена"
+  },
+  "The answers are the same": {
+    "value": "Ответы одинаковые"
+  },
+  "The answers differ": {
+    "value": "Ответы разные"
+  },
+  "Looks like tampering": {
+    "value": "Похоже на подмену"
+  },
+  "Nothing to compare": {
+    "value": "Сравнить не с чем"
+  },
+  "Start VPN to see it": {
+    "value": "Запустите VPN, чтобы увидеть ответ"
+  },
+  "The core answers only for A, AAAA and HTTPS": {
+    "value": "Ядро отвечает только за A, AAAA и HTTPS"
+  },
+  "No answer": {
+    "value": "Нет ответа"
+  },
+  "No records: %s": {
+    "value": "Записей нет: %s"
+  },
+  "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
+    "value": "При включённом VPN запросы на порт 53 перехватывает ядро: ответ мог дать не сервер, а оно."
+  },
+  "The registry did not answer": {
+    "value": "Реестр не ответил"
+  },
+  "Not registered: nobody owns it": {
+    "value": "Не зарегистрирован, владельца нет"
+  },
+  "Hidden by the registry": {
+    "value": "Реестр не показывает"
+  },
+  "Registrar": {
+    "value": "Регистратор"
+  },
+  "Created": {
+    "value": "Создан"
+  },
+  "Updated": {
+    "value": "Обновлён"
+  },
+  "Expires": {
+    "value": "Истекает"
+  },
+  "Name servers": {
+    "value": "Серверы имён"
+  },
+  "Range": {
+    "value": "Диапазон"
+  },
+  "Country": {
+    "value": "Страна"
+  },
+  "DNS server to compare with": {
+    "value": "DNS-сервер для сравнения"
+  },
+  "Asking…": {
+    "value": "Спрашиваем…"
+  },
+  "Look up": {
+    "value": "Узнать"
+  },
+  "Usual for large sites: their addresses change. This is not a sign of tampering.": {
+    "value": "У больших сайтов это обычно: адреса меняются. Подмены это не означает."
+  },
+  "Asking DNS…": {
+    "value": "Спрашиваем DNS…"
+  },
+  "Who owns it": {
+    "value": "Кому принадлежит"
+  },
+  "Asking the registry…": {
+    "value": "Спрашиваем реестр…"
+  },
+  "Answered by %s.": {
+    "value": "Ответил %s."
+  },
+  "The name goes to the DNS of your network, to the DNS of the VPN, to the chosen server and to the registry of its zone.": {
+    "value": "Имя получают DNS вашей сети, DNS в VPN, выбранный сервер и реестр зоны."
+  },
+  "Keys and time": {
+    "value": "Ключи и время"
+  },
+  "Address check": {
+    "value": "Проверка адреса"
+  },
+  "Where a site or an app goes and whether it opens": {
+    "value": "Куда пойдёт сайт или программа и открывается ли"
+  },
+  "Which server opens it": {
+    "value": "Через какой сервер открывается"
+  },
+  "Tries the site through your servers": {
+    "value": "Пробует сайт через ваши серверы"
+  },
+  "Which rule set holds it": {
+    "value": "В каком наборе правил"
+  },
+  "Looks for the site in the downloaded lists": {
+    "value": "Ищет сайт в скачанных списках"
+  },
+  "DNS and WHOIS": {
+    "value": "DNS и WHOIS"
+  },
+  "DNS records and who owns the site": {
+    "value": "Записи DNS и кому принадлежит сайт"
+  },
+  "Latency and response under load": {
+    "value": "Задержка и отклик под нагрузкой"
+  },
+  "Download and upload": {
+    "value": "Загрузка и отдача"
+  },
+  "NAT and UDP": {
+    "value": "NAT и UDP"
+  },
+  "STUN check: external address and NAT type": {
+    "value": "Проверка STUN: внешний адрес и тип NAT"
+  },
+  "Packet size": {
+    "value": "Размер пакета"
+  },
+  "Path MTU: the largest packet that gets through whole": {
+    "value": "Path MTU: какой пакет проходит целиком"
+  },
+  "Exact time": {
+    "value": "Точное время"
+  },
+  "How far the phone clock is off": {
+    "value": "Насколько часы телефона спешат или отстают"
+  },
+  "WireGuard keys": {
+    "value": "Ключи WireGuard"
+  },
+  "A new pair of keys": {
+    "value": "Новая пара ключей"
+  },
+  "A new identifier": {
+    "value": "Новый идентификатор"
+  },
+  "under a second": {
+    "value": "меньше секунды"
+  },
+  "%d s": {
+    "value": "%d с"
+  },
+  "%d min %d s": {
+    "value": "%d мин %d с"
+  },
+  "%d h %d min": {
+    "value": "%d ч %d мин"
+  },
+  "behind by %s": {
+    "value": "отстают на %s"
+  },
+  "ahead by %s": {
+    "value": "спешат на %s"
+  },
+  "Asking for the exact time…": {
+    "value": "Узнаём точное время…"
+  },
+  "Could not get the exact time": {
+    "value": "Точное время узнать не удалось"
+  },
+  "The clock is wrong": {
+    "value": "Часы идут неверно"
+  },
+  "The clock is right": {
+    "value": "Часы идут верно"
+  },
+  "On the phone": {
+    "value": "На телефоне"
+  },
+  "From the site %s, accurate to a second": {
+    "value": "С сайта %s, точность до секунды"
+  },
+  "From %s": {
+    "value": "По %s"
+  },
+  "Difference": {
+    "value": "Разница"
+  },
+  "Some servers will not connect: Shadowsocks 2022 allows 30 s. Turn on automatic date and time in Android Settings → System → Date & time.": {
+    "value": "Часть серверов не подключится: Shadowsocks 2022 допускает 30 с. Включите автоматические дату и время: Настройки Android → Система → Дата и время."
+  },
+  "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
+    "value": "Время спрашивается у time.cloudflare.com, time.google.com и pool.ntp.org, а если они молчат — у сайтов Cloudflare, Google и Яндекса."
+  },
   "Speed Test": {
     "value": "Тест скорости"
   },
@@ -7064,9 +7490,6 @@
   },
   "Some steps were reused: this does not prove the path comes up from scratch": {
     "value": "Часть шагов взята готовой: это не доказывает, что путь поднимается с нуля"
-  },
-  "URL Check": {
-    "value": "Проверка URL"
   },
   "URL check and speed test": {
     "value": "Проверка URL и скорости"
