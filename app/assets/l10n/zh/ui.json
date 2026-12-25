@@ -8948,6 +8948,23 @@
   "Choose or type": {
     "value": "选择或输入"
   },
+  "pool of %d servers": {
+    "value": {
+      "other": "%d 个服务器的池"
+    }
+  },
+  "Request path: %s": {
+    "value": "请求路径：%s"
+  },
+  "Connect anyway": {
+    "value": "仍然连接"
+  },
+  "Did not pass the check:": {
+    "value": "未通过检查："
+  },
+  "The service did not send a list of models. The ones below are already chosen.": {
+    "value": "服务未返回模型列表。下面已选好默认模型。"
+  },
   "The service did not send a list of models. Type the names by hand": {
     "value": "服务未提供模型列表。请手动输入名称"
   },

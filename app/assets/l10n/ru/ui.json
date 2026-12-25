@@ -9293,6 +9293,26 @@
   "Choose or type": {
     "value": "Выбрать или вписать"
   },
+  "pool of %d servers": {
+    "value": {
+      "one": "пул из %d сервера",
+      "few": "пул из %d серверов",
+      "many": "пул из %d серверов",
+      "other": "пул из %d серверов"
+    }
+  },
+  "Request path: %s": {
+    "value": "Путь запроса: %s"
+  },
+  "Connect anyway": {
+    "value": "Всё равно подключить"
+  },
+  "Did not pass the check:": {
+    "value": "Не прошли проверку:"
+  },
+  "The service did not send a list of models. The ones below are already chosen.": {
+    "value": "Сервис не прислал список моделей. Ниже уже выбраны готовые."
+  },
   "The service did not send a list of models. Type the names by hand": {
     "value": "Сервис не отдал список моделей. Впишите имена вручную"
   },

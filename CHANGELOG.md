@@ -32,6 +32,14 @@
   результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
   раньше чат при нём выключался молча.)
 
+- **Own model: *Connect* checks the models first.** If one does not fit, it is
+  named with the reason, with *Restore defaults* and *Connect anyway*; it takes
+  one request per model. A refusal in the chat names the model, a refusal by
+  country also the path of the request. (RU: Своя модель: «Подключить» сначала
+  проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
+  «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
+  называет модель, а отказ по стране — и путь запроса.)
+
 ### Fixed
 
 - **WARP over MASQUE servers are no longer switched off with "unknown outbound
