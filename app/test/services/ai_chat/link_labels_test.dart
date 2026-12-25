@@ -290,7 +290,7 @@ void main() {
         isNot(contains('abc')));
     expect(labels.maskText('https://p.example.com/help'),
         'https://p.example.com/help');
-    expect(labels.maskText('https://q.io?t=abc', links: true),
+    expect(labels.maskText('https://q.io?t=abc', message: true),
         'https://q.io?${_d}KEY3$_d');
   });
 
@@ -307,7 +307,7 @@ void main() {
       'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       'http://m.youtube.com/watch?v=dQw4w9WgXcQ',
     ]) {
-      expect(labels.maskText('смотри $url, вот', links: true),
+      expect(labels.maskText('смотри $url, вот', message: true),
           'смотри $url, вот', reason: url);
       // И когда это адрес подписки.
       final m = labels.mask({'kind': 'subscription', 'name': 'P', 'url': url});
@@ -316,7 +316,7 @@ void main() {
     }
 
     // `?token=` открывает закрытый репозиторий.
-    var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', links: true);
+    var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', message: true);
     expect(sent, '$raw?token=${_d}KEY1$_d&x=1');
     expect(labels.restoreBody(sent), '$raw?token=GHSAT0AAAA&x=1');
     // Известная ссылка — и в журнале, а незнакомая там видна, как раньше.
@@ -337,13 +337,13 @@ void main() {
     // Имя параметра — по целому слову.
     for (final q in ['author=Leadaxe12', 'keyword=x', 'design=y', 'monkey=z', //
         'encode=a', 'passage=b', 'codec=c']) {
-      expect(labels.maskText('https://github.com/a/commits?$q', links: true),
+      expect(labels.maskText('https://github.com/a/commits?$q', message: true),
           'https://github.com/a/commits?$q');
     }
     for (final q in ['access_token', 'api-key', 'apikey', 'authToken', //
         'X-Amz-Signature', 'KEY', 'private_token', 'accesskey', 'key2',
         '%74ok%zzen']) {
-      expect(labels.maskText('$raw?$q=S3CR', links: true),
+      expect(labels.maskText('$raw?$q=S3CR', message: true),
           startsWith('$raw?$q=$_d'), reason: q);
     }
     // Ссылки Telegram на прокси секретом не считаются.
@@ -355,14 +355,14 @@ void main() {
       'https://t.me/share/url?url=tg://proxy?server=a.io%26secret=dd34',
       'https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fproxy%3Fsecret%3Dee12',
     ]) {
-      expect(labels.maskText('вот $url', links: true), 'вот $url');
+      expect(labels.maskText('вот $url', message: true), 'вот $url');
       expect(labels.maskText('GET $url'), 'GET $url');
     }
     // Чужая ссылка внутри открытой.
     const own = 'https://sub.example/k3yk3y';
     for (final inner in [own, Uri.encodeComponent(own)]) {
       sent = labels.maskText('https://who.github.io/conv?url=$inner&x=1',
-          links: true);
+          message: true);
       expect(sent, startsWith('https://who.github.io/conv?url=$_d'));
       expect(sent, allOf(endsWith('&x=1'), isNot(contains('k3yk3y'))));
       expect(labels.restoreBody(sent),
@@ -376,17 +376,17 @@ void main() {
       'key=S3CR,https://sub.example/S3CR',
       'token=%ZZS3CR',
     ]) {
-      sent = labels.maskText('$raw?$tail&x=1', links: true);
+      sent = labels.maskText('$raw?$tail&x=1', message: true);
       expect(sent, allOf(startsWith('$raw?'), endsWith('&x=1')), reason: tail);
       expect(sent, isNot(contains('S3CR')), reason: tail);
       expect(labels.restoreBody(sent), '$raw?$tail&x=1');
     }
     // Ссылка без пути, с якорем: разбор не падает.
-    expect(labels.maskText('https://p.example.com#a/b', links: true),
+    expect(labels.maskText('https://p.example.com#a/b', message: true),
         'https://p.example.com#a/b');
     const open = 'https://who.github.io/conv?url=https://github.com/a/b';
-    expect(labels.maskText(open, links: true), open);
-    sent = labels.maskText('https://me:pa55word@github.com/a/b', links: true);
+    expect(labels.maskText(open, message: true), open);
+    sent = labels.maskText('https://me:pa55word@github.com/a/b', message: true);
     expect(sent, allOf(endsWith('@github.com/a/b'), isNot(contains('pa55'))));
 
     // Прочие и похожие на открытые — как раньше.
@@ -399,7 +399,7 @@ void main() {
       'https://gist.github.com/s/abc',
       'https://gist.githubusercontent.com/s/abc/raw/x.txt',
     ]) {
-      expect(labels.maskText(url, links: true), isNot(contains('s/abc')),
+      expect(labels.maskText(url, message: true), isNot(contains('s/abc')),
           reason: url);
     }
   });

@@ -169,7 +169,7 @@ void main() {
     test('выключает на месте удаления, остальные идут; ключи метками',
         () async {
       const url = 'https://sub.example.com/private-path/abcdef';
-      labels.maskText(url, links: true);
+      labels.maskText(url, message: true);
       answers['PATCH /subs/s'] = (_) {
         SettingsStorage.configDirty = true;
         return const JsonResponse({'url': url});
@@ -224,7 +224,7 @@ void main() {
 
   group('метки', () {
     const url = 'https://sub.example.com/private-path/abcdef';
-    String label() => labels.maskText(url, links: true);
+    String label() => labels.maskText(url, message: true);
 
     test('в чтении метка — отказ, вызов не уходит', () async {
       final l = label();

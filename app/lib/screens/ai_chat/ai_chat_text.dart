@@ -13,7 +13,9 @@ String aiSecretName(AiSecret s) => switch (s.origin) {
       AiSecretOrigin.warp => 'WARP',
       AiSecretOrigin.debugApi => 'Debug API',
       AiSecretOrigin.localProxy => getLocalText.s("local proxy"),
-      AiSecretOrigin.message => getLocalText.s("from your message"),
+      AiSecretOrigin.message ||
+      AiSecretOrigin.link =>
+        getLocalText.s("from your message"),
       AiSecretOrigin.other => getLocalText.s("saved in the app"),
     };
 

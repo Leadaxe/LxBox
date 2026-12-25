@@ -10,12 +10,16 @@
 
 ### Changed
 
-- **AI chat: a link you send goes as it is.** The assistant can open the page or
-  tell what is wrong with the subscription. The keys and subscriptions the app
-  already has are still hidden, in your messages too. (RU: AI-чат: ссылка,
-  которую вы прислали, уходит как есть. Помощница может открыть страницу или
-  сказать, что не так с подпиской. Ключи и подписки, которые уже есть в
-  приложении, скрыты по-прежнему, и в ваших сообщениях тоже.)
+- **AI chat asks about a link in your message.** Send it as it is, and the
+  assistant can open the page or look at the subscription, or cut it out: the
+  assistant will not see the address but can still add it to the app. *Always
+  trust* turns the question off, the same switch is in the chat settings. The
+  keys the app already has are hidden in any case. (RU: AI-чат спрашивает о
+  ссылке в вашем сообщении. Её можно отправить как есть, тогда помощница
+  откроет страницу или посмотрит подписку, или вырезать: адреса помощница не
+  увидит, но добавить ссылку в приложение сможет. «Всегда доверять» отключает
+  вопрос, такой же переключатель есть в настройках чата. Ключи, которые уже есть
+  в приложении, скрыты в любом случае.)
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
   YouTube and the like, also when the link is a subscription; it can look at the

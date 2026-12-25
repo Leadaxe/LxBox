@@ -10,7 +10,9 @@ import '../url_mask.dart' show publicLinkKeys;
 import 'link_secrets.dart';
 
 /// Откуда взят ключ — для строки «uses key: …» на карточке изменений.
-enum AiSecretOrigin { named, warp, debugApi, localProxy, message, other }
+/// [link] — ссылка, которую человек велел вырезать из сообщения: метка у неё
+/// своя, `URL1`.
+enum AiSecretOrigin { named, warp, debugApi, localProxy, message, other, link }
 
 final class AiSecret {
   const AiSecret(this.number, this.value, this.origin, this.ownerName,
@@ -180,15 +182,66 @@ class AiSecretLabels {
   final Map<String, List<(String, AiSecret Function())>> _needles = {};
   final Set<String> _indexed = {};
 
-  late final RegExp _labelRe = RegExp(
-      '${RegExp.escape(delimiter)}KEY(\\d+)${RegExp.escape(delimiter)}');
+  late final RegExp _labelRe = RegExp('${RegExp.escape(delimiter)}'
+      '((?:KEY|URL)\\d+)${RegExp.escape(delimiter)}');
   late final String _encodedDelimiter = Uri.encodeComponent(delimiter);
   late final RegExp _encodedLabelRe = RegExp(
-      '${RegExp.escape(_encodedDelimiter)}KEY(\\d+)'
+      '${RegExp.escape(_encodedDelimiter)}((?:KEY|URL)\\d+)'
       '${RegExp.escape(_encodedDelimiter)}',
       caseSensitive: false);
 
-  String _label(AiSecret s) => '${delimiter}KEY${s.number}$delimiter';
+  String _label(AiSecret s) {
+    final url = _links.indexOf(s.number) + 1;
+    return '$delimiter${url > 0 ? 'URL$url' : 'KEY${s.number}'}$delimiter';
+  }
+
+  /// Вырезанные ссылки по порядку: номера их ключей.
+  final List<int> _links = [];
+
+  /// Ссылки, которые человек разрешил отправить.
+  final Set<String> _open = {};
+
+  bool _isCut(String link) => _byValue[link]?.origin == AiSecretOrigin.link;
+
+  /// Ссылки слов человека, о которых его надо спросить: в них есть что
+  /// скрывать, и приложение их ещё не знает.
+  List<String> linksToAsk(String text) => {
+        for (final l in _linksIn(text))
+          if (_needsAsk(text.substring(l.start, l.end), l.node))
+            text.substring(l.start, l.end),
+      }.toList();
+
+  bool _needsAsk(String link, bool node) {
+    if (_isCut(link) || _open.contains(link)) return false;
+    if (!node) {
+      // Не [_webKeys]: он запоминает ссылку как известную.
+      return !_webSecrets.contains(link) &&
+          (_userInfoRe.hasMatch(link) ||
+              _hasMore(link) && (publicLinkKeys(link)?.isNotEmpty ?? true));
+    }
+    final keys = _nodeKeys(link);
+    return keys == null
+        ? !_known(link)
+        : keys.any((k) => !_byValue.containsKey(k.value));
+  }
+
+  /// Ответ человека о [links]: отправить как есть или вырезать.
+  void decide(Iterable<String> links, {required bool send}) {
+    for (final l in links) {
+      send ? _open.add(l) : _register(l, AiSecretOrigin.link);
+    }
+  }
+
+  /// Ссылка, ключи которой по местам не найти, несёт уже известный ключ.
+  bool _known(String link) =>
+      _byValue.containsKey(link) ||
+      aiLinkSecrets(link).any(_byValue.containsKey);
+
+  /// У веб-ссылки есть путь или параметры.
+  static bool _hasMore(String link) {
+    final u = Uri.tryParse(link);
+    return u == null || u.path.length > 1 || u.hasQuery;
+  }
 
   // ─── сбор ───
 
@@ -239,7 +292,9 @@ class AiSecretLabels {
       final next = AiSecret(
           known.number,
           value,
-          named ? AiSecretOrigin.named : known.origin,
+          named && known.origin != AiSecretOrigin.link
+              ? AiSecretOrigin.named
+              : known.origin,
           named ? owner : known.ownerName,
           {...known.home, ...home},
           named ? keyNo : known.keyNo);
@@ -249,6 +304,7 @@ class AiSecretLabels {
     }
     final s = AiSecret(_all.length + 1, value, origin, owner, home, keyNo);
     _all.add(s);
+    if (origin == AiSecretOrigin.link) _links.add(s.number);
     _byValue[value] = s;
     if (value.length >= _kMinPlainLength) {
       AiSecret resolve() => _byValue[value]!;
@@ -281,17 +337,19 @@ class AiSecretLabels {
     return _walk(json, null, AiSecretOrigin.other, '', _MaskVisitor(this));
   }
 
-  /// Текст с метками. [message] — текст написал человек: фильтр тот же, что у
-  /// журнала, известные ключи и ссылки. Новую веб-ссылку он прислал сам, она
-  /// уходит как есть (владелец, 25.12.2026). [links] — прятать и незнакомую
-  /// веб-ссылку с путём или параметрами: она может быть подпиской.
+  /// Текст с метками. [message] — текст написал человек: веб-ссылка с путём
+  /// или параметрами в нём может быть подпиской и тоже прячется, пока он не
+  /// ответил иначе ([linksToAsk], [decide]). [open] — разрешил все: видно
+  /// всё, кроме известных ключей. [links] — как у человека, для текста,
+  /// который написал не он.
   /// Не разобралось — ссылки прячутся целиком ([_whenBroken]).
-  String maskText(String text, {bool message = false, bool links = false}) {
+  String maskText(String text,
+      {bool message = false, bool links = false, bool open = false}) {
     if (text.isEmpty) return text;
     final origin = message ? AiSecretOrigin.message : AiSecretOrigin.other;
     try {
       debugBreak?.call(text);
-      return _render(text, _spans(text, message: message, links: links), origin, '');
+      return _render(text, _spans(text, message || links, open), origin, '');
     } catch (e) {
       return _whenBroken(text, origin, e);
     }
@@ -471,7 +529,7 @@ class AiSecretLabels {
 
   /// Куски текста, на место которых встают метки: ключи внутри ссылок, ключи
   /// INI и JSON, PEM.
-  _Spans _spans(String text, {bool message = false, bool links = false}) {
+  _Spans _spans(String text, bool message, [bool open = false]) {
     final out = _Spans();
     void add(int start, int end,
             {String? value, Set<String> home = const {}}) =>
@@ -479,15 +537,35 @@ class AiSecretLabels {
           start: start,
           end: end,
           value: value ?? text.substring(start, end),
-          home: message || links ? home : const {},
+          home: message ? home : const {},
         ));
     if (_isEncodedLinks(text)) return out..keys.add(_whole(text));
     for (final l in _linksIn(text)) {
       final link = text.substring(l.start, l.end);
+      if (_isCut(link)) {
+        add(l.start, l.end);
+        continue;
+      }
+      // Человек разрешил: скрываются только известные ключи.
+      if (message && (open || _open.contains(link)) &&
+          !_webSecrets.contains(link)) {
+        if (l.node) {
+          final keys = _nodeKeys(link);
+          if (keys == null && _known(link)) {
+            add(l.start, l.end, home: _homeOf(link));
+            continue;
+          }
+          for (final k in keys ?? const <AiLinkKey>[]) {
+            if (!_byValue.containsKey(k.value)) continue;
+            add(l.start + k.start, l.start + k.end, value: k.value);
+          }
+        }
+        out.open.add((l.start, l.end));
+        continue;
+      }
       if (!l.node) {
-        final u = links ? Uri.tryParse(link) : null;
-        final secret = _webSecrets.contains(link) ||
-            links && (u == null || u.path.length > 1 || u.hasQuery);
+        final secret =
+            _webSecrets.contains(link) || message && _hasMore(link);
         final keys = _webKeys(link, secret: secret);
         if (secret) out.open.add((l.start, l.end));
         for (final k in keys) {
@@ -501,7 +579,7 @@ class AiSecretLabels {
         continue;
       }
       out.open.add((l.start, l.end));
-      final home = message || links ? _homeOf(link) : const <String>{};
+      final home = message ? _homeOf(link) : const <String>{};
       for (final k in keys) {
         add(l.start + k.start, l.start + k.end, value: k.value, home: home);
       }
@@ -583,7 +661,7 @@ class AiSecretLabels {
       return out;
     }
     if (_iniRe.hasMatch(value) && _iniKeyRe.hasMatch(value)) {
-      return _spans(value)..open.add((0, value.length));
+      return _spans(value, false)..open.add((0, value.length));
     }
     return null;
   }
@@ -621,10 +699,14 @@ class AiSecretLabels {
     return text.contains(core);
   }
 
-  AiSecret _byLabel(String number) {
-    final n = int.tryParse(number) ?? 0;
+  /// [name] — `KEY1` или `URL1`; в адресе вызова буквы бывают и строчными.
+  AiSecret _byLabel(String name) {
+    var n = int.tryParse(name.substring(3)) ?? 0;
+    if (name.substring(0, 3).toUpperCase() == 'URL') {
+      n = n < 1 || n > _links.length ? 0 : _links[n - 1];
+    }
     if (n < 1 || n > _all.length || _all[n - 1].value.isEmpty) {
-      throw AiUnknownLabel('KEY$number');
+      throw AiUnknownLabel(name);
     }
     return _all[n - 1];
   }

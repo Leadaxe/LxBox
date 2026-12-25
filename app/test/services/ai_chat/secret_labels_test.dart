@@ -118,20 +118,8 @@ void main() {
   test('ссылки в сообщении человека', () {
     expect(labels.maskText('не идёт https://youtube.com', message: true),
         'не идёт https://youtube.com');
-    // Новая ссылка уходит как есть: человек прислал её сам.
-    for (final url in [
-      'https://p.io/s/abc?x=1',
-      'https://gist.githubusercontent.com/u/abc123/raw/x.txt',
-      'https://raw.githubusercontent.com/a/b/main/l.txt?token=GHSAT0AA',
-    ]) {
-      expect(labels.maskText('добавь $url.', message: true), 'добавь $url.');
-    }
-    // Она же, добавленная в настройки, — известная.
-    labels.mask({'kind': 'subscription', 'name': 'P', 'url': 'https://p.io/s/abc?x=1'});
-    expect(labels.maskText('обнови https://p.io/s/abc?x=1', message: true),
-        startsWith('обнови https://p.io/${labels.delimiter}KEY'));
-    expect(labels.maskText('обнови https://p.io/s/abc?x=1', message: true),
-        isNot(contains('s/abc')));
+    expect(labels.maskText('добавь https://p.io/s/abc?x=1.', message: true),
+        'добавь https://p.io/${d}KEY1$d.');
     expect(labels.maskText('GET https://u:pw@h.io/x'),
         'GET https://${d}KEY2$d@h.io/x');
   });

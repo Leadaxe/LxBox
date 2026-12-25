@@ -22,6 +22,7 @@ class AiPermissions {
     this.change = true,
     this.api = true,
     this.keys = false,
+    this.links = false,
   });
 
   final bool bypass;
@@ -35,6 +36,9 @@ class AiPermissions {
   /// Отправлять ключ сервера или подписки туда, где он ещё не используется.
   final bool keys;
 
+  /// Отправлять ссылки из сообщений человека, не спрашивая.
+  final bool links;
+
   AiPermissions copyWith({
     bool? bypass,
     bool? logs,
@@ -42,6 +46,7 @@ class AiPermissions {
     bool? change,
     bool? api,
     bool? keys,
+    bool? links,
   }) =>
       AiPermissions(
         bypass: bypass ?? this.bypass,
@@ -50,6 +55,7 @@ class AiPermissions {
         change: change ?? this.change,
         api: api ?? this.api,
         keys: keys ?? this.keys,
+        links: links ?? this.links,
       );
 
   Map<String, Object?> toJson() => {
@@ -59,6 +65,7 @@ class AiPermissions {
         'change': change,
         'api': api,
         'keys': keys,
+        'links': links,
       };
 
   factory AiPermissions.fromJson(Object? j) {
@@ -71,6 +78,7 @@ class AiPermissions {
       api: on('api'),
       // Нет в файле прежней сборки — спрашивать.
       keys: j is Map && j['keys'] == true,
+      links: j is Map && j['links'] == true,
     );
   }
 }

@@ -716,14 +716,15 @@ void main() {
       await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
       replies = [says('ok')];
       await chat.send('add https://sub.example.com/private/abc');
-      // Новую ссылку человек прислал сам: она уходит как есть.
-      const link = 'https://sub.example.com/private/abc';
-      expect(event(0)['text'], 'add $link');
+      final text = '${event(0)['text']}';
+      expect(text, isNot(contains('private')));
       final d = sent[0]['delimiter'];
+      // Ссылка из сообщения — последний номер; токен API получен раньше.
+      final own = RegExp('KEY(\\d+)').firstMatch(text)![1]!;
+      final other = own == '1' ? '2' : '1';
       replies = [
-        runs([c('POST /subs', {'input': link})]),
-        // Токен API этого приложения.
-        runs([c('POST /subs', {'input': '${d}KEY1$d'})]),
+        runs([c('POST /subs', {'input': '${d}KEY$own$d'})]),
+        runs([c('POST /subs', {'input': '${d}KEY$other$d'})]),
       ];
       await chat.send('go');
       expect(calls, ['POST /subs']);

@@ -381,13 +381,17 @@ and puts the secret back in the model's calls before running them.
      base64, an unreadable link — one label for the whole value. In `ss` and
      `socks` links with a base64 pair before `@` that part is one label;
    - of a subscription link the host is visible, the path and the parameters
-     are one label. (Since 25.12.2026 the words of the person
-     go through the filter of known keys only, «как и логи», the owner's word: «Она не секретная ровно
-     потому, что человек ее деанонимизировал»; a new web link goes as it is.) Before that: in a message any web link with a path or parameters is
+     are one label. In a message any web link with a path or parameters is
      treated so;
    - an error while hiding never stops the conversation (AI PM, 2026-12-24, after a
      defect of the launcher): every link becomes one label, known keys too, the log gets
      a line without the text;
+   - a new link in a message is asked about before sending (owner, 25.12.2026: «в вашем сообщении
+     есть, ссылка. Вырезать или отправить с ней», «поставить галочку "Всегда так делать"»,
+     «весь замочек убрать, тогда все галочки разрешают все»; the label — «ну да типа URL1»).
+     Closing the window sends nothing, the text stays in the field. The answer holds for the
+     link until the end of the conversation. A `.conf`, PEM or JSON without a link is hidden as
+     before, without a question;
    - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
      википедии и прочих публичных источников скрывать и кодировать не надо»):
      GitHub with raw and `*.github.io`, GitLab, Codeberg, Bitbucket,

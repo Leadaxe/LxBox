@@ -66,8 +66,10 @@ Before settings, configs or a message leave the phone, the app collects every se
 account data, its own API token) and replaces each with a label such as `⟦q7x⟧KEY1⟦q7x⟧`. The table that maps labels
 back to values stays on the phone, for one conversation.
 
-The words of the person go through the same filter as a log: the keys and subscriptions already known to the app are
-labels, a new web link goes as it was written, the person has sent it themselves.
+A new link in the words of the person (one with something to hide, not yet known to the app) is asked about before the
+message is sent: *Send with it* — it goes as it was written; *Cut out* — the whole link becomes `⟦q7x⟧URL1⟦q7x⟧`, numbered
+apart from `KEYn` and turned back in a call in the same way. With *Always trust* (the permission *Send links from
+messages*) or *Bypass permissions* there is no question. What the app already knows is a label in any case.
 
 Links keep everything that is not a key:
 
@@ -76,7 +78,7 @@ Links keep everything that is not a key:
 | Server link (`vless`, `trojan`, `ss`, `hysteria2`, `tuic`, `anytls`, `wireguard`, `masque`, `ssh`, `socks`, `http`, `naive`) | `vless://<label>@host:443?…&sni=…#name`: the keys are labels, the rest is visible. In `ss` and `socks` a base64 part before `@` is one label |
 | A link with the host inside base64 too (`vmess`, `tt`, `vpn`, the fully encoded `ss`, base64 forms of the others), a link the app cannot read | one label for the whole link |
 | WireGuard and AmneziaWG INI | labels for `PrivateKey`, `PresharedKey`, `HeaderProtectionKey` |
-| Subscription link from the settings, wherever it is met | `https://host/<label>`: the path and the parameters are one label |
+| Subscription link; in a message, any web link with a path or parameters | `https://host/<label>`: the path and the parameters are one label |
 | The same on a public site: `github.com`, `raw.githubusercontent.com`, `*.github.io`, `gitlab.com`, `codeberg.org`, `bitbucket.org`, `*.wikipedia.org`, `t.me`, `4pda.to`, `youtube.com`, `youtu.be`, `play.google.com`, `f-droid.org`, with `www.` or `m.` too; not Gist, where a secret address looks like a public one | visible whole; labels only for a password before the host, for a key in the parameters and for another, not public link inside. A key is a parameter with one of these whole words in its name (`access_token`, `api-key`, `authToken`; not `author`): token, key, secret, pass, password, passwd, pwd, sig, signature, auth, authorization, session, code, or the joined apikey, accesskey, authkey, privatekey, accesstoken, authtoken, privatetoken, sessionid. The name is decoded and split at everything that is not a letter and at a change of case; a name that cannot be decoded counts as a key. Telegram links, also to a proxy, have none. In logs and answers of the API only the links already known as a subscription or sent by the person are treated so |
 
 What counts as a key is set by the protocol registry; the public key of REALITY and WireGuard is not one. A link with
