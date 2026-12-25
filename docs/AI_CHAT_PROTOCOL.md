@@ -54,7 +54,7 @@ stays agreed until the end of the conversation.
 
 | Kind | What it contains |
 |---|---|
-| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent, unless it is on a public site |
+| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent, unless it is on a public site or has more than 500 servers |
 | `logs` | The error log, as it is. It may contain addresses of sites and servers |
 | `apps` | Installed apps: package name and title |
 | `device` | Device model, Android version, app and core version, battery optimisation state |
@@ -191,7 +191,7 @@ server closes the requests left without an answer.
 | Item `type` | Fields | What the app does |
 |---|---|---|
 | `text` | `text` | shows the message |
-| `request` | `what[]`, `why` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline** |
+| `request` | `what[]`, `why`, `full` | sends the allowed kinds and says so in a line; otherwise shows a data card with **Send** and **Decline**. `"full": true` — the server takes all the servers of the settings with their bodies, keys as labels; without it more than 50 servers go as a short list of up to 200. All that do not fit into the step go in the short form |
 | `run` | `id`, `calls[]`: `label`, `method`, `api`, `body`; `lost`; `no_rollback` | runs what the chat settings allow and shows every call with its status; the rest waits on a card. `lost` — what a deletion loses, in words. `no_rollback: true` — do not put the settings back if the connection is lost after this batch; such a batch always waits on a card |
 | `status` | `text` | shows what the assistant is doing now, in place of the previous such line, and sends `continue` at once; the line is not a part of the conversation. A message of the person goes instead of `continue` and stops the work |
 | `later` | `after_s` (60–7200), `text` | shows the question in the chat after this time, with an orange dot on the menu; dropped if the person writes earlier. No request to the server, no notification |

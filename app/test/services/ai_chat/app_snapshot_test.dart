@@ -155,10 +155,12 @@ void main() {
     expect((s['lost']!['not_in_config_because'] as List).single,
         contains('zzz'));
     expect(s['off'], isNot(contains('not_in_config_because')));
-    // Настройки новее: про не вошедший пока неизвестно.
+    // Настройки новее: в прежнем конфиге его нет, и сказано почему.
     s = await states(lists,
         config: config, built: built, warnings: warnings, stale: true);
-    expect([for (final n in s.values) n['in_config']], [false, true, null]);
+    expect([for (final n in s.values) n['in_config']], [false, true, false]);
+    expect(s['lost']!['not_in_config_because'],
+        contains(contains('settings are newer')));
   });
 
   test('выключило приложение по ответу ядра — причина дословно', () async {
@@ -242,8 +244,25 @@ void main() {
     expect([s['total'], s['listed']], [600, 10]);
     expect((s['not_listed'] as List).single,
         allOf(containsPair('count', 590), containsPair('enabled', 0)));
-    // Ссылка скрыта: владелец ещё не ответил про такие.
-    expect(jsonEncode(c), isNot(contains('example.com/s1')));
+    // Такой список — публичный файл: ссылка открыта, но только здесь.
+    expect(((c['sources'] as List).single as Map)['url'],
+        'https://example.com/s1');
+    expect(labels.maskText('see https://example.com/s1'),
+        isNot(contains('example.com/s1')));
+    expect(jsonEncode(await snapshot.build({AiDataKind.config})),
+        isNot(contains('example.com/s1')));
+  });
+
+  test('имя и пароль в открытой ссылке вырезаны', () async {
+    final c = await all([
+      subscription('s1', many(501))
+          .copyWith(url: 'https://me:pa55@h.example/list?k=1'),
+      subscription('s2', many(500)),
+    ]);
+    final urls = [for (final x in c['sources'] as List) (x as Map)['url']];
+    expect(urls.first, 'https://***@h.example/list?k=1');
+    expect(urls.last, isNot(contains('s2')));
+    expect(jsonEncode(c), isNot(contains('pa55')));
   });
 
   test('не поместились целиком — все, но коротко', () async {

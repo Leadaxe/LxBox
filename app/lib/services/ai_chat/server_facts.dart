@@ -36,6 +36,10 @@ class AiServerFact {
 bool aiPublicSource(SubscriptionServers l) =>
     publicLinkKeys(l.url)?.isEmpty ?? false;
 
+/// Ссылка длинного списка: открыта вся, кроме имени и пароля в адресе.
+String aiOpenListUrl(String url) =>
+    url.replaceFirst(RegExp(r'://[^/?#\s]*@'), '://***@');
+
 /// Все серверы настроек, и выключенные члены папок тоже: [ServerList.nodes]
 /// их не отдаёт. Порядок владельца, 25.12: отдельные серверы, папки,
 /// автогруппы, подписки; внутри вида сначала включённые.
@@ -116,10 +120,8 @@ class AiBuiltConfig {
   Map<String, Object?> stateOf(AiServerFact f) {
     final built = _tagOf[f.node];
     final tag = built ?? TagResolver.displayTag(f.list.tagPrefix, f.node.tag);
-    final present = _tags?.containsKey(tag);
-    // Нет в конфиге, а настройки уже новее: войдёт ли, покажет сборка.
-    final inConfig =
-        present == false && f.enabled && stale ? null : present;
+    // `null` — конфига ещё не собирали.
+    final inConfig = _tags?.containsKey(tag);
     final reason = f.verdict?.reason ?? '';
     final noted = _warnings[tag] ?? const [];
     final why = noted.isEmpty ? f.node.warnings : noted;
@@ -134,8 +136,13 @@ class AiBuiltConfig {
       if (!f.enabled && f.verdict != null)
         'off_reason': reason.isEmpty ? 'rejected by the core' : reason,
       'in_config': inConfig,
-      if (f.enabled && inConfig == false && why.isNotEmpty)
-        'not_in_config_because': [for (final w in why) w.renderEn()],
+      if (f.enabled && inConfig == false && (stale || why.isNotEmpty))
+        'not_in_config_because': [
+          for (final w in why) w.renderEn(),
+          // Включили или добавили после сборки: войдёт ли, покажет следующая.
+          if (stale)
+            'the settings are newer than the config: the next build decides',
+        ],
     };
   }
 }

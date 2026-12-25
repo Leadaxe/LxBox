@@ -173,7 +173,8 @@ and to an AI service; with your own key — to the service you chose, Google or 
 address you entered yourself, under that key: from the phone or, if you turned on
 **Go through the L×Box server**, from the chat server, and then the key passes through
 it. Keys, passwords and the secret part of subscription links in the settings are
-replaced with labels before sending. The conversation is kept on the server for
+replaced with labels before sending; when a subscription link is sent open, the
+[AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
 
 What the assistant takes, where it is sent, how long it is kept and how to have it

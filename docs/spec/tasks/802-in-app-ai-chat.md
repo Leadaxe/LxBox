@@ -1024,9 +1024,18 @@ checked on it:
   list too. What does not fit into the step (1.5 MB) goes short; if that is not enough, disabled
   servers leave the list first and are counted by source in `servers.not_listed[]` (`source`,
   `source_id`, `count`, `enabled`). Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
+- `"full": true` in the server's `request` item: it takes all the servers with their bodies, keys as
+  labels. The owner, 25.12: the client does not cut information, saving tokens is the server's task.
+  A subscription on a public site (the same list as for links, no key in the link) has an open `url`,
+  `bodies: false` and no bodies: the server reads the file itself. A subscription of more than 500
+  servers from another source gives only the enabled ones and those in the config, the rest as a number in
+  `not_listed[]`, and its link goes open (the owner, 25.12: "it is 100% some public file"), without a name and
+  password in the address; 500 servers or fewer — hidden. The link is open in this list only: in the
+  short view, messages, logs and API answers it is hidden. The keys are hidden 25 servers at a time, the
+  window stays alive (3000 servers: the longest stop is 22 ms on a Mac; not measured on a phone).
 - Each server says what became of it: `enabled` (itself and its source), `off_by`
   (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
-  `in_config` (`true`, `false`; `null` — unknown: there is no config yet, or the settings are newer),
+  `in_config` (`true`, `false`; `null` — unknown: there is no config yet),
   `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
   The owner, 25.12: it was not clear whether a server is on and would get into the build.
 - With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
