@@ -16,6 +16,7 @@ String aiSecretName(AiSecret s) => switch (s.origin) {
       AiSecretOrigin.message ||
       AiSecretOrigin.link =>
         getLocalText.s("from your message"),
+      AiSecretOrigin.wifi => s.value,
       AiSecretOrigin.other => getLocalText.s("saved in the app"),
     };
 

@@ -441,8 +441,9 @@ class AiBatchRunner {
     AppLog.I.info('[ai-chat] ${c.method} ${c.path} → ${r.status}');
     await collectSecrets();
     // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
-    // пишет.
-    final body = aiIsLog(c.path) ? r.body : _maskBody(r.body);
+    // пишет. Имена и адреса сетей Wi-Fi прячутся и в нём.
+    final body =
+        aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
     final size = utf8.encode(jsonEncode(body)).length;
     if (size > maxResultBytes) {
       // Изменение уже выполнено — его статус не меняется.

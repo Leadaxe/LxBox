@@ -8954,8 +8954,8 @@
   "Names and package names.": {
     "value": "Названия и имена пакетов."
   },
-  "Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS.": {
-    "value": "Тип сети, имя Wi-Fi, включён ли VPN, IPv4 и IPv6, адреса в локальной сети, DNS."
+  "Network type, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS. Wi-Fi names are hidden.": {
+    "value": "Тип сети, включён ли VPN, IPv4 и IPv6, адреса в локальной сети, DNS. Имена Wi-Fi скрыты."
   },
   "New conversation": {
     "value": "Новый разговор"
@@ -9375,8 +9375,8 @@
   "The chat does not use this key, the conversation stays.": {
     "value": "Чат этим ключом не пользуется, разговор останется."
   },
-  "An http:// address: the key goes unencrypted": {
-    "value": "Адрес http:// — ключ идёт без шифрования"
+  "Only https:// addresses work: over http:// the key and the conversation go unencrypted": {
+    "value": "Подходят только адреса https://: по http:// ключ и разговор идут без шифрования"
   },
   "Fits": {
     "value": "Подходит"

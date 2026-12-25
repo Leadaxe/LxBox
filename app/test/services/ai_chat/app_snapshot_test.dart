@@ -286,6 +286,14 @@ void main() {
     expect(jsonEncode(await config(1)), isNot(contains('HomeNet')));
   });
 
+  test('имя сети из истории прячется и там, где поля нет', () async {
+    await SettingsStorage.setVar(
+        'wifi_history', '[{"ssid":"HomeNet5","bssid":"aa:bb:cc:dd:ee:0f"}]');
+    await config(1);
+    expect(jsonEncode(snapshot.labels.maskWifi('joined HomeNet5')),
+        isNot(contains('HomeNet5')));
+  });
+
   test('журнал — только ошибки и предупреждения', () async {
     final out = await snapshot.build({AiDataKind.logs});
     for (final e in out['logs'] as List) {

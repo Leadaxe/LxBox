@@ -497,15 +497,15 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API address (URL)"),
               border: const OutlineInputBorder(),
               helperText: getLocalText.s("Protocol: OpenAI-compatible"),
-              errorText: _badUrl
+              errorText: aiIsPlainHttp(_url.text) && _service.custom
+                  ? getLocalText.s("Only https:// addresses work: over http:// the key and the conversation go unencrypted")
+                  : _badUrl
                   ? getLocalText.s("Enter an address like %s", 'https://example.com/v1')
                   : null,
-              errorMaxLines: 2,
+              errorMaxLines: 3,
             ),
             onChanged: (_) => _edited(() {}),
           ),
-          if (Uri.tryParse(own.provider.baseUrl)?.isScheme('http') ?? false)
-            _warning(cs, getLocalText.s("An http:// address: the key goes unencrypted")),
           if (_service.custom)
             _warning(cs, getLocalText.s("The owner of this address sees your key and the conversation")),
           const SizedBox(height: 16),

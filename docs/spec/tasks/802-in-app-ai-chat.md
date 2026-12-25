@@ -42,7 +42,7 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   status on every line.
 - The consent to send data is given once, on the code screen, above Activate.
 - Logs (`/logs`, app log, logcat, core stderr) leave as they are, without
-  labels. Settings and configs keep the labels.
+  labels, except names and addresses of Wi-Fi networks. Settings and configs keep the labels.
 - The server returns `limit.used_percent`; under the consent line above the input
   the chat shows «Limit used: 25%».
 - The level and the lock (*Bypass permissions*) are also buttons at the top of
@@ -178,7 +178,7 @@ The owner's words: «ai чат автоматом включит статист�
    | `logs` | error log; it may hold addresses of sites that did not open |
    | `apps` | installed apps: package and name |
    | `device` | Android version, device model, app and core version, battery optimisation state |
-   | `network` | network type, Wi-Fi name, VPN on or off |
+   | `network` | network type, VPN on or off; the Wi-Fi name is a label |
 3. The model replies with **batches of Debug API calls**. Independent calls
    come in one batch; a later batch depends on the results of the earlier one.
 4. The app runs every batch locally and returns the results:
@@ -363,6 +363,12 @@ and puts the secret back in the model's calls before running them.
    private-key fields of every server (by the contract registry: `secret:
    true`, roles `credential` / `private_key`), subscription URLs, `x-hwid`,
    WARP and MASQUE accounts, the Debug API token, the local proxy password.
+   Names and addresses (SSID, BSSID) of Wi-Fi networks too (owner, 2026-12-25:
+   «с устройства уходить не должно»): in rules, the core config, the history,
+   the network snapshot, the state of connections and the logs. On the screen
+   the person sees the name itself. A name shorter than 8 characters is found
+   only by its place (a field, `ssid=…`), not in free text; what the person
+   types in a message as a short name leaves as typed.
 2. **Label.** Each distinct value gets a number for the whole conversation:
    `<D>KEY1<D>`, `<D>KEY2<D>`. `<D>` is a random string chosen once per
    conversation so that it does not occur in the data being sent. Before each
@@ -474,8 +480,8 @@ Lines of the kinds:
 - `apps` — «Installed apps. Names and package names.»
 - `device` — «Device. Model, Android version, L×Box version, battery
   optimization.»
-- `network` — «Network. Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses
-  in the local network, DNS.»
+- `network` — «Network. Network type, VPN on or off, IPv4 and IPv6, addresses
+  in the local network, DNS. Wi-Fi names are hidden.»
 
 Translations go through the usual l10n.
 
@@ -840,8 +846,10 @@ api ключ и указать поставщика»; «пока работае
   - The key belongs to a place: scheme, host and port. Another place → the field is empty;
     back → the key is there. Up to 10 places are kept in `own_services` of the chat file,
     erased with the chat. Redirects are not followed.
-  - An `http://` address is allowed, also of the home network; the screen warns that the key
-    goes unencrypted (owner, 2026-12-24: «да так нормально»).
+  - Only `https://` (owner, 2026-12-25: «запретим просто модель по адресу HTTP без HTTPS»;
+    before it `http://` was allowed with a warning). An `http://` address, also of the home
+    network, is refused under the field, *Connect* stays off. A model saved with it by an
+    earlier build is turned off; the address and the key stay on its screen.
   - `GET {address}/models` with the key, when the address and the key are entered (for
     Google, when *Models* is opened). 404 → `/v1` and `/v1beta/openai` of the same host; the
     one that answered is put into the field. `supported_parameters` without `tools` and

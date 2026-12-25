@@ -12,7 +12,17 @@ import 'link_secrets.dart';
 /// Откуда взят ключ — для строки «uses key: …» на карточке изменений.
 /// [link] — ссылка, которую человек велел вырезать из сообщения: метка у неё
 /// своя, `URL1`.
-enum AiSecretOrigin { named, warp, debugApi, localProxy, message, other, link }
+/// [wifi] — имя или адрес сети Wi-Fi: не ключ, но с телефона не уходит.
+enum AiSecretOrigin {
+  named,
+  warp,
+  debugApi,
+  localProxy,
+  message,
+  other,
+  link,
+  wifi,
+}
 
 final class AiSecret {
   const AiSecret(this.number, this.value, this.origin, this.ownerName,
@@ -76,6 +86,17 @@ const Set<String> _kStorageSecretKeys = {
   'clash_secret',
 };
 
+/// Поля с именем и адресом сети Wi-Fi: правила, конфиг ядра, история, снимок.
+const Set<String> _kWifiKeys = {
+  'wifi',
+  'ssid',
+  'bssid',
+  'wifi_ssid',
+  'wifi_bssid',
+  'wifi_ssids',
+  'wifi_bssids',
+};
+
 /// Имена, которые реестр называет ключом только внутри тела узла: в других
 /// местах то же слово значит другое (`key` переменной, `user` правила).
 const Set<String> _kNodeOnlyKeys = {'key', 'user', 'auth', 'obfs'};
@@ -90,7 +111,7 @@ const int _kMinPlainLength = 8;
 class AiSecretLabels {
   AiSecretLabels({Random? random, String? delimiter})
       : delimiter = delimiter ?? _randomDelimiter(random ?? Random.secure()) {
-    _names = {..._kStorageSecretKeys, ..._registryNames()};
+    _names = {..._kStorageSecretKeys, ..._kWifiKeys, ..._registryNames()};
     _index(this.delimiter, () => _register(this.delimiter));
   }
 
@@ -294,7 +315,11 @@ class AiSecretLabels {
     final known = _byValue[value];
     if (known != null) {
       // Ключ, впервые увиденный без хозяина, получает его при первой находке.
-      final named = known.ownerName.isEmpty && owner.isNotEmpty;
+      // Имя сети — не ключ правила, в котором оно стоит.
+      final named = known.ownerName.isEmpty &&
+          owner.isNotEmpty &&
+          known.origin != AiSecretOrigin.wifi &&
+          origin != AiSecretOrigin.wifi;
       if (!named && known.home.containsAll(home)) return known;
       final next = AiSecret(
           known.number,
@@ -446,6 +471,104 @@ class AiSecretLabels {
       if (text.startsWith(n.$1, i)) return n;
     }
     return null;
+  }
+
+  // ─── Wi-Fi ───
+
+  /// Адрес точки доступа; длинные отпечатки и IPv6 — не он.
+  static final _macRe = RegExp(
+      r'(?<![0-9A-Fa-f]|[0-9A-Fa-f]{2}:)(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'
+      r'(?!:?[0-9A-Fa-f])');
+
+  /// `ssid='Имя'`, `"ssid":"Имя"`, в том числе внутри вложенного JSON.
+  static final _ssidQuotedRe = RegExp(
+      r'''ssid\\*"?\s*[=:]\s*\\*(["'])(.*?)\\*\1''',
+      caseSensitive: false);
+
+  /// Список имён: `"wifi_ssid":["A","B"]`.
+  static final _ssidListRe = RegExp(
+      r'''ssids?\\*"\s*:\s*\[([^\]]*)\]''',
+      caseSensitive: false);
+  static final _quotedRe = RegExp(r'\\*"((?:[^"\\]|\\[^"])+)\\*"');
+
+  /// Правило ядра словами: `wifi_ssid=Имя => route`, `wifi_ssid=[A B]`.
+  static final _ssidRuleRe = RegExp(
+      r'''wifi_ssid=(?!["'\\])(\[[^\]\n]*\]|[^\n]+?)(?=\s*=>|\s+[a-z_]+=|\s*$)''',
+      multiLine: true);
+
+  /// Имена и адреса сетей Wi-Fi в тексте: по месту и уже известные.
+  List<_Span> _wifiSpans(String text) {
+    final out = <_Span>[];
+    void add(int start, int end) {
+      final value = text.substring(start, end);
+      if (!_isRealSecret(value) || value.contains(delimiter)) return;
+      _register(value, AiSecretOrigin.wifi);
+      out.add((start: start, end: end, value: value, home: const {}));
+    }
+
+    for (final m in _macRe.allMatches(text)) {
+      add(m.start, m.end);
+    }
+    if (text.toLowerCase().contains('ssid')) {
+      for (final m in _ssidQuotedRe.allMatches(text)) {
+        final end = m.end - RegExp(r'\\*.$').firstMatch(m[0]!)![0]!.length;
+        add(end - m[2]!.length, end);
+      }
+      for (final list in _ssidListRe.allMatches(text)) {
+        final from = list.end - 1 - list[1]!.length;
+        for (final m in _quotedRe.allMatches(list[1]!)) {
+          final at = from + m.start + m[0]!.indexOf('"') + 1;
+          add(at, at + m[1]!.length);
+        }
+      }
+      for (final m in _ssidRuleRe.allMatches(text)) {
+        add(m.end - m[1]!.length, m.end);
+      }
+    }
+    return out;
+  }
+
+  /// Журнал уходит как есть, кроме сетей Wi-Fi: их имена и адреса — метками.
+  Object? maskWifi(Object? json) => switch (json) {
+        final Map m => {
+            for (final e in m.entries)
+              '${e.key}': _kWifiKeys.contains(e.key) && e.value is String
+                  ? _MaskVisitor(this)
+                      .secret(e.value as String, AiSecretOrigin.wifi, '')
+                  : maskWifi(e.value),
+          },
+        final List l => [for (final x in l) maskWifi(x)],
+        final String s => _maskWifiText(s),
+        _ => json,
+      };
+
+  String _maskWifiText(String text) {
+    final spans = _wifiSpans(text);
+    for (final s in _all) {
+      if (s.origin != AiSecretOrigin.wifi ||
+          s.value.length < _kMinPlainLength) {
+        continue;
+      }
+      for (var i = text.indexOf(s.value); i >= 0;) {
+        final end = i + s.value.length;
+        spans.add((start: i, end: end, value: s.value, home: const {}));
+        i = text.indexOf(s.value, end);
+      }
+    }
+    if (spans.isEmpty) return text;
+    spans.sort((a, b) =>
+        a.start != b.start ? a.start - b.start : b.end - a.end);
+    final out = StringBuffer();
+    var kept = 0;
+    for (final s in spans) {
+      if (s.start < kept) continue;
+      out
+        ..write(text.substring(kept, s.start))
+        ..write(_label(_byValue[s.value]!));
+      kept = s.end;
+    }
+    out.write(text.substring(kept));
+    return out.toString();
   }
 
   static final _urlRe = RegExp(r'''[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'<>`]+''');
@@ -615,6 +738,7 @@ class AiSecretLabels {
         add(m.end - 1 - m[2]!.length, m.end - 1);
       }
     }
+    out.keys.addAll(_wifiSpans(text));
     return out;
   }
 
@@ -802,6 +926,8 @@ class AiSecretLabels {
         for (final m in re.allMatches(s)) {
           final secret = _byLabel(m[1]!);
           final host = _hostAround(s, m, secret);
+          // Имя сети в правиле — не ключ; в ссылке оно ушло бы наружу.
+          if (secret.origin == AiSecretOrigin.wifi && host.isEmpty) continue;
           out[(secret.number, host)] = (secret: secret, host: host);
         }
       }
@@ -874,8 +1000,12 @@ class AiSecretLabels {
         } on AiUnknownLabel {
           return m[0]!;
         }
-        // Вырезанная ссылка — слова самого человека: видна целиком.
-        return s.origin == AiSecretOrigin.link ? s.value : name(s);
+        // Вырезанная ссылка — слова самого человека, сеть — его сеть: видны
+        // целиком.
+        return s.origin == AiSecretOrigin.link ||
+                s.origin == AiSecretOrigin.wifi
+            ? s.value
+            : name(s);
       });
 
   // ─── обход ───
@@ -1012,6 +1142,7 @@ class AiSecretLabels {
       switch (key) {
         'warp' || 'warp_account' || 'masque_account' => AiSecretOrigin.warp,
         'debug_token' => AiSecretOrigin.debugApi,
+        _ when _kWifiKeys.contains(key) => AiSecretOrigin.wifi,
         'proxy_pass' ||
         'proxy_password' ||
         'proxy_in_password' =>
@@ -1041,6 +1172,7 @@ bool _isRealSecret(String s) =>
     s != 'true' &&
     s != 'false' &&
     s != 'null' &&
+    s != '<unknown ssid>' &&
     !s.startsWith('file:') &&
     !_isHidden(s);
 

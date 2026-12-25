@@ -610,7 +610,7 @@ void main() {
     await service('Google', 'Custom address');
     expect([text(url), text(keyField)], ['', '']);
     expect(find.textContaining('sees your key'), findsOneWidget);
-    final plain = find.textContaining('the key goes unencrypted');
+    final plain = find.textContaining('Only https:// addresses work');
     expect(plain, findsNothing);
     await tester.enterText(url, 'http://192.168.1.5:11434/v1');
     await tester.pump();
