@@ -274,7 +274,7 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
             (mode == DnsAnswerMode.dedicated || mode == DnsAnswerMode.fixedIp))
           _hint(
               getLocalText.s(
-                  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting."),
+                  "Works only with rule-sets that contain domains."),
               cs),
 
         // ─── IP version (на месте галки Force IPv4) ─────────────────

@@ -5,6 +5,7 @@ import '../../../widgets/reorder_grab_strip.dart';
 import '../dns_body_dialogs.dart';
 import '../dns_format.dart';
 import 'dns_badge.dart';
+import 'dns_ip_only_note.dart';
 
 /// §033: builds a tile for a single DNS rule entry ([DnsRuleRef]).
 ///
@@ -23,7 +24,12 @@ class DnsRuleTile extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     this.dragIndex,
+    this.ipOnly = false,
   });
+
+  /// 692 — в правиле одни IP-адреса: в конфиг оно не попадёт, под превью —
+  /// причина.
+  final bool ipOnly;
 
   /// Индекс записи в **storage**-списке (`_rules`) — для mutating-callbacks.
   final int index;
@@ -111,18 +117,24 @@ class DnsRuleTile extends StatelessWidget {
             color: enabled ? null : theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        subtitle: Text(
-          preview,
-          style: TextStyle(
-            fontSize: 11,
-            color: theme.colorScheme.onSurfaceVariant,
-            fontFamily: 'monospace',
-          ),
-          // §253: по 2 строки на правило у многоправильного пресета.
-          maxLines: (bodies != null && bodies.length > 1)
-              ? 2 * bodies.length
-              : 2,
-          overflow: TextOverflow.ellipsis,
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              preview,
+              style: TextStyle(
+                fontSize: 11,
+                color: theme.colorScheme.onSurfaceVariant,
+                fontFamily: 'monospace',
+              ),
+              // §253: по 2 строки на правило у многоправильного пресета.
+              maxLines: (bodies != null && bodies.length > 1)
+                  ? 2 * bodies.length
+                  : 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (ipOnly) const DnsIpOnlyNote(),
+          ],
         ),
         // Badge над action-кнопками. У kind:inline — edit/delete; у
         // template/preset/srs — только badge (не редактируются).

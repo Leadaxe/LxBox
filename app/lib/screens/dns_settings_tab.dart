@@ -8,6 +8,7 @@ import '../controllers/subscription_controller.dart';
 import '../models/custom_rule.dart';
 import '../models/dns_ref.dart';
 import '../services/builder/build_config.dart' show varIntInBounds;
+import '../services/builder/dns_ip_rules.dart' show withoutDnsIpMatch;
 import '../services/builder/post_steps.dart';
 import '../services/dns/clear_dns_cache.dart';
 import '../services/dns/dns_controller.dart';
@@ -17,6 +18,7 @@ import '../services/template_loader.dart';
 import '../services/preset_nodes_view.dart';
 import '../services/preset_on_change.dart';
 import '../widgets/ui_helpers.dart';
+import '../services/rule_set_contents.dart' show RuleSetContents;
 import '../services/settings_storage.dart';
 import '../vpn/cc_channel.dart';
 import '../widgets/outbound_picker.dart';
@@ -162,6 +164,20 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   /// — значение стало списком (раньше Map→entry терял второй mirror).
   Map<String, List<DnsMirrorEntry>> _dnsMirrorsByRuleId = const {};
 
+  /// 692 — наборы правил и их состав (приходит после загрузки вкладки).
+  List<Map<String, dynamic>> _ruleSets = const [];
+  Map<String, RuleSetContents> _ruleSetContents = const {};
+
+  Future<void> _loadRuleSetContents() async {
+    final contents = await DnsController.ruleSetContents(
+      ruleSets: _ruleSets,
+      rules: List.of(_rules),
+      mirrors: _dnsMirrorsByRuleId.values.expand((m) => m),
+    );
+    if (!mounted) return;
+    setState(() => _ruleSetContents = contents);
+  }
+
   /// §257: состояние магической var `dns_enable` активных пресетов.
   /// Ключ — presetId; null-отсутствие ключа = пресет var не объявляет
   /// (тумблера нет, DNS-блок жив пока routing on).
@@ -290,6 +306,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       _targetServers = s.targetServers;
       _customRules = s.customRules;
       _dnsMirrorsByRuleId = s.dnsMirrorsByRuleId;
+      _ruleSets = s.ruleSets;
       _strategy = s.strategy;
       _dnsFinal = s.dnsFinal;
       _defaultResolver = s.defaultResolver;
@@ -301,6 +318,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       _cacheCapacityCtl.text = s.cacheCapacity;
       _loading = false;
     });
+    unawaited(_loadRuleSetContents());
     // §121: исчезнувший resolver-tag сброшен → persist (config dirty).
     if (s.resolverReset) _markDirty();
   }
@@ -704,6 +722,9 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
         children.add(DnsRuleAspectsTile(
           key: ValueKey('dns-mirror-${cr.id}'),
           title: cr.name,
+          ipOnly: mirrors.isNotEmpty &&
+              mirrors.every(
+                  (m) => withoutDnsIpMatch(m.body, _ruleSetContents) == null),
           serverRow: hasServerAspect
               ? DnsAspectRow(
                   body: <String, dynamic>{
@@ -841,6 +862,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       }
       _markDirty();
     });
+    unawaited(_loadRuleSetContents());
   }
 
   @override
@@ -975,6 +997,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                 index: row,
                 dragIndex: i,
                 entry: _rules[row],
+                ipOnly: DnsController.isIpOnly(_rules[row], _ruleSetContents),
                 templateRulesByName: _templateRulesByName,
                 presetRulesByPresetId: _presetRulesByPresetId,
                 presetLabelByPresetId: _presetLabelByPresetId,

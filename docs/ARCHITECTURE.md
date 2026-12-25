@@ -932,6 +932,7 @@ builder/                     # NodeSpec + template → sing-box config
   node_link_pool.dart        #   §439 computeNodeLinkPool — the same targets for screens (final tags for display)
   post_steps/heal_dangling_resolve_servers.dart # §247 degrading broken server references in resolve rules
   post_steps/heal_legacy_dns_strategy.dart      # §246 a hotfix for an incompatible pair in dns.rules
+  dns_ip_rules.dart                            # §692 IP conditions leave dns.rules
   post_steps/heal_unknown_utls_fingerprints.dart# §281 insurance against an unknown uTLS fingerprint
   post_steps/heal_invalid_reality.dart          # §343 insurance against a malformed REALITY block (short_id)
   post_steps/tun_packages.dart    #   applyTunPackages — the OS split tunnel (§046, the last step)
