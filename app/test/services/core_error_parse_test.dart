@@ -56,6 +56,24 @@ void main() {
       expect(r.reason, 'bad key');
     });
 
+    test('ядро rc.13: ошибки полей AmneziaWG называют узел', () {
+      // Дословно `sing-box check` ядра v1.15.0-lx.1-rc.13.
+      for (final reason in [
+        'amneziawg: h1 and h2 must not overlap',
+        'amneziawg: parse i1: tag <q>: unknown tag',
+        'amneziawg: parse i1: tag <b>: empty argument',
+        "amneziawg: parse i2: tag <b>: encoding/hex: invalid byte: U+007A 'z'",
+        'amneziawg: s1 (70000) must be <= 65379',
+      ]) {
+        final r = _parse(
+            'start or reload service: initialize endpoint[0] '
+            'wireguard[My ]: AWG]: $reason',
+            {'My ]: AWG', 'de'});
+        expect(r?.tag, 'My ]: AWG', reason: reason);
+        expect(r?.reason, reason);
+      }
+    });
+
     test('форма без тега (ядро < lx.7) — узел не назван', () {
       expect(
         _parse('initialize outbound[26]: unknown uTLS fingerprint', {'A', 'B'}),
