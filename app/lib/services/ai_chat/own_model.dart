@@ -516,8 +516,15 @@ class AiModelCaller {
   Future<AiModelPath>? _lostPath;
 
   /// Последний ответ поставщика — отказ по стране.
-  bool get placeRefused => _placeRefused;
-  bool _placeRefused = false;
+  bool get placeRefused => _placePath != null;
+
+  /// Последний ответ — отказ по стране: каким путём шёл запрос.
+  Future<AiModelPath>? get placePath => _placePath;
+  Future<AiModelPath>? _placePath;
+
+  /// Кого спрашивали последней.
+  String get lastModel => _lastModel;
+  String _lastModel = '';
 
   /// Сколько шёл последний ответ поставщика.
   Duration? get lastTook => _lastTook;
@@ -690,10 +697,10 @@ class AiModelCaller {
     void used(int tokens) => onUsed?.call(model, tokens, conversation);
     final generation = _generation;
     final clock = Stopwatch()..start();
-    _lostPath = null;
-    _placeRefused = false;
+    _lostPath = _placePath = null;
     _lastTook = null;
     _lastWords = '';
+    _lastModel = model;
     for (var i = 0;; i++) {
       final from = DateTime.now();
       final client = _newClient();
@@ -719,7 +726,10 @@ class AiModelCaller {
         }
         used(_tokensOf(answer));
         final words = utf8.decode(r.bodyBytes, allowMalformed: true);
-        _placeRefused = r.statusCode >= 400 && _aboutPlace.hasMatch(words);
+        if (r.statusCode >= 400 && _aboutPlace.hasMatch(words)) {
+          _placePath = findPath(own.provider.baseUrl,
+              (from: from, to: DateTime.now(), lost: false));
+        }
         return (
           answer: <String, Object?>{
             'id': id,
@@ -734,7 +744,7 @@ class AiModelCaller {
         _lostPath = generation == _generation && _notConnected(client, e)
             ? _lostPath ??
                 findPath(
-                    own.provider.baseUrl, (from: from, to: DateTime.now()))
+                    own.provider.baseUrl, (from: from, to: DateTime.now(), lost: true))
             : null;
         // Только вид сбоя: в тексте бывает адрес, а журнал уходит на сервер.
         AppLog.I.warning('[ai-chat] model $model: '

@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 24 December 2026
+**Last updated:** 25 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 

@@ -231,6 +231,7 @@ final class AiNoticeEntry extends AiChatEntry {
   AiNoticeEntry(this.kind,
       {this.message = '',
       this.detail = '',
+      this.model = '',
       this.modelLimit = false,
       this.noConnection = false,
       this.askServer = false,
@@ -241,6 +242,9 @@ final class AiNoticeEntry extends AiChatEntry {
 
   /// Слова поставщика модели.
   final String detail;
+
+  /// Какая модель ответила отказом.
+  final String model;
 
   /// Исчерпан лимит модели: у другой он свой.
   final bool modelLimit;
@@ -1513,6 +1517,7 @@ class AiChatController extends ChangeNotifier {
             't': 'own_refused',
             'message': e.message,
             'detail': e.detail,
+            if (e.model.isNotEmpty) 'model': e.model,
             if (e.modelLimit) 'limit': true,
             if (e.noConnection) 'no_connection': true,
             if (e.askServer) 'ask_server': true,
@@ -1692,6 +1697,7 @@ class AiChatController extends ChangeNotifier {
         return AiNoticeEntry(AiNoticeKind.ownModel,
             message: j['message'] as String,
             detail: j['detail'] as String,
+            model: '${j['model'] ?? ''}',
             modelLimit: j['limit'] == true,
             noConnection: j['no_connection'] == true,
             askServer: j['ask_server'] == true,
@@ -2411,13 +2417,14 @@ class AiChatController extends ChangeNotifier {
             detail: server
                 ? '${reply.error['detail'] ?? ''}'.trim()
                 : _wordsOf(reply, _models),
+            model: server ? '' : _models.lastModel,
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
             askServer: _askServer(_mode, _models, reply),
             retryAt:
                 wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
         entries.add(e);
-        unawaited(path?.then((p) {
+        unawaited((server ? null : path ?? _models.placePath)?.then((p) {
           e.path = p;
           if (entries.contains(e)) _keep();
           notifyListeners();

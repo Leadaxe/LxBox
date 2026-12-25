@@ -1,7 +1,7 @@
 # Политика работы с ИИ
 
 **Приложение:** L×Box (`com.leadaxe.lxbox`)
-**Обновлено:** 24 декабря 2026
+**Обновлено:** 25 декабря 2026
 
 > English version: [AI_POLICY.md](AI_POLICY.md)
 

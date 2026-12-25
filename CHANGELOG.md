@@ -17,6 +17,10 @@
   Если Google отказал из-за страны, чат спросит, отправлять ли запросы через
   сервер L×Box; такая же галка есть на экране «Своя модель», по умолчанию она
   выключена. С ней сервис спрашивает сервер, и ключ проходит через него.)
+- **AI chat: the deletion card says how many servers go away.** The app writes it
+  itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
+  (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
+  само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
 
 ### Changed
 
@@ -42,6 +46,14 @@
   результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
   раньше чат при нём выключался молча.)
 
+- **Own model: *Connect* checks the models first.** If one does not fit, it is
+  named with the reason, with *Restore defaults* and *Connect anyway*; it takes
+  one request per model. A refusal in the chat names the model, a refusal by
+  country also the path of the request. (RU: Своя модель: «Подключить» сначала
+  проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
+  «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
+  называет модель, а отказ по стране — и путь запроса.)
+
 ### Fixed
 
 - **WARP over MASQUE servers are no longer switched off with "unknown outbound
@@ -63,10 +75,12 @@
 - **Own model: the server named in a lost connection and in Check connection.**
   When a Direction spreads connections over several servers, another server could
   be named. Now it is the one that very request went through; if it is not known,
-  only the Direction is named. (RU: Своя модель: сервер в сообщении об обрыве
+  only the Direction is named. When the connection is lost in such a Direction,
+  no server is named: the core tries the next one itself. (RU: Своя модель: сервер в сообщении об обрыве
   связи и в «Проверить связь». Если Направление раздаёт соединения по нескольким
   серверам, мог быть назван не тот. Теперь это сервер, через который шёл сам
-  запрос; если он не известен, названо только Направление.)
+  запрос; если он не известен, названо только Направление. При обрыве
+  в таком Направлении сервер не называется: ядро само пробует следующий.)
 
 - **Own model: the model field on a narrow screen.** The hint is not cut with
   large text, and a search left in the field no longer looks like an added

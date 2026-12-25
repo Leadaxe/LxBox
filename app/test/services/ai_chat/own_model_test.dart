@@ -550,13 +550,14 @@ void main() {
         FutureOr<http.Response> Function(String model) reply,
         {AiModelQueue? queue,
         AiModelCaller? caller,
+        Duration silence = const Duration(milliseconds: 30),
         AiLevel level = AiLevel.high}) {
       tried = [];
       spent = [];
       final c = caller ??
           AiModelCaller(
             retryDelays: const [Duration.zero],
-            silence: const Duration(milliseconds: 30),
+            silence: silence,
             findPath: (_, _) async => const AiModelPath(AiPathKind.vpnOff),
             client: () => MockClient((r) async {
               final body = jsonDecode(r.body) as Map;
@@ -691,7 +692,9 @@ void main() {
     test('два запроса разом: отказавших соседу не спрашивают', () async {
       final queue = AiModelQueue();
       final slow = Completer<http.Response>();
-      final first = ask((_) => slow.future, queue: queue);
+      // Молчащим он стать не должен и на загруженной машине.
+      final first = ask((_) => slow.future,
+          queue: queue, silence: const Duration(seconds: 1));
       await pumpEventQueue();
       final names = tried;
       expect((await ask((_) => said(429), queue: queue))['status'], 429);
@@ -1950,6 +1953,35 @@ void main() {
       expect(r.askServer, isTrue);
       expect((await chat.probeOwn(own().withVia(true), _low)).askServer, isFalse);
     });
+  });
+
+  test('отказ называет модель, а по стране — и путь; хранится', () async {
+    await activated();
+    provider = (n, r) => http.Response(
+        '[{"error":{"code":400,"message":"User location is not supported for '
+        'the API use.","status":"FAILED_PRECONDITION"}}]',
+        400);
+    await chat.send('hi');
+    expect([notice().model, notice().noConnection], [_low, false]);
+    path.complete(const AiModelPath(AiPathKind.exit,
+        direction: 'vpn-1', directionName: 'AI NL', exit: 'S', pool: 3));
+    await pumpEventQueue();
+    expect([notice().path!.exit, notice().path!.pool], ['S', 3]);
+    await chat.saved;
+    final again = create();
+    await again.open();
+    final n = again.entries.last as AiNoticeEntry;
+    expect([n.model, n.path!.pool], [_low, 3]);
+    again.dispose();
+  });
+
+  test('другой отказ — модель без пути', () async {
+    await activated();
+    provider = (n, r) => http.Response('{"error":{"message":"busy"}}', 500);
+    await chat.send('hi');
+    path.complete(const AiModelPath(AiPathKind.vpnOff));
+    await pumpEventQueue();
+    expect([notice().model, notice().path], [_low, null]);
   });
 
   test('ключ с пробелами и переводом строки', () {

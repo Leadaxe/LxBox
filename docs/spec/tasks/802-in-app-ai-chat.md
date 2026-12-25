@@ -307,6 +307,10 @@ before large changes instead of a backup.
   error text.
 - **Red card** with an extra line «What will be lost» for the *Dangerous
   change* class. The class is decided by the app's table, not by the model.
+  Before the model's words the app writes its own line for a folder or a subscription,
+  because the model may not mention the servers: «Folder “Work” and 12 servers in it»;
+  with `keep_servers` — «12 servers from it become standalone»; «Subscription “X” and
+  its 40 servers» (owner, 25.12.2026).
 - A change batch is written without `?rebuild=true`; the app does one rebuild
   after the last call (Debug API tip «Batch mutation → single rebuild»).
 - A change may cut the phone off from the chat server (a rule, a Direction,
@@ -662,6 +666,12 @@ on 29 servers, and the card named it after the first of them.
   setting on and repeats the step. The key is added when a request is sent and is not in the
   conversation file or the log. *Today: N requests* counts the
   requests of the server too: `own_used` is the total of the step, the difference is added.
+- **Connect** asks every model that has not been checked yet (one request each). All fit: it
+  connects at once. Otherwise «Did not pass the check:» lists them with reasons, with *Restore
+  defaults*, and the button becomes *Connect anyway*: no ban. For Google without a list the text is
+  «The ones below are already chosen» instead of «Type the names by hand»: people typed the name
+  of their key there. A refusal in the chat starts with the name of the model; a refusal by country
+  has a line «Request path: via <server> · <Direction> · pool of N servers», a fact without advice.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button
@@ -669,7 +679,9 @@ on 29 servers, and the card named it after the first of them.
   The server in a path (here and in “No connection…”) is the one the request itself went
   through: the core's connection of the app to that host during the request, closed ones too.
   A pool gives each connection its own server, so a separate check would name another one.
-  Not found: only the Direction is named.
+  Not found: only the Direction is named. Of several connections (a site has several
+  addresses) it is the one that brought data. A lost request through a group names no server:
+  the core tries the next one in the same connection and keeps only the last.
 - The server answered only by the backup address — it is said. Paths: the exit, *Direct*,
   «without VPN», «past the VPN» (Proxy mode, L×Box excluded), «path unknown».
 - Proxy mode (no TUN): requests to the own model go through the app's own local proxy, like the

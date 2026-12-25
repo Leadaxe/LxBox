@@ -207,6 +207,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         change();
         _touched = true;
         _failed = null;
+        _askAnyway = false;
         _check.clear(); // прошлый итог не о том, что введено теперь
       });
 
@@ -337,7 +338,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         _ => false,
       };
 
-  void _runCheck() {
+  Future<void> _runCheck() async {
     _settle();
     final own = _own;
     if (!own.complete) return;
@@ -346,14 +347,14 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
       _viaDeclined = false;
       _modelsOpen = true; // итог — у каждой модели
     });
-    unawaited(_check.run(
+    await _check.run(
         names: {
           for (final l in own.provider.levels) ...own.provider.modelsOf(l),
         }.toList(),
         askModel: (name) => widget.chat.probeOwn(own, name),
         enough: _enough,
         modelUrl: own.provider.baseUrl,
-        serverAsks: own.serverAsks));
+        serverAsks: own.serverAsks);
   }
 
   /// Сервис на экране — тот, что подключён.
@@ -400,9 +401,30 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         content: Text(getLocalText.s("No connection to the chat server. The AI chat stays on."))));
   }
 
+  /// Connect нажали, а какая-то модель проверку не прошла: они названы, и
+  /// решает человек.
+  bool _askAnyway = false;
+
+  List<String> get _names => {
+        for (final l in _service.levels) ..._service.modelsOf(l),
+      }.toList();
+
+  List<String> get _refused => [
+        for (final n in _names)
+          if (_check.models[n] case final r? when !AiLinkCheck.fits(r)) n,
+      ];
+
   Future<void> _connect() async {
     _settle();
     if (!_own.complete) return;
+    if (!_askAnyway) {
+      if (_names.any((n) => !_check.models.containsKey(n))) await _runCheck();
+      if (!mounted) return;
+      if (_refused.isNotEmpty) {
+        setState(() => _askAnyway = true);
+        return _showEnd();
+      }
+    }
     setState(() {
       _connecting = true;
       _failed = null;
@@ -531,12 +553,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          _edited(() => _service = _service.preset);
-                          _keep();
-                        },
+                  onPressed: _busy ? null : _restore,
                   child: Text(getLocalText.s("Restore defaults")),
                 ),
               ),
@@ -558,6 +575,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                           : getLocalText.s("Add at least one model to Low."),
                   style: small),
             ),
+          if (_askAnyway && _refused.isNotEmpty) ...[
+            _refusedBlock(theme),
+            ?_serverQuestion(own),
+          ],
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -571,7 +592,11 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                 FilledButton(
                   onPressed: ready && !_busy ? _connect : null,
                   child:
-                      _connecting ? spinner : Text(getLocalText.s("Connect")),
+                      _connecting
+                          ? spinner
+                          : Text(_askAnyway
+                              ? getLocalText.s("Connect anyway")
+                              : getLocalText.s("Connect")),
                 ),
               if (_hasSavedKey)
                 TextButton(
@@ -598,20 +623,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
             // Отказ одной модели уже назван у неё.
             failure: (r) => _enough(r) ? _reason(r.reply) : '',
           ),
-          if (!_check.running && !_viaDeclined && _askServer)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: AiAskServer(
-                name: own.serverService?.name ?? '',
-                onYes: _busy
-                    ? null
-                    : () {
-                        _setVia(true);
-                        _runCheck();
-                      },
-                onNo: () => setState(() => _viaDeclined = true),
-              ),
-            ),
+          if (!_askAnyway) ?_serverQuestion(own),
         ]),
       ),
     );
@@ -621,6 +633,26 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
   bool get _askServer =>
       !AiLinkCheck.fits(_check.model) &&
       _check.models.values.any((r) => r.askServer);
+
+  /// Вопрос о сервере — под причиной отказа: итогом проверки или списком
+  /// неподошедших моделей. `null` — спрашивать не о чем.
+  Widget? _serverQuestion(AiOwnModel own) {
+    if (_check.running || _viaDeclined || !_askServer) return null;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 30, top: 12, bottom: 16),
+      child: AiAskServer(
+        name: own.serverService?.name ?? '',
+        onYes: _busy
+            ? null
+            : () {
+                final connect = _askAnyway;
+                _setVia(true);
+                unawaited(connect ? _connect() : _runCheck());
+              },
+        onNo: () => setState(() => _viaDeclined = true),
+      ),
+    );
+  }
 
   void _setVia(bool v) {
     _edited(() => _via = v);
@@ -647,6 +679,49 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
           Expanded(child: Text(text)),
         ]),
       );
+
+  /// Не прошедшие проверку модели с причиной; у одной причины — одна строка.
+  Widget _refusedBlock(ThemeData theme) {
+    final cs = theme.colorScheme;
+    final why = <String, List<String>>{};
+    for (final n in _refused) {
+      final r = _check.models[n]!;
+      final reason = r.lostPath != null
+          ? getLocalText.s("No connection to the service")
+          : r.reply.check != null
+              ? getLocalText.s("Cannot call functions")
+              : _reason(r.reply).split('\n').last;
+      (why[reason] ??= []).add(n);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.warning_amber_rounded, size: 20, color: cs.error),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(getLocalText.s("Did not pass the check:")),
+            for (final e in why.entries)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('${e.value.join(', ')} — ${e.key}'),
+              ),
+            if (!_service.custom && !_service.sameModels(_service.preset))
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: _busy ? null : _restore,
+                child: Text(getLocalText.s("Restore defaults")),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  void _restore() {
+    _edited(() => _service = _service.preset);
+    _keep();
+  }
 
   Widget _howToGetKey(ThemeData theme, TextStyle? small) => Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
@@ -713,7 +788,9 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                   ? getLocalText.plural("The service sent a list: %d models", list.models.length)
                   : list.refused
                       ? getLocalText.s("The service did not accept the key.")
-                      : getLocalText.s("The service did not send a list of models. Type the names by hand")),
+                      : _service.custom
+                          ? getLocalText.s("The service did not send a list of models. Type the names by hand")
+                          : getLocalText.s("The service did not send a list of models. The ones below are already chosen.")),
         ),
       ]),
     );
