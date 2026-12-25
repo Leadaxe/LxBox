@@ -79,6 +79,9 @@ GET /help[?format=text|json]        This map. No auth. text (default) — markdo
 === State (read-only) ===
 
 GET /state                          HomeState dump (tunnel, groups, nodes_count, last_delay, traffic, busy).
+                                      nodes_count — nodes of the selected Direction in the running
+                                      core, null while the VPN is off; servers_in_settings — all the
+                                      servers in the settings, with the VPN on or off
                                       last_start_error / last_start_error_at — last VPN start/stop
                                       failure reason (after a core-reject guard run: the error the
                                       run ended with); cleared only by a successful start; in-memory
@@ -1114,7 +1117,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/ping', 'auth': false, 'description': 'Health-check', 'response': '{"pong":true,"server":"lxbox-debug","uptime_seconds":N}'},
     {'method': 'GET', 'path': '/help', 'auth': false, 'description': 'This capability map', 'params': {'format': 'text|json (default text)'}},
     // State
-    {'method': 'GET', 'path': '/state', 'description': 'HomeState dump (tunnel, groups, nodes, traffic). With the app in the background the group selection is pulled from the core at request time. last_start_error/last_start_error_at — last VPN start/stop failure reason (after a core-reject guard run: the error the run ended with); cleared only by a successful start; in-memory (empty after process restart)'},
+    {'method': 'GET', 'path': '/state', 'description': 'HomeState dump (tunnel, groups, nodes, traffic). nodes_count: the selected Direction in the running core, null while the VPN is off; servers_in_settings: all the servers in the settings. With the app in the background the group selection is pulled from the core at request time. last_start_error/last_start_error_at — last VPN start/stop failure reason (after a core-reject guard run: the error the run ended with); cleared only by a successful start; in-memory (empty after process restart)'},
     {'method': 'GET', 'path': '/state/subs', 'params': {'reveal': 'true|false (default false → URLs masked)'}, 'description': 'Subscriptions list'},
     {'method': 'GET', 'path': '/state/rules', 'description': 'CustomRule[] sealed (inline|srs|preset)'},
     {'method': 'GET', 'path': '/state/storage', 'description': 'Raw SettingsStorage._cache JSON'},

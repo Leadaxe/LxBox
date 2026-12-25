@@ -25,7 +25,9 @@ Map<String, Object?> serializeHomeState(HomeState s) {
       for (final g in s.ccGroups)
         if (g.selected.isNotEmpty) g.tag: g.selected,
     },
-    'nodes_count': s.nodes.length,
+    // Узлы выбранного Направления в работающем ядре. VPN выключен — неизвестно,
+    // а не 0: ноль читался как «серверов нет».
+    'nodes_count': s.tunnelUp ? s.nodes.length : null,
     // §325 — замеры разложены по Направлениям (`Направление → тег → ms`); ключ
     // `' scratch'` = замеры вне выбранного Направления. `last_delay` — плоский срез
     // ТЕКУЩЕГО Направления с фоллбэком, ровно то, что видно в списке.

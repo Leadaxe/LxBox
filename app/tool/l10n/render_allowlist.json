@@ -4,6 +4,7 @@
     "lib/services/automation/",
     "lib/services/debug/",
     "lib/services/assistant/",
+    "lib/services/ai_chat/server_facts.dart",
     "lib/services/mixins/mixin_preview.dart",
     "lib/services/builder/build_config.dart",
     "lib/services/builder/server_list_build.dart",
