@@ -42,12 +42,12 @@
     var w = doc.querySelector('.site-head .w'); if (!w || w.querySelector('.tools')) return;
     var t = tx(), tools = el('div', { 'class': 'tools' });
     var box = el('div', { 'class': 'hs' });
-    var inp = el('input', { type: 'search', placeholder: t.search, 'aria-label': t.search, autocomplete: 'off' });
-    var list = el('ul', { 'class': 'hs-list', hidden: '' });
+    var inp = el('input', { type: 'search', placeholder: t.search, 'aria-label': t.search, autocomplete: 'off', role: 'combobox', 'aria-expanded': 'false', 'aria-controls': 'hs-list', 'aria-autocomplete': 'list' });
+    var list = el('ul', { 'class': 'hs-list', id: 'hs-list', role: 'listbox', hidden: '' });
     box.appendChild(inp); box.appendChild(list); tools.appendChild(box);
     var cur = -1;
-    function close() { list.hidden = true; cur = -1; }
-    function mark() { all('a', list).forEach(function (a, i) { a.classList.toggle('on', i === cur); }); }
+    function close() { list.hidden = true; cur = -1; inp.setAttribute('aria-expanded', 'false'); }
+    function mark() { all('a', list).forEach(function (a, i) { a.classList.toggle('on', i === cur); a.setAttribute('aria-selected', String(i === cur)); }); }
     function show(u) {
       var words = norm(inp.value).split(/\s+/).filter(Boolean); list.textContent = ''; cur = -1;
       if (!words.length) return close();
@@ -56,11 +56,11 @@
         var f = function (c) { return words.every(function (w) { return c.n.indexOf(w) >= 0; }) ? 0 : 1; };
         return f(a) - f(b);
       });
-      hit.slice(0, 7).forEach(function (c) { var li = el('li'); li.appendChild(el('a', { href: c.u }, c.t)); list.appendChild(li); });
+      hit.slice(0, 7).forEach(function (c) { var li = el('li'); li.appendChild(el('a', { href: c.u, role: 'option' }, c.t)); list.appendChild(li); });
       var last = el('li', { 'class': 'm' });
-      if (hit.length) last.appendChild(el('a', { href: u + '#q=' + encodeURIComponent(inp.value.trim()) }, t.searchAll.replace('%1', hit.length)));
+      if (hit.length) last.appendChild(el('a', { href: u + '#q=' + encodeURIComponent(inp.value.trim()), role: 'option' }, t.searchAll.replace('%1', hit.length)));
       else last.textContent = t.searchNone;
-      list.appendChild(last); list.hidden = false;
+      list.appendChild(last); list.hidden = false; inp.setAttribute('aria-expanded', 'true');
     }
     inp.addEventListener('focus', function () { loadIndex(function () {}); });
     inp.addEventListener('input', function () { loadIndex(show); });
@@ -74,9 +74,11 @@
     });
     doc.addEventListener('click', function (e) { if (!box.contains(e.target)) close(); });
     var th = el('button', { type: 'button', 'class': 'th', 'aria-label': t.theme, title: t.theme }, '◐');
+    function isDark() { return (root.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark'; }
+    th.setAttribute('aria-pressed', String(isDark()));
     th.addEventListener('click', function () {
-      var now = root.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-      root.dataset.theme = now === 'dark' ? 'light' : 'dark'; LS.set(THEME_KEY, root.dataset.theme);
+      root.dataset.theme = isDark() ? 'light' : 'dark'; LS.set(THEME_KEY, root.dataset.theme);
+      th.setAttribute('aria-pressed', String(isDark()));
     });
     tools.appendChild(th);
     w.insertBefore(tools, w.querySelector('nav'));
@@ -358,6 +360,23 @@
       .catch(function () { if (c) paint(c); });
   }
 
-  function init() { head(); cases(); article(); diagram(); picker(); compare(); gallery(); live(); }
+  /* Области с прокруткой вбок: имя для экранных читалок, фокус с клавиатуры, тень у края, пока есть что листать. */
+  function regions() {
+    var t = tx(), tabs = all('.cmpw, .tw'), box = tabs.concat(all('.shots'));
+    box.forEach(function (b) {
+      b.setAttribute('role', 'region'); b.setAttribute('tabindex', '0');
+      b.setAttribute('aria-label', b.classList.contains('shots') ? t.shotsRegion : t.tableRegion);
+    });
+    function sync() {
+      tabs.forEach(function (b) {
+        b.classList.toggle('can-scroll', b.scrollWidth > b.clientWidth + 4);
+        b.classList.toggle('at-end', b.scrollLeft + b.clientWidth >= b.scrollWidth - 4);
+      });
+    }
+    tabs.forEach(function (b) { b.addEventListener('scroll', sync, { passive: true }); });
+    addEventListener('resize', sync); sync();
+  }
+
+  function init() { head(); cases(); article(); diagram(); picker(); compare(); gallery(); live(); regions(); }
   init(); rememberedLang();
 })();
