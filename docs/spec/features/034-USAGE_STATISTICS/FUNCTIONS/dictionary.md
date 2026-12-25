@@ -263,7 +263,7 @@ The VPN Mode variables are kept in the mode settings, not in the template variab
 - **905 · VPN mode** (9): `vpn_mode` (→ 800), `proxy_type`, `proxy_listen` †, `proxy_port` †, `proxy_user` †, `proxy_pass` †, `proxy_auth`, `sys_proxy`, `sys_proxy_port` †
 - **906 · DPI bypass** (4): `tls_fragment` (→ 750), `tls_record_fragment` (→ 751), `tls_fragment_fallback_delay` †, `tls_mixed_case_sni` (→ 752)
 - **907 · Sniff guard** (4): `sniff_guard_tls`, `sniff_guard_quic`, `sniff_guard_sni_mismatch`, `sniff_guard_persist`
-- **908 · WireGuard** (7): `wg_idle_suspend`, `wg_idle_suspend_reachable`, `wg_lazy_build`, `wg_build_max`, `wg_read_datagram_count`, `wg_send_by_mtu`, `wg_connected_socket`
+- **908 · WireGuard** (5): `wg_idle_suspend`, `wg_idle_suspend_reachable`, `wg_lazy_build`, `wg_build_max`, `wg_connected_socket`
 - **909 · QUIC** (1): `masque_idle_timeout`
 - **910 · Optimization** (5): Memory limit, Background mode (→ 802), Keep VPN on exit, Allow VPN bypass, root redirect (`auto_redirect`)
 - **920 · General** (11): Usage region, Auto-start on boot, Auto-restart VPN on settings change, VPN notification buttons: Stop, VPN notification buttons: Restart, VPN notification buttons: Send, Check for updates on launch, Auto-ping after connect, Parallel checks, Node budget, Haptic feedback

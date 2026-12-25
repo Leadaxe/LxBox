@@ -848,21 +848,6 @@
   "0 (no limit)": {
     "value": "0 (без лимита)"
   },
-  "Datagrams per read": {
-    "value": "Датаграмм за одно чтение"
-  },
-  "No effect on core 1.15. How many datagrams a tunnel without a detour reads at once (Linux and Android). Each one keeps a 64 KiB buffer: 8 costs about 1 MiB per tunnel, 128 (the core's own default) about 16 MiB. With many WireGuard nodes choose 1 or 2.": {
-    "value": "На ядре 1.15 не действует. Сколько датаграмм туннель без detour читает за раз (Linux и Android). Под каждую держится буфер 64 КБ: 8 стоят около 1 МБ на туннель, 128 (умолчание самого ядра) — около 16 МБ. Если узлов WireGuard много — 1 или 2."
-  },
-  "8 (default)": {
-    "value": "8 (по умолчанию)"
-  },
-  "MTU-sized send buffers": {
-    "value": "Буферы отправки по MTU"
-  },
-  "On: each packet is read into its own MTU-sized buffer. Off: the core's shared buffer (default).": {
-    "value": "Вкл.: каждый пакет читается в свой буфер по MTU. Выкл.: общий буфер ядра (по умолчанию)."
-  },
   "Connected tunnel socket": {
     "value": "Подключённый сокет туннеля"
   },

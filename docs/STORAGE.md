@@ -1984,7 +1984,10 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 
 Keys of `vars` the app retired without losing a user's choice are listed in
 `SettingsStorage.retiredVarKeys`. On a backup import they are dropped and named in
-`dropped_keys`, but the restore summary does not count them.
+`dropped_keys`, but the restore summary does not count them. A value still in the
+file changes nothing and is shown nowhere (`getAllVars` and the AI chat skip it).
+The latest two are `wg_read_datagram_count` and `wg_send_by_mtu`: core 1.15 does
+not use `lx.wg.buffers`.
 
 ---
 

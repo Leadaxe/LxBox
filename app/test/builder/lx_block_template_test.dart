@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/services/builder/if_engine.dart';
 import 'package:lxbox/services/builder/sniff_guard.dart';
+import 'package:lxbox/services/settings_storage.dart';
 
 void main() {
   final raw = jsonDecode(File('assets/wizard_template.json').readAsStringSync())
@@ -174,7 +175,7 @@ void main() {
   test('758 — ядро lx.36: прежние плоские ключи сна не пишутся (ошибка загрузки)', () {
     for (final vars in <Map<String, String>>[
       {},
-      {'wg_read_datagram_count': '8', 'wg_send_by_mtu': 'true', 'wg_connected_socket': 'true'},
+      {'wg_connected_socket': 'true'},
     ]) {
       final wg = (lx(vars) as Map)['wg'] as Map;
       for (final old in [
@@ -209,16 +210,12 @@ void main() {
         });
   });
 
-  test('buffers не пишется: ядро 1.15 блок не исполняет, строк в настройках нет', () {
-    // Переменные остаются в шаблоне: сохранённое значение несут бэкап и импорт
-    // (`SettingsStorage.allowedVarKeys`).
-    final saved = {'wg_read_datagram_count': '2', 'wg_send_by_mtu': 'true'};
+  test('снятые буферы: сохранённое значение не влияет на конфиг', () {
+    const saved = {'wg_read_datagram_count': '2', 'wg_send_by_mtu': 'true'};
     expect(lx(saved), lx({}));
-    expect(lx({...saved, 'wg_idle_suspend': 'off', 'sniff_guard_tls': 'off', 'sniff_guard_quic': 'off'}),
-        isEmpty);
     for (final name in saved.keys) {
-      final v = template.vars.firstWhere((v) => v.name == name);
-      expect(v.isEditable, isFalse, reason: name);
+      expect(byName, isNot(contains(name)));
+      expect(SettingsStorage.retiredVarKeys, contains(name));
     }
   });
 
