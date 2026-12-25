@@ -242,6 +242,29 @@ void main() {
       expect(enabled(c), [false]);
     });
 
+    test('включение через API снимает вердикт, выключение — нет', () async {
+      final raw = jsonEncode(_masque('w'));
+      await store([
+        _folder([_m(raw, reason: 'bad key')]),
+        _own(raw, reason: 'bad key'),
+      ]);
+      final c = await open();
+      List<StoredWarning> member() =>
+          (c.entries[0].list as FolderServers).members.single.warnings;
+      List<StoredWarning> own() => (c.entries[1].list as UserServer).warnings;
+
+      await c.setMembersEnabled(0, {0}, false);
+      c.entries[1].enabled = false;
+      expect([member().length, own().length], [1, 1]);
+
+      await c.setMembersEnabled(0, {0}, true);
+      c.entries[1].enabled = true;
+      await c.persistSources();
+      expect([member(), own()], [isEmpty, isEmpty]);
+      expect(enabled(c), [true]);
+      expect(c.entries[1].enabled, isTrue);
+    });
+
     test('выключенная подписка сама остаётся выключенной', () async {
       await store([_sub(enabled: false)]);
       final c = await open();

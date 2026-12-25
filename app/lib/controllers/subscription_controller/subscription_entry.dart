@@ -274,7 +274,17 @@ class SubscriptionEntry extends ChangeNotifier {
   // записать на диск. Так же было в v1 ProxySource-паттерне.
 
   set name(String v) => _replaceList(_copy(name: v));
-  set enabled(bool v) => _replaceList(_copy(enabled: v));
+  /// Включение снимает вердикт ядра с одиночного сервера, как и кнопка.
+  set enabled(bool v) {
+    final next = _copy(enabled: v);
+    if (v && next is UserServer) {
+      next.nodes.forEach(unstampCoreRejected);
+      _replaceList(next.copyWith(warnings: dropVerdict(next.warnings)));
+    } else {
+      _replaceList(next);
+    }
+  }
+
   set tagPrefix(String v) => _replaceList(_copy(tagPrefix: v));
 
   /// Только для SubscriptionServers. Пользовательский override дефолта
