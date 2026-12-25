@@ -38,7 +38,9 @@ import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
 import '../widgets/openconnect_form.dart';
 import '../widgets/openvpn_form.dart';
+import '../services/app_log.dart';
 import '../services/parser/parse_all.dart' show parseAll;
+import '../services/parser/unreadable_node.dart';
 import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
 import '../widgets/tailscale_network_tab.dart';
@@ -50,11 +52,14 @@ import '../services/warp/warp_endpoint_picker.dart';
 import '../services/wireguard/masquerade_source.dart';
 import '../services/wireguard/wg_ini_export.dart';
 import '../widgets/masquerade_fields.dart';
+import '../widgets/template_var_list.dart' show SettingsIsland;
 import '../widgets/tls_policy_tiles.dart';
 import '../widgets/auto_group_form.dart';
 import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
+import 'subscription_detail_screen/widgets/node_notifications_view.dart';
 import 'subscriptions_screen/entry_warnings.dart';
+import 'target_delete_confirm.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
 import '../widgets/name_taken_dialog.dart';
 
@@ -326,18 +331,54 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// форма показывает её неактивной.
   AutoSelectSpec? _autoLastGroup;
 
+  /// Экран прочитал запись: узел или причину, почему его нет.
+  bool _ready = false;
+
+  /// Узла у записи нет: вместо вкладок — причина, исходный текст и удаление.
+  bool _unreadable = false;
+
   Future<void> _load() async {
+    var ok = false;
+    try {
+      ok = await _loadNode();
+    } catch (e) {
+      AppLog.I.warning('Node Settings: the record is not shown: $e');
+    }
+    if (!mounted) return;
+    setState(() {
+      _ready = true;
+      _unreadable = !ok;
+      if (!ok) _showUnreadable();
+    });
+  }
+
+  void _showUnreadable() {
+    final member = _member;
+    final list = widget.entry.list;
+    _node = null;
+    _recordNodes = const [];
+    _sourceCtrl.text = _containerRaw;
+    _dialect = _containerDialect;
+    _originalTag = unreadableName(
+        member?.nameHint ?? (list is UserServer ? list.nameHint : ''),
+        _containerRaw);
+    _tagCtrl.text = _originalTag;
+    _notifications = unreadableTextReasons(_containerRaw);
+  }
+
+  /// `false` — узла у записи нет.
+  Future<bool> _loadNode() async {
     // v2: одиночный — узел уже распарсен в entry.list.nodes.first;
     // §237 член папки — из members[memberIndex].
     final NodeSpec node;
     final member = _member;
     if (member != null) {
       final n = member.node;
-      if (n == null) return; // битый raw — сюда не попадаем (гейт в UI папки)
+      if (n == null) return false;
       node = n;
     } else {
       final nodes = widget.entry.list.nodes;
-      if (nodes.isEmpty) return;
+      if (nodes.isEmpty) return false;
       node = nodes.first;
     }
 
@@ -438,6 +479,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         : null;
     _autoLastGroup = null;
     _tagCtrl.text = _originalTag;
+    // Вкладки видны сразу; остальное ниже дочитывается из хранилища.
+    _ready = true;
 
     // Detour: одиночный — `entry.detourPolicy.overrideDetour`; §237 член —
     // личный `member.detour` (применяются builder'ом в server_list_build).
@@ -489,8 +532,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         _picker = null;
       }
     }
-
-    if (mounted) setState(() {});
+    return true;
   }
 
   /// §239 — открыть единый пикер цели detour.
@@ -911,6 +953,19 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         return false;
       }
       if (!saved) return false;
+      if (_unreadable) {
+        // Состав вкладок зависит от узла, а его до сих пор не было.
+        _snack(savedMessage());
+        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => NodeSettingsScreen(
+            entry: widget.entry,
+            index: widget.index,
+            memberIndex: widget.memberIndex,
+            subController: widget.subController,
+          ),
+        )));
+        return true;
+      }
       // Перечитать узел: Source показывает записанный текст, JSON — тело,
       // предупреждения — свежие.
       await _load();
@@ -1031,7 +1086,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// переключатели входящих и поля вкладки Network пишутся сразу и правкой
   /// не считаются.
   bool get _dirty =>
-      _originalTag.isNotEmpty &&
+      _ready &&
       (_tagCtrl.text != _originalTag ||
           _sourceCtrl.text != _containerRaw ||
           _ovpnRowsError != null ||
@@ -1095,7 +1150,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
               onPressed: () => unawaited(_save()),
             ),
           ],
-          bottom: TabBar(
+          bottom: _unreadable ? null : TabBar(
             controller: _tabs,
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -1114,8 +1169,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             ],
           ),
         ),
-        body: _originalTag.isEmpty
+        body: !_ready
             ? const Center(child: CircularProgressIndicator())
+            : _unreadable
+            ? _buildUnreadable(theme)
             : FocusSafeTabBarView(
                 controller: _tabs,
                 children: [
@@ -1685,6 +1742,81 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       );
 
   /// §455 — вкладка Source: `origin.raw` как есть, единственное место правки.
+  /// Запись, из которой узла не вышло: причина, исходный текст с правкой и
+  /// удаление.
+  Widget _buildUnreadable(ThemeData theme) {
+    return ListView(
+      key: const ValueKey('node-unreadable'),
+      padding:
+          EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).padding.bottom + 24),
+      children: [
+        SettingsIsland(
+          title: getLocalText.s("Notifications"),
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: NodeNotificationsView(_notifications),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        _sectionHeader(getLocalText.s("Source"),
+            getLocalText.s("The node's original text. Save writes it as is."), theme),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: ListenableBuilder(
+            listenable: _sourceCtrl,
+            builder: (context, _) => LxTextCodeField(
+              key: const ValueKey('node-source-editor'),
+              controller: _sourceCtrl,
+              minLines: 12,
+              language: detectCodeLanguage(_sourceCtrl.text),
+            ),
+          ),
+        ),
+        ListTile(
+          key: const ValueKey('node-unreadable-delete'),
+          leading: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+          title: Text(getLocalText.s("Delete"),
+              style: TextStyle(color: theme.colorScheme.error)),
+          onTap: () => unawaited(_deleteUnreadable()),
+        ),
+      ],
+    );
+  }
+
+  /// Удаление — теми же вопросами, что в списке Servers и в папке.
+  Future<void> _deleteUnreadable() async {
+    final c = widget.subController;
+    final mi = widget.memberIndex;
+    final String? target;
+    if (mi == null) {
+      target = await confirmSourceDelete(context, c, widget.entry);
+    } else {
+      final tags = await c.serverTargetTagsAt(widget.index, members: {mi});
+      if (!mounted) return;
+      final message = getLocalText.s(
+          "Remove \"%s\" from this folder?",
+          _originalTag.isEmpty
+              ? getLocalText.s("Unreadable entry")
+              : _originalTag);
+      target = await confirmTargetDelete(
+        context,
+        title: getLocalText.s("Delete server?"),
+        lead: message,
+        message: message,
+        tags: tags,
+      );
+    }
+    if (target == null || !mounted) return;
+    final index = c.entries.indexOf(widget.entry);
+    if (index < 0) return;
+    await (mi == null
+        ? c.removeAt(index, to: target)
+        : c.removeMemberAt(index, mi, to: target));
+    if (mounted) Navigator.pop(context);
+  }
+
   Widget _buildSourceTab(ThemeData theme) {
     // §686 — у auto-узла источник — запись группы, подписи вида нет.
     final isAuto = _autoGroup != null;

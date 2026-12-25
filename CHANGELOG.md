@@ -161,6 +161,14 @@
 
 ### Fixed
 
+- **A saved server the app can no longer read says why.** Its row in Servers and
+  in a folder shows the reason, and its screen opens with the name, the reason
+  and the original text to edit or delete; it used to load forever. The name of
+  such a server is no longer lost when the settings are saved. (RU: Сохранённый
+  сервер, который приложение больше не читает, говорит почему. Причина стоит в
+  строке на Servers и в папке, а экран открывается с именем, причиной и исходным
+  текстом: его можно исправить или удалить. Раньше экран загружался бесконечно.
+  Имя такого сервера больше не теряется при сохранении настроек.)
 - **С крупным шрифтом телефона вторая строка сервера не обрезается**: протокол и задержка на главном экране читаются, строка становится выше. EN: with a large phone font the second line of a server on the home screen is no longer cut off.
 - **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
   after mobile data.** The connection could be lost for 15–18 seconds. (RU:
