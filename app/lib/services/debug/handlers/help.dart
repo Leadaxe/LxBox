@@ -861,6 +861,9 @@ POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, 
                                                  whose traffic it imitates; url may be host:port or IP:port; udp = the route
                                                  of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
                                                  group tag instead of the rules (depth full only). 409 VPN off
+POST /diagnostics/route                        Body {url, app?, udp?}: where it would go, the site is not opened → {outcome: ok|failed|
+                                                 vpn_off, dns, rule, route {direction, exit, direct, blocked}, path, rule_set
+                                                 (by which the rule matched), rule_sets (all that hold it), findings}. Asks DNS as an app does
 POST /diagnostics/stun                         Body {server?, exit?}: UDP and NAT type → {external_addr, latency_ms,
                                                  nat_mapping, nat_filtering, verdict: open|restricted|symmetric|unknown,
                                                  stages}. exit absent = by the rules. ≤30 s. 409 VPN off
@@ -1304,6 +1307,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Diagnostics screen
     {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
     {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/route', 'body': '{url, app?: package, udp?: bool}', 'description': 'Where the address would go, without opening it → {outcome,dns,rule{index,text,action,final},route{direction,exit,direct,blocked},path,rule_set,rule_sets,findings}. Asks DNS as an app does. outcome vpn_off without the VPN'},
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},

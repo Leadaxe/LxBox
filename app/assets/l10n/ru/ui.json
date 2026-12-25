@@ -5268,6 +5268,90 @@
   "Source: local file": {
     "value": "Источник: локальный файл"
   },
+  "Opens the site and shows its answer": {
+    "value": "Открывает сайт и показывает его ответ"
+  },
+  "Connects to the server and sends nothing to the site": {
+    "value": "Соединяется с сервером, сайту ничего не шлёт"
+  },
+  "The rule and the server, without a connection": {
+    "value": "Правило и сервер, без соединения"
+  },
+  "Only the DNS answer": {
+    "value": "Только ответ DNS"
+  },
+  "Depth": {
+    "value": "Глубина"
+  },
+  "Site": {
+    "value": "Сайт"
+  },
+  "Rules may depend on the app": {
+    "value": "Правила могут зависеть от программы"
+  },
+  "Headers": {
+    "value": "Заголовки"
+  },
+  "Check again": {
+    "value": "Проверить ещё раз"
+  },
+  "Start VPN to see where it goes": {
+    "value": "Запустите VPN, чтобы увидеть путь"
+  },
+  "Finding the way…": {
+    "value": "Ищем путь…"
+  },
+  "Enter a site to see where it goes": {
+    "value": "Введите сайт, чтобы увидеть путь"
+  },
+  "Could not find the way": {
+    "value": "Путь узнать не удалось"
+  },
+  "Where it goes": {
+    "value": "Куда пойдёт"
+  },
+  "Blocked": {
+    "value": "Заблокировано"
+  },
+  "Directly, without VPN": {
+    "value": "Напрямую, без VPN"
+  },
+  "Through VPN": {
+    "value": "Через VPN"
+  },
+  "By default": {
+    "value": "По умолчанию"
+  },
+  "No rule matched": {
+    "value": "Ни одно правило не совпало"
+  },
+  "Rule set": {
+    "value": "Набор правил"
+  },
+  "The rule matched without a set. It is also in: %s": {
+    "value": "Правило сработало не из-за набора. Адрес есть в наборах: %s"
+  },
+  "Also in: %s": {
+    "value": "Есть и в наборах: %s"
+  },
+  "Address from DNS": {
+    "value": "Адрес от DNS"
+  },
+  "%s answered": {
+    "value": "Ответил %s"
+  },
+  "Cannot be checked: %s": {
+    "value": "Не проверить: %s"
+  },
+  "Connection": {
+    "value": "Соединение"
+  },
+  "Opens · %d ms": {
+    "value": "Открывается · %d мс"
+  },
+  "Address check": {
+    "value": "Проверка адреса"
+  },
   "Speed Test": {
     "value": "Тест скорости"
   },
@@ -7064,9 +7148,6 @@
   },
   "Some steps were reused: this does not prove the path comes up from scratch": {
     "value": "Часть шагов взята готовой: это не доказывает, что путь поднимается с нуля"
-  },
-  "URL Check": {
-    "value": "Проверка URL"
   },
   "URL check and speed test": {
     "value": "Проверка URL и скорости"

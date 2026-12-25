@@ -2017,6 +2017,7 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 |---|---|---|
 | `GET /diagnostics/targets` | — | готовые адреса: `url_checks`, `stun_servers`, `network_quality_configs`, `speed_test_servers`, `speed_test_streams`, `path_mtu_target` |
 | `POST /diagnostics/url-check` | `{url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}` | `{ok, failed_at, findings, stages, reply}` — как адрес проходит через работающее ядро |
+| `POST /diagnostics/route` | `{url, app?, udp?}` | куда пойдёт адрес, сайт не открывается: `{outcome, dns, rule, route, path, rule_set, rule_sets, findings}`. `rule_set` — набор, из-за которого сработало правило, `rule_sets` — все наборы, где лежит адрес; `rule.final` — ни одно правило не сработало. Без VPN — `outcome: vpn_off` |
 | `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
 | `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
 | `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
@@ -2027,7 +2028,7 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
   быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
 - `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —
   узел или группа вместо правил (только `full`).
-- Без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
+- Без VPN — 409, кроме `speed-test` и `route`. Второй тест того же вида, пока идёт
   первый, — 409 (`url-check`, `speed-test`).
 
 ## Соединения, сборка, справочник настроек

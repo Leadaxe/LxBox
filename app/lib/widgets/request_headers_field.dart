@@ -15,12 +15,16 @@ class RequestHeadersField extends StatefulWidget {
     this.enabled = true,
     this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.initiallyOpen = false,
   });
 
   final TextEditingController controller;
   final bool enabled;
   final VoidCallback? onChanged;
   final EdgeInsetsGeometry padding;
+
+  /// Поле раскрыто сразу (окно «Заголовки» проверки адреса).
+  final bool initiallyOpen;
 
   /// Текст ошибки для строки без «Имя:»; `null` — поле разбирается.
   static String? errorFor(String text) => parseRequestHeaders(text) == null
@@ -32,7 +36,7 @@ class RequestHeadersField extends StatefulWidget {
 }
 
 class _RequestHeadersFieldState extends State<RequestHeadersField> {
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   @override
   Widget build(BuildContext context) {

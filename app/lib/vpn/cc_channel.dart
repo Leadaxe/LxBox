@@ -873,6 +873,29 @@ class CcChannel {
     return trace;
   }
 
+  /// Задача 822 — какое правило работающее ядро применит к [target] (домен, IP,
+  /// `хост:порт`, URL); соединения нет. Поля — `MatchRouteResponse` ядра в
+  /// snake_case; сбой вызова — один `error`.
+  Future<Map<String, dynamic>> matchRoute(
+    String target, {
+    String packageName = '',
+    String network = '',
+  }) async {
+    try {
+      final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
+          _CcMethods.ccMatchRoute, {
+        'target': target,
+        'package_name': packageName,
+        'network': network,
+      });
+      return _asMap(r ?? const {'error': 'no reply'});
+    } on PlatformException catch (e) {
+      return {'error': e.message ?? e.code};
+    } on MissingPluginException {
+      return const {'error': 'not connected'};
+    }
+  }
+
   /// §774 — STUN-проверка через исходящий [tag] боевого ядра ("" — по
   /// правилам маршрутизации, ядро lx.42+; этапы — в [stunStages]). Ждёт итог; фазы — в
   /// [stunProgress]. Провал — [StunResult.error].
