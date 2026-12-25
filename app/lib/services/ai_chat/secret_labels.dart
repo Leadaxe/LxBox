@@ -281,16 +281,17 @@ class AiSecretLabels {
     return _walk(json, null, AiSecretOrigin.other, '', _MaskVisitor(this));
   }
 
-  /// Текст с метками. [message] — текст написал человек: веб-ссылка с путём
-  /// или параметрами в нём может быть подпиской и тоже прячется. [links] — то
-  /// же для текста, который написал не человек.
+  /// Текст с метками. [message] — текст написал человек: фильтр тот же, что у
+  /// журнала, известные ключи и ссылки. Новую веб-ссылку он прислал сам, она
+  /// уходит как есть (владелец, 25.12.2026). [links] — прятать и незнакомую
+  /// веб-ссылку с путём или параметрами: она может быть подпиской.
   /// Не разобралось — ссылки прячутся целиком ([_whenBroken]).
   String maskText(String text, {bool message = false, bool links = false}) {
     if (text.isEmpty) return text;
     final origin = message ? AiSecretOrigin.message : AiSecretOrigin.other;
     try {
       debugBreak?.call(text);
-      return _render(text, _spans(text, message || links), origin, '');
+      return _render(text, _spans(text, message: message, links: links), origin, '');
     } catch (e) {
       return _whenBroken(text, origin, e);
     }
@@ -470,7 +471,7 @@ class AiSecretLabels {
 
   /// Куски текста, на место которых встают метки: ключи внутри ссылок, ключи
   /// INI и JSON, PEM.
-  _Spans _spans(String text, bool message) {
+  _Spans _spans(String text, {bool message = false, bool links = false}) {
     final out = _Spans();
     void add(int start, int end,
             {String? value, Set<String> home = const {}}) =>
@@ -478,15 +479,15 @@ class AiSecretLabels {
           start: start,
           end: end,
           value: value ?? text.substring(start, end),
-          home: message ? home : const {},
+          home: message || links ? home : const {},
         ));
     if (_isEncodedLinks(text)) return out..keys.add(_whole(text));
     for (final l in _linksIn(text)) {
       final link = text.substring(l.start, l.end);
       if (!l.node) {
-        final u = message ? Uri.tryParse(link) : null;
+        final u = links ? Uri.tryParse(link) : null;
         final secret = _webSecrets.contains(link) ||
-            message && (u == null || u.path.length > 1 || u.hasQuery);
+            links && (u == null || u.path.length > 1 || u.hasQuery);
         final keys = _webKeys(link, secret: secret);
         if (secret) out.open.add((l.start, l.end));
         for (final k in keys) {
@@ -500,7 +501,7 @@ class AiSecretLabels {
         continue;
       }
       out.open.add((l.start, l.end));
-      final home = message ? _homeOf(link) : const <String>{};
+      final home = message || links ? _homeOf(link) : const <String>{};
       for (final k in keys) {
         add(l.start + k.start, l.start + k.end, value: k.value, home: home);
       }
@@ -582,7 +583,7 @@ class AiSecretLabels {
       return out;
     }
     if (_iniRe.hasMatch(value) && _iniKeyRe.hasMatch(value)) {
-      return _spans(value, false)..open.add((0, value.length));
+      return _spans(value)..open.add((0, value.length));
     }
     return null;
   }

@@ -10,6 +10,13 @@
 
 ### Changed
 
+- **AI chat: a link you send goes as it is.** The assistant can open the page or
+  tell what is wrong with the subscription. The keys and subscriptions the app
+  already has are still hidden, in your messages too. (RU: AI-чат: ссылка,
+  которую вы прислали, уходит как есть. Помощница может открыть страницу или
+  сказать, что не так с подпиской. Ключи и подписки, которые уже есть в
+  приложении, скрыты по-прежнему, и в ваших сообщениях тоже.)
+
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
   YouTube and the like, also when the link is a subscription; it can look at the
   file and tell why a subscription is empty. Passwords and keys in the parameters

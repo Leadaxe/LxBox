@@ -97,7 +97,9 @@ subscription sites stay visible. Links to public sites — GitHub, Wikipedia, Te
 and the like — are sent whole, only a password or a key in their parameters is cut
 out. Nothing is cut out of the logs. A password typed
 as plain text in a message may not be recognised — do not write passwords in the
-chat.
+chat. In your message the app replaces with labels the keys and subscriptions it
+already has in its settings. A new link to a site or a subscription that you send
+yourself goes as it is.
 
 ## Where the data goes
 
