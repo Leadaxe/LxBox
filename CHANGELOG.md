@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### Added
+
+- **AI chat: the deletion card says how many servers go away.** The app writes it
+  itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
+  (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
+  само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
+
 ### Changed
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
