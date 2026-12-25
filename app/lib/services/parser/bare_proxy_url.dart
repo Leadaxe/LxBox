@@ -25,13 +25,14 @@ final _bareHostUrl =
 final _explicitPort = RegExp(r'^(?:\[[^\]]+\]|[^:\[\]]+):\d+$');
 
 /// Задача 821 — вставлены две и больше строк, и каждая — прокси по
-/// [proxyLinkOfBareUrl]: тот же список ссылками прокси. Иначе `null`: одиночный
+/// [proxyLinkOfBareUrl]: тот же список ссылками прокси. Строки-комментарии `#`
+/// пропускаются. Иначе `null`: одиночный
 /// адрес и смесь с другими строками остаются на прежнем пути.
 String? proxyListOfBareUrls(String text) {
   final links = <String>[];
   for (final raw in text.split('\n')) {
     final line = raw.trim();
-    if (line.isEmpty) continue;
+    if (line.isEmpty || line.startsWith('#')) continue;
     final link = proxyLinkOfBareUrl(line);
     if (link == null) return null;
     links.add(link);

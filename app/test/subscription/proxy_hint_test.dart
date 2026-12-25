@@ -196,7 +196,7 @@ https://user:pass@naive.example:443?padding=true#N
     });
 
     test('несколько прокси разом — серверы, повтор схлопнут', () async {
-      const text = 'http://203.0.113.10:3128#A\r\n\n'
+      const text = '# список\nhttp://203.0.113.10:3128#A\r\n\n'
           'https://a:b@203.0.113.11:8443?sni=cdn.example#B\n'
           'http://203.0.113.10:3128#A\n';
       expect(analyzeClipboard(text).type, 'direct');
