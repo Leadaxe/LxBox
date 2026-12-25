@@ -1584,7 +1584,7 @@ it never goes out with its own country instead.
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
-| Server address | Tested with `162.159.198.2` and `162.159.199.2`; you can try other IPv4 addresses. The tunnel does not open with `162.159.198.1`, `162.159.199.1` and `162.159.192.1`: for them the app shows a hint with **Fix** |
+| Server address | IPv4. A server with an IPv6 address does not work with it yet |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
 | Jump server | A standalone server, a server in a folder or a Direction of servers only. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |

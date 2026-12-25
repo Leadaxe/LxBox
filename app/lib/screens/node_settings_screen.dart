@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import '../services/builder/handshake_detour.dart';
-import '../services/node_address_edit.dart';
 import '../services/node_link_address.dart';
 import '../models/source_chain.dart';
 import '../models/link_group.dart';
@@ -482,9 +481,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
-    // У WARP MASQUE оттуда же адрес, с которым помощник работает.
-    if ((node is WireguardSpec || takesHandshakeDetour(node)) &&
-        _picker == null) {
+    if (node is WireguardSpec && _picker == null) {
       try {
         _picker = await WarpEndpointPicker.load();
       } catch (_) {
@@ -586,53 +583,6 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       hasDetour: _underDetour || node.chained != null,
     );
     return c == null ? null : handshakeConflictText(c, folder: folderDetour);
-  }
-
-  /// Замена адресу узла, с которым помощник не открывается; пусто — адрес
-  /// годится.
-  String _betterHost(NodeSpec node) =>
-      kHandshakeDetourDeadHosts.contains(node.server)
-          ? _picker?.recommendedMasqueHost ?? ''
-          : '';
-
-  /// «Fix» под подсказкой об адресе: меняется только адрес в записанном
-  /// исходнике, запись — сразу, как выбор помощника. Несохранённое на экране
-  /// (Tag, Source) остаётся; в правленом Source адрес меняется тоже, иначе
-  /// Save вернул бы старый.
-  Future<void> _fixAddress(NodeSpec node, String host) async {
-    final before = _containerRaw;
-    final text = withServerAddress(before, node.server, host);
-    if (text == null || _saving) return;
-    _saving = true;
-    try {
-      final mi = widget.memberIndex;
-      final err = mi != null
-          ? await widget.subController.updateMemberAt(widget.index, mi, text,
-              nameHint: _originalTag, dialect: _dialect)
-          : await widget.subController.updateConnectionAt(widget.index, [text],
-              nameHint: _originalTag, dialect: _dialect);
-      if (!mounted) return;
-      if (err != null) {
-        _snack(err.render());
-        return;
-      }
-      final tag = _tagCtrl.text;
-      final edited = _sourceCtrl.text == before ? null : _sourceCtrl.text;
-      final tags = [for (final c in _nodeTagCtrls) c.text];
-      // Поля экрана `_load` ставит до первого ожидания.
-      final reload = _load();
-      _tagCtrl.text = tag;
-      if (edited != null) {
-        _sourceCtrl.text =
-            withServerAddress(edited, node.server, host) ?? edited;
-      }
-      for (var i = 0; i < tags.length && i < _nodeTagCtrls.length; i++) {
-        _nodeTagCtrls[i].text = tags[i];
-      }
-      await reload;
-    } finally {
-      _saving = false;
-    }
   }
 
   /// §248 — подпись сохранённого detour: Направление → «⚙ <label>»; член
@@ -1393,20 +1343,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool get _detourBlocked =>
       _handshake.isNotEmpty && _detour.isEmpty;
 
-  Widget _buildHandshake(NodeSpec node) {
-    final host = _betterHost(node);
-    return HandshakeDetourSection(
-      helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
-      conflict: _handshakeConflict(node),
-      missing: _handshakeMissing,
-      betterHost: host,
-      onPick: () => unawaited(_pickHandshake()),
-      onFixAddress: host.isNotEmpty &&
-              withServerAddress(_containerRaw, node.server, host) != null
-          ? () => unawaited(_fixAddress(node, host))
-          : null,
-    );
-  }
+  Widget _buildHandshake(NodeSpec node) => HandshakeDetourSection(
+        helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
+        conflict: _handshakeConflict(node),
+        missing: _handshakeMissing,
+        onPick: () => unawaited(_pickHandshake()),
+      );
 
   /// §636 — узловая TLS-политика: член папки — `FolderMember.tls`, одиночный
   /// сервер — `UserServer.tls`. Читается при каждом build.

@@ -2331,12 +2331,6 @@
   "Works only with Cloudflare WARP": {
     "value": "仅支持 Cloudflare WARP"
   },
-  "This server address does not work with a handshake detour. Use %s.": {
-    "value": "此服务器地址无法与握手 Detour 配合使用。请使用 %s。"
-  },
-  "Fix": {
-    "value": "修正"
-  },
   "Has a handshake detour": {
     "value": "已设置握手 Detour"
   },

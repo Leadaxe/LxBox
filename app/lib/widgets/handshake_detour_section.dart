@@ -10,7 +10,6 @@ import '../services/builder/handshake_detour.dart';
 import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
 import '../services/detour_loops.dart';
 import '../services/l10n/locale_controller.dart';
-import 'banner_palette.dart';
 
 
 /// Почему помощника у этого узла нет. [folder] — detour узлу даёт папка.
@@ -93,8 +92,6 @@ class HandshakeDetourSection extends StatelessWidget {
     required this.onPick,
     this.conflict,
     this.missing = false,
-    this.betterHost = '',
-    this.onFixAddress,
   });
 
   /// Подпись выбранного помощника; пусто — не выбран.
@@ -107,14 +104,7 @@ class HandshakeDetourSection extends StatelessWidget {
   /// Помощник выбран, но недоступен.
   final bool missing;
 
-  /// Адрес узла с помощником не работает: каким его заменить. Пусто —
-  /// подсказки нет.
-  final String betterHost;
-
   final VoidCallback onPick;
-
-  /// «Fix» после подсказки; `null` — исправить нечем, надписи нет.
-  final VoidCallback? onFixAddress;
 
   @override
   Widget build(BuildContext context) {
@@ -169,42 +159,6 @@ class HandshakeDetourSection extends StatelessWidget {
                           "Open WARP through another server to exit in its country. Traffic then goes directly."),
                   style: muted,
                 ),
-              if (chosen && betterHost.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                _note(
-                  key: const ValueKey('handshake-detour-address'),
-                  color: hintTextColor(context),
-                  style: muted,
-                  text: TextSpan(children: [
-                    TextSpan(
-                        text: getLocalText.s(
-                            "This server address does not work with a handshake detour. Use %s.",
-                            betterHost)),
-                    if (onFixAddress != null)
-                      WidgetSpan(
-                        alignment: PlaceholderAlignment.baseline,
-                        baseline: TextBaseline.alphabetic,
-                        child: GestureDetector(
-                          key: const ValueKey('handshake-detour-fix'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onFixAddress,
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(6, 2, 6, 2),
-                            child: Text(
-                              getLocalText.s("Fix"),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                decoration: TextDecoration.underline,
-                                decorationStyle: TextDecorationStyle.dashed,
-                                decorationColor: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ]),
-                ),
-              ],
             ],
           ),
         ),

@@ -39,6 +39,12 @@
 
 ### Changed
 
+- **WARP with Handshake detour: the app no longer offers to replace the server
+  address.** The hint with **Fix** is gone: accounts such as Zero Trust have
+  addresses of their own. (RU: WARP с Handshake detour: приложение больше не
+  предлагает заменить адрес сервера. Подсказки с **Fix** нет: у аккаунтов вроде
+  Zero Trust адреса свои.)
+
 - **AI chat asks about a link in your message.** Send it as it is, and the
   assistant can open the page or look at the subscription, or cut it out: the
   assistant will not see the address but can still add it to the app. *Always
