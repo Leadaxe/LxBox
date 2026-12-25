@@ -112,6 +112,11 @@
   проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
   «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
   называет модель, а отказ по стране — и путь запроса.)
+- **Two WireGuard settings are gone: *Datagrams per read* and *MTU-sized send
+  buffers*.** The new core takes as much memory as a packet needs, and they no
+  longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
+  чтение» и «Буферы отправки по MTU». Новое ядро берёт памяти столько, сколько
+  нужно пакету, и они больше ни на что не влияли.)
 
 ### Fixed
 

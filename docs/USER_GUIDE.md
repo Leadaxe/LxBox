@@ -2291,21 +2291,12 @@ limit also requires Lazy tunnel build to be on. A greyed row shows a switch as
 off and a list as `Not in effect`; the saved value comes back when the row is
 active again.
 
-Three more options work whether or not tunnels sleep. They apply to tunnels
-without a detour, on Android (and Linux):
+One more option works whether or not tunnels sleep. It applies to tunnels
+without a detour:
 
 | Option | What it does | Default |
 |---|---|---|
-| **Datagrams per read** | How many datagrams a tunnel reads at once: 128, 32, 8, 2, 1. Each one keeps a 64 KiB buffer: 8 costs about 1 MiB of memory per tunnel, 128 (the core's own default) about 16 MiB. | 8 |
-| **MTU-sized send buffers** | A diagnostic switch. Off returns 64 KiB send buffers per packet, as in cores before 1.14.4-lx.36. | On |
 | **Connected tunnel socket** | More upload speed for a tunnel with one peer, a fixed server address and no listen port. A server that moves to a new address is heard only after the next handshake retry. Not yet tested on a phone that switches between Wi-Fi and mobile data. | Off |
-
-What changed in 2.26.0 for memory: a WireGuard or AmneziaWG tunnel without a
-detour used to take about 16 MiB with the core's own setting of 128 datagrams
-per read. L×Box now sets 8, about 1 MiB per tunnel, and a
-packet waiting to be sent holds about 2 KiB instead of 64 KiB. Tunnels without
-a detour are also faster. A tunnel behind a detour or in a chain does not use
-these options.
 
 A direction's auto twin has its own node check. Where: direction editor →
 Include auto (urltest). The group tests the pool's nodes once per Interval
@@ -2319,7 +2310,7 @@ the group.
 | Situation | What to do |
 |---|---|
 | The first connection through a WireGuard node after a pause waits noticeably longer | Suspend active-route tunnels → Off: the selected node does not sleep |
-| There are dozens of WireGuard nodes, and the core hits Memory limit | Built tunnels limit → 3; Datagrams per read → 1 or 2 |
+| There are dozens of WireGuard nodes, and the core hits Memory limit | Built tunnels limit → 3 |
 | Every new node answers with a delay when you switch | Lazy tunnel build → off: the app stops passing lazy build to the core, and the core builds tunnels by its own rules |
 | Tunnels must not sleep at all | Suspend idle tunnels → Off |
 
