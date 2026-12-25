@@ -1,7 +1,12 @@
 part of 'chat_controller.dart';
 
-/// Опрос сервера: нет ли нового в незаконченных разговорах и ответов на письма
-/// в «L×Box». Один на приложение, только пока оно на экране. Модель не зовёт, в лимиты не идёт.
+/// Опрос сервера: нет ли нового для этого устройства. Один на приложение,
+/// только пока оно на экране. Модель не зовёт, в лимиты не идёт, номеров
+/// разговоров не называет.
+///
+/// Есть чего ждать (незаконченный разговор, ответ на письмо) — часто, по
+/// `next_s`. Нечего — при запуске приложения, но не чаще раза в [_least], и
+/// через `rest_s`. Не дошло — ещё один раз после подключения к VPN.
 ///
 /// Сроки — по часам и лежат в state.json: их не сбивает ни перезапуск, ни сон
 /// телефона. Ошибка и обрыв — молча, до следующего срока.
@@ -14,6 +19,8 @@ class _Poll {
   /// До первого ответа сервера.
   static const _waits = [600, 1800, 7200];
   static const _spread = 900;
+  static const _rest = 86400;
+  static const _least = Duration(hours: 2);
 
   Timer? _timer;
   bool _shown = false;
@@ -22,55 +29,97 @@ class _Poll {
   /// Просили ещё раз, пока шёл прошлый.
   bool _again = false;
 
-  /// Приложение только что открыли, а на письма могли ответить и спустя недели:
-  /// писавшее устройство спрашивает один раз и без открытых разговоров.
-  bool _hello = false;
-  DateTime? _asked;
-  static const _helloEvery = Duration(hours: 2);
+  /// Приложение запущено, а об этом ещё не спросили.
+  bool _launch = false;
 
-  bool get _greets {
-    final at = _asked;
-    return _all.letters._asks &&
-        (at == null || _all.now().difference(at).abs() >= _helloEvery);
-  }
+  /// Последняя попытка без ответа; часы от неё — для сна, а не для [_least].
+  DateTime? _tried;
+
+  /// Не дошло, повтора ещё не было.
+  bool _failed = false;
+  Timer? _afterVpn;
+  bool _retryOnShow = false;
 
   AiPollTimes get _times => _all._device.poll ?? const AiPollTimes();
   List<int> get _next => _times.waits.isEmpty ? _waits : _times.waits;
+  Duration get _restFor => Duration(seconds: _times.rest ?? _rest);
+
+  /// Устройство сервер может знать: чатом пользовались или писали в «L×Box».
+  bool get _may =>
+      _all._loaded &&
+      !_all._disposed &&
+      _all._device.token != null &&
+      (_all.active || _all._device.used || _all.letters._asks);
+
+  /// Прочитано с диска.
+  void launched() {
+    _launch = _may;
+    arm();
+  }
 
   /// Приложение на экране или нет.
   void appShown(bool shown) {
-    _hello = shown && !_shown;
     _shown = shown;
+    if (shown && _retryOnShow) return _retry();
     arm();
   }
 
   void stop() {
     _shown = false;
     _timer?.cancel();
+    _afterVpn?.cancel();
   }
 
-  /// Есть о чём спросить: открытый разговор, неотправленное закрытие или ответ
-  /// на письмо.
-  bool get _wanted =>
-      _all.letters._asks && _all.letters._open ||
-      _all.active &&
-      _all._talks.any((t) => t._finishSeq != null && t._pollable || t._open);
+  void vpnConnected() {
+    _afterVpn?.cancel();
+    if (_may) _afterVpn = Timer(_all.pollAfterVpn, _retry);
+  }
+
+  void vpnStopped() {
+    _afterVpn?.cancel();
+    _retryOnShow = false;
+  }
+
+  void _retry() {
+    _retryOnShow = _failed && !_shown;
+    if (!_failed || !_shown) return;
+    _failed = false;
+    unawaited(now(retry: true));
+  }
+
+  /// Есть чего ждать: открытый разговор, неотправленное закрытие или ответ на
+  /// письмо.
+  bool get _often =>
+      _all._talks.any((t) => t._finishSeq != null && t._pollable) ||
+      !_times.quiet &&
+          (_all.letters._asks && _all.letters._open ||
+              _all._talks.any((t) => t._open));
 
   /// Взвести на срок; прошёл — спросить сразу.
   void arm() {
     _timer?.cancel();
-    if (!_shown || !_all._loaded || _all._disposed) return;
-    final hello = _hello;
-    _hello = false;
-    if (hello && _greets) return unawaited(now(hello: true));
-    if (!_wanted) return;
-    final at = _times.next;
-    if (at == null) return unawaited(now());
-    // Часы перевели назад: дольше самого длинного срока не ждать.
-    final most = Duration(seconds: _next.reduce(max) + (_times.spread ?? _spread));
-    final wait = at.difference(_all.now());
+    if (!_shown || !_may || _going) return; // после ответа взведёт [now]
+    final at = _all.now();
+    final (due, most) = _due(at);
+    final wait = due.difference(at);
     if (wait <= Duration.zero) return unawaited(now());
+    // Часы перевели назад: дольше самого длинного срока не ждать.
     _timer = Timer(wait > most ? most : wait, () => unawaited(now()));
+  }
+
+  (DateTime, Duration) _due(DateTime at) {
+    if (_often) {
+      return (
+        _times.next ?? at,
+        Duration(seconds: _next.reduce(max) + (_times.spread ?? _spread)),
+      );
+    }
+    final asked = _times.asked;
+    if (_launch) return (asked?.add(_least) ?? at, _least);
+    final last = _tried == null || (asked?.isAfter(_tried!) ?? false)
+        ? asked
+        : _tried;
+    return ((last ?? at).add(_restFor), _restFor);
   }
 
   /// Новое сообщение, слова человека или ответ помощника: снова с первого
@@ -82,69 +131,94 @@ class _Poll {
     final i = step.clamp(0, all.length - 1);
     final spread = i == all.length - 1 ? _times.spread ?? _spread : 0;
     final s = all[i] + (spread > 0 ? _random.nextInt(spread + 1) : 0);
-    unawaited(_all
-        ._save(_all._device.copyWith(
-            poll: _times.at(_all.now().add(Duration(seconds: s)), i + 1)))
-        .catchError((Object _) {}));
+    _keep(_times.at(_all.now().add(Duration(seconds: s)), i + 1));
     arm();
   }
 
-  /// Спросить сейчас.
-  Future<void> now({bool hello = false}) async {
+  void _keep(AiPollTimes t) => unawaited(
+      _all._save(_all._device.copyWith(poll: t)).catchError((Object _) {}));
+
+  /// Спросить сейчас. [retry] — та самая попытка после подключения к VPN.
+  Future<void> now({bool retry = false}) async {
     _timer?.cancel();
-    final token = _all._device.token;
-    if (!_all._loaded || token == null || !_wanted && !hello) return;
+    if (!_may) return;
+    final token = _all._device.token!;
     if (_going) {
       _again = true;
       return;
     }
     _going = true;
+    _launch = false;
+    _tried = _all.now();
     var news = false;
     final step = _times.next == null ? 0 : _times.step;
-    // Спросили раньше срока: сам срок прежний.
-    final due = !(_times.next?.isAfter(_all.now()) ?? false);
-    _asked = _all.now();
-    final account = _all.active ? _all._device.account : null;
-    final letters = _all.letters._turn;
     try {
       // Что изменится на телефоне, пока идёт запрос, главнее ответа на него.
       final was = {for (final t in _all._talks) t: t._stateTurn};
+      final letters = _all.letters._turn;
+      final closing = _all._device.closing.take(50).toList();
       final finish = [
         for (final t in _all._talks)
-          if (_all.active && t._finishSeq != null && t._pollable) t,
-      ].take(50).toList();
+          if (t._finishSeq != null && t._pollable) t,
+      ].take(50 - closing.length).toList();
       final r = await _all._client.poll(_all._address, token, [
         for (final t in finish)
           {'conversation': t._conversation, 'seq': t._finishSeq},
+        ...closing,
       ]);
       // Чат выключили или включили заново: ответ уже не о нём.
       if (_all._disposed || _all._device.token != token) return;
-      final code = r?.errorCode;
-      if (r != null && (code == 'code_revoked' || code == 'code_required')) {
-        _all.letters._hear(null, turn: letters);
-        if (_all.active && _all._device.account == account) {
-          await _all._revoked(r);
-        }
+      if (r == null) {
+        _failed = !retry;
         return;
       }
-      if (r != null && code == null) {
-        // Доступа к AI-чату нет, а письма есть: в ответе `chat` с кодом, и
-        // разговоры он не меняет.
-        final talks = _all.active && _all._device.account == account;
-        for (final t in finish) {
-          if (talks && t._stateTurn == was[t]) t._finishSeq = null;
-        }
-        news = await _apply(r.body, talks ? was : null);
-        if (_all.letters._hear(r.body['author'], turn: letters)) news = true;
-        for (final t in finish) {
-          t._keepAsleep();
-        }
+      _failed = false;
+      if (r.errorCode == 'code_revoked' && _all.active) {
+        await _all._revoked(r);
+        return;
+      }
+      // Сервер об этом ключе ничего не помнит: на телефоне всё остаётся.
+      final nothing = r.errorCode == 'code_required';
+      if (r.errorCode != null && !nothing) return;
+      _all._device = _all._device.copyWith(
+          poll: _numbers(r.body).copyWith(asked: _all.now()),
+          closing: [
+            for (final c in _all._device.closing)
+              if (!closing.contains(c)) c,
+          ]);
+      for (final t in finish) {
+        if (t._stateTurn == was[t]) t._finishSeq = null;
+      }
+      final dialogs = [
+        if (r.body['dialogs'] case final List l)
+          ...l.whereType<Map<String, dynamic>>(),
+      ];
+      for (final d in dialogs) {
+        if (await _hear(d, was)) news = true;
+      }
+      if (_all.letters._hear(r.body['author'], turn: letters)) news = true;
+      // Человек мог написать, пока шёл запрос.
+      if (dialogs.isEmpty &&
+          !_all.letters._open &&
+          _all._talks.every((t) => t._stateTurn == (was[t] ?? -1))) {
+        _all._device =
+            _all._device.copyWith(poll: _times.copyWith(quiet: true));
+      }
+      for (final t in finish) {
+        t._keepAsleep();
       }
     } catch (e) {
       AppLog.I.warning('[ai-chat] poll: ${e.runtimeType}');
     } finally {
       _going = false;
-      if (!_all._disposed) news || due ? _wait(news ? 0 : step) : arm();
+      if (!_all._disposed) {
+        if (_may && _often) {
+          _wait(news ? 0 : step);
+        } else {
+          if (_may) _keep(_times);
+          arm();
+        }
+      }
       if (_again) {
         _again = false;
         unawaited(now());
@@ -152,34 +226,41 @@ class _Poll {
     }
   }
 
-  /// Ответ `/v1/poll`; `true` — в нём было новое.
-  Future<bool> _apply(Map<String, dynamic> j, Map<AiTalk, int>? was) async {
-    if (j['next_s'] case final List l) {
-      final waits = [
+  /// Числа из ответа; чего в нём нет, остаётся прежним.
+  AiPollTimes _numbers(Map<String, dynamic> j) {
+    final waits = [
+      if (j['next_s'] case final List l)
         for (final x in l)
           if (x is num && x > 0) max(60, x.toInt()),
-      ];
-      final spread = j['spread_s'];
-      if (waits.isNotEmpty) {
-        _all._device = _all._device.copyWith(
-            poll: AiPollTimes(
-                next: _times.next,
-                step: _times.step,
-                waits: waits,
-                spread: spread is num && spread >= 0
-                    ? spread.toInt()
-                    : _times.spread));
-      }
-    }
-    var news = false;
-    if (j['dialogs'] case final List dialogs when was != null) {
-      for (final d in dialogs.whereType<Map<String, dynamic>>()) {
-        final t = _all._talks.firstWhereOrNull(
-            (t) => t._conversation == d['conversation'] && t._pollable);
-        if (t == null) continue; // удалён с телефона
-        if (await t._hear(d, sameTurn: t._stateTurn == was[t])) news = true;
-      }
-    }
+    ];
+    int? number(String k, int least) => switch (j[k]) {
+          final num n when n >= least => n.toInt(),
+          _ => null,
+        };
+    return _times.copyWith(
+        waits: waits.isEmpty ? null : waits,
+        spread: waits.isEmpty ? null : number('spread_s', 0),
+        rest: max(_least.inSeconds, number('rest_s', 1) ?? _rest),
+        quiet: false);
+  }
+
+  /// Разговор [d] из ответа; `true` — в нём было новое.
+  Future<bool> _hear(Map<String, dynamic> d, Map<AiTalk, int> was) async {
+    final t = _all._talks.firstWhereOrNull(
+        (t) => t._conversation == d['conversation'] && t.listed && !t._broken);
+    final shown = _all._device.shown ?? const <String, int>{};
+    final fresh = [
+      if (d['messages'] case final List l)
+        for (final m in l.whereType<Map<String, dynamic>>())
+          if (m['id'] is String &&
+              m['text'] is String &&
+              !shown.containsKey(m['id']))
+            m,
+    ];
+    final news = t == null
+        ? _all.letters._hearElsewhere(d, fresh)
+        : await t._hear(d, fresh, sameTurn: t._stateTurn == was[t]);
+    _all._markShown([for (final m in fresh) m['id'] as String]);
     return news;
   }
 }
@@ -216,21 +297,20 @@ extension _TalkPoll on AiTalk {
     }
   }
 
-  /// Разговор [d] из ответа сервера; `true` — пришло новое. [sameTurn] — на
-  /// телефоне состояние с начала запроса не меняли.
-  Future<bool> _hear(Map<String, dynamic> d, {required bool sameTurn}) async {
-    final messages = [
-      if (d['messages'] case final List l)
-        for (final m in l.whereType<Map<String, dynamic>>())
-          if (m['id'] is String && m['text'] is String) m,
-    ];
+  /// Разговор [d] из ответа сервера, [messages] в нём ещё не показаны; `true` —
+  /// пришло новое. [sameTurn] — на телефоне состояние с начала запроса не
+  /// меняли. Разговор только для чтения показывает сообщения и таким остаётся.
+  Future<bool> _hear(
+      Map<String, dynamic> d, List<Map<String, dynamic>> messages,
+      {required bool sameTurn}) async {
     final now = switch (d['state']) {
       'finished' => true,
       'open' => false,
       _ => finished,
     };
     // Слова, которые ещё не дошли до сервера, — разговор открыт.
-    final change = sameTurn && now != finished && !(now && _waitsAnswer);
+    final change =
+        sameTurn && _pollable && now != finished && !(now && _waitsAnswer);
     final squeezed = switch (d['compressed_at']) { final num s => s.toInt(), _ => 0 };
     if (messages.isEmpty && !change && squeezed == 0) return false;
     await _wake();
@@ -238,9 +318,14 @@ extension _TalkPoll on AiTalk {
     if (change) {
       now ? _close('${d['by'] ?? ''}') : _reopen();
     }
+    // Разговор записан, а номера в общий список не успели.
+    final had = {
+      for (final e in entries)
+        if (e is AiMessageEntry) e.raw['id'],
+    };
     final fresh = [
       for (final m in messages)
-        if (_heard.add(m['id'] as String)) m,
+        if (had.add(m['id'])) m,
     ];
     for (final m in fresh) {
       entries.add(AiMessageEntry({'t': 'message', ...m, 'at': _millis(m['at'])}, _labels));
@@ -251,7 +336,7 @@ extension _TalkPoll on AiTalk {
       _sayCompressed(AiCompressOutcome.done);
     }
     if (fresh.isNotEmpty) {
-      _last = this.now();
+      if (readOnly != AiReadOnly.old) _last = this.now();
       _unseen = true;
     }
     if (change || compressed || fresh.isNotEmpty) {

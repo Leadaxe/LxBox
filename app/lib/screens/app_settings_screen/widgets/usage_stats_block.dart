@@ -105,7 +105,13 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   }
 
   Future<void> _setShare(bool on) async {
-    if (!on && (_chat || _letters) && !await _turnedOff()) return;
+    if (!on) {
+      if (_chat || _letters) {
+        if (!await _turnedOff()) return;
+      } else if (_all.supportId != null) {
+        await _all.letters.forget(); // ключ отозванного чата
+      }
+    }
     final s = await _sender.setShare(on);
     if (!mounted) return;
     setState(() => _s = s);

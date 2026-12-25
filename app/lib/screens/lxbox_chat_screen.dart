@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../services/ai_chat/chat_controller.dart';
@@ -242,6 +243,7 @@ class _LxboxChatScreenState extends State<LxboxChatScreen> {
         TeamLetter(:final entry) => AiTeamCard(
             entry: entry,
             name: kLxboxChatName,
+            about: l.elsewhere ? _about(l) : null,
             fresh: _fresh.contains(l.id),
             when: aiChatDay(entry.at, _chat.now(), clock: true),
             buttons: _buttons([
@@ -262,6 +264,19 @@ class _LxboxChatScreenState extends State<LxboxChatScreen> {
       out.add(_newsCard(context, p.message, true));
     }
     return out;
+  }
+
+  /// О каком разговоре с помощником сообщение: его здесь удалили.
+  String _about(TeamLetter l) {
+    final started = l.started;
+    if (started == null || l.about.isEmpty) {
+      return getLocalText.s("About an earlier conversation");
+    }
+    final day = (started.year == _chat.now().year
+            ? DateFormat.MMMMd()
+            : DateFormat.yMMMMd())
+        .format(started);
+    return getLocalText.s("About your conversation of %s: “%s”", day, l.about);
   }
 
   Widget _mine(BuildContext context, MyLetter l,

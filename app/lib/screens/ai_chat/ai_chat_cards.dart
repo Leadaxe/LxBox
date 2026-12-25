@@ -1106,8 +1106,12 @@ class AiTeamCard extends StatelessWidget {
     required this.when,
     this.buttons,
     this.name,
+    this.about,
     this.fresh = false,
   });
+
+  /// О чём это, строкой над словами.
+  final String? about;
 
   /// `null` — [aiTeamName].
   final String? name;
@@ -1141,6 +1145,13 @@ class AiTeamCard extends StatelessWidget {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
         ],
       ),
+      if (about case final a?)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(a,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ),
       const SizedBox(height: 6),
       AiChatText(aiPresent(entry.labels, entry.text)),
       ?buttons,

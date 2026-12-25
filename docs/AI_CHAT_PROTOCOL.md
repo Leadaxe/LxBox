@@ -28,14 +28,14 @@ text and a list of calls, and the app decides what to do with them.
 | A change runs — allowed in the chat settings, or after **Apply all** | The result of each call (status code and answer), secrets labelled | Chat server, then the AI service |
 | The person presses the report flag on an answer | The number of the answer; the server copies that answer and the question to the developer | Chat server |
 | The person compresses a conversation | A step with the event `compress` and nothing else from the phone | Chat server, then the AI service |
-| The app is on the screen and a conversation is not ended: after 10 minutes, then 30, then every 2 hours plus up to 15 minutes at random; a message, an answer or news starts from 10 minutes again | A question whether there is anything new: only the token | Chat server |
-| The person ends a conversation | The same question with the number of the conversation and of its last step | Chat server |
+| The app of a person who has used the AI chat or written to L×Box is started, at most every 2 hours; then once a day (`rest_s`) while it is on the screen. It did not work — once more 2 minutes after the VPN connects | A question whether there is anything new for this device: only the token, no numbers of conversations | Chat server |
+| The same while a conversation is not ended or an answer of L×Box is expected: after 10 minutes, then 30, then every 2 hours plus up to 15 minutes at random; a message, an answer or news starts from 10 minutes again | The same question | Chat server |
+| The person ends a conversation or deletes one that is not ended | The same question with the number of that conversation and of its last step; after a deletion, with the next question | Chat server |
 | The person turns the AI chat off | A request that frees the code; all conversations are removed from the phone, the server keeps them until their term | Chat server |
 | The person reads the news in the L×Box chat and has not agreed to write | Nothing: the news come from GitHub or from the app | — |
 | The person presses **Write** in the L×Box chat | A question whether messages are accepted (`check`), without the token | Chat server |
 | The person who has agreed opens the L×Box chat, at most every 10 minutes | The same question with the token | Chat server |
 | The person sends a message to L×Box | Its text as it is, the app version, the platform, the language, the token | Chat server, then an AI model that checks it for rudeness |
-| After a message to L×Box: on the terms of a conversation that is not ended while the server expects an answer (`open`), then once when the app is opened, at most every 2 hours, until the server forgets it in 30 days | The question whether there is anything new: only the token | Chat server |
 | The person turns usage statistics off | A request that unlinks the device (`forget`) | Chat server |
 
 There is no microphone, no camera, no background listening and no periodic upload of data. Messages, settings and logs
@@ -238,27 +238,33 @@ Authorization: Bearer <token>
 200 {"v":1,
      "dialogs":[
        {"conversation":"c_9f2k41ab", "state":"open", "compressed_at":1798230000,
+        "about":"YouTube does not open…", "started":1798190000,
         "messages":[{"id":"m_7hq2", "at":1798230000, "from":"team", "text":"…", "button":{"label":"Update", "url":"https://…"}}]},
        {"conversation":"c_4m1x", "state":"finished", "by":"silence"}],
-     "next_s":[600,1800,7200], "spread_s":900}
+     "next_s":[600,1800,7200], "rest_s":86400, "spread_s":900}
 ```
 
-One request covers all conversations. It does not call the model and does not count in the limits. `state` of the server
+The question is about the device, known by its token; the server names the conversations. It does not call the model and does not count in the limits. `state` of the server
 goes before the copy on the phone, unless the person has written in the meantime. `by` — `person`, `rating` (Good),
 `silence` (seven days), `admin`. `finish` carries the last `seq` the app knows: if the server has a newer step, the
 conversation stays open. An end pressed without a connection goes with the next question; a new message throws it away.
+Deleting a conversation that is not ended sends its `finish` too.
 
-`messages` come in every answer, the app shows each `id` once. `from` is `team` (shown as *L×Box team*) or `assistant`.
+`messages` come in every answer, the app shows each `id` once and remembers it for the device, not in the conversation.
+They come to an ended conversation, which stays ended, and to one begun with an earlier promo code, which stays read only.
+A conversation the phone does not have: the message is shown in the L×Box chat under a line made of `about` and `started`;
+without `messages` it is skipped. `from` is `team` (shown as *L×Box team*) or `assistant`.
 A button is shown only for `https://` and for `lxbox://` links this version knows. `compressed_at` — the developer has
-compressed the conversation; the app shows a line once. `next_s` and `spread_s` set the terms in seconds; the app keeps
-them. On an error or a cut nothing is shown, the app waits for the next term; only `code_required` and `code_revoked` act as
-in a step.
+compressed the conversation; the app shows a line once. `next_s` and `spread_s` set the terms of the often
+question in seconds, `rest_s` the term when nothing is awaited; the app keeps them. On an error or a cut nothing is shown, the
+app waits for the next term. `code_revoked` acts as in a step. `code_required` and empty `dialogs` mean that the server
+remembers nothing: nothing changes on the phone, the next question is in `rest_s`.
 
 ### Messages to L×Box
 
 A person answers, no promo code is needed. The token is the one of the AI chat; there is none — the app makes it with the
-first message. By itself it gives no access to the assistant. Turning the AI chat off or a revoked code does not erase it
-while the server knows these messages.
+first message. By itself it gives no access to the assistant. A revoked code does not erase it; turning the AI chat off does,
+unless the person has written to L×Box; turning usage statistics off always does.
 
 ```
 POST /v1/author
@@ -281,8 +287,7 @@ counts as `accepts: true`. The input field is then hidden; the answers of L×Box
 
 The answers are in `/v1/poll`, beside `dialogs`: `"author":{"open":true, "accepts":true, "messages":[…]}`, `messages` as
 above. A device without access to the AI chat gets 200 too, with `"chat":"code_required"` or `"code_revoked"`, which changes
-nothing in the conversations. No `author` in the answer means that the server keeps nothing any more, and the app stops
-asking.
+nothing in the conversations. No `author` in the answer means that the server keeps nothing any more.
 
 Errors: `rate_limited` and `author_full` (too many messages), `too_many_attempts`, `author_blocked` (as `muted`),
 `feedback_off` (as `off`). None of them touches the AI chat.

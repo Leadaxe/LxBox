@@ -179,9 +179,11 @@ replaced with labels before sending; when a subscription link is sent open, the
 [AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
 
-While the app is open and a conversation is not ended, the app asks the chat server
-now and then whether there are new messages. This request carries only the access key of
-the chat.
+If you have used the AI chat or written to L×Box, the app asks the L×Box server for new
+messages when you start it and once a day while it is open, and more often while a conversation is
+not ended or an answer is expected. This request carries only the access key of the device, a random number,
+without a list of conversations or messages. Turning **Share usage statistics** off stops it: the AI chat and
+writing to L×Box go off with it, and the key is erased.
 
 What the assistant takes, where it is sent, how long it is kept and how to have it
 deleted is described in the [AI Policy](AI_POLICY.md).
@@ -195,9 +197,8 @@ message: it rewrites rudeness and swearing, and you see what was sent. The origi
 text is then not kept. A person replies. No name, email or phone number is needed.
 
 You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
-this turns [usage statistics](#usage-statistics) on. While an answer is expected, the open
-app asks the L×Box server for it, and later once when you open the app, at most every two
-hours; the request carries only the random device number. Turning statistics off closes
+this turns [usage statistics](#usage-statistics) on. The app asks for the answer as described in
+[AI chat](#ai-chat). Turning statistics off closes
 writing and unlinks the device. If the server does not open directly, the messages go
 through a relay on Google. Until you agree, reading the news in this chat sends nothing to
 the L×Box server.

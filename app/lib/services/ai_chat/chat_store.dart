@@ -86,11 +86,27 @@ class AiPermissions {
 
 /// Когда спросить сервер о новом: срок по часам и числа из последнего ответа.
 class AiPollTimes {
-  const AiPollTimes(
-      {this.next, this.step = 0, this.waits = const [], this.spread});
+  const AiPollTimes({
+    this.next,
+    this.step = 0,
+    this.waits = const [],
+    this.spread,
+    this.rest,
+    this.asked,
+    this.quiet = false,
+  });
 
-  /// `null` — ещё не спрашивали.
+  /// Срок частого опроса; `null` — ещё не спрашивали.
   final DateTime? next;
+
+  /// Через сколько секунд спросить, когда ждать нечего.
+  final int? rest;
+
+  /// Последний ответ сервера.
+  final DateTime? asked;
+
+  /// Сервер разговоров не помнит: частого опроса нет, пока человек не напишет.
+  final bool quiet;
 
   /// Который из [waits] взять после следующего пустого ответа.
   final int step;
@@ -99,14 +115,39 @@ class AiPollTimes {
   final List<int> waits;
   final int? spread;
 
-  AiPollTimes at(DateTime next, int step) =>
-      AiPollTimes(next: next, step: step, waits: waits, spread: spread);
+  /// Следующий частый срок.
+  AiPollTimes at(DateTime next, int step) => AiPollTimes(
+      next: next,
+      step: step,
+      waits: waits,
+      spread: spread,
+      rest: rest,
+      asked: asked);
+
+  AiPollTimes copyWith({
+    List<int>? waits,
+    int? spread,
+    int? rest,
+    DateTime? asked,
+    bool? quiet,
+  }) =>
+      AiPollTimes(
+          next: next,
+          step: step,
+          waits: waits ?? this.waits,
+          spread: spread ?? this.spread,
+          rest: rest ?? this.rest,
+          asked: asked ?? this.asked,
+          quiet: quiet ?? this.quiet);
 
   Map<String, Object?> toJson() => {
         'next': ?next?.millisecondsSinceEpoch,
         'step': step,
         if (waits.isNotEmpty) 'next_s': waits,
         'spread_s': ?spread,
+        'rest_s': ?rest,
+        'asked': ?asked?.millisecondsSinceEpoch,
+        if (quiet) 'quiet': true,
       };
 
   static AiPollTimes? fromJson(Object? j) => j is! Map
@@ -122,7 +163,13 @@ class AiPollTimes {
               for (final x in l)
                 if (x is int && x > 0) x,
           ],
-          spread: switch (j['spread_s']) { final int n => n, _ => null });
+          spread: switch (j['spread_s']) { final int n => n, _ => null },
+          rest: switch (j['rest_s']) { final int n when n > 0 => n, _ => null },
+          asked: switch (j['asked']) {
+            final int ms => DateTime.fromMillisecondsSinceEpoch(ms),
+            _ => null,
+          },
+          quiet: j['quiet'] == true);
 }
 
 /// Состояние чата на устройстве.
@@ -144,6 +191,9 @@ class AiChatDeviceState {
     this.usage = const AiModelUsage(),
     this.account,
     this.poll,
+    this.used = false,
+    this.shown,
+    this.closing = const [],
     this.extra = const {},
   });
 
@@ -203,6 +253,18 @@ class AiChatDeviceState {
 
   final AiPollTimes? poll;
 
+  /// AI-чатом с этим ключом пользовались: у сервера могут быть разговоры и
+  /// сообщения в них, даже если доступ отозван.
+  final bool used;
+
+  /// Показанные сообщения сервера, номер → когда, мс: он отдаёт их в каждом
+  /// ответе. Одни на устройство: разговор удалят, а прочитанное не вернётся.
+  /// `null` — у сборки, где они лежали в файлах разговоров.
+  final Map<String, int>? shown;
+
+  /// Закрытия удалённых разговоров, о которых сервер ещё не знает.
+  final List<Map<String, Object?>> closing;
+
   /// Поля более новой сборки: переживают перезапись.
   final Map<String, Object?> extra;
 
@@ -235,6 +297,9 @@ class AiChatDeviceState {
     AiModelUsage? usage,
     String? account,
     AiPollTimes? poll,
+    bool? used,
+    Map<String, int>? shown,
+    List<Map<String, Object?>>? closing,
   }) =>
       AiChatDeviceState(
         token: token ?? this.token,
@@ -256,6 +321,9 @@ class AiChatDeviceState {
         usage: usage ?? this.usage,
         account: account ?? this.account,
         poll: poll ?? this.poll,
+        used: used ?? this.used,
+        shown: shown ?? this.shown,
+        closing: closing ?? this.closing,
         extra: extra,
       );
 
@@ -264,6 +332,9 @@ class AiChatDeviceState {
       AiChatDeviceState.fromJson(jsonDecode(jsonEncode({
         ...toJson(),
         'token': null,
+        'used': false,
+        'poll': null,
+        'closing': null,
       })) as Map<String, dynamic>);
 
   /// Без ключа своей модели: отвечает снова промокод.
@@ -284,6 +355,9 @@ class AiChatDeviceState {
         usage: usage,
         account: account,
         poll: poll,
+        used: used,
+        shown: shown,
+        closing: closing,
         extra: extra,
       );
 
@@ -305,13 +379,16 @@ class AiChatDeviceState {
         if (usage.day.isNotEmpty) 'own_usage': usage.toJson(),
         'account': ?account,
         'poll': ?poll?.toJson(),
+        if (used) 'used': true,
+        'shown': ?shown,
+        if (closing.isNotEmpty) 'closing': closing,
         ...extra,
       };
 
   static const _known = {
     'token', 'code', 'active', 'permissions', 'server', 'relay', 'used_pct',
     'level', 'recent', 'own_only', 'own_model', 'own_draft', 'own_services',
-    'own_usage', 'account', 'poll',
+    'own_usage', 'account', 'poll', 'used', 'shown', 'closing',
   };
 
   factory AiChatDeviceState.fromJson(Map<String, dynamic> j) {
@@ -359,6 +436,17 @@ class AiChatDeviceState {
         _ => null,
       },
       poll: AiPollTimes.fromJson(j['poll']),
+      used: j['used'] == true,
+      shown: switch (j['shown']) {
+        final Map m => {
+            for (final e in m.entries)
+              if (e.value case final int ms) '${e.key}': ms,
+          },
+        _ => null,
+      },
+      closing: [
+        if (j['closing'] case final List l) ...l.whereType<Map<String, dynamic>>(),
+      ],
       extra: aiUnknownFields(j, _known),
     );
   }

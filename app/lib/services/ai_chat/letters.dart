@@ -49,6 +49,12 @@ final class TeamLetter extends LetterLine {
   late final entry = AiMessageEntry(raw, _labels);
   String get id => '${raw['id']}';
 
+  /// Написано в разговор с помощником, которого на телефоне уже нет: начало
+  /// его первого вопроса и когда он начат.
+  bool get elsewhere => raw.containsKey('about');
+  String get about => '${raw['about'] ?? ''}';
+  DateTime? get started => AiTalk._time(raw['started']);
+
   @override
   Map<String, Object?> _json() =>
       {'t': 'message', ...raw, 'got': got.millisecondsSinceEpoch};
@@ -91,7 +97,7 @@ class AiLetters {
 
   bool _agreed = false;
 
-  /// Сервер это устройство помнит: ключ не стирать, об ответах спрашивать.
+  /// Этим ключом писали: его не стирать, об ответах спрашивать.
   bool _wrote = false;
 
   /// Сервер ждёт ответа или разговор ещё свежий: опрос частый.
@@ -262,6 +268,7 @@ class AiLetters {
     _closed = null;
     _checked = null;
     _keep();
+    // Ключ мог остаться и от отозванного чата: спрашивать больше нечем.
     if (!_all.active) await _all._save(_all._device.withoutToken());
     return true;
   }
@@ -341,14 +348,37 @@ class AiLetters {
 
   // ─── ответы ───
 
+  /// Сообщения команды [fresh] в разговор [d], которого на телефоне уже нет:
+  /// показать здесь, сказав, о каком они. Согласия писать для этого не нужно.
+  bool _hearElsewhere(Map<String, dynamic> d, List<Map<String, dynamic>> fresh) {
+    for (final m in fresh) {
+      _add({...m, 'about': '${d['about'] ?? ''}', 'started': ?d['started']});
+    }
+    if (fresh.isEmpty) return false;
+    _keep();
+    return true;
+  }
+
+  void _add(Map<String, dynamic> m) {
+    final now = _all.now();
+    int? millis(Object? s) => s is num ? (s * 1000).toInt() : null;
+    lines.add(TeamLetter._({
+      ...m,
+      'at': millis(m['at']) ?? now.millisecondsSinceEpoch,
+      if (m['started'] != null) 'started': millis(m['started']),
+    }, now));
+    _unseen = true;
+  }
+
   /// Поле `author` опроса; `true` — пришло новое. Его нет — сервер переписку
-  /// уже стёр: больше не спрашивать.
+  /// уже стёр, ждать нечего.
   bool _hear(Object? j, {required int turn}) {
     if (!_asks) return false;
     if (j is! Map<String, dynamic>) {
       if (turn == _turn) {
-        _wrote = _open = false;
-        _keep();
+        final was = _open;
+        _open = false;
+        if (was) _keep();
       }
       return false;
     }
@@ -362,14 +392,8 @@ class AiLetters {
         if (m['id'] is! String || m['text'] is! String || !had.add(m['id'])) {
           continue;
         }
-        final at = m['at'];
-        lines.add(TeamLetter._({
-          ...m,
-          'at': at is num
-              ? (at * 1000).toInt()
-              : _all.now().millisecondsSinceEpoch,
-        }, _all.now()));
-        news = _unseen = true;
+        _add(m);
+        news = true;
       }
     }
     final was = (_open, _closed);

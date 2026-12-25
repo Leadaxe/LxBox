@@ -1,5 +1,7 @@
 // 802 — «Чаты»: опрос сервера, сообщения команды, «Закончить разговор».
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
@@ -120,22 +122,127 @@ void main() {
       expect(b.polls, isEmpty);
     });
 
-    test('нет открытых — ноль запросов', () async {
+    Future<void> show([Duration after = Duration.zero]) async {
+      b.clock = b.clock.add(after);
+      b.chat.appShown(false);
+      b.chat.appShown(true);
+      await Future<void>.delayed(const Duration(milliseconds: 25));
+      await b.chat.saved;
+    }
+
+    /// Закрыть приложение и открыть через [after].
+    Future<void> launch(Duration after) async {
+      b.clock = b.clock.add(after);
+      await b.restart();
+      await show();
+    }
+
+    test('всё закончено: при запуске, но не чаще раза в два часа, и раз в '
+        'сутки; срок называет сервер', () async {
       await b.on();
-      b.chat.appShown(true); // ни одного разговора
       await b.talk('one');
       b.chat.finish();
       await polled(1);
-      b.clock = b.clock.add(const Duration(days: 1));
-      b.chat.appShown(true);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await show();
+      await show(const Duration(hours: 23));
       expect(b.polls, hasLength(1));
-      // Старше тридцати дней — тоже не открыт.
-      await b.talk('two');
-      b.clock = b.clock.add(const Duration(days: 31));
-      b.chat.appShown(true);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(b.polls, hasLength(1));
+      await show(const Duration(hours: 1));
+      expect(b.polls, hasLength(2), reason: 'сутки');
+      expect(b.polls.last, {'v': 1, 'auth': 'Bearer ${'t' * 43}'},
+          reason: 'номеров разговоров в запросе нет');
+      await launch(const Duration(hours: 1));
+      expect(b.polls, hasLength(2), reason: 'два часа не прошли');
+      await launch(const Duration(hours: 1));
+      expect(b.polls, hasLength(3));
+      await show(const Duration(hours: 3));
+      expect(b.polls, hasLength(3), reason: 'запуск тот же');
+      b.onPoll = (_) => {...reply([]), 'rest_s': 8 * 3600};
+      await launch(const Duration(days: 40)); // предела в 30 дней нет
+      expect(b.polls, hasLength(4));
+      await show(const Duration(hours: 8));
+      expect(b.polls, hasLength(5));
+      // Удалены все разговоры — всё равно спрашивает.
+      b.chat.deleteChat(b.line('one').id);
+      await launch(const Duration(hours: 3));
+      expect(b.polls, hasLength(6));
+    });
+
+    test('чатом не пользовались или выключили — ноль запросов', () async {
+      await b.chat.load();
+      await launch(const Duration(days: 2));
+      expect(b.polls, isEmpty);
+      await b.on();
+      await b.restart();
+      await b.talk('one');
+      expect(await b.chat.turnOff(), isTrue);
+      final n = b.polls.length;
+      await launch(const Duration(days: 2));
+      await show(const Duration(days: 2));
+      expect(b.polls, hasLength(n));
+    });
+
+    test('сервер ничего не помнит: на телефоне всё цело, опрос раз в сутки, '
+        'слова — снова часто', () async {
+      await b.on();
+      await b.talk('one');
+      for (final (i, r) in [
+        reply([]),
+        {'v': 1, 'error': {'code': 'code_required', 'message': 'x'}},
+      ].indexed) {
+        b.onPoll = (_) => r;
+        await show(const Duration(days: 1, minutes: 1));
+        expect(b.polls, hasLength(i + 1));
+        expect([b.chat.active, b.chat.closed, b.line('one').finished],
+            [true, false, false]);
+        await show(const Duration(hours: 5));
+        expect(b.polls, hasLength(i + 1));
+      }
+      b.replies['one'] = [Bench.says('ok')];
+      await b.chat.send('more');
+      expect(await b.nextPoll(), 10);
+      await show(const Duration(minutes: 10));
+      expect(b.polls, hasLength(3));
+    });
+
+    test('не дошло: один повтор после подключения к VPN; остановлен — нет; '
+        'свёрнуто — ждёт возврата', () async {
+      Future<void> wait() =>
+          Future<void>.delayed(const Duration(milliseconds: 70));
+      await b.on();
+      await b.talk('one');
+      b.chat.finish();
+      await polled(1);
+      final good = b.onPoll;
+      b.chat.vpnConnected();
+      await wait();
+      expect(b.polls, hasLength(1), reason: 'прошлый дошёл');
+      b.onPoll = (_) => null;
+      await launch(const Duration(hours: 3));
+      expect(b.polls, hasLength(2));
+      b.chat.vpnConnected();
+      b.chat.vpnStopped();
+      await wait();
+      expect(b.polls, hasLength(2));
+      b.chat.vpnConnected();
+      await wait();
+      expect(b.polls, hasLength(3));
+      b.chat.vpnConnected();
+      await wait();
+      expect(b.polls, hasLength(3), reason: 'повтор один');
+      // Подключился раньше, чем запрос оборвался; приложение свернули.
+      b.clock = b.clock.add(const Duration(hours: 3));
+      await b.restart();
+      b.chat.vpnConnected();
+      await show();
+      b.chat.appShown(false);
+      expect(b.polls, hasLength(4));
+      await wait();
+      expect(b.polls, hasLength(4));
+      b.onPoll = good;
+      await show();
+      expect(b.polls, hasLength(5));
+      await show(const Duration(hours: 3));
+      expect(b.polls, hasLength(5));
     });
 
     test('ошибка, обрыв и сервер без опроса — молча до следующего срока',
@@ -289,6 +396,170 @@ void main() {
     });
   });
 
+  group('чего нет на телефоне', () {
+    List<TeamLetter> letters() =>
+        b.chat.letters.lines.whereType<TeamLetter>().toList();
+    Future<void> hear(List<Map<String, Object?>> dialogs) async {
+      b.onPoll = (_) => reply(dialogs);
+      b.clock = b.clock.add(const Duration(days: 2));
+      final n = b.polls.length;
+      b.chat.appShown(false);
+      b.chat.appShown(true);
+      await polled(n + 1);
+    }
+
+    test('команда написала в законченный: сообщение и точка, а он закончен и '
+        'частого опроса нет', () async {
+      await b.on();
+      await b.talk('one');
+      b.chat.markSeen();
+      b.chat.finish();
+      await polled(1);
+      await hear([
+        {
+          'conversation': b.serverId('one'), 'state': 'finished',
+          'messages': [message('m1', 'Fixed')],
+        },
+      ]);
+      expect([b.line('one').unseen, b.line('one').finished], [true, true]);
+      b.clock = b.clock.add(const Duration(hours: 3));
+      b.chat.appShown(true);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(b.polls, hasLength(2));
+    });
+
+    test('разговор удалён: показано в «L×Box» с пометкой, один раз; без '
+        'сообщений — пропущен', () async {
+      await b.on();
+      await b.talk('one');
+      final id = b.serverId('one');
+      final answer = {
+        'conversation': id, 'state': 'finished',
+        'about': 'YouTube does not…', 'started': 1798190000,
+        'messages': [message('m1', 'Found it')],
+      };
+      await hear([answer]); // прочитано в самом разговоре
+      expect(messages(), hasLength(1));
+      b.chat.deleteChat(b.line('one').id);
+      await b.restart();
+      await hear([answer]);
+      expect([letters(), b.chat.letters.unseen], [isEmpty, false]);
+      await hear([
+        {...answer, 'messages': [message('m1', 'Found it'), message('m2', 'Done')]},
+        {'conversation': 'c_none', 'state': 'open'},
+        {'conversation': 'c_bare', 'state': 'finished',
+          'messages': [message('m3', 'Bare')]},
+      ]);
+      expect([for (final l in letters()) l.entry.text], ['Done', 'Bare']);
+      expect([letters().first.about, letters().last.started],
+          ['YouTube does not…', null]);
+      expect(letters().first.started,
+          DateTime.fromMillisecondsSinceEpoch(1798190000000));
+      expect([b.chat.letters.unseen, b.chat.letters.agreed], [true, false]);
+      await b.restart();
+      await hear([
+        {...answer, 'messages': [message('m2', 'Done')]},
+      ]);
+      expect(letters(), hasLength(2));
+    });
+
+    test('разговор с прежним промокодом: сообщение в нём самом, писать нельзя; '
+        'ключ прежний', () async {
+      await b.on();
+      await b.talk('one');
+      b.chat.markSeen();
+      b.onPoll = (_) => {
+            'v': 1, 'error': {'code': 'code_revoked', 'message': 'gone'},
+          };
+      b.clock = b.clock.add(const Duration(hours: 1));
+      b.chat.appShown(true);
+      await polled(1);
+      await Bench.until(() => b.chat.closed);
+      String token() => (jsonDecode(b.store.file.readAsStringSync())
+          as Map)['token'] as String;
+      expect(token(), 't' * 43);
+      // Доступа нет, а в разговор написали.
+      final to = {'conversation': b.serverId('one'), 'state': 'finished'};
+      await hear([
+        {...to, 'messages': [message('m1', 'Fixed')]},
+      ]);
+      expect([b.line('one').unseen, b.line('one').readOnly, letters()],
+          [true, AiReadOnly.code, isEmpty]);
+      b.replies['?'] = [Bench.says('hi')];
+      await b.chat.activate('new1code2new3');
+      await b.calm();
+      expect(token(), 't' * 43);
+      await hear([
+        {...to, 'messages': [message('m1', 'Fixed'), message('m2', 'More')]},
+      ]);
+      await b.chat.openChat(b.line('one').id);
+      expect([for (final m in messages()) m.text], ['Fixed', 'More']);
+      expect([b.line('one').readOnly, b.line('one').finished, letters()],
+          [AiReadOnly.code, false, isEmpty]);
+    });
+
+    test('удалили незаконченный: закрытие уходит с ближайшим опросом, и после '
+        'обрыва; спящий — тоже', () async {
+      await b.on();
+      await b.talk('one');
+      await b.talk('two');
+      b.chat.markSeen();
+      final ids = [b.serverId('one'), b.serverId('two')];
+      await b.restart();
+      for (final t in ['one', 'two']) {
+        b.chat.deleteChat(b.line(t).id);
+      }
+      await b.chat.saved;
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final good = b.onPoll;
+      b.onPoll = (_) => null;
+      b.clock = b.clock.add(const Duration(days: 2));
+      b.chat.appShown(true);
+      await polled(1);
+      await b.restart();
+      b.onPoll = good;
+      b.clock = b.clock.add(const Duration(days: 2));
+      b.chat.appShown(true);
+      await polled(2);
+      for (final p in b.polls) {
+        expect(p['finish'], unorderedEquals([
+          for (final id in ids) {'conversation': id, 'seq': 1},
+        ]));
+      }
+      b.clock = b.clock.add(const Duration(days: 2));
+      b.chat.appShown(true);
+      await polled(3);
+      expect(b.polls.last.containsKey('finish'), isFalse);
+    });
+
+    test('показанное из файлов разговоров переходит в общий список; старше 60 '
+        'дней забывается', () async {
+      await b.on();
+      await b.talk('one');
+      await b.chat.saved;
+      final f = File('${b.dir.path}/chats/${b.line('one').id}.json');
+      final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+      f.writeAsStringSync(jsonEncode({...j, 'shown': ['m1']}));
+      final s = jsonDecode(b.store.file.readAsStringSync()) as Map
+        ..remove('shown');
+      b.store.file.writeAsStringSync(jsonEncode(s));
+      await b.restart();
+      Map shown() =>
+          (jsonDecode(b.store.file.readAsStringSync()) as Map)['shown'] as Map;
+      expect(shown().keys, ['m1']);
+      final to = {'conversation': b.serverId('one'), 'state': 'open'};
+      await hear([
+        {...to, 'messages': [message('m1', 'old'), message('m2', 'new')]},
+      ]);
+      expect([for (final m in messages()) m.text], ['new']);
+      b.clock = b.clock.add(const Duration(days: 59));
+      await hear([
+        {...to, 'messages': [message('m3', 'newer')]},
+      ]);
+      expect(shown().keys, ['m3']);
+    });
+  });
+
   test('непрочитанный ответ остаётся ответом и под просьбой об оценке',
       () async {
     await b.on();
@@ -342,8 +613,8 @@ void main() {
       await b.restart();
       b.clock = b.clock.add(const Duration(hours: 5));
       b.chat.appShown(true);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(b.polls, hasLength(2));
+      await polled(3); // запуск
+      expect(b.polls.last.containsKey('finish'), isFalse);
     });
 
     test('закрытие не ушло, а человек написал: выброшено', () async {

@@ -62,7 +62,7 @@ void main() {
     await calm();
     await letters().opened();
     await letters().send('hi');
-    expect([b.letters.length, b.polls.length, mine().length], [0, 0, 0]);
+    expect([b.letters.length, mine().length], [0, 0]);
     expect(await letters().mayWrite(), isTrue);
     expect([b.letters.single['check'], b.letters.single['auth']], [true, null]);
     expect([letters().agreed, b.stats], [false, false],
@@ -214,19 +214,19 @@ void main() {
       expect([team(), letters().unseen], [['thanks'], false]);
     });
 
-    test('ждать нечего: один раз при открытии приложения и не чаще раза в два '
-        'часа', () async {
+    test('ждать нечего: раз в сутки; он написал первым — опрос снова частый',
+        () async {
       b.onPoll = (_) => poll({'open': false, 'messages': <Object?>[]});
       await wrote();
       await reopen(const Duration(minutes: 11));
       expect(b.polls, hasLength(1));
-      await reopen(const Duration(minutes: 100));
+      await reopen(const Duration(hours: 23));
       expect(b.polls, hasLength(1));
       await reopen(const Duration(days: 20));
       expect(b.polls, hasLength(2));
       // Он написал первым.
       b.onPoll = (_) => poll({'open': true, 'messages': [msg('m', 'news')]});
-      await reopen(const Duration(hours: 3));
+      await reopen(const Duration(days: 1));
       expect([team(), b.polls.length], [['news'], 3]);
       await reopen(const Duration(minutes: 11));
       expect(b.polls, hasLength(4), reason: 'опрос снова частый');
@@ -239,7 +239,7 @@ void main() {
               'open': false, 'accepts': false, 'why': why,
               'messages': [msg('m$i', why)],
             });
-        await reopen(const Duration(hours: 3));
+        await reopen(const Duration(days: 1));
         expect([letters().closed!.name, team().last, letters().unseen],
             [why, why, true]);
         letters().markSeen();
@@ -250,23 +250,25 @@ void main() {
       ('поля author нет', poll(null)),
       ('code_required', err('code_required')),
     ]) {
-      test('прошло 30 дней ($name): больше не спрашивать, переписка цела; '
-          'новое письмо — снова', () async {
+      test('прошло 30 дней ($name): раз в сутки, переписка цела; новое '
+          'письмо — снова часто', () async {
         await wrote();
         b.onPoll = (_) => answer;
         await reopen(const Duration(days: 31));
-        await reopen(const Duration(days: 1));
+        await reopen(const Duration(hours: 20));
         expect([b.polls.length, mine().length, b.chat.closed], [1, 1, false]);
+        await reopen(const Duration(hours: 5));
+        expect(b.polls, hasLength(2));
         await letters().send('again');
         await reopen(const Duration(minutes: 11));
-        expect(b.polls, hasLength(2));
+        expect(b.polls, hasLength(3));
       });
     }
   });
 
   group('ключ устройства один', () {
     test('AI-чат включают после письма, выключают и включают: ключ тот же, '
-        'разговоры стёрты, незнакомые номера в опросе не мешают', () async {
+        'разговоры стёрты, сообщение в стёртый — сюда', () async {
       await wrote();
       final key = state()['token'];
       b.replies['?'] = [Bench.says('hi'), Bench.says('hi')];
@@ -293,12 +295,13 @@ void main() {
             'dialogs': [
               {'conversation': gone, 'state': 'finished',
                 'messages': [msg('x', 'lost')]},
+              {'conversation': 'c_nobody', 'state': 'open'},
             ],
           });
       final talks = b.chat.chats.length;
       await reopen(const Duration(hours: 3));
       expect([team(), b.chat.chats.length, b.chat.closed],
-          [['yes'], talks, false]);
+          [['lost', 'yes'], talks, false]);
     });
 
     test('промокод отозван: чат закрыт, письма живут', () async {

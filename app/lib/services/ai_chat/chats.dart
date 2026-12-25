@@ -43,6 +43,7 @@ class AiChatController extends ChangeNotifier {
     AiModelCaller Function()? models,
     this.now = DateTime.now,
     Random? random,
+    this.pollAfterVpn = AutoUpdater.postVpnConnectedDelay,
     this.retryDelays = const [
       Duration(seconds: 2),
       Duration(seconds: 5),
@@ -85,6 +86,10 @@ class AiChatController extends ChangeNotifier {
   final AiStepSystem system;
   final AiGuardTimes times;
   final DateTime Function() now;
+
+  /// Опрос не дошёл: повтор через столько после подключения к VPN, как у
+  /// подписок.
+  final Duration pollAfterVpn;
 
   /// Изменение могло оборвать связь (перезапуск VPN): результаты шлются сами.
   final List<Duration> retryDelays;
@@ -253,6 +258,7 @@ class AiChatController extends ChangeNotifier {
     final t = _chat(id);
     if (t == null) return false;
     _forgetRecent(t);
+    _closeOnServer(t);
     if (_changing != t) {
       if (t == _shown) _show(_fresh());
       t._bury();
@@ -267,6 +273,62 @@ class AiChatController extends ChangeNotifier {
     _changed();
     return true;
   }
+
+  /// Удалённый здесь закончить и там: уйдёт с ближайшим опросом.
+  void _closeOnServer(AiTalk t) {
+    if (!t._pollable || t.finished && t._finishSeq == null) return;
+    void add(Object? seq) {
+      if (seq is! int || seq < 1 || _disposed || !_device.active) return;
+      unawaited(_save(_device.copyWith(closing: [
+        ..._device.closing,
+        {'conversation': t._conversation, 'seq': seq},
+      ])));
+    }
+
+    if (!t._asleep) return add(t._finishSeq ?? t._lastSeq);
+    // Номер шага — в файле, который сейчас сотрут.
+    final zone = Zone.current;
+    _onDisk('the last step not read', (s) async {
+      final j = await s.readChat(t.key);
+      if (j?['seq'] case final int n) {
+        zone.run(() => add(j!['step'] == null ? n - 1 : n));
+      }
+    });
+  }
+
+  // ─── показанные сообщения сервера ───
+
+  /// Сервер отдаёт их 30 дней.
+  static const _shownFor = Duration(days: 60);
+
+  void _markShown(Iterable<String> ids) {
+    if (ids.isEmpty) return;
+    final at = now().millisecondsSinceEpoch;
+    unawaited(_save(_device.copyWith(shown: {
+      for (final MapEntry(:key, :value) in (_device.shown ?? const {}).entries)
+        if (at - value < _shownFor.inMilliseconds) key: value,
+      for (final id in ids) id: at,
+    })).catchError((Object _) {}));
+  }
+
+  /// Сборка, где они лежали в файлах разговоров.
+  Future<void> _adoptShown(AiChatStore store, Iterable<String> keys) async {
+    if (_device.shown != null || keys.isEmpty) return;
+    final at = now().millisecondsSinceEpoch;
+    final all = <String, int>{};
+    for (final key in keys) {
+      if ((await store.readChat(key))?['shown'] case final List l) {
+        for (final id in l.whereType<String>()) {
+          all[id] = at;
+        }
+      }
+    }
+    await _save(_device.copyWith(shown: all));
+  }
+
+  /// VPN подключился или остановлен.
+  void vpnConnected() => _poll.vpnConnected();
+  void vpnStopped() => _poll.vpnStopped();
 
   /// Об удалённом разговоре помощнику не напоминать.
   void _forgetRecent(AiTalk t) {
@@ -333,7 +395,11 @@ class AiChatController extends ChangeNotifier {
   /// Код отозван: чат закрыт, переписка остаётся. [by] — где это узнали.
   Future<void> _revoked(AiChatReply r, {AiTalk? by}) async {
     await _save(AiChatDeviceState(
-        token: letters._wrote ? _device.token : null,
+        // Ключ прежний: в разговоры ещё могут написать, а новый промокод
+        // подключится с ним же.
+        token: _device.token,
+        used: true,
+        shown: _device.shown,
         poll: _device.poll,
         permissions: _device.permissions,
         server: _device.server,
@@ -343,6 +409,7 @@ class AiChatController extends ChangeNotifier {
         ownDraft: _device.ownDraft,
         services: _device.services));
     _closed = true;
+    _off = true;
     for (final t in _talks.toList()) {
       if (!t._asleep) t._settle();
     }
@@ -566,6 +633,10 @@ class AiChatController extends ChangeNotifier {
         if (_device.active && _device.account == null) {
           await _save(_device.copyWith(account: _findAccount(heads.values)));
         }
+        await _adoptShown(store, [
+          for (final MapEntry(:key, value: h) in heads.entries)
+            if (!h.foreign && !h.broken) key,
+        ]);
         for (final MapEntry(:key, value: h) in heads.entries) {
           if (h.foreign) continue;
           _add(AiTalk._(this, key: key))
@@ -602,7 +673,7 @@ class AiChatController extends ChangeNotifier {
         _trim();
         checkTimers();
         notifyListeners();
-        _poll.arm();
+        _poll.launched();
         for (final t in _awake) {
           t._armUndo();
           if (t._held case final h?) {
@@ -1063,6 +1134,7 @@ class AiChatController extends ChangeNotifier {
     await _save(AiChatDeviceState(
         token: letters._wrote ? token : null,
         poll: letters._wrote ? _device.poll : null,
+        shown: _device.shown,
         server: _device.server,
         relay: _device.relay,
         level: _device.level));

@@ -9386,6 +9386,12 @@
   "Sent. A person will answer, not at once": {
     "value": "Отправлено. Ответит человек, не сразу"
   },
+  "About your conversation of %s: “%s”": {
+    "value": "О вашем разговоре от %s: «%s»"
+  },
+  "About an earlier conversation": {
+    "value": "О прежнем разговоре"
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },

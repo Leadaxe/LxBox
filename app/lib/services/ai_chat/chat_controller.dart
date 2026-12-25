@@ -10,6 +10,7 @@ import '../../models/tunnel_status.dart';
 import '../app_log.dart';
 import '../l10n/locale_controller.dart';
 import '../nudges/nudge_nav.dart';
+import '../subscription/auto_updater.dart' show AutoUpdater;
 import '../usage_stats/usage_sender.dart';
 import '../version_info.dart';
 import 'api_call_class.dart';
@@ -493,17 +494,16 @@ class AiTalk {
   /// Сколько раз состояние меняли на телефоне.
   int _stateTurn = 0;
 
-  /// Показанные сообщения сервера: он отдаёт их в каждом ответе.
-  final Set<String> _heard = {};
-
   /// Закончить можно, когда никто никого не ждёт.
   bool get canFinish => _open && !_waitsAnswer;
+
+  /// Последний шаг, который сервер знает: остановленный он мог и принять.
+  int get _lastSeq => _step == null ? _seq - 1 : _seq;
 
   void finish() {
     if (!canFinish) return;
     _close('person');
-    // Остановленный шаг сервер мог и принять.
-    _finishSeq = _step == null ? _seq - 1 : _seq;
+    _finishSeq = _lastSeq;
     _later = null; // спрашивать «получилось?» уже незачем
     _arm();
     _keep();
@@ -1425,7 +1425,6 @@ class AiTalk {
               ],
           },
         'used': [_used.requests, _used.tokens],
-        if (_heard.isNotEmpty) 'shown': [..._heard],
         if (_onlyRating) 'unseen_rating': true,
         if (_compressedAt > 0) 'compressed_at': _compressedAt,
         ..._extra,
@@ -1546,7 +1545,6 @@ class AiTalk {
     _extra = aiUnknownFields(j, _known);
     _onlyRating = _unseen && j['unseen_rating'] == true;
     if (j['compressed_at'] case final int s) _compressedAt = s;
-    if (j['shown'] case final List l) _heard.addAll(l.whereType<String>());
     _used = switch (j['used']) {
       [final int r, final int t] => (requests: r, tokens: t),
       // Прежняя сборка считала только последний разговор.

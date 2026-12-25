@@ -9032,6 +9032,12 @@
   "Sent. A person will answer, not at once": {
     "value": "已发送。将由真人回复，不会立即回复"
   },
+  "About your conversation of %s: “%s”": {
+    "value": "关于您 %s 的对话：“%s”"
+  },
+  "About an earlier conversation": {
+    "value": "关于之前的对话"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },

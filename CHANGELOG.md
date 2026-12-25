@@ -34,11 +34,12 @@
   согласитесь и пишите: отвечает человек. Это включает статистику использования;
   сообщение проверяет ИИ и грубое делает вежливым.)
 - **AI chat: messages from the L×Box team.** They come to the conversation they are
-  about, with an orange dot and no pop-ups. For that the open app asks the chat server
-  now and then, until the conversation is ended. (RU: AI-чат: сообщения команды L×Box.
+  about, with an orange dot and no pop-ups. They come to an ended one too, and if you have deleted
+  it, to the L×Box chat. For that the app asks the L×Box server at the start and once a day,
+  and more often until a conversation is ended. (RU: AI-чат: сообщения команды L×Box.
   Они приходят в тот разговор, о котором они, с оранжевой точкой и без всплывающих окон.
-  Для этого открытое приложение время от времени спрашивает сервер чата, пока разговор не
-  закончен.)
+  В законченный — тоже, а если вы его удалили — в чат «L×Box». Для этого приложение
+  спрашивает сервер L×Box при запуске и раз в сутки, а пока разговор не закончен — чаще.)
 - **An HTTPS proxy pasted as `https://host:port` can be added in one tap.** Such
   a link is still tried as a subscription first. If it has never loaded, its row
   offers "Add as HTTPS proxy"; the dialog warns about an untrusted certificate

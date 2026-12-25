@@ -289,6 +289,45 @@ void main() {
           isTrue);
     });
 
+    testWidgets('сообщение в удалённый разговор: строка, о каком он; без права '
+        'писать', (tester) async {
+      await start(tester, [_m('a')], read: ['a']);
+      await tester.runAsync(() async {
+        await b.on(); // чатом пользовались
+        await b.restart();
+        Map<String, Object?> to(String id, [Map<String, Object?>? more]) => {
+              'conversation': 'c_$id', 'state': 'finished', ...?more,
+              'messages': [
+                {'id': id, 'at': 1798250000, 'from': 'team', 'text': 'text $id'},
+              ],
+            };
+        b.onPoll = (_) => {
+              'v': 1,
+              'dialogs': [
+                to('one', {
+                  'about': 'YouTube does not…',
+                  'started': DateTime(2026, 12, 21, 12).millisecondsSinceEpoch ~/
+                      1000,
+                }),
+                to('two'),
+              ],
+            };
+        b.chat.appShown(true);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        b.chat.appShown(false);
+      });
+      await tester.pumpWidget(MaterialApp(
+          home: LxboxChatScreen(chat: b.chat, buildScreen: (_) => null)));
+      await tester.pumpAndSettle();
+      expect(
+          find.text('About your conversation of December 21: '
+              '“YouTube does not…”'),
+          findsOneWidget);
+      expect(find.text('About an earlier conversation'), findsOneWidget);
+      expect(find.text('text one'), findsOneWidget);
+      expect(find.text('Write'), findsOneWidget);
+    });
+
     testWidgets('письмо: отправлено, переписано, не отправлено; длина; '
         'черновик; ответ с точкой', (tester) async {
       await start(tester, [_m('a')], read: ['a']);

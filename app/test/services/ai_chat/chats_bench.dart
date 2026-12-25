@@ -106,8 +106,24 @@ class Bench {
 
   /// Тела запросов опроса и что на них отвечает сервер; `null` — обрыв.
   final polls = <Map<String, dynamic>>[];
-  FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body) onPoll =
-      (_) => {'v': 1, 'dialogs': <Object?>[], 'next_s': [600, 1800, 7200], 'spread_s': 0};
+  late FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body)
+      onPoll = (body) {
+    for (final f in body['finish'] as List? ?? const []) {
+      _finished.add('${(f as Map)['conversation']}');
+    }
+    return {
+      'v': 1,
+      'dialogs': [
+        for (final id in _names.keys)
+          {
+            'conversation': id,
+            'state': _finished.contains(id) ? 'finished' : 'open',
+          },
+      ],
+      'next_s': [600, 1800, 7200], 'spread_s': 0, 'rest_s': 86400,
+    };
+  };
+  final _finished = <String>{};
 
   /// Запросы писем в «L×Box» с ключом устройства и ответ на них.
   final letters = <Map<String, dynamic>>[];
@@ -146,6 +162,7 @@ class Bench {
     for (final e in body['events'] as List) {
       if (e is Map && e['type'] == 'message') {
         _names.putIfAbsent(id, () => '${e['text']}');
+        _finished.remove(id);
       }
     }
     return _names[id] ?? '?';
@@ -158,6 +175,7 @@ class Bench {
         turnStatisticsOn: () async => stats = true,
         statisticsAreOn: () async => stats,
         retryDelays: const [],
+        pollAfterVpn: const Duration(milliseconds: 30),
         times: const AiGuardTimes(
           pingEvery: Duration(milliseconds: 1),
           pingFor: Duration(milliseconds: 5),

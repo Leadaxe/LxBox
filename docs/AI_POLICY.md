@@ -161,11 +161,16 @@ already has are replaced with labels in any case.
 * **GitHub** — when you open the chat, the app asks for the current address of
   the server.
 
-While the app is open and you have a conversation that is not ended, the app asks the
-chat server now and then whether there are new messages: after 10 minutes, then after 30, then
-about every two hours. It sends only the access key of the chat, no messages and no
-settings. **End conversation** also sends the numbers of the conversation and of its last
-step. When the app is closed or in the background, it does not ask.
+If you have used the AI chat or written to L×Box, the app asks the L×Box server whether there
+are new messages for you: when you start it and once a day while it is open; if this did not work,
+once more after the VPN connects. While a conversation is not ended or an answer from L×Box is
+expected, it asks more often: after 10 minutes, then after 30, then about every two hours. It sends only the
+access key of the device, a random number: no list of conversations, no messages and no settings.
+**End conversation** and deleting a conversation also send the numbers of that conversation and of its
+last step. When the app is closed or in the background, it does not ask.
+
+To stop this, turn off **Share usage statistics**: the AI chat and writing to L×Box go off with it,
+and the key is erased from the phone. If you never wrote to L×Box, **Turn off AI chat** is enough.
 
 What exactly the app and the server send to each other is described in
 [AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md).
@@ -179,9 +184,8 @@ message: it rewrites rudeness and swearing, and you see what was sent. The origi
 text is then not kept. A person replies. No name, email or phone number is needed.
 
 To write you press **Write** and agree; this turns usage statistics on. Keys and links in
-these messages are not cut out: a person reads them. While an answer is expected, the open
-app asks the L×Box server for it, and later once when you open the app, at most every two
-hours; the request carries only the random device number. Turning statistics off closes
+these messages are not cut out: a person reads them. A message to a conversation with the
+assistant that you have deleted comes here too, with a line about which one it was. Turning statistics off closes
 writing and unlinks the device. Until you agree, reading the news in this chat sends
 nothing to the L×Box server.
 

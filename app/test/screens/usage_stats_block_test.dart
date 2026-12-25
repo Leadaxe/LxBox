@@ -151,6 +151,16 @@ void main() {
     });
   }
 
+  testWidgets('чат отозван: ключ уходит без вопроса, спрашивать больше нечем',
+      (tester) async {
+    store.s = const AiChatDeviceState(
+        token: 'ttttttttttttttttttttttttttttttttt', used: true);
+    await open(tester);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect([usage.s.share, store.s.token, store.s.used], [false, null, false]);
+    expect(asked, isEmpty);
+  });
+
   testWidgets('чат не активен: выключается без вопроса', (tester) async {
     store.s = const AiChatDeviceState();
     await open(tester);

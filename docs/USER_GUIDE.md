@@ -3754,9 +3754,10 @@ you have not read yet: on the menu button, at **Chats** and at the conversation.
   it is one request with your key.
 - **End conversation** says that the task is solved. Write again, and the conversation is
   open again.
-- Until a conversation is ended and while the app is open, it asks the chat server now and then
-  whether there is anything new. A message from the L×Box team comes to the conversation it
-  is about.
+- The app asks the L×Box server for new messages when you start it and once a day while it is open, and
+  more often until a conversation is ended. A message from the L×Box team comes to the conversation
+  it is about, also to an ended one; if you have deleted it, to the **L×Box** chat with a line about
+  which conversation it was.
 - A conversation can only be read when its last message is more than 30 days old, when it
   was held with another promo code, or when the server no longer keeps it.
 

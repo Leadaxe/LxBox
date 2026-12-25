@@ -604,10 +604,27 @@ one for the app and belong to the one that changed last:
   put back; the app log and the open conversation say so.
 - Ten minutes for *Undo all* are counted from leaving the chats altogether.
 
-**News.** The owner: «если диалог не закончен, то приложение раз в 10 минут первый
-раз, потом попытка через 30 мин если пусто и далее раз в 2 часа»; «нет, закрытое не
-может и не должно, только открытое». One question for all conversations, the terms
-are kept by the clock in `state.json`. Errors are silent.
+**News.** The device asks, not a conversation (owner, 26.12): «не для разговоров тогда
+спрашиваем, а для устройства. … Это сервер нам говорит, что вот в таких-то разговорах
+появилась такая-то информация. А клиент может не отправлять ID разговоров.» It asks
+while it has the key and has used the AI chat or written to L×Box; no key — no
+requests. The terms are kept by the clock in `state.json`, errors are silent.
+
+- Something is awaited (a conversation not ended, a letter): «раз в 10 минут первый раз, потом
+  попытка через 30 мин если пусто и далее раз в 2 часа» (`next_s`).
+- Nothing is awaited: at the start of the app, at most every two hours, then once a day
+  (`rest_s`).
+- It did not get through: one more try after the VPN connects, with the delay of the
+  subscriptions (`AutoUpdater.postVpnConnectedDelay`). In the background it waits for the screen.
+- A message to an ended conversation leaves it ended, to a read-only one leaves it read only.
+- A message to a conversation deleted here is shown in the L×Box chat with the line «О
+  вашем разговоре от 21 декабря: «…»» (owner: «Да, Да, мне нравится»).
+- The ids already shown are one list for the device (`shown` in `state.json`, 60 days): a
+  deleted conversation does not bring back what has been read.
+- A deleted conversation that was not ended is ended on the server with the next question
+  (`closing`).
+- A revoked code does not erase the key. Turning the AI chat off erases it unless there are
+  letters; turning statistics off erases it always.
 
 **End conversation** — without a question; a new message opens it again. *Good* ends it
 too. Not available while the assistant works or a card waits.
@@ -651,9 +668,8 @@ consent later; the draft and the letters stay.
   писать могу, они мне писать не могут.»
 - The device token is one with the AI chat and outlives it while the server knows the
   letters (`wrote`).
-- The answers are asked for with the common question: on its terms while `open`, then once
-  when the app is opened, at most every two hours. No consent or never written — no
-  requests at all.
+- The answers are asked for with the common question of the device. No consent or never
+  written — the letters give no reason to ask.
 - Keys and links in a letter are not cut out; the app log has no text of letters.
 
 ## Writing while the assistant works (owner, 2026-12-23)
