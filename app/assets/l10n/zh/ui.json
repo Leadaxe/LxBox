@@ -9247,6 +9247,9 @@
   "Requests can be sent through the L×Box server. Your key will pass through it.": {
     "value": "可以通过 L×Box 服务器发送请求。您的密钥将经过该服务器。"
   },
+  "through the L×Box server": {
+    "value": "通过 L×Box 服务器"
+  },
   "Through the L×Box server": {
     "value": "通过 L×Box 服务器"
   },

@@ -234,7 +234,18 @@ final class AiOwnModel {
   List<String> get queue => provider.queueFrom(level);
 
   /// Чем назваться серверу чата: на весь шаг одно и то же.
-  Map<String, Object?> get forServer => {'model': queue.first, 'auto': true};
+  /// С галкой — и всё, чтобы сервер спросил сам: ключ нужен в каждом запросе,
+  /// сервер его не помнит.
+  Map<String, Object?> get forServer => {
+        'model': queue.first,
+        'auto': true,
+        if (serverAsks) ...{
+          'via': 'server',
+          'service': provider.id,
+          'models': queue,
+          'key': key,
+        },
+      };
 
   /// Отвечает она; `false` — настроена, но включён обычный режим.
   final bool on;
@@ -247,6 +258,9 @@ final class AiOwnModel {
   /// Кого сервер умеет спрашивать: список в его коде, своего адреса там нет.
   static const _serverAsks = {'google'};
   bool get canViaServer => _serverAsks.contains(provider.id);
+
+  /// Модель спрашивает сервер, а не телефон.
+  bool get serverAsks => viaServer && canViaServer;
 
   AiOwnModel withVia(bool v) => AiOwnModel(
       provider: provider, key: key, level: level, on: on, viaServer: v);

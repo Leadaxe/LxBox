@@ -652,6 +652,16 @@ on 29 servers, and the card named it after the first of them.
 связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
 писать как идут». The look is by the mockups, approved by AI PM.
 
+- **Go through the L×Box server** (owner, 25.12.2026: «галка задает маршурт: без галки: phone ->
+  (опционально google) CF -> обратно ->phone -> API сервер; с галкой: phone -> (опционально google)
+  CF -> API сервер»). A permanent setting of *Own model*, off by default, only for services from
+  the server's list (now Google), never for an own address. On: every request of a step carries
+  `own_model.via` with the key and the queue, the phone does not ask the service itself; a refusal
+  by country (`region_unsupported`, `region: true`) sends the same step by the Google script, a
+  refusal there too is an error with *Try again*. Off: the key goes only to the service; a refusal
+  by country, in the chat or in *Check connection*, shows a question, its first button turns the
+  setting on and repeats the step. The key is added when a request is sent and is not in the
+  conversation file or the log. Requests asked by the server are not in *Today: N requests*.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button

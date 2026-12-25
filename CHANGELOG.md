@@ -8,6 +8,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Own model: go through the L×Box server.** If Google refuses by country, the
+  chat asks whether to send requests through the L×Box server; the same setting
+  is on the *Own model* screen, off by default. With it on, the server asks the
+  service, and the key passes through it. (RU: Своя модель: через сервер L×Box.
+  Если Google отказал из-за страны, чат спросит, отправлять ли запросы через
+  сервер L×Box; такая же галка есть на экране «Своя модель», по умолчанию она
+  выключена. С ней сервис спрашивает сервер, и ключ проходит через него.)
+
 ### Changed
 
 - **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,

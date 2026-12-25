@@ -351,7 +351,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         }.toList(),
         askModel: (name) => widget.chat.probeOwn(own, name),
         enough: _enough,
-        modelUrl: own.provider.baseUrl));
+        modelUrl: own.provider.baseUrl,
+        serverAsks: own.serverAsks));
   }
 
   /// Сервис на экране — тот, что подключён.

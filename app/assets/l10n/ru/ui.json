@@ -9604,6 +9604,9 @@
   "Requests can be sent through the L×Box server. Your key will pass through it.": {
     "value": "Можно отправлять запросы через сервер L×Box. Ваш ключ будет проходить через него."
   },
+  "through the L×Box server": {
+    "value": "через сервер L×Box"
+  },
   "Through the L×Box server": {
     "value": "Через сервер L×Box"
   },

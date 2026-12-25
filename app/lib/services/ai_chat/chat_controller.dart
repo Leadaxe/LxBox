@@ -1086,18 +1086,19 @@ class AiChatController extends ChangeNotifier {
   Future<AiModelProbe> probeOwn(AiOwnModel own, String model) async {
     final r = await checkOwn(own.withProvider(own.provider.only(model)));
     return (
-      reply: r.withDetail(_wordsOf(r, _checks)),
-      took: _checks.lastTook,
-      lostPath: checkLostPath(r),
-      askServer: _askServer(own, _checks),
+      reply: own.serverAsks ? r : r.withDetail(_wordsOf(r, _checks)),
+      took: own.serverAsks ? null : _checks.lastTook,
+      lostPath: own.serverAsks ? null : checkLostPath(r),
+      askServer: _askServer(own, _checks, r),
     );
   }
 
-  static bool _askServer(AiOwnModel? own, AiModelCaller models) =>
+  static bool _askServer(
+          AiOwnModel? own, AiModelCaller models, AiChatReply r) =>
       own != null &&
       own.canViaServer &&
       !own.viaServer &&
-      models.placeRefused;
+      (models.placeRefused || r.error['region'] == true);
 
   /// Ответ на вопрос карточки [e]: сервис спрашивает сервер L×Box, тот же шаг
   /// уходит ещё раз.
@@ -2203,7 +2204,8 @@ class AiChatController extends ChangeNotifier {
     for (var round = 0; round < _maxModelRounds; round++) {
       // Режим сменили, пока модель думала: шаг начинается заново.
       final now = mode();
-      if ((now == null) != (own == null)) {
+      if ((now == null) != (own == null) ||
+          now?.serverAsks != own?.serverAsks) {
         own = now;
         results = null;
       }
@@ -2223,6 +2225,7 @@ class AiChatController extends ChangeNotifier {
         patient: patient || results != null,
         talk: !checking,
         mark: mark,
+        serverAsks: own?.serverAsks ?? false,
         current: current,
       );
       if (r == null || !current()) return r;
@@ -2276,10 +2279,14 @@ class AiChatController extends ChangeNotifier {
     required bool patient,
     required bool talk,
     required bool mark,
+    required bool serverAsks,
     required bool Function() current,
   }) async {
     final clock = Stopwatch()..start();
-    Duration left() => _client.stepLimit - clock.elapsed;
+    // Сервер сам перебирает модели: до 25 секунд каждую, последнюю — до 50.
+    final limit =
+        serverAsks ? _client.stepLimit * 1.6 : _client.stepLimit;
+    Duration left() => limit - clock.elapsed;
     for (var i = 0;; i++) {
       final r = await _client.chat(_address, _device.token ?? '', body,
           limit: left(), repeated: patient, talk: talk, mark: mark);
@@ -2363,17 +2370,24 @@ class AiChatController extends ChangeNotifier {
       case 'own_model_key' ||
             'own_model_limit' ||
             'own_model_missing' ||
-            'own_model_failed':
+            'own_model_failed' ||
+            // Сервис отказал по стране и серверу L×Box, обоими путями.
+            'region_unsupported' when code != 'region_unsupported' ||
+              reply.error['region'] == true:
         keep();
         _newQueue(); // «Повторить» — снова с первой
         final wait = reply.error['retry_after_s'];
-        final path = lostPathOf(reply, _models);
+        // Спрашивал сервер — о пути телефона сказать нечего.
+        final server = _mode?.serverAsks ?? false;
+        final path = server ? null : lostPathOf(reply, _models);
         final e = AiNoticeEntry(AiNoticeKind.ownModel,
             message: reply.errorMessage,
-            detail: _wordsOf(reply, _models),
+            detail: server
+                ? '${reply.error['detail'] ?? ''}'.trim()
+                : _wordsOf(reply, _models),
             modelLimit: code == 'own_model_limit',
             noConnection: path != null,
-            askServer: _askServer(_mode, _models),
+            askServer: _askServer(_mode, _models, reply),
             retryAt:
                 wait is num ? now().add(Duration(seconds: wait.toInt())) : null);
         entries.add(e);

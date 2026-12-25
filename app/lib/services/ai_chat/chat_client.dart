@@ -296,6 +296,10 @@ class AiChatClient {
           bool talk = true, bool mark = true}) =>
       _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk, talk && mark);
 
+  /// `region` в ошибке — отказал сервис модели, а не сервер чата.
+  void _noteRegion(AiChatReply r) => _regionBlocked =
+      r.errorCode == 'region_unsupported' && r.error['region'] != true;
+
   /// Шаг разговора. Ретранслятор — сразу, когда напрямую не дошло, или через
   /// [otherPathAfter], когда прямой путь молчит; ответом становится тот, что
   /// пришёл раньше, и отказ тоже. Другой запрос тогда обрывается, опоздавший
@@ -336,9 +340,7 @@ class AiChatClient {
               token: token, timeout: limit, open: open);
       left--;
       if (done.isCompleted) return;
-      if (!relay && r != null) {
-        _regionBlocked = r.errorCode == 'region_unsupported';
-      }
+      if (!relay && r != null) _noteRegion(r);
       if (r != null && r.errorCode != 'region_unsupported') {
         if (mark && relay) onRelay = true;
         return finish(r);
@@ -399,9 +401,7 @@ class AiChatClient {
           ? await _relay(at.relay, path, body, token: token, timeout: timeout)
           : await _post(at.server, path, body,
               token: token, timeout: timeout);
-      if (!relay && r != null) {
-        _regionBlocked = r.errorCode == 'region_unsupported';
-      }
+      if (!relay && r != null) _noteRegion(r);
       if (r != null && r.errorCode != 'region_unsupported') {
         return r;
       }
