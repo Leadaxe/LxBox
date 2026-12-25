@@ -9116,6 +9116,12 @@
   "local proxy": {
     "value": "локальный прокси"
   },
+  "new, made in this chat": {
+    "value": "новый, создан в этом разговоре"
+  },
+  "Copy key": {
+    "value": "Копировать ключ"
+  },
   "saved in the app": {
     "value": "сохранён в приложении"
   },

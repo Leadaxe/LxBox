@@ -439,6 +439,13 @@ class AiBatchRunner {
           500, {'error': labels.maskText('internal error: $e')});
     }
     AppLog.I.info('[ai-chat] ${c.method} ${c.path} → ${r.status}');
+    if (c.path == '/diagnostics/keys' && r.status < 400) {
+      if (r.body case final Map keys) {
+        for (final k in const ['private_key', 'uuid']) {
+          if (keys[k] case final String value) labels.addCreated(value);
+        }
+      }
+    }
     await collectSecrets();
     // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
     // пишет. Имена и адреса сетей Wi-Fi прячутся и в нём.

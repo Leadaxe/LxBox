@@ -8762,6 +8762,12 @@
   "local proxy": {
     "value": "本地代理"
   },
+  "new, made in this chat": {
+    "value": "新密钥，在此对话中创建"
+  },
+  "Copy key": {
+    "value": "复制密钥"
+  },
   "saved in the app": {
     "value": "保存在应用中"
   },

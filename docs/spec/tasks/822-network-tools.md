@@ -68,6 +68,13 @@ registry of the zone or network (WHOIS).
 `private_key` and `uuid` reach the assistant as labels by the way the chat already
 hides config keys. All routes are of the "read" class: no card.
 
+A key made by `/diagnostics/keys` exists nowhere else, so the person sees it in
+full, in the assistant's answer and in the opened step, with a "Copy key" button.
+The server gets the label, the same one after the key is put into a server. The
+copy of the whole conversation holds the label's name, not the key. The mark
+"made in this chat" is an extra optional field of the saved label; an older build
+does not read it and shows a name.
+
 ## Risks and edge cases
 
 - The registered domain is found by asking the registry for three labels, then for
@@ -89,5 +96,3 @@ rule sets and exits on a running core.
 
 - The screens.
 - `MatchRoute` after the core release.
-- In the chat a new key is shown to the person as "saved in the app", without its
-  value: the chat files need a change.
