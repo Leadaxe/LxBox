@@ -399,6 +399,29 @@ void main() {
       expect(b.chat.letters.draft, 'half');
       await tap(tester, find.byType(BackButtonIcon));
       expect(dots(), findsNothing);
+      // Следом ещё одно: точка только у него.
+      await tester.runAsync(() async {
+        b.onPoll = (_) => {
+              'v': 1, 'dialogs': <Object?>[],
+              'author': {
+                'open': true,
+                'messages': [
+                  for (final id in ['m', 'n'])
+                    {'id': id, 'at': 1798250000, 'from': 'team', 'text': 't-$id'},
+                ],
+              },
+            };
+        b.clock = b.clock.add(const Duration(minutes: 11));
+        b.chat.appShown(true);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+      });
+      await tester.pumpAndSettle();
+      await tap(tester, find.text('L×Box'));
+      expect(find.text('hi!'), findsOneWidget);
+      expect(find.text('t-n'), findsOneWidget);
+      expect(dots(), findsOneWidget);
+      await tap(tester, find.byType(BackButtonIcon));
+      expect(dots(), findsNothing);
       b.chat.appShown(false);
     });
 

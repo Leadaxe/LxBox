@@ -40,7 +40,7 @@ final class MyLetter extends LetterLine {
 
 /// Ответ человека из L×Box.
 final class TeamLetter extends LetterLine {
-  TeamLetter._(this.raw, this.got);
+  TeamLetter._(this.raw, this.got, {this.unseen = false});
   final Map<String, dynamic> raw;
   @override
   final DateTime got;
@@ -55,9 +55,14 @@ final class TeamLetter extends LetterLine {
   String get about => '${raw['about'] ?? ''}';
   DateTime? get started => AiTalk._time(raw['started']);
 
+  /// На экране ещё не было.
+  bool unseen;
+
   @override
-  Map<String, Object?> _json() =>
-      {'t': 'message', ...raw, 'got': got.millisecondsSinceEpoch};
+  Map<String, Object?> _json() => {
+        't': 'message', ...raw, 'got': got.millisecondsSinceEpoch,
+        if (unseen) 'unseen': true,
+      };
 }
 
 /// Запись более новой сборки: на экране её нет, в файле цела.
@@ -102,7 +107,6 @@ class AiLetters {
 
   /// Сервер ждёт ответа или разговор ещё свежий: опрос частый.
   bool _open = false;
-  bool _unseen = false;
   LettersClosed? _closed;
   DateTime? _checked;
   MyLetter? _sending;
@@ -114,7 +118,7 @@ class AiLetters {
 
   bool get agreed => _agreed;
   LettersClosed? get closed => _closed;
-  bool get unseen => _unseen;
+  bool get unseen => lines.any((l) => l is TeamLetter && l.unseen);
   bool get _asks => _agreed && _wrote;
 
   bool isSending(MyLetter l) => _sending != null && !l.sent && !l._refused;
@@ -128,8 +132,6 @@ class AiLetters {
   Future<void> _read(AiChatStore store) async {
     final j = await store.readLetters();
     if (j == null) return;
-    final head = j['head'];
-    _unseen = head is Map && head['unseen'] == true;
     _agreed = j['agreed'] == true;
     _wrote = j['wrote'] == true;
     _open = j['open'] == true;
@@ -145,7 +147,9 @@ class AiLetters {
             MyLetter._(id, text, got,
                 sent: e['sent'] == true, note: '${e['note'] ?? ''}'),
           {'t': 'message', 'id': String(), 'text': String()} =>
-            TeamLetter._({...e}..remove('got')..remove('t'), got),
+            TeamLetter._(
+                {...e}..remove('got')..remove('t')..remove('unseen'), got,
+                unseen: e['unseen'] == true),
           _ => UnknownLetter._(e, got),
         });
       }
@@ -162,7 +166,7 @@ class AiLetters {
       'head': {
         'kind': 'author',
         'last': lines.lastOrNull?.got.millisecondsSinceEpoch ?? 0,
-        if (_unseen) 'unseen': true,
+        if (unseen) 'unseen': true,
         'state': _open ? 'open' : 'finished',
       },
       'agreed': _agreed,
@@ -185,8 +189,10 @@ class AiLetters {
   }
 
   void markSeen() {
-    if (!_unseen) return;
-    _unseen = false;
+    if (!unseen) return;
+    for (final l in lines) {
+      if (l is TeamLetter) l.unseen = false;
+    }
     _keep();
   }
 
@@ -366,8 +372,7 @@ class AiLetters {
       ...m,
       'at': millis(m['at']) ?? now.millisecondsSinceEpoch,
       if (m['started'] != null) 'started': millis(m['started']),
-    }, now));
-    _unseen = true;
+    }, now, unseen: true));
   }
 
   /// Поле `author` опроса; `true` — пришло новое. Его нет — сервер переписку

@@ -98,13 +98,10 @@ class _LxboxChatScreenState extends State<LxboxChatScreen> {
     if (!mounted) return;
     setState(() {
       _fresh.addAll([for (final n in _news.news) if (n.unseen) n.message.id]);
-      if (_letters.unseen) {
-        // Непрочитанное — после последнего показанного здесь.
-        for (final l in _letters.lines.reversed) {
-          if (l is! TeamLetter) break;
-          _fresh.add(l.id);
-        }
-      }
+      _fresh.addAll([
+        for (final l in _letters.lines)
+          if (l is TeamLetter && l.unseen) l.id,
+      ]);
     });
     if (ModalRoute.of(context)?.isCurrent ?? true) {
       unawaited(_news.markSeen());
