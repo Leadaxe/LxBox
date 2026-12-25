@@ -205,8 +205,11 @@ String chainUnsupportedByCoreLine(String tag, String coreVersion) {
 /// цепочки молча исчезнут из ОДНОЙ пересборки и вернутся в следующей —
 /// «мигающий» маршрут диагностировать невозможно.
 ///
-/// Пустая строка НЕ кэшируется: она означает «ядро не ответило», а не
-/// «версии нет», и следующая сборка обязана спросить снова.
+/// Ядро не ответило (срыв вызова; движок без окна, где канала VPN окна нет) —
+/// отдаётся версия вкомпилированного ядра ([kCoreBuildTagsPin]): с пустой
+/// строкой сборка писала WARP MASQUE типом `masque`, которого в ядре 1.15 нет,
+/// и страховка выключала такие серверы. В кэш она не идёт: следующая сборка
+/// спросит ядро снова.
 class CoreVersionCache {
   CoreVersionCache._();
 
@@ -215,18 +218,18 @@ class CoreVersionCache {
   /// Строка версии ядра; пусто, если ядро ни разу не ответило.
   static String get value => _cached;
 
+  /// Версия ядра, с которым собран APK, — строкой, как у `Libbox.version()`.
+  static final String bundled = kCoreBuildTagsPin.substring(1);
+
   /// Спросить ядро, если ещё не спрашивали. [read] — источник строки
   /// (в приложении `BoxVpnClient.getCoreVersion`, в тестах — заглушка).
   static Future<String> ensure(Future<String> Function() read) async {
     if (_cached.isNotEmpty) return _cached;
     try {
       final v = (await read()).trim();
-      if (v.isNotEmpty) _cached = v;
-      return v;
-    } catch (_) {
-      // Fail-open: пустая строка → `coreSupportsChain` разрешает цепочки.
-      return '';
-    }
+      if (v.isNotEmpty) return _cached = v;
+    } catch (_) {}
+    return bundled;
   }
 
   @visibleForTesting

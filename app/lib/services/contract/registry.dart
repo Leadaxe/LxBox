@@ -965,9 +965,16 @@ final class ContractRegistry {
 
   /// Контракт 1.1.99 — ядро держит узел этого `type` в `endpoints[]`, а не
   /// в `outbounds[]`: `kind` записи протокола — `endpoint`. Единственный
-  /// источник этого знания — реестр; тип вне реестра — `false`.
+  /// источник этого знания — реестр; тип вне реестра — `false`. Своей записи у
+  /// новой формы узла нет (`masque-client`): её место называет `successor`
+  /// протокола, из которого в неё переводят.
   bool isEndpointType(String singboxType) =>
-      _protocols[singboxType]?['kind'] == 'endpoint';
+      _protocols[singboxType]?['kind'] == 'endpoint' ||
+      _protocols.values.any((p) => switch (p['body']) {
+            {'successor': {'type': final String t, 'kind': 'endpoint'}} =>
+              t == singboxType,
+            _ => false,
+          });
 
   /// Контракт 1.1.99/1.1.122 — у типа есть схема тела в реестре. Узел такого
   /// типа без своей модели в приложении (`openvpn-client`, `openconnect`)
