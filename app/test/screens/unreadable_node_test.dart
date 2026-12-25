@@ -243,10 +243,8 @@ void main() {
     await settle(tester, unreadable);
     await tester.tap(find.byKey(const ValueKey('node-unreadable-delete')));
     await settle(tester, find.byType(AlertDialog));
-    await tester.tap(find
-        .descendant(
-            of: find.byType(AlertDialog), matching: find.byType(FilledButton))
-        .last);
+    await tester.tap(find.descendant(
+        of: find.byType(AlertDialog), matching: find.text('Delete')));
     for (var i = 0; i < 100 && c.entries.isNotEmpty; i++) {
       await realIoStep(tester);
     }

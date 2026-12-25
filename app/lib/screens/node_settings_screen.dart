@@ -479,6 +479,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         : null;
     _autoLastGroup = null;
     _tagCtrl.text = _originalTag;
+    // Вкладки видны сразу; остальное ниже дочитывается из хранилища.
+    _ready = true;
 
     // Detour: одиночный — `entry.detourPolicy.overrideDetour`; §237 член —
     // личный `member.detour` (применяются builder'ом в server_list_build).
