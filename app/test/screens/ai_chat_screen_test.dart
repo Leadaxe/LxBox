@@ -34,6 +34,9 @@ import '../services/assistant/assistant_fixtures.dart';
 
 class _NoSnapshots extends AiStepSystem {
   @override
+  Future<bool> has(String name) async => true;
+
+  @override
   Future<void> take(String name) async {}
   @override
   Future<String?> restore(String name) async => null;
@@ -434,7 +437,7 @@ void main() {
     // Те же названия и порядок, что у промокода; под ними — модели группы.
     final rows = [
       for (final l in ['Low', 'Medium', 'High'])
-        tester.getTopLeft(find.text(l)).dy,
+        tester.getTopLeft(find.text(l).last).dy, // «Low» стоит и над полем
     ];
     expect(rows, [...rows]..sort());
     expect(find.text('lite-1\nlite-2'), findsOneWidget);
@@ -1398,6 +1401,18 @@ void main() {
       expect(chat.level, AiLevel.values[(was.index + i) % 3]);
     }
     expect(chat.permissions.bypass, isTrue);
+    // TalkBack: и что это за кнопка, и что сейчас стоит — одним узлом.
+    final voice = tester.ensureSemantics();
+    for (final (tip, label) in [
+      ('Bypass permissions', 'Without questions'),
+      ('Intelligence: High', 'High'),
+    ]) {
+      final d = tester.getSemantics(find.byTooltip(tip)).getSemanticsData();
+      expect([d.tooltip, d.label, d.flagsCollection.isButton],
+          [tip, label, true]);
+      expect(d.hasAction(SemanticsAction.tap), isTrue);
+    }
+    voice.dispose();
     await tester.tap(find.byIcon(Icons.lock_open_outlined));
     await tester.pumpAndSettle();
     expect(chat.permissions.bypass, isFalse);
@@ -1512,24 +1527,6 @@ void main() {
     expect(find.textContaining('Read the config'), findsNothing);
     expect(find.textContaining('Read the state'), findsOneWidget);
     expect(find.textContaining('404'), findsOneWidget);
-  });
-
-  testWidgets('новый разговор переспрашивает', (tester) async {
-    await start(tester, permissions: const AiPermissions());
-    replies = [
-      {'items': [{'type': 'text', 'text': 'Answer'}], 'done': true},
-    ];
-    await act(tester, () => chat.send('one'));
-    await tester.tap(find.byIcon(Icons.add_comment_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(chat.entries, hasLength(2));
-    await tester.tap(find.byIcon(Icons.add_comment_outlined));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('New conversation'));
-    await tester.pumpAndSettle();
-    expect(chat.entries, isEmpty);
   });
 
   testWidgets('без разрешений: карточки данных, проверок и изменений',

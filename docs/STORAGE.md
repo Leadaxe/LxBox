@@ -209,6 +209,12 @@ files/                                      # Context.filesDir = Dart getApplica
     └── <url.hashCode>.headers
 
 no_backup/                                  # Context.noBackupFilesDir — outside the Android system backup
+├── ai_chat/                                # [device] the AI chat and the L×Box chat; in no backup, snapshot or workspace
+│   ├── state.json, state.json.bak          #   device token, promo code, own model with its key, permissions
+│   ├── chats/<key>.json                    #   one conversation with the assistant, up to 50
+│   ├── answers/                            #   answers of the steps of the open conversation
+│   ├── author.json                         #   consent, draft and letters of the L×Box chat
+│   └── conversation.json.old               #   the conversation of an earlier build, until the next start
 └── usage_stats/                            # [device] usage statistics counters, consent and ID
     ├── sessions.log                        #   tunnel journal (written by the service)
     ├── alive                               #   heartbeat of the running tunnel (service)

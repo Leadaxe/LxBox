@@ -15,7 +15,8 @@ import '../settings_storage.dart';
 import '../snapshots/snapshot_service.dart';
 
 /// Чем приложение занято вокруг изменений помощника.
-enum AiGuardPhase { idle, checking, waitingNetwork, restoring }
+/// [inLine] — ждёт, пока настройки меняет другой разговор.
+enum AiGuardPhase { idle, inLine, checking, waitingNetwork, restoring }
 
 /// Есть ли связь с помощником; [noNetwork] — у телефона нет сети вовсе.
 enum AiLink { ok, lost, noNetwork }
@@ -66,6 +67,11 @@ class AiStepSystem {
   }
 
   Future<void> delete(String name) => SnapshotService.I.delete(name);
+
+  /// Цел ли снапшот: сборка с одним разговором, запущенная между делом, стирает
+  /// чужие.
+  Future<bool> has(String name) async =>
+      await SnapshotService.I.read(name) != null;
 
   Future<AiVpnMark> vpnMark() async => (
         reloadsSent: DebugRegistry.I.home?.reloadCount ?? 0,

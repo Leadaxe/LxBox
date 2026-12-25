@@ -532,7 +532,3 @@ Future<FolderAutoNodesNotice?> takeFolderAutoNodesNotice() async {
   if (nodes.isEmpty) return null;
   return (nodes: nodes, rules: rules, dnsServers: dns, detours: detours);
 }
-
-// §357 — показ nudge-сообщения переехал в полноэкранный
-// `screens/home/nudge_screen.dart` (NudgeScreen);
-// прежний AlertDialog-вариант удалён.

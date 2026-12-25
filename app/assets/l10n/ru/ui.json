@@ -3204,12 +3204,6 @@
   "Goroutines": {
     "value": "Горутины"
   },
-  "Got it": {
-    "value": "Прочитал"
-  },
-  "Got it (%d)": {
-    "value": "Прочитал (%d)"
-  },
   "Granted — real SSID/BSSID accessible": {
     "value": "Выдано — доступны настоящие SSID/BSSID"
   },
@@ -9038,8 +9032,8 @@
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
     "value": "AI-помощь сама читает настройки и вносит изменения. Перед удалением данных спросит."
   },
-  "The conversation is removed from this device, the code can be used again.": {
-    "value": "Разговор удаляется с этого устройства, код можно ввести снова."
+  "All conversations are removed from this device, the code can be used again.": {
+    "value": "Все разговоры удаляются с этого устройства, код можно ввести снова."
   },
   "The report was not sent. Try again later.": {
     "value": "Жалоба не отправлена. Попробуйте позже."
@@ -9146,12 +9140,6 @@
   "High": {
     "value": "Высокий"
   },
-  "Start a new conversation?": {
-    "value": "Начать новый разговор?"
-  },
-  "This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.": {
-    "value": "Этот удалится с телефона. На сервере он останется до 30 дней вместе с краткой заметкой AI-помощи о нём. Уже внесённые изменения останутся."
-  },
   "The assistant asks before what is not allowed in the settings": {
     "value": "AI-помощь спрашивает обо всём, что не разрешено в настройках"
   },
@@ -9224,6 +9212,186 @@
   "Waiting for the network to check the connection…": {
     "value": "Жду сеть, чтобы проверить связь…"
   },
+  "Waiting until another conversation finishes changing the settings…": {
+    "value": "Жду, пока другой разговор закончит менять настройки…"
+  },
+  "Another conversation has changed the settings since. “Undo all” is there now.": {
+    "value": "Позже настройки менял другой разговор. «Откатить всё» теперь там."
+  },
+  "Chats": {
+    "value": "Чаты"
+  },
+  "Ask AI": {
+    "value": "Спросить AI"
+  },
+  "Your conversations with the assistant will be here.": {
+    "value": "Здесь появятся ваши разговоры с AI-помощью."
+  },
+  "waiting for you": {
+    "value": "ждёт вас"
+  },
+  "there is an answer": {
+    "value": "есть ответ"
+  },
+  "read only": {
+    "value": "только чтение"
+  },
+  "answering…": {
+    "value": "отвечает…"
+  },
+  "today, %s": {
+    "value": "сегодня, %s"
+  },
+  "today": {
+    "value": "сегодня"
+  },
+  "Delete conversation": {
+    "value": "Удалить разговор"
+  },
+  "Delete the conversation?": {
+    "value": "Удалить разговор?"
+  },
+  "It will disappear from this phone. On the server the conversation is kept for up to 30 days after the last message.": {
+    "value": "Он исчезнет с этого телефона. На сервере переписка хранится до 30 дней после последнего сообщения."
+  },
+  "Start a new one": {
+    "value": "Начать новый"
+  },
+  "The last message is more than 30 days old. This conversation can only be read.": {
+    "value": "Последнему сообщению больше 30 дней. Этот разговор можно только читать."
+  },
+  "The server no longer keeps this conversation. It can only be read.": {
+    "value": "На сервере этого разговора больше нет. Его можно только читать."
+  },
+  "This conversation was held with another promo code or key. It can only be read.": {
+    "value": "Этот разговор шёл с другим промокодом или ключом. Его можно только читать."
+  },
+  "The file of this conversation is damaged and cannot be read.": {
+    "value": "Файл этого разговора повреждён, прочитать его нельзя."
+  },
+  "The connection to the assistant was lost, the changes made in a deleted conversation were undone.": {
+    "value": "Связь с AI-помощью пропала, изменения удалённого разговора отменены."
+  },
+  "L×Box team": {
+    "value": "Команда L×Box"
+  },
+  "Conversation ended": {
+    "value": "Разговор закончен"
+  },
+  "End conversation": {
+    "value": "Закончить разговор"
+  },
+  "ended": {
+    "value": "закончен"
+  },
+  "Without questions": {
+    "value": "Без вопросов"
+  },
+  "Asks first": {
+    "value": "Спрашивает"
+  },
+  "Compress conversation": {
+    "value": "Сжать разговор"
+  },
+  "Compress the conversation?": {
+    "value": "Сжать разговор?"
+  },
+  "Compress": {
+    "value": "Сжать"
+  },
+  "The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again.": {
+    "value": "AI-помощь запомнит главное: вашу задачу, настройки и сделанные изменения. Подробности прежних сообщений она забудет и может переспросить."
+  },
+  "On the screen the conversation stays whole.": {
+    "value": "На экране переписка останется целиком."
+  },
+  "With your own model it is one request with your key.": {
+    "value": "Со своей моделью это один запрос с вашего ключа."
+  },
+  "Compressing the conversation…": {
+    "value": "Сжимаю разговор…"
+  },
+  "Conversation compressed": {
+    "value": "Разговор сжат"
+  },
+  "The conversation is short already": {
+    "value": "Разговор и так короткий"
+  },
+  "The conversation is compressed already": {
+    "value": "Разговор уже сжат"
+  },
+  "Answer the assistant first": {
+    "value": "Сначала ответьте AI-помощи"
+  },
+  "Could not compress. The conversation has not changed.": {
+    "value": "Не получилось сжать. Разговор не изменился."
+  },
+  "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
+    "value": "Нет связи с сервером чата. Сжат ли разговор, пока неизвестно."
+  },
+  "The app was closed while the assistant was working.": {
+    "value": "Приложение закрыли, пока AI-помощь работала."
+  },
+  "No messages yet": {
+    "value": "Сообщений пока нет"
+  },
+  "Turn off statistics?": {
+    "value": "Выключить статистику?"
+  },
+  "You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone.": {
+    "value": "Писать в L×Box станет нельзя, а ещё не пришедший ответ не придёт. Переписка останется на телефоне."
+  },
+  "No connection to the L×Box server. Statistics stay on.": {
+    "value": "Нет связи с сервером L×Box. Статистика остаётся включённой."
+  },
+  "On while you can write to L×Box. Turning it off also closes writing.": {
+    "value": "Включена, пока вы можете писать в L×Box. Выключите — писать станет нельзя."
+  },
+  "A person answers here, not an AI": {
+    "value": "Здесь отвечает человек, не ИИ"
+  },
+  "Write": {
+    "value": "Написать"
+  },
+  "Write to L×Box?": {
+    "value": "Написать в L×Box?"
+  },
+  "Your messages and usage statistics will be sent to the L×Box server.": {
+    "value": "Ваши сообщения и статистика использования будут уходить на сервер L×Box."
+  },
+  "Usage statistics will be turned on.": {
+    "value": "Статистика использования включится."
+  },
+  "An AI checks the message: it rewrites a rude one.": {
+    "value": "Сообщение проверит ИИ: грубое он перепишет."
+  },
+  "A person answers, not an AI, so not at once.": {
+    "value": "Отвечает человек, не ИИ, поэтому не сразу."
+  },
+  "I agree": {
+    "value": "Согласен"
+  },
+  "Messages are not accepted now": {
+    "value": "Сейчас сообщения не принимаются"
+  },
+  "You cannot write from this device": {
+    "value": "Писать с этого устройства нельзя"
+  },
+  "Sending…": {
+    "value": "Отправляется…"
+  },
+  "Not sent": {
+    "value": "Не отправлено"
+  },
+  "Sent. A person will answer, not at once": {
+    "value": "Отправлено. Ответит человек, не сразу"
+  },
+  "About your conversation of %s: “%s”": {
+    "value": "О вашем разговоре от %s: «%s»"
+  },
+  "About an earlier conversation": {
+    "value": "О прежнем разговоре"
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },
@@ -9272,11 +9440,11 @@
   "asked later": {
     "value": "спросила позже"
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Промокод можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Все разговоры удалятся с этого устройства. На сервере разговоры и краткие заметки AI-помощи о них хранятся до 30 дней. Промокод можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
   },
-  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.": {
-    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с AI-помощью и не сможете ею пользоваться, пока снова не включите чат."
+  "The AI chat works only with statistics on. You will lose all conversations with the assistant and will not be able to use it until you turn the chat on again.": {
+    "value": "AI-чат работает только с включённой статистикой. Вы потеряете все разговоры с AI-помощью и не сможете ею пользоваться, пока снова не включите чат."
   },
   "Open Google AI Studio with the button below. You need a Google account.": {
     "value": "Откройте Google AI Studio: кнопка ниже, нужен аккаунт Google."
@@ -9593,8 +9761,8 @@
   "Try turning on the VPN.": {
     "value": "Попробуйте включить VPN."
   },
-  "Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days.": {
-    "value": "Без ключа AI-чат выключится, а разговор сотрётся с этого устройства. На сервере разговор хранится до 30 дней."
+  "Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "Без ключа AI-чат выключится, а все разговоры сотрутся с этого устройства. На сервере они хранятся до 30 дней."
   },
   "blocked by a rule": {
     "value": "заблокировано правилом"
@@ -9723,14 +9891,14 @@
   "Your promo code was revoked. The chat is closed on this device.": {
     "value": "Ваш промокод отозван. Чат на этом устройстве закрыт."
   },
-  "The conversation and the key are removed from this device.": {
-    "value": "Разговор и ключ удаляются с этого устройства."
+  "All conversations and the key are removed from this device.": {
+    "value": "Все разговоры и ключ удаляются с этого устройства."
   },
   "The API key of your model is removed too.": {
     "value": "API-ключ вашей модели тоже удалится."
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Все разговоры удалятся с этого устройства. На сервере разговоры и краткие заметки AI-помощи о них хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
   },
   "You do not need to set up payment (Set up billing).": {
     "value": "Оплату (Set up billing) подключать не нужно."

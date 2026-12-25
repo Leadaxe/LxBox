@@ -809,11 +809,10 @@ GET    /profiler/live/unattributed             Recent unattributed ring (DNS-fai
 
 === Nudges feed (§356/§357) ===
 
-GET  /nudges/state                            Raw nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds.
-POST /nudges/reset                            Wipe read/baseline/snooze/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
-POST /nudges/preview                          Body = ONE feed-format message object → immediate fullscreen show, ALL gates bypassed.
-                                                 ?dry=true (default) — buttons work but markRead/snooze are NOT persisted; ?dry=false — persisted.
-                                                 ?snooze_hours=N — snooze_active_hours of the synthetic feed (default 10). Requires UI process (409 otherwise).
+GET  /nudges/state                            Raw nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds.
+POST /nudges/reset                            Wipe read/arrived/baseline/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
+POST /nudges/preview                          Body = ONE feed-format message object → opens the L×Box chat with it at once, ALL gates bypassed.
+                                                 ?dry=true (default) — not marked as read; ?dry=false — marked. Requires UI process (409 otherwise).
 
 === Usage statistics ===
 
@@ -1284,9 +1283,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/profiler/live/stream', 'description': 'SSE — system-wide events live.'},
     {'method': 'GET', 'path': '/profiler/live/unattributed', 'description': 'Recent unattributed ring (DNS-fail / TCP without attribution).'},
     // Nudges feed (§356/§357)
-    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds'},
-    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/baseline/snooze/cache; keep_active=false also zeroes the activity counter'},
-    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false', 'snooze_hours': 'N'}, 'description': 'Body = one feed-format message → immediate fullscreen show, gates bypassed; dry=true (default) does not persist markRead/snooze'},
+    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds'},
+    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/arrived/baseline/cache; keep_active=false also zeroes the activity counter'},
+    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false'}, 'description': 'Body = one feed-format message → opens the L×Box chat with it at once, gates bypassed; dry=true (default) does not mark it as read'},
     // Usage statistics
     {'method': 'GET', 'path': '/usage/state', 'description': 'Switches, has_id (never the ID), next attempt, last server code and result'},
     {'method': 'POST', 'path': '/usage/send', 'params': {'skip_wait': 'true|false'}, 'description': 'Check and send now without the random delay; skip_wait=true also lifts the next-attempt time'},

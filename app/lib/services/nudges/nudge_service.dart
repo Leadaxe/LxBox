@@ -30,18 +30,16 @@ import 'nudge_state.dart';
 /// v2 (§356): вместо одной кампании — очередь сообщений с локалями
 /// (`i18n`, en — обязательный фолбэк) и версионным повторным показом
 /// (`since_version`). Подробности выбора — [NudgeService.pick].
-/// §357 — кнопка сообщения. [markRead] действует только для lxbox-кнопок
-/// (`lxbox://route:…`/`add:…`): тап закрывает сообщение и по умолчанию
-/// помечает его прочитанным; `"mark_read": false` — не помечать (придёт
-/// снова). Для обычных https-кнопок флаг не используется (они не закрывают
-/// сообщение).
+///
+/// Показывает чат «L×Box» (`lxbox_chat/`): сообщение прочитано, когда было на
+/// экране. `mark_read` кнопок, `read_delay_seconds` и `snooze_active_hours`
+/// нужны версиям, где лента открывалась окном; здесь они ничего не меняют.
 @immutable
 class NudgeLinkSpec {
-  const NudgeLinkSpec(this.label, this.url, {this.markRead = true});
+  const NudgeLinkSpec(this.label, this.url);
 
   final String label;
   final String url;
-  final bool markRead;
 }
 
 @immutable
@@ -70,7 +68,6 @@ class NudgeContent {
             NudgeLinkSpec(
               ProjectLinks.expand(l.label),
               ProjectLinks.expand(l.url),
-              markRead: l.markRead,
             ),
         ],
       );
@@ -86,7 +83,7 @@ class NudgeContent {
       final label = l['label'] as String? ?? '';
       final url = l['url'] as String? ?? '';
       if (label.isEmpty || url.isEmpty) continue;
-      links.add(NudgeLinkSpec(label, url, markRead: l['mark_read'] != false));
+      links.add(NudgeLinkSpec(label, url));
     }
     return NudgeContent(title: title, message: message, links: links);
   }
@@ -101,7 +98,6 @@ class Nudge {
     required this.minActiveHours,
     required this.minSessionMinutes,
     required this.i18n,
-    this.readDelaySeconds = 10,
   });
 
   /// Постоянный ключ сообщения — по нему хранится «прочитано».
@@ -109,7 +105,7 @@ class Nudge {
 
   /// С какой версии приложения сообщение существует. Двойная роль:
   /// (а) таргетинг — версии старше не видят; (б) повторный показ — бамп выше
-  /// версии, записанной в `read` при «Прочитал», делает сообщение
+  /// версии, записанной в `read` при прочтении, делает сообщение
   /// непрочитанным для обновившихся (и только для них).
   final String sinceVersion;
 
@@ -117,16 +113,12 @@ class Nudge {
   final bool skip;
 
   /// Порог наработки туннеля ОТ BASELINE (не от нуля): сколько часов VPN
-  /// должен наработать после последнего «Прочитал»/обновления приложения.
+  /// должен наработать после последнего прочтения/обновления приложения.
   final int minActiveHours;
 
   /// Минимум для ТЕКУЩЕЙ сессии туннеля: показываем только когда юзер
   /// реально пользуется VPN прямо сейчас (не дёргаем в момент подключения).
   final int minSessionMinutes;
-
-  /// §357 — кнопка «Got it» первые N секунд неактивна и тикает обратный
-  /// отсчёт: защита от смахивания не глядя. «Later» и ссылки активны сразу.
-  final int readDelaySeconds;
 
   /// Локаль → контент. `en` гарантирован парсером ([fromJson] отбрасывает
   /// сообщение без валидного en-блока).
@@ -154,7 +146,6 @@ class Nudge {
       skip: raw['skip'] == true,
       minActiveHours: (raw['min_active_hours'] as num?)?.toInt() ?? 3,
       minSessionMinutes: (raw['min_session_minutes'] as num?)?.toInt() ?? 5,
-      readDelaySeconds: (raw['read_delay_seconds'] as num?)?.toInt() ?? 10,
       i18n: i18n,
     );
   }
@@ -162,10 +153,7 @@ class Nudge {
 
 @immutable
 class NudgeFeed {
-  const NudgeFeed({required this.snoozeActiveHours, required this.messages});
-
-  /// «Later» — общий для всей ленты: +N часов наработки тишины.
-  final int snoozeActiveHours;
+  const NudgeFeed({required this.messages});
 
   /// Порядок массива = очередь показа (строгая, см. [NudgeService.pick]).
   final List<Nudge> messages;
@@ -179,25 +167,20 @@ class NudgeFeed {
       final parsed = Nudge.fromJson(m);
       if (parsed != null) messages.add(parsed);
     }
-    return NudgeFeed(
-      snoozeActiveHours: (raw['snooze_active_hours'] as num?)?.toInt() ?? 10,
-      messages: messages,
-    );
+    return NudgeFeed(messages: messages);
   }
 }
 
 /// §357 — одноразовый запрос показа сообщения от Debug API
-/// (`POST /nudges/preview`): сообщение вне гейтов ленты; [dryRun] —
-/// кнопки работают, но `markRead`/`snooze` не пишутся в state.
+/// (`POST /nudges/preview`): сообщение вне гейтов ленты; [dryRun] — прочитанным
+/// не отмечается.
 @immutable
 class NudgePreviewRequest {
   const NudgePreviewRequest({
-    required this.feed,
     required this.message,
     required this.dryRun,
   });
 
-  final NudgeFeed feed;
   final Nudge message;
   final bool dryRun;
 }
@@ -241,6 +224,11 @@ class NudgeService {
       final fresh = await _fetch();
       if (fresh != null) return fresh;
     }
+    return cachedOrBundled();
+  }
+
+  /// Без сети: кэш → bundled-копия → null.
+  Future<NudgeFeed?> cachedOrBundled() async {
     final cached = await NudgeState.I.getString('cache_json');
     if (cached.isNotEmpty) {
       final f = _parse(cached);
@@ -289,7 +277,7 @@ class NudgeService {
   }
 
   /// §356 — точка отсчёта `min_active_hours`. Сдвигается при смене версии
-  /// приложения (вкл. первый запуск) и при «Прочитал» ([markRead]). Гарантия
+  /// приложения (вкл. первый запуск) и при прочтении ([markRead]). Гарантия
   /// анти-спама: после обновления любое сообщение ждёт свои часы наработки
   /// заново — очередь не вываливается разом даже при огромном total.
   Future<void> _syncBaseline() async {
@@ -300,6 +288,15 @@ class NudgeService {
       'baseline_version': ver,
     });
   }
+
+  /// Нет в [read] или `since_version` подняли выше записанной там версии.
+  static bool isUnread(Nudge m, Map<String, String> read) {
+    final at = read[m.id];
+    return at == null || isNewer(m.sinceVersion, at);
+  }
+
+  /// Видно ли сообщение этой версии приложения вообще.
+  bool isFor(Nudge m) => !m.skip && !isNewer(m.sinceVersion, _appVersion);
 
   /// Pure-выбор сообщения — для тестов без IO.
   ///
@@ -315,14 +312,11 @@ class NudgeService {
     required int totalActiveSeconds,
     required int baselineSeconds,
     required int currentSessionSeconds,
-    required int snoozeAfterSeconds,
   }) {
-    if (totalActiveSeconds < snoozeAfterSeconds) return null; // «Later»
     for (final m in feed.messages) {
       if (m.skip) continue;
       if (isNewer(m.sinceVersion, appVersion)) continue; // версия не доросла
-      final readAt = read[m.id];
-      if (readAt != null && !isNewer(m.sinceVersion, readAt)) continue; // прочитано
+      if (!isUnread(m, read)) continue;
       if (currentSessionSeconds < m.minSessionMinutes * 60) return null;
       if (totalActiveSeconds - baselineSeconds < m.minActiveHours * 3600) {
         return null;
@@ -346,11 +340,14 @@ class NudgeService {
       totalActiveSeconds: await ActiveTimeTracker.I.totalSeconds(),
       baselineSeconds: await NudgeState.I.getInt('baseline_seconds'),
       currentSessionSeconds: currentSessionSeconds,
-      snoozeAfterSeconds: await NudgeState.I.getInt('snooze_after_seconds'),
     );
   }
 
-  /// «Got it» — версия приложения в `read` + сдвиг baseline: следующее
+  /// Сообщение пришло в чат.
+  Future<void> markArrived(Nudge m, DateTime at) =>
+      NudgeState.I.setArrived(m.id, (version: _appVersion, at: at));
+
+  /// Прочитано — версия приложения в `read` + сдвиг baseline: следующее
   /// сообщение очереди ждёт свои `min_active_hours` наработки от этого
   /// момента.
   Future<void> markRead(Nudge m) async {
@@ -360,14 +357,5 @@ class NudgeService {
       'read': read,
       'baseline_seconds': await ActiveTimeTracker.I.totalSeconds(),
     });
-  }
-
-  /// «Later» — вся лента молчит ещё `snooze_active_hours` наработки (не
-  /// календарных). Baseline не трогаем — иначе отложенное отодвигалось бы
-  /// дважды.
-  Future<void> snooze(NudgeFeed feed) async {
-    final total = await ActiveTimeTracker.I.totalSeconds();
-    await NudgeState.I
-        .set('snooze_after_seconds', total + feed.snoozeActiveHours * 3600);
   }
 }

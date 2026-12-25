@@ -2952,12 +2952,6 @@
   "Goroutines": {
     "value": "Goroutine 数"
   },
-  "Got it": {
-    "value": "知道了"
-  },
-  "Got it (%d)": {
-    "value": "知道了（%d）"
-  },
   "Granted — real SSID/BSSID accessible": {
     "value": "已授权——可读取真实 SSID/BSSID"
   },
@@ -8693,8 +8687,8 @@
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
     "value": "助手会自行读取您的设置并进行更改，删除数据前会询问。"
   },
-  "The conversation is removed from this device, the code can be used again.": {
-    "value": "对话将从此设备移除，优惠码可再次使用。"
+  "All conversations are removed from this device, the code can be used again.": {
+    "value": "所有对话将从此设备移除，优惠码可再次使用。"
   },
   "The report was not sent. Try again later.": {
     "value": "举报未发送，请稍后重试。"
@@ -8792,12 +8786,6 @@
   "High": {
     "value": "高"
   },
-  "Start a new conversation?": {
-    "value": "开始新对话？"
-  },
-  "This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.": {
-    "value": "此对话将从手机中删除。它与助手的简短笔记会在服务器上保留最多 30 天。已完成的更改会保留。"
-  },
   "The assistant asks before what is not allowed in the settings": {
     "value": "对于设置中未允许的操作，助手会先询问"
   },
@@ -8870,6 +8858,186 @@
   "Waiting for the network to check the connection…": {
     "value": "正在等待网络以检查连接…"
   },
+  "Waiting until another conversation finishes changing the settings…": {
+    "value": "正在等待另一个对话完成设置更改…"
+  },
+  "Another conversation has changed the settings since. “Undo all” is there now.": {
+    "value": "此后另一个对话更改了设置。“全部撤销”现在在那里。"
+  },
+  "Chats": {
+    "value": "聊天"
+  },
+  "Ask AI": {
+    "value": "询问 AI"
+  },
+  "Your conversations with the assistant will be here.": {
+    "value": "您与助手的对话会显示在这里。"
+  },
+  "waiting for you": {
+    "value": "等待您的回应"
+  },
+  "there is an answer": {
+    "value": "有新回复"
+  },
+  "read only": {
+    "value": "只读"
+  },
+  "answering…": {
+    "value": "正在回复…"
+  },
+  "today, %s": {
+    "value": "今天 %s"
+  },
+  "today": {
+    "value": "今天"
+  },
+  "Delete conversation": {
+    "value": "删除对话"
+  },
+  "Delete the conversation?": {
+    "value": "删除此对话？"
+  },
+  "It will disappear from this phone. On the server the conversation is kept for up to 30 days after the last message.": {
+    "value": "它将从此手机中消失。服务器上的对话在最后一条消息后最多保留 30 天。"
+  },
+  "Start a new one": {
+    "value": "开始新对话"
+  },
+  "The last message is more than 30 days old. This conversation can only be read.": {
+    "value": "最后一条消息已超过 30 天。此对话只能阅读。"
+  },
+  "The server no longer keeps this conversation. It can only be read.": {
+    "value": "服务器已不再保留此对话。它只能阅读。"
+  },
+  "This conversation was held with another promo code or key. It can only be read.": {
+    "value": "此对话使用的是另一个优惠码或密钥。它只能阅读。"
+  },
+  "The file of this conversation is damaged and cannot be read.": {
+    "value": "此对话的文件已损坏，无法读取。"
+  },
+  "The connection to the assistant was lost, the changes made in a deleted conversation were undone.": {
+    "value": "与助手的连接已断开，已撤销在已删除对话中所做的更改。"
+  },
+  "L×Box team": {
+    "value": "L×Box 团队"
+  },
+  "Conversation ended": {
+    "value": "对话已结束"
+  },
+  "End conversation": {
+    "value": "结束对话"
+  },
+  "ended": {
+    "value": "已结束"
+  },
+  "Without questions": {
+    "value": "不询问"
+  },
+  "Asks first": {
+    "value": "先询问"
+  },
+  "Compress conversation": {
+    "value": "压缩对话"
+  },
+  "Compress the conversation?": {
+    "value": "压缩此对话？"
+  },
+  "Compress": {
+    "value": "压缩"
+  },
+  "The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again.": {
+    "value": "助手会记住要点：您的任务、设置和已做的更改。它会忘记先前消息的细节，可能会再次询问。"
+  },
+  "On the screen the conversation stays whole.": {
+    "value": "屏幕上的对话会完整保留。"
+  },
+  "With your own model it is one request with your key.": {
+    "value": "使用自己的模型时，这是用您的密钥发出的一次请求。"
+  },
+  "Compressing the conversation…": {
+    "value": "正在压缩对话…"
+  },
+  "Conversation compressed": {
+    "value": "对话已压缩"
+  },
+  "The conversation is short already": {
+    "value": "对话已经很短"
+  },
+  "The conversation is compressed already": {
+    "value": "对话已压缩过"
+  },
+  "Answer the assistant first": {
+    "value": "请先回复助手"
+  },
+  "Could not compress. The conversation has not changed.": {
+    "value": "无法压缩。对话没有变化。"
+  },
+  "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
+    "value": "无法连接到聊天服务器。尚不清楚对话是否已压缩。"
+  },
+  "The app was closed while the assistant was working.": {
+    "value": "助手工作时应用被关闭。"
+  },
+  "No messages yet": {
+    "value": "暂无消息"
+  },
+  "Turn off statistics?": {
+    "value": "关闭统计？"
+  },
+  "You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone.": {
+    "value": "您将无法给 L×Box 写消息，尚未到达的回复也不会到达。消息会保留在手机上。"
+  },
+  "No connection to the L×Box server. Statistics stay on.": {
+    "value": "无法连接到 L×Box 服务器。统计保持开启。"
+  },
+  "On while you can write to L×Box. Turning it off also closes writing.": {
+    "value": "可以给 L×Box 写消息时保持开启。关闭后将无法写消息。"
+  },
+  "A person answers here, not an AI": {
+    "value": "这里由真人回复，不是 AI"
+  },
+  "Write": {
+    "value": "写消息"
+  },
+  "Write to L×Box?": {
+    "value": "给 L×Box 写消息？"
+  },
+  "Your messages and usage statistics will be sent to the L×Box server.": {
+    "value": "您的消息和使用统计将发送到 L×Box 服务器。"
+  },
+  "Usage statistics will be turned on.": {
+    "value": "使用统计将会开启。"
+  },
+  "An AI checks the message: it rewrites a rude one.": {
+    "value": "AI 会检查消息：粗鲁的内容会被改写。"
+  },
+  "A person answers, not an AI, so not at once.": {
+    "value": "由真人回复，不是 AI，因此不会立即回复。"
+  },
+  "I agree": {
+    "value": "同意"
+  },
+  "Messages are not accepted now": {
+    "value": "目前不接收消息"
+  },
+  "You cannot write from this device": {
+    "value": "无法从此设备写消息"
+  },
+  "Sending…": {
+    "value": "正在发送…"
+  },
+  "Not sent": {
+    "value": "未发送"
+  },
+  "Sent. A person will answer, not at once": {
+    "value": "已发送。将由真人回复，不会立即回复"
+  },
+  "About your conversation of %s: “%s”": {
+    "value": "关于您 %s 的对话：“%s”"
+  },
+  "About an earlier conversation": {
+    "value": "关于之前的对话"
+  },
   "Undoing the changes…": {
     "value": "正在撤销更改…"
   },
@@ -8918,11 +9086,11 @@
   "asked later": {
     "value": "稍后询问"
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。您的优惠码可以在任何设备上重新输入，但助手不会记得以往的对话。之后您可以在应用设置中关闭使用统计。"
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
+    "value": "所有对话将从此设备移除。对话及助手关于它们的简短笔记在服务器上最多保留 30 天。您的优惠码可以在任何设备上重新输入，但助手不会记得以往的对话。之后您可以在应用设置中关闭使用统计。"
   },
-  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.": {
-    "value": "AI 聊天仅在统计开启时可用。您将失去与助手的对话，在重新开启聊天之前无法使用助手。"
+  "The AI chat works only with statistics on. You will lose all conversations with the assistant and will not be able to use it until you turn the chat on again.": {
+    "value": "AI 聊天仅在统计开启时可用。您将失去与助手的所有对话，在重新开启聊天之前无法使用助手。"
   },
   "Open Google AI Studio with the button below. You need a Google account.": {
     "value": "点击下方按钮打开 Google AI Studio，需要 Google 账号。"
@@ -9230,8 +9398,8 @@
   "Try turning on the VPN.": {
     "value": "请尝试开启 VPN。"
   },
-  "Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days.": {
-    "value": "没有密钥，AI 聊天将关闭，对话会从此设备删除。服务器上的对话最多保留 30 天。"
+  "Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "没有密钥，AI 聊天将关闭，所有对话会从此设备删除。服务器上的对话最多保留 30 天。"
   },
   "blocked by a rule": {
     "value": "被规则阻止"
@@ -9354,14 +9522,14 @@
   "Your promo code was revoked. The chat is closed on this device.": {
     "value": "您的优惠码已被撤销，此设备上的聊天已关闭。"
   },
-  "The conversation and the key are removed from this device.": {
-    "value": "对话和密钥将从此设备移除。"
+  "All conversations and the key are removed from this device.": {
+    "value": "所有对话和密钥将从此设备移除。"
   },
   "The API key of your model is removed too.": {
     "value": "您的模型的 API 密钥也会被移除。"
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
-    "value": "对话将从此设备移除。对话及助手关于它的简短笔记在服务器上最多保留 30 天。之后您可以在应用设置中关闭使用统计。"
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
+    "value": "所有对话将从此设备移除。对话及助手关于它们的简短笔记在服务器上最多保留 30 天。之后您可以在应用设置中关闭使用统计。"
   },
   "You do not need to set up payment (Set up billing).": {
     "value": "无需设置付款（Set up billing）。"

@@ -29,8 +29,8 @@ class AiChatSettingsScreen extends StatelessWidget {
         title: Text(getLocalText.s("Turn off the AI chat?")),
         content: Text([
           chat.hasPromo
-              ? getLocalText.s("The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.")
-              : getLocalText.s("The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings."),
+              ? getLocalText.s("All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.")
+              : getLocalText.s("All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. You will be able to turn usage statistics off in App Settings."),
           if (chat.ownModel != null)
             getLocalText.s("The API key of your model is removed too."),
         ].join(' ')),
@@ -262,8 +262,8 @@ class AiChatSettingsScreen extends StatelessWidget {
                 leading: const Icon(Icons.key_off_outlined),
                 title: Text(getLocalText.s("Turn off AI chat")),
                 subtitle: Text(chat.hasPromo
-                    ? getLocalText.s("The conversation is removed from this device, the code can be used again.")
-                    : getLocalText.s("The conversation and the key are removed from this device.")),
+                    ? getLocalText.s("All conversations are removed from this device, the code can be used again.")
+                    : getLocalText.s("All conversations and the key are removed from this device.")),
                 enabled: !chat.applying,
                 onTap: () => _turnOff(context),
               ),

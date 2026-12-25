@@ -51,7 +51,11 @@ final class AiChatReply {
     this.check,
     this.ownUsed = const {},
     this.ok = true,
+    this.body = const {},
   });
+
+  /// Весь ответ: для опроса.
+  final Map<String, dynamic> body;
 
   final List<Map<String, dynamic>> items;
 
@@ -161,6 +165,7 @@ final class AiChatReply {
             if (a is Map<String, dynamic>) a,
       ],
       check: check is Map<String, dynamic> ? check : null,
+      body: j,
       ownUsed: ownUsed,
     );
   }
@@ -173,6 +178,10 @@ String _reason(Object e) {
   return all.length > 200 ? all.substring(0, 200) : all;
 }
 
+class _Region {
+  bool blocked = false;
+}
+
 /// Запросы к серверу чата. `null` вместо ответа — связи нет.
 class AiChatClient {
   AiChatClient({
@@ -180,9 +189,21 @@ class AiChatClient {
     this.otherPathAfter = const Duration(seconds: 60),
     this.relayRetries = const [Duration(seconds: 2), Duration(seconds: 5)],
     this.stepLimit = const Duration(seconds: 150),
-  }) : _newClient = client ??
+  })  : _newClient = client ??
             (() => IOClient(HttpClient()
-              ..connectionTimeout = const Duration(seconds: 15)));
+              ..connectionTimeout = const Duration(seconds: 15))),
+        _region = _Region();
+
+  AiChatClient._of(AiChatClient c)
+      : _newClient = c._newClient,
+        otherPathAfter = c.otherPathAfter,
+        relayRetries = c.relayRetries,
+        stepLimit = c.stepLimit,
+        _region = c._region;
+
+  /// Для ещё одного разговора: свои запросы и свой путь, о стране известно то
+  /// же.
+  AiChatClient another() => AiChatClient._of(this);
 
   final http.Client Function() _newClient;
 
@@ -217,7 +238,8 @@ class AiChatClient {
 
   /// Сервер напрямую ответил, что страну не обслуживает: живой `/health` тогда
   /// ничего не обещает, разговор идёт только через ретранслятор.
-  bool _regionBlocked = false;
+  bool get _regionBlocked => _region.blocked;
+  final _Region _region;
 
   /// Дойдёт ли до помощника следующий шаг: оба пути сразу, без модели.
   Future<bool> ping(AiChatAddress at) async {
@@ -306,6 +328,26 @@ class AiChatClient {
       _send(at, '/v1/deactivate', '{}',
           token: token, timeout: _shortTimeout);
 
+  /// Письма в чат «L×Box»: само письмо, «можно ли писать» и отвязать.
+  Future<AiChatReply?> letters(
+          AiChatAddress at, String? token, Map<String, Object?> body,
+          {Duration direct = _shortTimeout, Duration relay = _shortTimeout}) =>
+      _send(at, '/v1/author', jsonEncode(body),
+          token: token, timeout: direct, relayTimeout: relay);
+
+  /// Нет ли нового в разговорах; [finish] — какие человек закончил.
+  Future<AiChatReply?> poll(AiChatAddress at, String token,
+          List<Map<String, Object?>> finish) =>
+      _send(
+          at,
+          '/v1/poll',
+          jsonEncode({
+            'v': kAiChatProtocol,
+            if (finish.isNotEmpty) 'finish': finish,
+          }),
+          token: token,
+          timeout: _shortTimeout);
+
   /// [limit] — сколько осталось шагу; [repeated] — оборванный шаг повторит
   /// вызывающий, ретранслятор здесь второй раз не спрашивается. [talk] —
   /// запрос разговора на экране: идёт путём [onRelay]; [mark] — его шаг: только
@@ -316,7 +358,7 @@ class AiChatClient {
       _race(at, '/v1/chat', body, token, limit ?? stepLimit, repeated, talk, talk && mark);
 
   /// `region` в ошибке — отказал сервис модели, а не сервер чата.
-  void _noteRegion(AiChatReply r) => _regionBlocked =
+  void _noteRegion(AiChatReply r) => _region.blocked =
       r.errorCode == 'region_unsupported' && r.error['region'] != true;
 
   /// Шаг разговора. Ретранслятор — сразу, когда напрямую не дошло, или через
@@ -412,12 +454,14 @@ class AiChatClient {
     String body, {
     String? token,
     required Duration timeout,
+    Duration? relayTimeout,
   }) async {
     AiChatReply? last;
     for (final relay in const [false, true]) {
       if (relay && at.relay.isEmpty) continue;
       final r = relay
-          ? await _relay(at.relay, path, body, token: token, timeout: timeout)
+          ? await _relay(at.relay, path, body,
+              token: token, timeout: relayTimeout ?? timeout)
           : await _post(at.server, path, body,
               token: token, timeout: timeout);
       if (!relay && r != null) _noteRegion(r);

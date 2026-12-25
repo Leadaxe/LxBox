@@ -22,8 +22,8 @@ import 'ai_chat_step.dart';
 import 'ai_chat_text.dart';
 
 /// Рамка карточки чата.
-class _CardFrame extends StatelessWidget {
-  const _CardFrame({required this.children, this.danger = false});
+class AiCardFrame extends StatelessWidget {
+  const AiCardFrame({super.key, required this.children, this.danger = false});
 
   final List<Widget> children;
   final bool danger;
@@ -132,7 +132,7 @@ class AiDataCard extends StatelessWidget {
         ok: entry.state != AiCardState.cancelled,
       );
     }
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       _title(context, getLocalText.s("Data request")),
       if (entry.why.isNotEmpty) Text(entry.why),
       for (final k in kinds)
@@ -445,7 +445,7 @@ class AiRunCard extends StatelessWidget {
     final ended =
         last.state == AiCardState.done || last.state == AiCardState.cancelled;
     final undo = parts.any(chat.offersUndo);
-    return _CardFrame(children: [
+    return AiCardFrame(children: [
       _title(
           context,
           parts.any((e) => e.changes)
@@ -532,7 +532,7 @@ class AiRunCard extends StatelessWidget {
       Padding(
         key: ValueKey('red ${e.offset + from}'),
         padding: const EdgeInsets.symmetric(vertical: 4),
-        child: _CardFrame(danger: true, children: [
+        child: AiCardFrame(danger: true, children: [
           _title(
             context,
             e.calls.sublist(from, to).any((c) => c.method == 'DELETE')
@@ -641,6 +641,8 @@ class AiRunCard extends StatelessWidget {
 /// Чем занято приложение после изменений; `null` — ничем.
 String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.idle => null,
+      AiGuardPhase.inLine => getLocalText.s(
+          "Waiting until another conversation finishes changing the settings…"),
       AiGuardPhase.checking =>
         getLocalText.s("Checking the connection to the assistant…"),
       AiGuardPhase.waitingNetwork =>
@@ -648,10 +650,24 @@ String? aiGuardStatus(AiGuardPhase p) => switch (p) {
       AiGuardPhase.restoring => getLocalText.s("Undoing the changes…"),
     };
 
+/// Почему писать в разговор больше нельзя.
+String aiReadOnlyText(AiReadOnly why) => switch (why) {
+      AiReadOnly.old =>
+        getLocalText.s("The last message is more than 30 days old. This conversation can only be read."),
+      AiReadOnly.gone =>
+        getLocalText.s("The server no longer keeps this conversation. It can only be read."),
+      AiReadOnly.code =>
+        getLocalText.s("This conversation was held with another promo code or key. It can only be read."),
+      AiReadOnly.broken =>
+        getLocalText.s("The file of this conversation is damaged and cannot be read."),
+    };
+
 String aiAsksFirstText() =>
     getLocalText.s("Your own model will ask before every change. You can change this in the chat settings.");
 
 String aiSavedText(AiSavedEntry e) => switch (e.until) {
+      _ when e.elsewhere =>
+        getLocalText.s("Another conversation has changed the settings since. “Undo all” is there now."),
       null => getLocalText.s("Settings saved. You can bring them back with Undo all."),
       final at =>
         getLocalText.s("The settings were kept until %s.", formatTimeHm(at)),
@@ -662,6 +678,8 @@ String aiUndoneText(AiUndoneEntry e) => [
           ? getLocalText.s("All changes were undone.")
           : e.last
           ? getLocalText.s("The changes from the last card were undone.")
+          : e.deleted
+          ? getLocalText.s("The connection to the assistant was lost, the changes made in a deleted conversation were undone.")
           : getLocalText.s("The connection to the assistant was lost, the changes were undone."),
       if (e.note.isNotEmpty) e.note,
     ].join(' ');
@@ -847,11 +865,17 @@ class AiNoticeCard extends StatelessWidget {
     final (icon, text) = switch (e.kind) {
       AiNoticeKind.offline => (
           Icons.cloud_off_outlined,
-          getLocalText.s("No connection to the chat server. Your message is not lost."),
+          e.compress
+              ? getLocalText.s("No connection to the chat server. It is not known yet whether the conversation is compressed.")
+              : getLocalText.s("No connection to the chat server. Your message is not lost."),
         ),
       AiNoticeKind.upstream => (
           Icons.cloud_off_outlined,
           getLocalText.s("The assistant did not answer. Your message is not lost."),
+        ),
+      AiNoticeKind.interrupted => (
+          Icons.info_outline,
+          getLocalText.s("The app was closed while the assistant was working."),
         ),
       AiNoticeKind.hourLimit ||
       AiNoticeKind.dayLimit =>
@@ -907,6 +931,8 @@ class AiNoticeCard extends StatelessWidget {
             AiNoticeKind.codeLimit ||
             AiNoticeKind.ownModel =>
               (getLocalText.s("Try again"), chat.retry),
+            AiNoticeKind.interrupted =>
+              (getLocalText.s("Continue"), chat.retry),
             AiNoticeKind.hourLimit || AiNoticeKind.dayLimit when !chat.locked =>
               (getLocalText.s("Try again"), chat.retry),
             AiNoticeKind.undoFailed =>
@@ -1059,6 +1085,108 @@ class _RetryInState extends State<_RetryIn> {
       );
 }
 
+String aiCompressedText(AiCompressOutcome o) => switch (o) {
+      AiCompressOutcome.done => getLocalText.s("Conversation compressed"),
+      AiCompressOutcome.short =>
+        getLocalText.s("The conversation is short already"),
+      AiCompressOutcome.already =>
+        getLocalText.s("The conversation is compressed already"),
+      AiCompressOutcome.busy => getLocalText.s("Answer the assistant first"),
+      AiCompressOutcome.failed =>
+        getLocalText.s("Could not compress. The conversation has not changed."),
+    };
+
+String aiTeamName() => getLocalText.s("L×Box team");
+
+/// Сообщение от команды: пришло само, поэтому с подписью и временем.
+class AiTeamCard extends StatelessWidget {
+  const AiTeamCard({
+    super.key,
+    required this.entry,
+    required this.when,
+    this.buttons,
+    this.name,
+    this.about,
+    this.fresh = false,
+  });
+
+  /// О чём это, строкой над словами.
+  final String? about;
+
+  /// `null` — [aiTeamName].
+  final String? name;
+
+  /// Точка: этого человек ещё не видел.
+  final bool fresh;
+
+  final AiMessageEntry entry;
+  final String when;
+  final Widget? buttons;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AiCardFrame(children: [
+      Wrap(
+        spacing: 12,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Text(name ?? aiTeamName(), style: theme.textTheme.titleSmall),
+            if (fresh)
+              const Padding(
+                padding: EdgeInsetsDirectional.only(start: 8),
+                child: Icon(Icons.circle, size: 10, color: Colors.orange),
+              ),
+          ]),
+          Text(when,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ),
+      if (about case final a?)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(a,
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ),
+      const SizedBox(height: 6),
+      AiChatText(aiPresent(entry.labels, entry.text)),
+      ?buttons,
+    ]);
+  }
+}
+
+/// Слова человека.
+class AiUserBubble extends StatelessWidget {
+  const AiUserBubble(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: cs.primaryContainer,
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(18),
+          topEnd: Radius.circular(18),
+          bottomStart: Radius.circular(18),
+          bottomEnd: Radius.circular(4),
+        ),
+      ),
+      child: SelectableText(text,
+          style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
+    );
+  }
+}
+
 /// «Как вам разговор?» — через полчаса тишины, один раз за разговор.
 class AiRatingCard extends StatefulWidget {
   const AiRatingCard({super.key, required this.entry, required this.chat});
@@ -1108,8 +1236,9 @@ class _AiRatingCardState extends State<AiRatingCard> {
         ]),
       );
     }
-    final free = !_sending && !widget.chat.busy;
-    return _CardFrame(children: [
+    final free =
+        !_sending && !widget.chat.busy && widget.chat.readOnly == null;
+    return AiCardFrame(children: [
       Text(getLocalText.s("How was the conversation?")),
       const SizedBox(height: 10),
       Wrap(spacing: 10, runSpacing: 8, children: [

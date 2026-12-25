@@ -2,7 +2,7 @@
 
 # Nudges feed — the author's messages for active VPN users
 
-LxBox shows the author's full-screen messages (support requests, news, tips) one
+The author's messages (support requests, news, tips) come to the L×Box chat one
 at a time and only to people who actively use the VPN; the author changes them
 without an app release.
 
@@ -14,8 +14,9 @@ without an app release.
 
 ## What it does
 
-Shows the author's messages ("support the project", news, tips) to those who
-actually use the VPN: full screen, no more often than configured, one by one.
+Brings the author's messages ("support the project", news, tips) to those who
+actually use the VPN: into the L×Box chat (menu → *Chats*, the first line) with an
+orange dot, no more often than configured, one by one.
 The author changes texts, links, thresholds and the queue without an app
 release.
 
@@ -25,14 +26,13 @@ The user has no settings. The parameters are set by the feed:
 
 | Field | Meaning | Default |
 |-------|---------|---------|
-| `snooze_active_hours` | for how many hours of uptime "Later" silences the whole feed | 10 |
+| `snooze_active_hours`, `read_delay_seconds`, `mark_read` | for versions where the feed was a full screen; ignored here | — |
 | `messages[].id` | the persistent "read" key | — (without it the message is dropped) |
 | `since_version` | from which app version it is visible; raising it above the read one — shown again | `0.0.0` |
 | `skip` | take out of rotation | false |
 | `min_active_hours` | tunnel uptime since the baseline | 3 |
 | `min_session_minutes` | duration of the current tunnel session | 5 |
-| `read_delay_seconds` | how many seconds "Got it" stays inactive | 10 |
-| `i18n.<language>` | `title`, `message`, `links[]` (`label`, `url`, `mark_read`) | the English block is required |
+| `i18n.<language>` | `title`, `message`, `links[]` (`label`, `url`) | the English block is required |
 
 ## Inputs / Outputs
 
@@ -40,40 +40,41 @@ The user has no settings. The parameters are set by the feed:
 update check), its last successful snapshot, the copy built into the app;
 tunnel uptime; the current session duration; the interface language; the app
 version.
-**Outputs:** a full-screen message; navigation to an app screen; the Servers
+**Outputs:** a message in the chat, orange dots at the menu button, at *Chats*
+and at the chat; navigation to an app screen; the Servers
 input field with the link filled in; the system "Share"; an external browser.
 
 ## Rules and invariants
 
 - Source: network (if there is consent) → last successful snapshot → built-in
   copy. The feed is read once per process.
-- When shown — while the app is on screen, home is open and the tunnel is
-  connected: on opening, on returning, or at the moment during work when the
-  session and uptime reach the thresholds — so a message can appear in the
-  middle of a session, not only at launch (`105F` is obsolete here). Not
-  without the tunnel and not in the background. At most one message per app
-  launch; "X" defers it until the next process start.
+- A message arrives while the app is on screen and the tunnel is connected, at the
+  moment the session and uptime reach the thresholds. Not without the tunnel and not
+  in the background. No window opens.
+- The chat shows what has arrived, never what is still to come: first the messages read
+  before the chat existed, in the order of the feed, then the others by the time of
+  arrival (`arrived` in the state file). A message raised by `since_version` comes
+  again, at the end.
+- Read means it has been on the screen of the chat. The dot in the chat stays until the
+  chat is closed.
 - Uptime is the tunnel's running time, including while the interface is
   closed; a tunnel restart begins a new session, with no double counting.
 - The queue is strict: the first visible unread message is taken; if it has
   not passed its thresholds, the feed stays silent and the next one does not
   jump ahead.
-- The uptime baseline moves on "Got it" and on an app version change; "Later"
-  does not touch it but raises the common silence threshold.
+- An unread message holds the queue. The uptime baseline moves when a message is read
+  and on an app version change.
 - The message language is the interface language at the moment of showing,
   otherwise English. Placeholders (`@guideLink`, `@appVersion` and others) are
   substituted at display time.
 - Buttons:
 
-  | Button | What it does | Closes the message | Marks as read |
-  |--------|--------------|--------------------|---------------|
-  | https link | opens the browser | no | no |
-  | `lxbox://route:<screen>[/<tab>]` | opens an app screen | yes (replaced by the screen) | yes, unless `"mark_read": false` |
-  | `lxbox://add:<link>` | opens Servers with the field filled in; the user adds it themselves | yes | as above |
-  | `lxbox://share:<text>` | system "Share" | no | no |
-  | Got it (N) | active after `read_delay_seconds` | yes | yes |
-  | Later | snooze of the whole feed | yes | no |
-  | X | close; comes again on the next app launch | yes | no |
+  | Button | What it does |
+  |--------|--------------|
+  | https link | opens the browser |
+  | `lxbox://route:<screen>[/<tab>]` | opens an app screen over the chat |
+  | `lxbox://add:<link>` | opens Servers with the field filled in; the user adds it themselves |
+  | `lxbox://share:<text>` | system "Share" |
 
 - `route:` screens — servers, routing, dns, vpn-settings, app-settings,
   speedtest (Diagnostics → Speed Test), diagnostics, stats, config, debug,
@@ -82,8 +83,8 @@ input field with the link filled in; the system "Share"; an external browser.
 - A message without an English block, broken links and a broken feed are
   dropped silently, without a failure.
 - For the developer: Debug API `GET /nudges/state`, `POST /nudges/reset`,
-  `POST /nudges/preview` (showing outside the gates, `dry` — without writing
-  state).
+  `POST /nudges/preview` (the chat with this message outside the gates, `dry` —
+  without marking it as read).
 
 ## Boundaries
 
@@ -103,3 +104,4 @@ input field with the link filled in; the system "Share"; an external browser.
 | 4 | [362](../../../tasks/362-project-links-share.md) | implemented | Link placeholders and the `share:` action |
 | 5 | [422](../../../tasks/422-support-feed-gated-by-update-consent.md) | implemented | Network only with consent; a single source; built-in copy |
 | 6 | [776](../../../tasks/776-rename-support-feed-to-nudges.md) | implemented | Code name `support` → `nudges`; the state file moves once; the old address keeps serving a copy |
+| 7 | [802](../../../tasks/802-in-app-ai-chat.md) | implemented | The L×Box chat instead of the full screen; "Later" and the "Got it" timer are gone |

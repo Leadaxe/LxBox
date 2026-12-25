@@ -19,14 +19,14 @@ import 'home/bootstrap_rebuild.dart';
 import 'home/core_reject_ui.dart';
 import '../services/error_humanize.dart';
 import '../services/nudges/active_time_tracker.dart';
-import '../services/nudges/nudge_service.dart';
+import '../services/lxbox_chat/lxbox_chat.dart';
 import '../services/nudges/nudge_nav.dart';
 import '../services/version_info.dart';
 import 'about_screen.dart';
 import 'app_settings_screen.dart';
 import 'config_screen.dart';
 import 'debug_screen.dart';
-import 'home/nudge_screen.dart';
+import 'lxbox_chat_screen.dart';
 import 'routing_screen.dart';
 import 'settings_screen.dart';
 import 'diagnostics/diagnostics_screen.dart';
@@ -377,9 +377,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // §105 — cold-start: на этот момент статус туннеля обычно ещё не
       // пришёл от native (connectedSince=null) → no-op; реальный показ
       // ловит _onControllerChange, когда придёт connected и сессия дорастёт.
-      unawaited(_maybeShowNudge());
+      unawaited(LxboxChat.I.load());
+      unawaited(_nudgeTick());
       // 802 — разговор с прошлого запуска: вопросу чата могло прийти время.
       unawaited(AiChatController.I.load());
+      AiChatController.I.appShown(true);
       // §654 C — холодный старт тапом по «Sign-in required».
       unawaited(_controllerInit.then((_) {
         if (mounted) unawaited(_openConnectAuth.handleOpenRequest(context));
@@ -595,9 +597,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     } else if (isUp) {
       unawaited(ActiveTimeTracker.I.tick());
     }
-    // §105 — пока туннель активен и экран открыт, проверяем порог показа
-    // (gate внутри: foreground + сессия ≥5мин + суммарно ≥3ч). Терминальный.
-    if (isUp) unawaited(_maybeShowNudge());
+    // §105 — пока туннель активен, проверяем, не пришло ли время сообщению.
+    if (isUp) unawaited(_nudgeTick());
 
     // §357 — Debug API `/nudges/preview`: одноразовый запрос немедленного
     // показа сообщения вне гейтов ленты (пороги/очередь/туннель не важны).
@@ -605,11 +606,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     if (preview != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        unawaited(_pushNudge(
-          preview.feed,
-          preview.message,
-          dryRun: preview.dryRun,
-        ));
+        unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => LxboxChatScreen(
+              preview: preview, buildScreen: _buildNudgeScreen),
+        )));
       });
     }
 
@@ -897,7 +897,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     _lifecycle = state;
     if (state == AppLifecycleState.resumed) {
       _controller.onAppResumed();
-      AiChatController.I.checkTimers(); // вопрос и оценка AI-чата
+      AiChatController.I.appShown(true); // вопросы по времени и новое в чатах
       // §654 C — тап по «Sign-in required» или челлендж, пришедший в фоне.
       unawaited(_openConnectAuth.handleOpenRequest(context));
       unawaited(_openTaildropRequest()); // §707
@@ -909,7 +909,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // «обновлено 14ч назад». Не блокирует resync; `_running`/min-retry сами
       // защищают от частых сворачиваний, тумблер/updateIntervalHours==0 чтит.
       unawaited(_autoUpdater.maybeUpdateAll(UpdateTrigger.resumed));
-      _maybeShowNudge();
+      unawaited(_nudgeTick());
       _maybeShowResumeSnack(); // §216
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -918,6 +918,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       // переходы (шторка, звонок, app-switcher preview), не настоящий фон.
       _pausedAt = DateTime.now(); // §216
       _controller.onAppPaused();
+      AiChatController.I.appShown(false);
       _filter.flushPersist(); // задача 083 — фильтры на диск до фона
       // §366 — в фоне rule-set'ы не качаем: отменяем запланированную проверку.
       _ruleSetAutoUpdater.onAppPaused();
@@ -942,67 +943,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
     );
   }
 
-  // §105/§356 — состояние показа nudges-ленты (за процесс).
   AppLifecycleState _lifecycle = AppLifecycleState.resumed;
-  NudgeFeed? _nudgeFeed;
-  bool _nudgeFetched = false;
-  bool _nudgeShown = false;
-  bool _nudgeInFlight = false;
 
-  /// §105/§356 — показ очередного сообщения ленты «поддержи автора» при
-  /// открытии HOME, когда пользователь реально пользуется: app на переднем
-  /// плане, туннель активен, текущая сессия (`now − connectedSince`) ≥
-  /// `min_session_minutes` И наработка от baseline ≥ `min_active_hours`
-  /// (выбор — `NudgeService.nextToShow`). Вызывается из app-resume
-  /// и из `_onControllerChange` (тикает ~раз/сек при connected) — гейт ловит
-  /// момент, когда сессия дорастает до порога, пока экран открыт.
-  /// Терминальный (`_nudgeShown`) — один показ за процесс; fetch — однократ.
-  /// §422 — сеть за лентой только при `auto_check_updates`; иначе
-  /// [NudgeService.fetchOrCached] отдаёт кэш или bundled-копию
-  /// без единого запроса (гейт внутри сервиса, здесь ничего не ветвится).
-  Future<void> _maybeShowNudge() async {
-    if (_nudgeShown || _nudgeInFlight || !mounted) return;
-    if (_lifecycle != AppLifecycleState.resumed) return;
+  /// §105/§356 — не пора ли следующему сообщению ленты прийти в чат «L×Box»
+  /// (802): приложение на экране, VPN работает, сессия и наработка дошли до
+  /// порогов. Зовётся при возврате в приложение и из [_onControllerChange]
+  /// (~раз в секунду при connected).
+  Future<void> _nudgeTick() async {
+    if (!mounted || _lifecycle != AppLifecycleState.resumed) return;
     final since = _controller.state.connectedSince;
-    if (since == null) return; // туннель не активен — гейт «пользуется сейчас»
-    _nudgeInFlight = true;
-    try {
-      // §593 — одна загрузка за процесс. После §422 при неудаче сети
-      // fetchOrCached отдаёт кэш или копию из сборки, так что повторять
-      // нечего; флаг не даёт звать загрузку каждую секунду при пустом
-      // ответе (битый ассет).
-      if (!_nudgeFetched) {
-        _nudgeFetched = true;
-        _nudgeFeed = await NudgeService.I.fetchOrCached();
-      }
-      final feed = _nudgeFeed;
-      if (feed == null || !mounted) return;
-      final session = DateTime.now().difference(since).inSeconds;
-      final m = await NudgeService.I
-          .nextToShow(feed, currentSessionSeconds: session);
-      if (m == null || _nudgeShown || !mounted) return;
-      _nudgeShown = true;
-      await _pushNudge(feed, m);
-    } finally {
-      _nudgeInFlight = false;
-    }
-  }
-
-  /// §357 — полноэкранный показ сообщения ленты (вместо AlertDialog).
-  Future<void> _pushNudge(
-    NudgeFeed feed,
-    Nudge m, {
-    bool dryRun = false,
-  }) {
-    return Navigator.of(context).push(MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (_) => NudgeScreen(
-        feed: feed,
-        message: m,
-        dryRun: dryRun,
-        buildScreen: _buildNudgeScreen,
-      ),
-    ));
+    if (since == null) return;
+    await LxboxChat.I.tick(
+        currentSessionSeconds: DateTime.now().difference(since).inSeconds);
   }
 
   /// §357 — резолв lxbox-действия в экран приложения. null → кнопка

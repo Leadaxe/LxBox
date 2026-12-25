@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/services/ai_chat/chat_store.dart';
+import 'package:lxbox/services/backup_service.dart';
 import 'package:lxbox/services/config_dirty_check.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
@@ -173,6 +175,43 @@ void main() {
       root.deleteSync(recursive: true);
     } on FileSystemException {
       // Журнал приложения пишется в каталог сам.
+    }
+  });
+
+  test('разговоры AI-чата не попадают ни в резервную копию, ни в снапшоты, ни '
+      'в пространства', () async {
+    final store = await AiChatStore.locate();
+    // Системная копия и перенос на другой телефон эту папку не берут.
+    expect(store.dir.path, '${root.path}/no_backup/ai_chat');
+    const mark = 'SECRET-TALK';
+    await store.write(const AiChatDeviceState(token: mark, active: true));
+    await store.writeChat('c_1', '{"head":{"title":"$mark"}}');
+    await store.answers.write('c_1', 'r1', '["$mark"]');
+    await write(File('${store.dir.path}/conversation.json.old'), mark);
+    await store.writeLetters('{"draft":"$mark"}');
+    final own = [
+      for (final f in store.dir.listSync(recursive: true).whereType<File>())
+        f.path,
+    ];
+    expect(own, hasLength(6));
+
+    final file = await const BackupService()
+        .buildExport(include: BackupCategory.values.toSet());
+    expect(file, isNot(contains(mark)));
+    for (final name in ['ai_step', 'ai_start', 'ai_last']) {
+      await snaps.take(name);
+    }
+    await ws.copyTo('Second');
+    for (final f in root.listSync(recursive: true).whereType<File>()) {
+      if (own.contains(f.path)) continue;
+      expect(f.path, isNot(contains('ai_chat')));
+      expect(latin1.decode(f.readAsBytesSync()), isNot(contains(mark)),
+          reason: f.path);
+    }
+    // Возврат снапшота разговоров не трогает.
+    await snaps.restore((await snaps.read('ai_step'))!);
+    for (final path in own) {
+      expect(File(path).existsSync(), isTrue, reason: path);
     }
   });
 

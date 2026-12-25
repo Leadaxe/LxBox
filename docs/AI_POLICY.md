@@ -1,14 +1,15 @@
 # AI Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 25 December 2026
+**Last updated:** 26 December 2026
 
 > Русская версия: [AI_POLICY.ru.md](AI_POLICY.ru.md)
 
 ## Summary
 
-* AI works in L×Box only in the AI chat. Until you connect it, the chat sends no
-  messages and none of your data.
+* AI works in L×Box in the AI chat. Until you connect it, the chat sends no
+  messages and none of your data. AI also checks messages in the
+  [L×Box chat](#the-lbox-chat).
 * There are two ways to connect it: a promo code or your own key, **BYOK**
   (Bring Your Own Key).
 * Either way the conversation goes through the L×Box chat server. Your own key
@@ -25,7 +26,7 @@ What the app does with data outside the AI chat is described in the
 
 ## Where AI is used
 
-The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
+The AI chat (menu → **Chats** → **Ask AI**) is an optional assistant that helps to set up
 the app and find problems.
 
 Apart from it, on Android 16 and newer you can let a system AI assistant control
@@ -160,8 +161,33 @@ already has are replaced with labels in any case.
 * **GitHub** — when you open the chat, the app asks for the current address of
   the server.
 
+If you have used the AI chat or written to L×Box, the app asks the L×Box server whether there
+are new messages for you: when you start it and once a day while it is open; if this did not work,
+once more after the VPN connects. While a conversation is not ended or an answer from L×Box is
+expected, it asks more often: after 10 minutes, then after 30, then about every two hours. It sends only the
+access key of the device, a random number: no list of conversations, no messages and no settings.
+**End conversation** and deleting a conversation also send the numbers of that conversation and of its
+last step. When the app is closed or in the background, it does not ask.
+
+To stop this, turn off **Share usage statistics**: the AI chat and writing to L×Box go off with it,
+and the key is erased from the phone. If you never wrote to L×Box, **Turn off AI chat** is enough.
+
 What exactly the app and the server send to each other is described in
 [AI_CHAT_PROTOCOL.md](https://github.com/Leadaxe/LxBox/blob/develop/docs/AI_CHAT_PROTOCOL.md).
+
+## The L×Box chat
+
+Messages to L×Box. If you write to us in the “L×Box” chat, the text of your message,
+the app version, the system, the language and a random device number are kept on the
+L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
+message: it rewrites rudeness and swearing, and you see what was sent. The original
+text is then not kept. A person replies. No name, email or phone number is needed.
+
+To write you press **Write** and agree; this turns usage statistics on. Keys and links in
+these messages are not cut out: a person reads them. A message to a conversation with the
+assistant that you have deleted comes here too, with a line about which one it was. Turning statistics off closes
+writing and unlinks the device. Until you agree, reading the news in this chat sends
+nothing to the L×Box server.
 
 ## What the assistant does on the phone
 
@@ -189,7 +215,8 @@ developer together with that answer.
 
 ## Who reads it and how long it is kept
 
-The developer can read the conversations to find faults and improve the assistant.
+The developer can read the conversations to find faults and improve the assistant, and can
+write to you in a conversation: such a message is signed **L×Box team**.
 The promo code links your conversations with each other, and the developer knows
 whom the code was given to.
 
@@ -197,7 +224,7 @@ whom the code was given to.
 |---|---|---|
 | L×Box chat server | The conversation, answers you reported, your rating with its note | 30 days after the last message |
 | L×Box chat server | Short notes about past conversations of this phone | 30 days, as the conversations themselves |
-| Phone | The current conversation | Until you start a new one, turn off the chat or uninstall the app, but no longer than 30 days |
+| Phone | The last 50 conversations | Until you delete them, turn off the chat or uninstall the app; a new one pushes out the oldest. They do not go into backups |
 | AI service (promo code) | Requests and answers | Up to 30 days, longer if a request breaks its rules |
 | The service you chose (your own key) | Requests and answers | Google — under its terms; your own address — by the rules of its owner |
 
@@ -208,7 +235,8 @@ does not remember past conversations.
 
 * **The gear in the chat** — what the assistant takes and changes without asking.
 * **Delete the key** — erases your own key from the phone.
-* **Turn off AI chat** — turns off the chat and removes the conversation from the
+* **Delete conversation** — removes a conversation from the phone.
+* **Turn off AI chat** — turns off the chat and removes all conversations from the
   phone. What was already sent stays on the server until its 30 days are over.
 * **Have it deleted earlier** — write to the [contact](#contact) and give your ID
   in the chat, it is in the chat settings.

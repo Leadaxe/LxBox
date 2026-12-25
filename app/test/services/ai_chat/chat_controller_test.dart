@@ -27,20 +27,24 @@ import 'package:lxbox/services/snapshots/snapshot_service.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
+import 'chat_store_fixture.dart';
 
 /// Помнит всё, что записывали: так видно состояние посреди работы.
 class _Store extends AiChatStore {
   _Store(super.dir);
   final written = <String>[];
   @override
-  Future<void> writeConversation(String? json) {
-    if (json != null) written.add(json);
-    return super.writeConversation(json);
+  Future<void> writeChat(String key, String json) {
+    written.add(json);
+    return super.writeChat(key, json);
   }
 }
 
 /// Приложение под откатом: помнит, что с ним делали.
 class _System extends AiStepSystem {
+  @override
+  Future<bool> has(String name) async => true;
+
   final log = <String>[];
   bool network = true;
   String print = 'p1';
@@ -2040,11 +2044,11 @@ void main() {
         expect([for (final e in cards()) e.undone], [true, true]);
       });
 
-      test('новый разговор: правило прошлого всё ещё не действует', () async {
+      test('разговор удалён: его правило всё ещё не действует', () async {
         await bad();
         replies = [rule('b1'), says('ok')];
         await chat.send('do');
-        chat.newConversation();
+        chat.deleteChat(chat.chatId!);
         clock = clock.add(const Duration(minutes: 1));
         await reopen();
         expect(system.log, isNot(contains('delete ai_step')));
@@ -2685,7 +2689,7 @@ void main() {
         expect(card().undone, isTrue);
       });
 
-      test('уходит с новым разговором и через 10 минут после ухода', () async {
+      test('уходит через 10 минут после ухода', () async {
         await activated();
         replies = [change(), says('ok')];
         await chat.send('do');
@@ -2702,9 +2706,21 @@ void main() {
         await reopen();
         expect(chat.offersUndo(card()), isFalse);
         expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
-        system.log.clear();
+      });
+
+      test('новый разговор его не забирает, удаление забирает', () async {
+        await activated();
+        replies = [change(), says('ok')];
+        await chat.send('do');
+        final id = chat.chatId!;
+        final e = card();
         chat.newConversation();
-        expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
+        expect([chat.canUndo, chat.offersUndo(e)], [false, true]);
+        system.log.clear();
+        await chat.openChat(id);
+        expect(chat.canUndo, isTrue);
+        chat.deleteChat(id);
+        expect(system.log, contains('delete ai_start'));
       });
     });
 
@@ -3112,7 +3128,8 @@ void main() {
           ['results', 0]);
     });
 
-    test('новый разговор, выключение и 30 дней стирают', () async {
+    test('новый разговор прежний не стирает, 30 дней — только чтение, '
+        'выключение стирает все', () async {
       Future<void> talk() async {
         await activated();
         replies = [says('ok')];
@@ -3124,13 +3141,18 @@ void main() {
       await talk();
       chat.newConversation();
       await chat.saved;
-      expect(await store.readConversation(), isNull);
+      expect([chat.entries, chat.chats.length], [isEmpty, 1]);
+      expect(await store.readHeads(), hasLength(1));
 
+      clock = clock.add(const Duration(minutes: 1));
       await talk();
       clock = clock.add(const Duration(days: 31));
       await restart();
-      expect(chat.entries, isEmpty);
+      expect(chat.chats, hasLength(2));
+      expect([chat.entries.length, chat.readOnly, chat.canWrite],
+          [2, AiReadOnly.old, false]);
 
+      chat.newConversation();
       replies = [says('ok'), <String, Object?>{'ok': true}];
       await chat.send('x');
       await chat.setPermissions(

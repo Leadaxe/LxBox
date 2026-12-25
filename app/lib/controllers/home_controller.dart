@@ -29,6 +29,7 @@ import '../services/snapshots/snapshot_service.dart';
 import '../services/settings_storage.dart';
 import '../services/speed_meter.dart';
 import '../services/workspaces/workspace_controller.dart';
+import '../services/ai_chat/chat_controller.dart';
 import '../services/nudges/nudge_service.dart';
 import '../services/template_loader.dart';
 import '../services/haptic_service.dart';
@@ -173,7 +174,7 @@ class HomeController extends ChangeNotifier
   /// §357 — одноразовый запрос показа nudge-сообщения от Debug API
   /// (`POST /nudges/preview`). Паттерн preview-empty-state: handler кладёт
   /// запрос + notify, home_screen забирает через [takeNudgePreview] и
-  /// пушит полноэкранный NudgeScreen вне гейтов ленты.
+  /// открывает чат «L×Box» с этим сообщением вне гейтов ленты.
   NudgePreviewRequest? _nudgePreview;
   void requestNudgePreview(NudgePreviewRequest req) {
     _nudgePreview = req;
@@ -728,6 +729,8 @@ class HomeController extends ChangeNotifier
       CoreStopNotice.I.hide(); // ядро поднялось — прошлая причина неактуальна
       // AutoUpdater триггер #2: через 2 мин после connected.
       _autoUpdater?.onVpnConnected();
+      // 802 — опрос сервера L×Box, который не дошёл: в ту же логику.
+      AiChatController.I.vpnConnected();
       // §366 — проверка TTL rule-set'ов через 30с после connected.
       _ruleSetAutoUpdater?.onVpnConnected();
       unawaited(_scheduleAutoPing());
@@ -856,6 +859,7 @@ class HomeController extends ChangeNotifier
         // AutoUpdater триггер #4: только если реально ушли из connected
         // (чтобы не срабатывать при revoked → disconnected дубле).
         _autoUpdater?.onVpnStopped();
+        AiChatController.I.vpnStopped();
       }
       if (reasonEn.isNotEmpty) {
         _addDebug(DebugSource.core, reasonEn);

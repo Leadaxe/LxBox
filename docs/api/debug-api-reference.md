@@ -2088,20 +2088,19 @@ curl -s -H "$HDR" "$BASE/diag/applog?prev=true" | jq
 ## Nudges feed — `/nudges/*`
 
 Лента nudges: показ сообщений из `nudges.json` по очереди, с
-гейтами по версии, времени активности и отложенному показу.
+гейтами по версии и времени активности. Сообщения приходят в чат «L×Box».
 
 | Endpoint | Метод | Что |
 |---|---|---|
-| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`baseline`/`snooze`/`active`) + `app_version` + `total_active_seconds` |
-| `/nudges/reset` | POST | стереть `read`/`baseline`/`snooze`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
-| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → немедленный полноэкранный показ, **все гейты обходятся** |
+| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`arrived`/`baseline`/`active`) + `app_version` + `total_active_seconds` |
+| `/nudges/reset` | POST | стереть `read`/`arrived`/`baseline`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
+| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → сразу открывается чат «L×Box» с ним, **все гейты обходятся** |
 
 Параметры `/nudges/preview`:
 
 | Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `dry` | `true` | кнопки работают, но `markRead`/`snooze` **не** сохраняются; `?dry=false` — сохраняются |
-| `snooze_hours` | `10` | `snooze_active_hours` синтетической ленты |
+| `dry` | `true` | прочитанным **не** отмечается; `?dry=false` — отмечается |
 
 ⚠ `/nudges/preview` требует живого UI-процесса — иначе `409`.
 

@@ -543,10 +543,10 @@ itself. The person may write at that time: the message stops the work.
 
 ## The conversation on the phone, a later question, the rating (owner, 2026-12-23)
 
-- The current conversation is kept on the phone (`no_backup/ai_chat/conversation.json`)
-  and survives closing the app: the messages, the cards, the step without an
-  answer, the table of labels. It is erased by a new conversation, by turning the
-  chat off, by a revoked code and after 30 days. A batch of changes cut by
+- A conversation is kept on the phone (since 25.12 there are several, see
+  [Chats](#chats-several-conversations-owner-2026-12-25)) and survives closing
+  the app: the messages, the cards, the step without an answer, the table of
+  labels. A batch of changes cut by
   closing the app is not repeated: the assistant is told to look at the state.
 - The assistant may ask later: «надо сделать отложенный вопрос после
   рекомендаций». The question appears in the chat at its time, with a clock. No
@@ -558,6 +558,120 @@ itself. The person may write at that time: the message stops the work.
   per conversation after 30 minutes of silence, with the same orange dot. A later
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
+
+## Chats: several conversations (owner, 2026-12-25)
+
+The owner: «Так, а чё там нового? Я вот не вижу, чтобы там несколько чатов было
+до сих пор.» Menu → *Chats* always opens the list («да, «Чаты»»). No windows and no
+notifications: «попапов на сообщение больше не будет, будет точка оранжевая».
+
+**Files**, all in `no_backup/ai_chat`; «они в бекап не должны попадать!» is held by
+a test:
+
+- `chats/<key>.json` — one per conversation. The first key is `head` (`kind`,
+  `conversation`, `title`, `last`, `unseen`, `account`, `bound`, `gone`, `pending`,
+  `deleted`, `state`, `by`, `finish`); the list reads only it. Unknown fields and
+  entries survive a rewrite, a conversation of an unknown `kind` is neither shown
+  nor touched. The names are common with the launcher.
+- `account` — a random mark of one activation, also in `state.json`. Another one
+  means that the conversation is only read. A build with one conversation drops the
+  field; it is found again by `bound`, the prints of the token and the code.
+- `state.json.bak` — a second copy: a damaged file must not cost the access.
+- `answers/<conversation>/` — only of the open conversation.
+- The `conversation.json` of earlier builds is moved into the list. The old file
+  stays as `conversation.json.old` until the next start, and the conversation is
+  taken from it if the new file is not read.
+- A conversation without a message of the person is not kept, except when it has
+  taken over the guard of a deleted one.
+
+**Limits.** The last 50. A new one pushes out the oldest, but not the one on the
+screen, not one that waits for the server or the person, and not one with a way back.
+Only read: older than 30 days, another activation, forgotten by the server, a
+damaged file. Messages a forgotten conversation did not take go into a new one.
+
+**The settings are common.** One conversation changes them at a time: a line, held
+until the link is checked and, if needed, everything is put back. The snapshots stay
+one for the app and belong to the one that changed last:
+
+- Before the next one changes anything, the changes of the previous one are checked.
+  Not yet at work — their snapshot passes on and guards both. The link cannot be
+  checked — nothing is changed, the card stays.
+- An automatic undo tells every conversation whose batches it has undone.
+- *Undo all* is only in the one that changed last; the other has the line «Позже
+  настройки менял другой разговор. «Откатить всё» теперь там.»
+- Deleted in the middle of a change: the call that runs is finished and checked,
+  the next ones do not start, then the file goes. If the link is lost, everything is
+  put back; the app log and the open conversation say so.
+- Ten minutes for *Undo all* are counted from leaving the chats altogether.
+
+**News.** The device asks, not a conversation (owner, 26.12): «не для разговоров тогда
+спрашиваем, а для устройства. … Это сервер нам говорит, что вот в таких-то разговорах
+появилась такая-то информация. А клиент может не отправлять ID разговоров.» It asks
+while it has the key and has used the AI chat or written to L×Box; no key — no
+requests. The terms are kept by the clock in `state.json`, errors are silent.
+
+- Something is awaited (a conversation not ended, a letter): «раз в 10 минут первый раз, потом
+  попытка через 30 мин если пусто и далее раз в 2 часа» (`next_s`).
+- Nothing is awaited: at the start of the app, at most every two hours, then once a day
+  (`rest_s`).
+- It did not get through: one more try after the VPN connects, with the delay of the
+  subscriptions (`AutoUpdater.postVpnConnectedDelay`); the VPN is already connected — the
+  same delay after the failure. In the background it waits for the screen.
+- A message to an ended conversation leaves it ended, to a read-only one leaves it read only.
+- A message to a conversation deleted here is shown in the L×Box chat with the line «О
+  вашем разговоре от 21 декабря: «…»» (owner: «Да, Да, мне нравится»).
+- The ids already shown are one list for the device (`shown` in `state.json`, 60 days): a
+  deleted conversation does not bring back what has been read.
+- A deleted conversation that was not ended is ended on the server with the next question
+  (`closing`).
+- A revoked code does not erase the key. Turning the AI chat off erases it unless there are
+  letters; turning statistics off erases it always.
+
+**End conversation** — without a question; a new message opens it again. *Good* ends it
+too. Not available while the assistant works or a card waits.
+
+**Compress conversation** — a card first, then the step `compress`. Not available while
+anything waits to be sent. *Stop* leaves the step unfinished, it is repeated before the
+next message; after a restart it goes on when the conversation is opened.
+
+**The header:** back with a dot, compress, end, delete, settings. The level and the
+lock stand over the message field with words (`_modeInHeader` brings them back).
+
+## The L×Box chat: news and letters (owner, 2026-12-25, 2026-12-26)
+
+The owner: «да чат с владельцем закреплен сверху и удалить нельзя.»; the name: «не..
+просто L×Box и все / и писать и читать». First in *Chats*, pinned, also without the AI
+chat, not counted in the 50.
+
+**News.** The messages of the feed
+([nudges](../features/020-APP_SHELL/FUNCTIONS/nudges.md)) come here instead of a full
+screen: «да, попапов на сообщение больше не будет, будет точка оранжевая непрочитаного
+сообщения». The queue, the hours and `nudges.json` are the same; «Later» and the delay of
+«Got it» are gone. Read before the update — here without a dot. Read means it has been on
+the screen.
+
+**Letters.** A person answers. The field is closed by the button *Write*: «чтобы поле
+ввода разблокировать, включается статистика. Обязательно.» *Write* asks the server whether
+it accepts (up to 5 s), then comes the consent window; the consent turns statistics on and
+opens the field. Turning statistics off closes the field, unlinks the device and needs a new
+consent later; the draft and the letters stay.
+
+- `no_backup/ai_chat/author.json`: `head` (`kind: author`, `last`, `unseen`, `state`),
+  `agreed`, `wrote`, `open`, `closed`, `checked`, `draft`, `entries`. No backup, snapshot
+  or workspace takes it.
+- A letter is on the disk before it is on the net; letters go one by one in the order of
+  writing. After a restart the app does not send by itself, *Try again* does, with the
+  same `id`.
+- A rude letter comes back rewritten: its `text` and `note` are shown, the typed text is
+  erased. «если там грубости написаны … она переписывает сообщение нежно и показывает что
+  отправила»
+- Closed for everyone or muted: a line instead of the field, new answers still come: «Я им
+  писать могу, они мне писать не могут.»
+- The device token is one with the AI chat and outlives it while the server knows the
+  letters (`wrote`).
+- The answers are asked for with the common question of the device. No consent or never
+  written — the letters give no reason to ask.
+- Keys and links in a letter are not cut out; the app log has no text of letters.
 
 ## Writing while the assistant works (owner, 2026-12-23)
 

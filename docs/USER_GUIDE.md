@@ -95,6 +95,7 @@ code — about the logic and the order in which to set things up.
   - [Lookahead and lookbehind negate part of a condition](#lookahead-and-lookbehind-negate-part-of-a-condition)
   - [The filter ignores case and matches anywhere in the name](#the-filter-ignores-case-and-matches-anywhere-in-the-name)
 - [AI chat: an assistant sets up the app and finds problems](#ai-chat-an-assistant-sets-up-the-app-and-finds-problems)
+- [The L×Box chat: news and messages to us](#the-lbox-chat-news-and-messages-to-us)
 - [Quick connect: the VPN turns on without opening the app](#quick-connect-the-vpn-turns-on-without-opening-the-app)
 - [Automation: the VPN turns on by events](ADVANCED_USER_GUIDE.md#automation-the-vpn-turns-on-by-events)
 - [App language](#app-language)
@@ -2443,7 +2444,7 @@ Enable turns the check on, Skip turns it off. If you close the question with
 the Back button, the check turns on for a GitHub install and stays off for a
 Google Play or F-Droid install: the store installs updates there. While the
 option is off, the app contacts GitHub neither for updates nor for the
-author's messages on the home screen: they come from a copy inside the app.
+news of the L×Box chat: they come from a copy inside the app.
 
 **Auto-ping after connect** pings the nodes of the direction selected on the
 home screen 5 seconds after connecting: during this pause the core brings up
@@ -3710,7 +3711,7 @@ yet: connect to see the numbers.
 
 ## AI chat: an assistant sets up the app and finds problems
 
-Menu → **AI chat**. Describe the task or the problem in your own words, for example:
+Menu → **Chats** → **Ask AI**. Describe the task or the problem in your own words, for example:
 “YouTube does not open through the VPN, find out why”. The assistant reads the
 settings and logs, finds the cause and offers the changes.
 
@@ -3726,7 +3727,8 @@ There are two ways to connect the chat:
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. It always asks before
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The two buttons over the message field show
+and change how smart the assistant is and whether it asks. It always asks before
 deleting data.
 
 | Button | What it does |
@@ -3734,12 +3736,52 @@ deleting data.
 | **Undo these** | Takes back the last card of changes |
 | **Undo all** | Returns the settings to how they were before the first change |
 | The square in place of Send | Stops: the action in progress finishes, no new ones start |
-| The gear → **Turn off AI chat** | Turns the chat off and erases the conversation and the key from the phone |
+| The gear → **Turn off AI chat** | Turns the chat off and erases all conversations and the key from the phone |
+
+### Several conversations
+
+**Chats** keeps the last 50 conversations on the phone. **Ask AI** starts a new one, the
+others stay and go on: an answer comes to its own conversation. An orange dot marks what
+you have not read yet: on the menu button, at **Chats** and at the conversation.
+
+- The settings are changed by one conversation at a time, the others wait for their turn.
+  **Undo all** is in the one that changed them last.
+- The buttons at the top of a conversation: **Compress conversation**, **End
+  conversation**, **Delete conversation**. The last two are also in the list, by a long
+  press.
+- **Compress conversation** helps in a long talk: the assistant remembers the main things
+  and forgets the details, the whole conversation stays on the screen. With your own model
+  it is one request with your key.
+- **End conversation** says that the task is solved. Write again, and the conversation is
+  open again.
+- The app asks the L×Box server for new messages when you start it and once a day while it is open, and
+  more often until a conversation is ended. A message from the L×Box team comes to the conversation
+  it is about, also to an ended one; if you have deleted it, to the **L×Box** chat with a line about
+  which conversation it was.
+- A conversation can only be read when its last message is more than 30 days old, when it
+  was held with another promo code, or when the server no longer keeps it.
 
 AI makes mistakes: check what matters. The requests are prepared by the L×Box chat
 server, the key goes only to the service you chose. Keys and passwords are cut out of
 the settings, logs go as they are. What is sent, who sees it and how long it is kept is
 in the [AI Policy](AI_POLICY.md).
+
+## The L×Box chat: news and messages to us
+
+Menu → **Chats** → **L×Box**, the first line; it is always there, also without the AI
+chat. News and tips come here one by one while you use the VPN, with an orange dot and no
+pop-ups.
+
+A person answers here, not an AI. To write, press **Write** and agree: your messages will
+go to the L×Box server, and usage statistics will be turned on. An AI checks a message
+before it is sent and rewrites a rude one politely; the chat shows what was sent. The
+answer comes to the same chat, not at once.
+
+- **Not sent** — there was no connection; **Try again** sends the same message.
+- Do not send keys and passwords here: a person sees the message as it is.
+- Sometimes writing is closed; the news and the answers still come.
+- Turning **Share usage statistics** off closes writing, and an answer that has not come
+  yet will not come. What was written stays on the phone.
 
 ## Quick connect: the VPN turns on without opening the app
 
