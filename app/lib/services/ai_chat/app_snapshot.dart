@@ -10,6 +10,7 @@ import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
 import '../settings_storage.dart';
 import '../url_launcher.dart';
+import '../url_mask.dart' show publicLinkKeys;
 import 'batch_runner.dart';
 import 'data_kinds.dart';
 import 'network_facts.dart';
@@ -21,7 +22,8 @@ const int kAiFullServers = 50;
 
 /// Подписка больше этого — длинный список из непонятного источника: по одному
 /// идут только включённые и вошедшие в конфиг, прочие числом (`not_listed`).
-/// С открытого сайта — все: тел у них нет (решения владельца, 25.12).
+/// Ссылка у неё открыта: «это 100% какой-то публичный файл». С открытого сайта
+/// идут все, но без тел (решения владельца, 25.12).
 const int kAiLongSource = 500;
 
 /// Переменные, которые не настройки: сохранённый ответ сети и история Wi-Fi
@@ -94,7 +96,8 @@ class AiAppSnapshot {
         for (final e in sub?.entries ?? const <SubscriptionEntry>[])
           if (e.list case final SubscriptionServers l
               when l.nodes.length > kAiLongSource && !public.contains(l.id))
-            l.id,
+            // Ключ в ссылке на открытый сайт скрыт и тут.
+            l.id: publicLinkKeys(l.url) == null ? l.url : null,
     };
 
     Future<Map<String, Object?>> form(
@@ -115,7 +118,10 @@ class AiAppSnapshot {
       }) as Map;
       if (whole && allServers) {
         for (final x in rest['sources'] as List? ?? const []) {
-          if (x is Map && public.contains(x['id'])) x['bodies'] = false;
+          if (x is! Map) continue;
+          if (public.contains(x['id'])) x['bodies'] = false;
+          // Только здесь: в журнале, сообщениях и ответах API она скрыта.
+          if (large[x['id']] case final url?) x['url'] = aiOpenListUrl(url);
         }
       }
       final listed = [
@@ -147,7 +153,7 @@ class AiAppSnapshot {
 
     final without = {
       for (final f in nodes)
-        if (large.contains(f.list.id) &&
+        if (large.containsKey(f.list.id) &&
             !f.enabled &&
             built!.stateOf(f)['in_config'] != true)
           f,

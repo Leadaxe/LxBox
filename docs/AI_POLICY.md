@@ -129,7 +129,13 @@ In settings and configs the app replaces keys, passwords and the secret part of
 subscription links with labels before sending; the addresses of servers and of
 subscription sites stay visible. Links to public sites — GitHub, Wikipedia, Telegram
 and the like — are sent whole, only a password or a key in their parameters is cut
-out. Names and addresses of Wi-Fi networks are replaced with labels too, in
+out.
+
+A subscription link is hidden. It is sent open in two cases: the subscription is on a
+public site such as GitHub, or it has more than 500 servers: we take such a list for a
+public one. A name and a password in the address itself are cut out even then.
+
+Names and addresses of Wi-Fi networks are replaced with labels too, in
 the logs as well; nothing else is cut out of the logs. A password typed
 as plain text in a message may not be recognised — do not write passwords in the
 chat.

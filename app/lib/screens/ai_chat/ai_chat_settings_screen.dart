@@ -174,7 +174,7 @@ class AiChatSettingsScreen extends StatelessWidget {
               row(
                 Icons.description_outlined,
                 getLocalText.s("Read configs"),
-                getLocalText.s("Servers, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out."),
+                getLocalText.s("Servers, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out; a list of more than 500 servers goes with an open link."),
                 p.config,
                 (v) => p.copyWith(config: v),
               ),

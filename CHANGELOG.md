@@ -39,6 +39,14 @@
 
 ### Changed
 
+- **The AI chat may send all your servers whole.** If the chat server asks for
+  them, every server goes with its settings, keys hidden. A subscription on GitHub
+  goes as a link and a line about each server. The link of a list of more than 500
+  servers goes open too, without a password. (RU: AI-чат может отправить все ваши
+  серверы целиком. Если сервер чата их запросит, каждый уйдёт со своими
+  настройками, ключи скрыты. Подписка с GitHub уходит ссылкой и строкой о каждом
+  сервере. Ссылка списка, где больше 500 серверов, тоже уходит открытой, без
+  пароля.)
 - **The app log no longer shows harmless delays as errors.** Requests the VPN
   service answered late, as after the phone starts, are one plain line. A list
   not downloaded for lack of a connection is a warning: the app tries again. Red
