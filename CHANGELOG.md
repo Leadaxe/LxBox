@@ -107,6 +107,11 @@
 
 ### Fixed
 
+- **A server switched on again no longer shows the old reason of the core.** The
+  red line stayed when the AI chat or an automation switched the server on.
+  (RU: У снова включённого сервера больше не висит старая причина ядра. Красная
+  строка оставалась, если сервер включил AI-чат или автоматизация.)
+
 - **A DNS rule works by domains; IP addresses in its list no longer matter.**
   With a list of both, only its domains go to the server of the rule: the
   addresses used to send other sites' queries there too. A list of IP addresses

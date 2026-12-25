@@ -1709,7 +1709,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
     for (final i in memberIndexes) {
       if (i < 0 || i >= members.length) continue;
       if (members[i].enabled == enabled) continue;
-      members[i] = members[i].copyWith(enabled: enabled);
+      final node = members[i].node;
+      members[i] = members[i].copyWith(
+        enabled: enabled,
+        // Фича 478 — включение человеком снимает вердикт ядра.
+        warnings: enabled ? dropVerdict(members[i].warnings) : null,
+      );
+      if (enabled && node != null) unstampCoreRejected(node);
       changed = true;
     }
     if (!changed) return;
