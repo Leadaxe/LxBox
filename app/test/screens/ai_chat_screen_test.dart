@@ -1407,7 +1407,9 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_open_outlined), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -750));
+    // Сколько до уровня крутить, зависит от длины подсказок выше.
+    await tester.dragUntilVisible(find.text('High'),
+        find.byType(ListView).last, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('High'), findsOneWidget);
   });
