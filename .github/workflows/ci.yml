@@ -407,6 +407,9 @@ jobs:
       - name: Fetch sing-box-lx core (libbox.aar)
         if: steps.changed.outputs.run == 'true'
         working-directory: .
+        env:
+          # Пробное ядро (app/android/libbox.run) скачивается через gh.
+          GH_TOKEN: ${{ github.token }}
         run: ./scripts/fetch-libbox.sh
 
       - name: Flutter version pin
@@ -483,29 +486,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$CORE_RUN" ]; then
-            # Страница выпуска ядра ещё не вышла (ждёт сборок macOS), а AAR уже
-            # собран тем же прогоном: берём его из артефакта и сверяем с суммой.
-            # Файл app/android/libbox.run: «<версия> <номер прогона> <sha256>».
-            VER="$(tr -d '[:space:]' < app/android/libbox.version)"
-            URL="https://github.com/Leadaxe/sing-box-lx/releases/download/$VER/SHA256SUMS"
-            if [ -f app/android/libbox.run ] && ! curl -fsSL -o /dev/null "$URL"; then
-              read -r RUN_VER RUN_ID RUN_SHA < app/android/libbox.run
-              [ "$RUN_VER" = "$VER" ] || { echo "::error::libbox.run is for $RUN_VER, the pin is $VER"; exit 1; }
-              TMP="$(mktemp -d)"
-              # Выпускной прогон кладёт AAR в dist-android, пробный — в
-              # android-aar-*; имя файла у них разное, поэтому нужный находит сумма.
-              gh run download "$RUN_ID" -R Leadaxe/sing-box-lx -p 'dist-android' -p 'android-aar-*' -D "$TMP"
-              AAR=""
-              while IFS= read -r f; do
-                if echo "$RUN_SHA  $f" | sha256sum -c --status -; then AAR="$f"; fi
-              done < <(find "$TMP" -name '*.aar')
-              [ -n "$AAR" ] || { echo "::error::no AAR with sha256 $RUN_SHA in run $RUN_ID"; exit 1; }
-              mkdir -p app/android/app/libs
-              cp "$AAR" app/android/app/libs/libbox.aar
-              printf '%s' "$VER" > app/android/app/libs/.libbox.version
-              echo "::notice::core $VER from sing-box-lx run $RUN_ID"
-              exit 0
-            fi
             ./scripts/fetch-libbox.sh
             exit 0
           fi
