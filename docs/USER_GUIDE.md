@@ -1585,7 +1585,7 @@ it never goes out with its own country instead.
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
-| Server address | IPv4. A server with an IPv6 address does not work with it yet |
+| Server address | IPv4 or IPv6. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
 | Jump server | A standalone server, a server in a folder or a Direction of servers only. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |

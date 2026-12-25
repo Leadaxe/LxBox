@@ -18,7 +18,8 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
-import '../contract/body_sanitizer.dart' show coreAtLeast, managedConflictOf;
+import '../contract/body_sanitizer.dart'
+    show coreAtLeast, coreKnownAtLeast, managedConflictOf;
 import '../contract/registry.dart';
 import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag;
 import '../l10n/locale_controller.dart';
@@ -28,7 +29,8 @@ const String kHandshakeDetourKey = 'handshake_detour';
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
 
-/// Ключ несовместим с самим узлом: свой detour, HTTP/2, адрес IPv6, профиль.
+/// Ключ несовместим с самим узлом: свой detour, HTTP/2, профиль, адрес IPv6
+/// (на ядре младше [kHandshakeDetourIpv6MinCore] или без своего IPv6).
 const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
 
 /// Ядро ключа не знает.
@@ -41,6 +43,11 @@ const String kChainHopHandshakeDetourCode = 'chain_hop_handshake_detour';
 /// Первая версия ядра с ключом. Действует, пока реестр контракта о ключе не
 /// знает: дальше порог (`min_core`) судит он.
 const String kHandshakeDetourMinCore = '1.15.0-lx.1-rc.10';
+
+/// Первая версия ядра, которая открывает туннель через помощника и к серверу с
+/// адресом IPv6. Реестр (контракт 1.1.270) порога не несёт и отказывает такому
+/// адресу всегда, поэтому порог здесь.
+const String kHandshakeDetourIpv6MinCore = '1.15.0-lx.1-rc.13';
 
 const _oldType = 'masque';
 const _newType = 'masque-client';
@@ -95,6 +102,7 @@ enum HandshakeConflict {
   profile('it works only with Cloudflare WARP'),
   http2('it works only over HTTP/3'),
   ipv6('it needs an IPv4 server address'),
+  ownIpv6('with an IPv6 server address the node needs its own IPv6 address'),
   protocol('the protocol of the node does not support it');
 
   const HandshakeConflict(this.reason);
@@ -102,6 +110,31 @@ enum HandshakeConflict {
 }
 
 HandshakeConflict? handshakeConflictOf(
+  Map<String, dynamic> body, {
+  required bool hasDetour,
+  required String coreVersion,
+}) {
+  final c = _conflictOf(body, hasDetour: hasDetour);
+  if (c != HandshakeConflict.ipv6 ||
+      !coreKnownAtLeast(coreVersion, kHandshakeDetourIpv6MinCore)) {
+    return c;
+  }
+  return _hasOwnIpv6(body) ? null : HandshakeConflict.ownIpv6;
+}
+
+/// Есть ли у узла свой адрес IPv6 в туннеле: без него ядро с сервером IPv6
+/// отвергает конфиг целиком.
+bool _hasOwnIpv6(Map<String, dynamic> body) {
+  final address = body['address'];
+  return [
+    body['ipv6'],
+    if (address is List) ...address else address,
+  ].any((a) => a is String && a.contains(':'));
+}
+
+/// Проверка адреса сервера стоит последней и в реестре, и здесь: ответ
+/// [HandshakeConflict.ipv6] значит, что прочее совместимо.
+HandshakeConflict? _conflictOf(
   Map<String, dynamic> body, {
   required bool hasDetour,
 }) {
@@ -149,7 +182,8 @@ HandshakeRefusal? handshakeRefusal(
   required bool hasDetour,
   required String coreVersion,
 }) {
-  final conflict = handshakeConflictOf(body, hasDetour: hasDetour);
+  final conflict = handshakeConflictOf(body,
+      hasDetour: hasDetour, coreVersion: coreVersion);
   if (conflict != null) {
     return (code: kHandshakeDetourConflictCode, reason: conflict.reason);
   }
@@ -194,6 +228,10 @@ RegistryWarning handshakeDropCode(HandshakeDrop d) {
       };
       if (by?.reason == d.reason) shown = c['reason_ru'] as String?;
     }
+  }
+  if (d.reason == HandshakeConflict.ownIpv6.reason) {
+    shown = getLocalText.s(
+        "with an IPv6 server address the node needs its own IPv6 address");
   }
   return RegistryWarning(
     code: d.code,

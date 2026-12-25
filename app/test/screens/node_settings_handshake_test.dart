@@ -12,6 +12,8 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/builder/core_chain_capability.dart'
+    show CoreVersionCache;
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -220,9 +222,9 @@ void main() {
         (h) => _server('w', _warp(extra: '&vhttp=h2'), helper: h),
         'Works only over HTTP/3'
       ),
-      'IPv6': (
+      'IPv6 без своего IPv6': (
         (h) => _server('w', _warp(host: '[2606:4700:103::2]'), helper: h),
-        'Needs an IPv4 server address'
+        'With an IPv6 server address, this server also needs its own IPv6 address'
       ),
       'профиль': (
         (h) => _server('w', _warp().replaceFirst('=cloudflare', '=standard'),
@@ -248,6 +250,23 @@ void main() {
             findsOneWidget);
       });
     });
+  });
+
+  testWidgets('IPv6: ядру rc.13 годится, у rc.12 прежняя причина',
+      (tester) async {
+    addTearDown(CoreVersionCache.resetForTest);
+    final v6 = _warp(host: '[2001:db8::2]', extra: '&vhttp=h3')
+        .replaceFirst('%2F32', '%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128');
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('None'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isTrue);
+
+    CoreVersionCache.resetForTest('1.15.0-lx.1-rc.12');
+    await tester.pumpWidget(const SizedBox());
+    SettingsStorage.resetCacheForTesting();
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('Needs an IPv4 server address'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isFalse);
   });
 
   testWidgets('помощник пропал или ведёт обратно — красный текст',

@@ -36,6 +36,13 @@
   itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
   (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
   само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
+- **Handshake detour works with a WARP server on IPv6.** Both the phone and the
+  jump server need IPv6; the first connection sometimes takes a couple of
+  seconds longer. The Tunnel section says in plain words why the opening through
+  the jump server failed. (RU: Handshake detour работает и с сервером WARP по
+  IPv6. IPv6 нужен и у телефона, и у jump-сервера; первое подключение иногда на
+  пару секунд дольше. Раздел «Туннель» понятными словами говорит, почему не
+  удалось открыть WARP через jump-сервер.)
 
 ### Changed
 
@@ -117,8 +124,22 @@
   longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
   чтение» и «Буферы отправки по MTU». Новое ядро берёт памяти столько, сколько
   нужно пакету, и они больше ни на что не влияли.)
+- **An AmneziaWG server with a wrong setting is switched off with the reason.**
+  This is about h1–h4, i1–i5 and sizes. Such a server used to stay on the list as
+  a working one and never connected. (RU: Сервер AmneziaWG с ошибкой в настройке
+  выключается, и причина видна. Речь о h1–h4, i1–i5 и размерах. Раньше такой
+  сервер стоял в списке как рабочий и никогда не подключался.)
 
 ### Fixed
+
+- **WARP with a handshake detour loads sites right after it connects on a bad
+  line.** The tunnel looked open while the first requests hung. It now opens
+  again by itself, so *Connecting…* may stay for 10–15 seconds. IPv6 inside the
+  tunnel no longer disappears after some connections. (RU: WARP с Handshake
+  detour грузит сайты сразу после подключения и на плохой линии. Туннель
+  выглядел открытым, а первые запросы висели. Теперь он сам открывается заново,
+  поэтому «Подключение…» может держаться 10–15 секунд. IPv6 внутри туннеля
+  больше не пропадает после части подключений.)
 
 - **The AI assistant no longer says that a server is missing when it is there.**
   It used to get the first 200 servers only; now it gets a line about each one,

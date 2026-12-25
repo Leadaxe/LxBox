@@ -222,6 +222,10 @@ class CoreVersionCache {
   /// Версия ядра, с которым собран APK, — строкой, как у `Libbox.version()`.
   static final String bundled = kCoreBuildTagsPin.substring(1);
 
+  /// То же без запроса к ядру — для экрана: ответ ядра, а пока его нет —
+  /// версия вкомпилированного.
+  static String get known => _cached.isEmpty ? bundled : _cached;
+
   /// Спросить ядро, если ещё не спрашивали. [read] — источник строки
   /// (в приложении `BoxVpnClient.getCoreVersion`, в тестах — заглушка).
   static Future<String> ensure(Future<String> Function() read) async {

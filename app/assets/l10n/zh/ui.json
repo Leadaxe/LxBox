@@ -2334,6 +2334,21 @@
   "Needs an IPv4 server address": {
     "value": "需要 IPv4 服务器地址"
   },
+  "With an IPv6 server address, this server also needs its own IPv6 address": {
+    "value": "使用 IPv6 服务器地址时，此服务器自身也需要 IPv6 地址"
+  },
+  "with an IPv6 server address the node needs its own IPv6 address": {
+    "value": "使用 IPv6 服务器地址时，节点自身也需要 IPv6 地址"
+  },
+  "The WARP address is IPv6, so the jump server has to support IPv6 too": {
+    "value": "WARP 地址为 IPv6，因此跳板服务器也必须支持 IPv6"
+  },
+  "WARP stopped answering when the tunnel moved from the jump server to the direct line": {
+    "value": "隧道从跳板服务器切换到直连线路后，WARP 停止响应"
+  },
+  "No IP address found for the name of the WARP server": {
+    "value": "未找到 WARP 服务器名称对应的 IP 地址"
+  },
   "Works only with Cloudflare WARP": {
     "value": "仅支持 Cloudflare WARP"
   },

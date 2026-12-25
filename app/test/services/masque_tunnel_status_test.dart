@@ -131,6 +131,24 @@ void main() {
       expect(v(const CcMasqueStatus(state: 'connecting')).lines, isEmpty);
     });
 
+    test('отказы jump-сервера — понятной фразой и текстом ядра', () {
+      for (final (error, plain) in [
+        (
+          'handshake through de: EOF; the server address is IPv6, '
+              'the jump server has to support IPv6',
+          'has to support IPv6 too'
+        ),
+        (
+          'move to the direct line: the server went silent after the first answer',
+          'stopped answering'
+        ),
+        ('the server has no IPv4 or IPv6 address: warp.example', 'No IP address'),
+      ]) {
+        expect(masqueErrorText(error), allOf(contains(plain), contains('($error)')));
+      }
+      expect(masqueErrorText('timeout'), 'timeout');
+    });
+
     test('asleep, незнакомое, пустое', () {
       const asleep = CcMasqueStatus(state: 'asleep', lastError: 'x');
       expect(v(asleep).dot, MasqueTunnelDot.grey);
