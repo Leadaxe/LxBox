@@ -93,6 +93,23 @@ List<NodeSpec>? acceptsOwnUnknownType(DecodedBody decoded) {
   return own;
 }
 
+/// Узлы вставки в папку. Член папки — свой источник, как и свой сервер, и
+/// правило для незнакомого типа (§585) у них одно: рядом со знакомыми узлами
+/// он принимается, сам по себе — ровно один ([acceptsOwnUnknownType]).
+List<NodeSpec> parseForFolder(
+  DecodedBody decoded, {
+  String? nameHint,
+  List<NodeWarning>? dropped,
+}) {
+  final nodes = parseAll(decoded, nameHint: nameHint, dropped: dropped);
+  if (nodes.isEmpty) return acceptsOwnUnknownType(decoded) ?? nodes;
+  if (decoded is! JsonConfig || decoded.source.mapper != 'singbox') {
+    return nodes;
+  }
+  final own = parseAll(decoded, nameHint: nameHint, own: true);
+  return own.any((n) => n is UnknownTypeSpec) ? own : nodes;
+}
+
 List<NodeSpec> _parseAllAnnotated(
   DecodedBody decoded,
   String? nameHint,

@@ -2627,6 +2627,49 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return false;
   }
 
+  /// Узлы, включённые [restoreMasqueRejects] в этом запуске: плашка прошлой
+  /// сборки о них уже неверна.
+  Set<CoreRejectNodeRef> get masqueRestored => _masqueRestored;
+  Set<CoreRejectNodeRef> _masqueRestored = const {};
+
+  /// Один раз на хранилище: включить серверы MASQUE, которые выключил дефект
+  /// 2.27.0 ([restoreMasqueRejectsIn]). Зовёт окно после регидрации и до
+  /// решения о пересборке: включение поднимает [configDirty], и серверы
+  /// попадают в первый же конфиг. Не бросает; сбой или подписка, узлов которой
+  /// ещё нет, — повтор при следующем открытии окна.
+  Future<void> restoreMasqueRejects() async {
+    try {
+      if (stale || await SettingsStorage.getMasqueRejectsRestored()) return;
+      final refs = <CoreRejectNodeRef>{};
+      var undecided = false;
+      for (final e in List<SubscriptionEntry>.of(_entries)) {
+        var r = restoreMasqueRejectsIn(e.list);
+        if (r.undecided) {
+          // Выключенную подписку старт не разбирает.
+          await ensureHydrated(e);
+          if (stale) return;
+          r = restoreMasqueRejectsIn(e.list);
+        }
+        undecided |= r.undecided;
+        if (r.refs.isEmpty) continue;
+        e._replaceList(r.list);
+        refs.addAll(r.refs);
+      }
+      if (refs.isNotEmpty) {
+        _masqueRestored = refs;
+        await _persist();
+        notifyListeners();
+        AppLog.I.info('WARP over MASQUE: ${refs.length} server(s) switched off '
+            'by "unknown outbound type: masque" are on again');
+      }
+      if (!undecided && !stale) {
+        await SettingsStorage.markMasqueRejectsRestored();
+      }
+    } catch (e) {
+      AppLog.I.warning('WARP over MASQUE: servers not switched on: $e');
+    }
+  }
+
   Future<void> replaceList(int index, ServerList next) async {
     if (index < 0 || index >= _entries.length) return;
     final prev = _entries[index].list;

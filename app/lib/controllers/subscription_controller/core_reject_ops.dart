@@ -455,6 +455,69 @@ VerdictApply revertVerdict(ServerList list, NodeSpec node) {
   }
 }
 
+/// Отказ ядра, которым дефект 2.27.0 выключал рабочие серверы WARP по MASQUE:
+/// конфиг, собранный без окна, нёс старый тип узла.
+final _masqueTypeReject = RegExp(r'unknown outbound type: masque(?![\w-])');
+
+bool isMasqueTypeReject(String reason) => _masqueTypeReject.hasMatch(reason);
+
+/// Включить узлы MASQUE источника [list], выключенные этим дефектом
+/// ([isMasqueTypeReject]); узел — сам MASQUE либо идёт через своё звено MASQUE:
+/// ядро называет звено, выключается узел. Выключенный человеком вердикта не
+/// имеет (ручное включение его стирает) и сюда не попадает.
+///
+/// [refs] — включённые узлы. [undecided] — вердикт есть, а узлы подписки не
+/// загружены: тип неизвестен, решать рано.
+({ServerList list, List<CoreRejectNodeRef> refs, bool undecided})
+    restoreMasqueRejectsIn(ServerList list) {
+  bool hit(List<StoredWarning>? ws) =>
+      ws != null &&
+      ws.any((w) => w.isCoreRejected && isMasqueTypeReject(w.reason));
+  bool masque(NodeSpec n) {
+    for (NodeSpec? s = n; s != null; s = s.chained) {
+      if (s is MasqueSpec) return true;
+    }
+    return false;
+  }
+
+  final nodes = <NodeSpec>[];
+  var undecided = false;
+  switch (list) {
+    case SubscriptionServers():
+      final ids = {
+        for (final e in list.nodeWarnings.entries)
+          if (hit(e.value) && list.disabledHashes.containsKey(e.key)) e.key,
+      };
+      if (ids.isEmpty) break;
+      undecided = list.nodes.isEmpty;
+      final byNode = sourceNodeIdentities(list.nodes);
+      nodes.addAll([
+        for (final e in byNode.entries)
+          if (ids.contains(e.value) && masque(e.key)) e.key,
+      ]);
+    case FolderServers():
+      nodes.addAll([
+        for (final m in list.members)
+          if (!m.enabled && hit(m.warnings))
+            if (m.node case final n? when masque(n)) n,
+      ]);
+    case UserServer():
+      if (list.enabled || !hit(list.warnings)) break;
+      if (list.nodes.where(masque).firstOrNull case final n?) nodes.add(n);
+  }
+  final refs = <CoreRejectNodeRef>[];
+  var next = list;
+  for (final n in nodes) {
+    final ref = nodeRefFor(list, n);
+    final r = revertVerdict(next, n);
+    if (!r.changed) continue;
+    next = r.list;
+    unstampCoreRejected(n);
+    if (ref != null) refs.add(ref);
+  }
+  return (list: next, refs: refs, undecided: undecided);
+}
+
 /// GC оверлея `warnings` вместе с `disabledHashes` (спека 478 §3b).
 Map<String, List<StoredWarning>> gcNodeWarnings(
   Map<String, List<StoredWarning>> warnings,

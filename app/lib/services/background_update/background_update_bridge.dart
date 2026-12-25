@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../controllers/subscription_controller/core_reject_ops.dart'
+    show isMasqueTypeReject;
 import '../../models/core_reject_verdict.dart';
 import '../../models/server_list.dart';
 import '../../vpn/box_vpn_client.dart' show CoreCheck;
@@ -234,11 +236,26 @@ class BackgroundUpdateBridge {
   /// Главный экран после бутстрапа: отметка, снятая [restoreNotice], —
   /// синяя плашка; узлы, выключенные проходом перед перезапуском, — та же
   /// плашка, что у перезапуска из окна (818); отказ ядра — [onRefusal].
-  static void applyPendingNotice({void Function(String refusal)? onRefusal}) {
+  ///
+  /// [restored] — узлы, которые окно уже включило обратно
+  /// (`SubscriptionController.restoreMasqueRejects`): в плашке их нет, и отказ
+  /// ядра из-за типа `masque` не показывается.
+  static void applyPendingNotice({
+    void Function(String refusal)? onRefusal,
+    Set<CoreRejectNodeRef> restored = const {},
+  }) {
     final servers = _pendingServers;
     final ruleSets = _pendingRuleSets;
-    final disabled = _pendingDisabled;
-    final refusal = _pendingRefusal;
+    final disabled = [
+      for (final d in _pendingDisabled)
+        if (!restored.contains(d.ref)) d,
+    ];
+    final pending = _pendingRefusal;
+    final refusal = restored.isNotEmpty &&
+            pending != null &&
+            isMasqueTypeReject(pending)
+        ? null
+        : pending;
     _pendingServers = null;
     _pendingRuleSets = false;
     _pendingDisabled = const [];
