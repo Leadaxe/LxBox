@@ -1349,7 +1349,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.lock_open_outlined), findsOneWidget);
-    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -750));
     await tester.pumpAndSettle();
     expect(find.text('High'), findsOneWidget);
   });
@@ -1393,7 +1393,7 @@ void main() {
     expect(find.text('AB2C-3D4E-5FGH'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.copy_outlined).first);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
     await tester.pumpAndSettle();
     expect(chat.supportId, matches(RegExp(r'^LX-[0-9A-F]{4}-[0-9A-F]{4}$')));
     expect(find.text(chat.supportId!), findsOneWidget);

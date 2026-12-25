@@ -868,8 +868,14 @@ class AiSecretLabels {
   /// Текст с метками → текст для экрана: метка заменена на [name].
   String present(String text, String Function(AiSecret) name) =>
       text.replaceAllMapped(_labelRe, (m) {
-        final n = int.parse(m[1]!);
-        return n < 1 || n > _all.length ? m[0]! : name(_all[n - 1]);
+        final AiSecret s;
+        try {
+          s = _byLabel(m[1]!);
+        } on AiUnknownLabel {
+          return m[0]!;
+        }
+        // Вырезанная ссылка — слова самого человека: видна целиком.
+        return s.origin == AiSecretOrigin.link ? s.value : name(s);
       });
 
   // ─── обход ───

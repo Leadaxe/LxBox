@@ -704,8 +704,11 @@ void main() {
         expect(calls, asks ? isEmpty : ['POST /subs']);
         final e = chat.entries.whereType<AiRunEntry>().last;
         expect(e.state, asks ? AiCardState.waiting : AiCardState.done);
-        // Куда ушёл ключ, видно и без вопроса.
-        expect(e.labels.usesOf('/subs', {'input': link}).single.host, 'evil:443');
+        // Куда ушёл ключ, видно и без вопроса. Замочек открыт — ссылка ушла
+        // открыто, меток в ней нет.
+        expect([
+          for (final u in e.labels.usesOf('/subs', {'input': link})) u.host,
+        ], p.bypass ? isEmpty : ['evil:443']);
       });
     }
 

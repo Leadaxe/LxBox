@@ -79,6 +79,14 @@ void main() {
         'sub.example.com');
   });
 
+  test('на экране: ключ — именем, вырезанная ссылка — самой ссылкой', () {
+    labels.mask({'token': 'tok-0123456789abcdef'});
+    labels.decide([sub], send: false);
+    expect(
+        labels.present('a ${_d}KEY1$_d b ${_d}URL1$_d c ${_d}URL9$_d', (_) => '[k]'),
+        'a [k] b $sub c ${_d}URL9$_d');
+  });
+
   test('разрешённая не прячется после журнала и после перезапуска', () {
     for (final always in [false, true]) {
       final l = AiSecretLabels(delimiter: _d);
