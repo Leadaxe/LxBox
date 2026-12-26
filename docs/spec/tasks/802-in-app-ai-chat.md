@@ -1161,6 +1161,10 @@ checked on it:
   (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
   `in_config` (`true`, `false`; `null` — unknown: there is no config yet),
   `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
+  Each Direction carries `exit_count`, `exits` (up to 20 tags; all of
+  them in `GET /directions/{tag}`), `exits_from` (`core` — the running
+  config, `config` — the last built one, with the VPN off), `config_stale` and `auto_selected`, the
+  same as in `GET /directions`; not known is `null`, not zero.
   The owner, 25.12: it was not clear whether a server is on and would get into the build.
 - With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
   `servers_in_settings` counts the servers in the settings.
