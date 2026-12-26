@@ -23,7 +23,7 @@ The URL Check tab becomes **Address check**. The owner approved the drawing on
   it matched, the other sets that hold the address, the address from DNS. A new
   address, app or depth removes the result.
 - The depth decides what is shown. Route: only "Where it goes", the site is not
-  opened. DNS: only the address from DNS. Connect and Full: "Where it goes", then
+  opened. DNS: only the address from DNS. Connection only and Full: "Where it goes", then
   DNS, Connection, TLS and Response; each step opens the core's stages.
 - After a connection the block shows the way it really took (the `route`, `group`
   and `dial` stages); the arrow of its first row opens those stages. A different rule

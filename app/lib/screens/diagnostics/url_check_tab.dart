@@ -405,7 +405,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   static String _depthName(ConnectionTestDepth d) => switch (d) {
         ConnectionTestDepth.http => getLocalText.s("Full"),
-        ConnectionTestDepth.connect => getLocalText.s("Connect"),
+        ConnectionTestDepth.connect => getLocalText.s("Connection only"),
         ConnectionTestDepth.route => getLocalText.s("Route"),
         ConnectionTestDepth.dns => getLocalText.s("DNS"),
       };
@@ -640,7 +640,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
           child: Text(
               getLocalText.s(
-                  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule."),
+                  "A connection alone sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule."),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
         ),
@@ -1006,8 +1006,10 @@ String? dnsStepAnswer(ConnectionTestTrace part) {
 
 /// Чем кончился этап, по его верхним стадиям: `failed` — хоть одна упала, `ok` —
 /// прошёл, `skipped` — до него не дошло. Адрес открылся — неудачные попытки по
-/// дороге (второй запрос DNS, запасное соединение) отказом не считаются.
+/// дороге (второй запрос DNS, запасное соединение) отказом не считаются. DNS дал
+/// адрес — этап прошёл, что бы ни ответили запросы других типов.
 StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
+  if (dnsStepAnswer(part) != null) return StageResult.ok;
   final r = trace.result;
   if (r != null && part.stage(r.rootCause) != null) return StageResult.failed;
   final passed = r != null && r.error.isEmpty && r.rootCause == 0;

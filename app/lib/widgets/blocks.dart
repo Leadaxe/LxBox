@@ -1,3 +1,5 @@
+import 'dart:io' show InternetAddress;
+
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
@@ -313,6 +315,8 @@ class BlockSwitchRow extends StatelessWidget {
 }
 
 /// Строка с выбранным значением справа; нажатие открывает выбор или поле.
+/// Значение, которому справа тесно, целиком уходит под название: число или имя
+/// не рвётся и не обрезается.
 class BlockValueRow extends StatelessWidget {
   const BlockValueRow({
     super.key,
@@ -329,10 +333,56 @@ class BlockValueRow extends StatelessWidget {
   final VoidCallback? onTap;
   final bool enabled;
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _line(BuildContext context, double width) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
+    final titleStyle = theme.textTheme.bodyLarge
+        ?.copyWith(fontWeight: FontWeight.w500, height: 1.25, letterSpacing: 0);
+    final valueStyle = theme.textTheme.bodyMedium?.copyWith(color: muted);
+    double widthOf(String text, TextStyle? style) {
+      final p = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textScaler: MediaQuery.textScalerOf(context),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final w = p.width;
+      p.dispose();
+      return w.ceilToDouble();
+    }
+
+    final space = width - 8 - (onTap == null ? 0 : 20);
+    // Длинное название уступает значению до двух пятых строки.
+    final left = space - widthOf(title, titleStyle);
+    final aside =
+        widthOf(value, valueStyle) <= (left > space * .4 ? left : space * .4);
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: titleStyle),
+              if (!aside)
+                InternetAddress.tryParse(value) == null
+                    ? Text(value, style: valueStyle)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(value, style: valueStyle)),
+            ],
+          ),
+        ),
+        if (aside) ...[
+          const SizedBox(width: 8),
+          Text(value, softWrap: false, style: valueStyle),
+        ],
+        if (onTap != null) Icon(Icons.chevron_right, size: 20, color: muted),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -341,33 +391,7 @@ class BlockValueRow extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    title,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        height: 1.25,
-                        letterSpacing: 0),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-                  ),
-                ),
-                if (onTap != null)
-                  Icon(Icons.chevron_right, size: 20, color: muted),
-              ],
-            ),
+            LayoutBuilder(builder: (context, box) => _line(context, box.maxWidth)),
             if (subtitle != null && subtitle!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 1, right: 20),
