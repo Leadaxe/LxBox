@@ -55,15 +55,21 @@ void main() {
     expect(shown(tester, find.byType(BlockHint)), isNot(contains('more')));
   });
 
-  testWidgets('значение и стрелка — у правого края, и короткое, и длинное',
-      (tester) async {
-    for (final width in [360.0, 320.0]) {
-      for (final value in ['0', 'com.example.a.very.long.package.name.of.an.app']) {
+  testWidgets('значение — справа, а тесно — целиком под названием; адрес одной '
+      'строкой; стрелка у края', (tester) async {
+    const long = 'com.example.a.very.long.package.name.of.an.app';
+    for (final (title, value, below) in [
+      ('Headers', '0', false),
+      ('Address from DNS', '185.65.148.89', true),
+      ('Address', '2001:db8:1234:5678:9abc:def0:1234:5678', true),
+      ('Rule set', long, true),
+    ]) {
+      for (final width in [360.0, 320.0]) {
         for (final tap in [true, false]) {
           await host(tester, [
             BlockValueRow(
-                title: 'Headers', value: value, onTap: tap ? () {} : null),
-          ], scale: 2, width: width);
+                title: title, value: value, onTap: tap ? () {} : null),
+          ], scale: 1.5, width: width);
           final why = '$width $value $tap';
           expect(tester.takeException(), isNull, reason: why);
           // Поле блока 10 и поле строки 14.
@@ -73,17 +79,20 @@ void main() {
             expect(arrow.right, closeTo(edge, 0.5), reason: why);
             edge = arrow.left;
           }
+          final at = tester.getRect(find.text(value));
+          final name = tester.getRect(find.text(title));
+          expect(at.right, lessThanOrEqualTo(edge + 0.5), reason: why);
+          expect(at.top >= name.bottom, below, reason: why);
+          if (!below) expect(at.right, closeTo(edge, 0.5), reason: why);
           final text = tester.renderObject<RenderParagraph>(find.descendant(
               of: find.text(value), matching: find.byType(RichText)));
-          expect(text.localToGlobal(Offset(text.size.width, 0)).dx,
-              closeTo(edge, 0.5), reason: why);
-          if (value == '0') {
-            final box = text
-                .getBoxesForSelection(
-                    const TextSelection(baseOffset: 0, extentOffset: 1))
-                .single;
-            expect(box.right, closeTo(text.size.width, 0.5), reason: why);
-          }
+          expect(text.didExceedMaxLines, isFalse, reason: why);
+          final lines = {
+            for (final b in text.getBoxesForSelection(TextSelection(
+                baseOffset: 0, extentOffset: value.length)))
+              b.top.round(),
+          };
+          if (value != long) expect(lines, hasLength(1), reason: why);
         }
       }
     }
