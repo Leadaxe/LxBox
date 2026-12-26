@@ -17,7 +17,7 @@ The Android AWG feature branch was written for 1.14. Current Android releases an
 
 ## Verification
 
-Run named profile, backup, builder, bridge and routing checks. Install the matching debug build without clearing data, verify the expected core and capability once installed, then verify ordinary Tailscale and AWG2/3.1 with an independent peer over direct UDP and forced DERP in an isolated tailnet. Verify TLS transfers, UDP, independent VLESS data transport, interactive enrollment, restart and fail-closed routing and DNS. Mobile handoff remains pending. Keep logs, credentials and device identifiers out of published changes.
+Run named profile, backup, builder, bridge and routing checks. Install the matching debug build without clearing data, verify the expected core and capability once installed, then verify ordinary Tailscale and AWG2/3.1 with an independent peer over direct UDP and forced DERP in an isolated tailnet. Verify TLS transfers, UDP, independent VLESS data transport, interactive enrollment, restart and fail-closed routing and DNS. Monitor protected traffic and DNS while handing off to cellular and back to Wi-Fi. Keep logs, credentials and device identifiers out of published changes.
 
 
 ## Recorded checks
@@ -100,7 +100,7 @@ Run named profile, backup, builder, bridge and routing checks. Install the match
   probes passed. Another 40 of 40 passed after restarting the app tunnel with
   its normal log settings. Both runs passed all 20 of their 1,200-byte socket
   probes combined. The transport log showed one initial binding and no peer
-  read EOF during the traced retest. Mobile handoff remains pending.
+  read EOF during the traced retest.
 
 ## Physical rc.13 Wi-Fi acceptance
 
@@ -139,4 +139,21 @@ Run named profile, backup, builder, bridge and routing checks. Install the match
   Renewed keyless approval or restoring the unavailable component brought back
   private TLS. The separate VLESS HTTPS probe kept passing during those checks.
   After the app UI process was closed and reopened, the same background VPN
-  process still carried private TLS. Mobile handoff remains pending.
+  process still carried private TLS.
+
+## Physical rc.13 cellular handoff
+
+- The operator switched from Wi-Fi to cellular and then back to the original
+  Wi-Fi with AWG 3.1 forced DERP through VLESS running. Android reported the
+  expected sequence of underlay transports. All 56 samples reported the same
+  Tailscale identity, running backend and DERP peer path.
+- One private HTTPS probe timed out on each transition. The first successful
+  private HTTPS probe completed 4.9 seconds after the first cellular observation
+  and 5.2 seconds after the first Wi-Fi return observation. Verified 1,200-byte
+  UDP echoes and MagicDNS succeeded on both underlays. A separate VLESS HTTPS
+  probe timed out once on cellular while private HTTPS still passed.
+- The isolated app UID sent guarded TCP and DNS probes throughout both
+  transitions. The external lab received none of the protected probes. The
+  unscoped TCP and UDP/53 positive controls reached the lab on both underlays,
+  and the in-app DNS fallback control answered on both. The temporary probes
+  were removed and private HTTPS, UDP and VLESS were rechecked on Wi-Fi.
