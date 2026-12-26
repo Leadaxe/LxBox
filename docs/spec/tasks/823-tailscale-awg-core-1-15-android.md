@@ -58,13 +58,20 @@ Run named profile, backup, builder, bridge and routing checks. Install the match
 - On the installed engineering build, keyless Headscale enrollment succeeded
   and the protected TCP destination refused traffic before approval. Plain
   Tailscale verified checksums for a 16 MiB upload and download. AWG2 and AWG 3.1
-  passed verified TLS and UDP over direct and forced DERP paths. AWG 3.1 forced
-  DERP over VLESS passed. AWG2 over VLESS passed TLS and echoed a 1,200-byte
-  UDP payload after retries. Individual probes saw intermittent UDP loss.
+  passed verified TLS and UDP over direct and forced DERP paths. AWG2 also
+  passed the checksum-verified 16 MiB upload and download over the native path
+  with the extended test timeout. Both AWG versions passed verified TLS and
+  64-, 512-, and 1,200-byte UDP echoes with native DERP and with DERP through
+  VLESS on the phone's separate Wi-Fi network. AWG2 peer UDP through VLESS
+  passed TLS and the two smaller UDP echoes on that network. The 1,200-byte
+  probe timed out there and succeeded during an earlier retry, so this path
+  remains intermittent on the installed build.
 - The temporary VLESS endpoint restricts egress to the lab. Its public default
   ping URL produced an error even when the proxy worked. A group ping override
-  to the trusted lab origin measured a successful connection. TLS record
-  fragmentation was enabled in the app's global settings during the tests.
+  to the trusted lab origin measured a successful connection. The VLESS node
+  appeared in the app and passed a verified HTTPS request with status 200 and
+  a 1,200-byte UDP echo. TLS record fragmentation was enabled in the app's
+  global settings during the tests.
 - Phone results above use the installed `b505c8ded` APK. The refreshed
   engineering AAR passed native build and Linux interoperability checks.
   Physical acceptance of a refreshed APK and mobile handoff remain pending.
