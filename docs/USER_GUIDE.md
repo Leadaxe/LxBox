@@ -2486,7 +2486,7 @@ Turn on Allow rotation on a tablet or on a phone in a dock, where the app
 stays in landscape. The Language choices and what gets translated are in
 [App language](#app-language).
 
-When the node list on the home screen would show fewer than 4 rows — a phone
+When the node list on the home screen would show fewer than 5 rows — a phone
 in landscape, a large font, split screen — the header scrolls away with the
 list: the title, Start/Stop, Direction, traffic and the Nodes line move up
 together with the nodes. On a wide screen Start/Stop and Direction then share

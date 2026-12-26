@@ -1,14 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/screens/home/home_header_mode.dart';
 
-// Задача 780 — шапка главной уезжает со списком, когда под ней меньше 4 строк.
+// Задача 780 — шапка главной уезжает со списком, когда под ней меньше 5 строк.
 void main() {
   const row = 57.0;
   const overhead = 24 + 56.0; // статус-бар + заголовок приложения
 
   test('tall window keeps the header pinned', () {
     final m = HomeHeaderMode();
-    // 800 − 80 − 230 = 490 ≥ 4 × 57
+    // 800 − 80 − 230 = 490 ≥ 5 × 57
     expect(
         m.update(
             screenHeight: 800,
@@ -18,9 +18,9 @@ void main() {
         isFalse);
   });
 
-  test('landscape phone: fewer than 4 rows → header scrolls', () {
+  test('landscape phone: fewer than 5 rows → header scrolls', () {
     final m = HomeHeaderMode();
-    // 411 − 80 − 230 = 101 < 228
+    // 411 − 80 − 230 = 101 < 285
     expect(
         m.update(
             screenHeight: 411,
@@ -30,7 +30,7 @@ void main() {
         isTrue);
   });
 
-  test('threshold is exactly 4 rows', () {
+  test('exactly 4 rows → header scrolls', () {
     final m = HomeHeaderMode();
     expect(
         m.update(
@@ -38,10 +38,21 @@ void main() {
             overhead: overhead,
             measuredHeader: 200,
             rowHeight: row),
+        isTrue);
+  });
+
+  test('threshold is exactly 5 rows', () {
+    final m = HomeHeaderMode();
+    expect(
+        m.update(
+            screenHeight: 80 + 200 + 5 * row,
+            overhead: overhead,
+            measuredHeader: 200,
+            rowHeight: row),
         isFalse);
     expect(
         m.update(
-            screenHeight: 80 + 200 + 4 * row - 1,
+            screenHeight: 80 + 200 + 5 * row - 1,
             overhead: overhead,
             measuredHeader: 200,
             rowHeight: row),
@@ -87,7 +98,7 @@ void main() {
           isTrue);
     }
     // Окно выше: по ужатой шапке строк хватило бы (530 − 80 − 120 = 330),
-    // но считается обычная (120 + 110 = 230), а под ней строк меньше 4.
+    // но считается обычная (120 + 110 = 230), а под ней строк меньше 5.
     expect(
         m.update(
             screenHeight: 530,
@@ -95,15 +106,15 @@ void main() {
             measuredHeader: 120,
             rowHeight: row),
         isTrue,
-        reason: '530 − 80 − 230 = 220 < 228');
+        reason: '530 − 80 − 230 = 220 < 285');
   });
 
   test('banner gone → compact header shrinks → pinned again, then stable', () {
     final m = HomeHeaderMode();
-    // Обычная шапка с плашкой 330: 620 − 80 − 330 = 210 < 228 → компактно.
+    // Обычная шапка с плашкой 330: 660 − 80 − 330 = 250 < 285 → компактно.
     expect(
         m.update(
-            screenHeight: 620,
+            screenHeight: 660,
             overhead: overhead,
             measuredHeader: 330,
             rowHeight: row),
@@ -111,15 +122,15 @@ void main() {
     // Ужатая с плашкой 220 — разница 110.
     expect(
         m.update(
-            screenHeight: 620,
+            screenHeight: 660,
             overhead: overhead,
             measuredHeader: 220,
             rowHeight: row),
         isTrue);
-    // Плашка ушла: ужатая 160 → обычная по оценке 270: 620 − 80 − 270 = 270.
+    // Плашка ушла: ужатая 160 → обычная по оценке 270: 660 − 80 − 270 = 310.
     expect(
         m.update(
-            screenHeight: 620,
+            screenHeight: 660,
             overhead: overhead,
             measuredHeader: 160,
             rowHeight: row),
@@ -127,7 +138,7 @@ void main() {
     // Обычная мерится по-настоящему (270) — режим держится.
     expect(
         m.update(
-            screenHeight: 620,
+            screenHeight: 660,
             overhead: overhead,
             measuredHeader: 270,
             rowHeight: row),
