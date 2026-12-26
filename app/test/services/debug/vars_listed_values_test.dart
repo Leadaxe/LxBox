@@ -77,7 +77,7 @@ void main() {
   test('открытый список и переменная без списка — любое значение', () async {
     await put('urltest_interval', '7m');
     expect(await stored('urltest_interval'), '7m');
-    await put('my_own_var', 'lwip');
-    expect(await stored('my_own_var'), 'lwip');
+    await put('subscription_user_agent', 'lwip');
+    expect(await stored('subscription_user_agent'), 'lwip');
   });
 }

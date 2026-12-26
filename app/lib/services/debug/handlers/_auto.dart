@@ -37,7 +37,9 @@ Map<String, dynamic> strategyPatch(
       case 'url':
         if (value is! String || value.trim().isEmpty) bad(key, 'a URL');
       case 'interval' || 'idle_timeout':
-        if (value is! String || parseCoreDurationNanos(value) == null) {
+        // `@имя` — ссылка на общую настройку, как в умолчаниях.
+        if (value is! String ||
+            !value.startsWith('@') && parseCoreDurationNanos(value) == null) {
           bad(key, 'a duration such as "15m"');
         }
       case 'tolerance' || 'pool' || 'pool_tolerance':

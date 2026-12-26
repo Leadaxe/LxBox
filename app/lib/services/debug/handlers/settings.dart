@@ -450,7 +450,7 @@ Future<void> _checkListedValue(String key, String value) async {
       !known.contains(key) &&
           !(await SettingsStorage.getAllVars()).containsKey(key)) {
     throw BadRequest('unknown setting "$key", nothing is written; the names '
-        'and present values: GET /state/vars, the DNS ones are dns_final, '
+        'and present values: GET /state/storage "vars", the DNS ones are dns_final, '
         'dns_strategy, dns_default_domain_resolver');
   }
   if (decl == null || decl.acceptsValue(value)) return;
