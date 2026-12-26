@@ -201,6 +201,43 @@ void main() {
         '-> vpn-1; connection final -> direct-out'));
   });
 
+  for (final (site, rule, title) in [
+    ('ads.test', 'route[2] domain_suffix=ads.test', 'Blocked by the rule “ads.test”'),
+    ('ads.test:8443', 'route[2] domain_suffix=ads.test', 'Blocked by the rule “ads.test”'),
+    ('203.0.113.9', 'route[2]', 'Blocked by a rule'),
+  ]) {
+    testWidgets('правило блокирует $site: не сбой, этапов после маршрута нет',
+        (t) async {
+      core = (_) => {'rule_index': 2, 'rule': rule.replaceFirst('route[2] ', ''), 'action': 'reject'};
+      await open(t);
+      await t.enterText(field(), site);
+      await t.testTextInput.receiveAction(TextInputAction.go);
+      await settle(t);
+      Map stage(int id, String kind, int result, Map<String, String> attrs) => {
+            'event': 'stage', 'id': id, 'kind': kind, 'result': result,
+            'error': result == 2 ? 'rejected' : '',
+            'attrs': [for (final a in attrs.entries) {'key': a.key, 'value': a.value}], //
+          };
+      sink!.success([
+        stage(1, 'app_dns', 1, {'type': 'A', 'answer': 'A 1 203.0.113.9'}),
+        stage(2, 'target_tls', 3, {}),
+        stage(3, 'route', 2, {'rule': rule, 'action': 'reject'}),
+        {'event': 'result', 'root_cause': 3, 'elapsed_ms': 5},
+      ]);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await settle(t);
+      expect(find.text(title), findsWidgets);
+      expect(find.textContaining('Failed'), findsNothing);
+      expect(find.text('TLS'), findsNothing);
+      expect(find.text('DNS'), findsOneWidget);
+      expect(find.textContaining('rejected'), findsNothing);
+      expect(UrlCheckHistory.instance.items.single.summary, title);
+      await t.tap(find.text('Blocked'));
+      await settle(t);
+      expect(find.textContaining('rejected'), findsWidgets);
+    });
+  }
+
   testWidgets('сайт ответил 403 — отказ, а не «открывается»', (t) async {
     await open(t);
     await t.enterText(field(), 'a.com');
@@ -241,6 +278,22 @@ void main() {
             'the domain of the connection is unknown; something new'),
         allOf(startsWith('The core learns the name'), endsWith('\nsomething new')));
     expect(coreReasonText('rcode NXDOMAIN'), contains('does not know'));
+  });
+
+  test('время этапов: ожидание соединения внутри TLS не считается дважды', () {
+    final t = ConnectionTestTrace();
+    [
+      const TestStage(id: 1, kind: 'app_dns', durationMs: 5),
+      const TestStage(id: 2, kind: 'target_tls', startMs: 6, durationMs: 954),
+      const TestStage(id: 3, kind: 'dial', startMs: 8, durationMs: 440),
+      const TestStage(id: 4, kind: 'first_byte', startMs: 960, durationMs: 70),
+    ].forEach(t.applyStage);
+    expect(stepTimes(urlCheckSteps(t)), {
+      UrlCheckStep.dns: 5,
+      UrlCheckStep.connection: 440,
+      UrlCheckStep.tls: 514,
+      UrlCheckStep.reply: 70,
+    });
   });
 
   test('подробности замечания: известные ключи словами, счётчиков нет', () {
@@ -339,6 +392,6 @@ void main() {
     final steps = urlCheckSteps(t);
     expect(steps.keys, UrlCheckStep.values);
     expect([for (final x in steps[UrlCheckStep.connection]!.stages) x.id], [4, 5]);
-    expect([for (final p in steps.values) stepMs(p)], [0, 20, 300, 90, 60]);
+    expect(stepTimes(steps).values, [0, 20, 300, 90, 60]);
   });
 }

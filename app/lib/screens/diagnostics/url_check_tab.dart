@@ -11,7 +11,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/http_reply.dart';
 import '../../services/diagnostics/route_check.dart';
 import '../../services/diagnostics/url_check_history.dart';
-import '../../services/format_utils.dart' show formatBytes;
+import '../../services/format_utils.dart' show formatSize;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/rule_name_resolver.dart';
 import '../../services/subscription/user_agent.dart';
@@ -657,7 +657,25 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       ? null
       : [for (final h in r.path) _name(h.tag)].join(' → ');
 
-  (BannerSeverity, String) _routeSummary(RouteCheck r) => r.error.isNotEmpty
+  /// Блокировка — работа правила, а не сбой. Имя — как в строке «Правило».
+  static String _blockedText(RouteCheck r) {
+    final text = r.ruleText ?? '';
+    final name = text.isEmpty || text.startsWith('route[')
+        ? 'final'
+        : RuleNameResolver.I.resolve(text);
+    return name == 'final' // l10n-exempt: a word of the core
+        ? getLocalText.s("Blocked by a rule")
+        : getLocalText.s("Blocked by the rule “%s”", name);
+  }
+
+  /// Соединение остановило правило, до сайта дело не дошло.
+  bool _blockedBy(ConnectionTestTrace t) =>
+      (_went?.blocked ?? false) &&
+      (t.rootStage == null || t.rootStage!.kind == 'route');
+
+  (BannerSeverity, String) _routeSummary(RouteCheck r) => r.blocked
+      ? (BannerSeverity.warning, _blockedText(r))
+      : r.error.isNotEmpty
       ? (BannerSeverity.error, r.error)
       : (BannerSeverity.success, [_wayName(r), ?_wayPath(r)].join(' · '));
 
@@ -712,7 +730,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     final steps = urlCheckSteps(trace)
       ..removeWhere((s, _) =>
           s == UrlCheckStep.route ||
+          _blockedBy(trace) && s != UrlCheckStep.dns ||
           _runDepth == ConnectionTestDepth.dns && s != UrlCheckStep.dns);
+    final ms = stepTimes(steps);
     final findings = trace.result?.findings ?? const <TestFinding>[];
     return [
       _summary(context, trace),
@@ -722,7 +742,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       if (steps.isNotEmpty)
         Block(children: [
           for (final e in steps.entries)
-            ..._step(context, trace, e.key, e.value),
+            ..._step(context, trace, e.key, e.value, ms[e.key]!),
         ]),
       if (findings.isNotEmpty)
         Padding(
@@ -747,7 +767,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   bool _stepOpen(
       ConnectionTestTrace trace, UrlCheckStep step, ConnectionTestTrace part) {
     final cause = trace.result != null &&
-        part.stage(trace.result!.rootCause) != null;
+        part.stage(trace.result!.rootCause) != null &&
+        !_blockedBy(trace);
     final focused = _focus.any((id) => part.stage(id) != null);
     return (cause || focused) != _openSteps.contains(step);
   }
@@ -785,10 +806,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   }
 
   List<Widget> _step(BuildContext context, ConnectionTestTrace trace,
-      UrlCheckStep step, ConnectionTestTrace part) {
+      UrlCheckStep step, ConnectionTestTrace part, int ms) {
     final result = stepResult(trace, part);
     final open = _stepOpen(trace, step, part);
-    final ms = stepMs(part);
     return [
       BlockRow(
         title: _stepName(step),
@@ -828,7 +848,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         final r = trace.result;
         return r == null || r.httpStatus == 0
             ? null
-            : '${r.httpStatus} · ${formatBytes(r.bodyBytes, spaced: true)}';
+            : '${r.httpStatus} · ${formatSize(r.bodyBytes)}';
     }
   }
 
@@ -849,6 +869,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       text = r.error == 'busy'
           ? getLocalText.s("Too many checks running, try again")
           : r.error;
+    } else if (_blockedBy(t)) {
+      sev = BannerSeverity.warning;
+      text = _blockedText(_went!);
     } else if (root != null) {
       sev = BannerSeverity.error;
       text = getLocalText.s(
@@ -1032,16 +1055,33 @@ StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
       : StageResult.skipped;
 }
 
-/// Сколько занял этап: от начала первой стадии до конца последней.
-int stepMs(ConnectionTestTrace part) {
-  int? from;
-  var to = 0;
-  for (final s in part.stages) {
-    if (from == null || s.startMs < from) from = s.startMs;
-    final end = s.startMs + s.durationMs;
-    if (end > to) to = end;
+/// Сколько занял каждый этап. Ядро ведёт этапы с перекрытием: рукопожатие TLS
+/// начинается сразу, и пока идёт соединение, оно ждёт. Общее время достаётся
+/// этапу, который раньше по порядку, поэтому сумма не больше всего времени.
+Map<UrlCheckStep, int> stepTimes(Map<UrlCheckStep, ConnectionTestTrace> steps) {
+  final busy = <(int, int)>[];
+  final out = <UrlCheckStep, int>{};
+  for (final MapEntry(key: step, value: part) in steps.entries) {
+    int? from;
+    var to = 0;
+    for (final s in part.stages) {
+      if (from == null || s.startMs < from) from = s.startMs;
+      final end = s.startMs + s.durationMs;
+      if (end > to) to = end;
+    }
+    var own = [if (from != null) (from, to)];
+    for (final (a, b) in busy) {
+      own = [
+        for (final (x, y) in own) ...[
+          if (x < a) (x, y < a ? y : a),
+          if (y > b) (x > b ? x : b, y),
+        ],
+      ];
+    }
+    out[step] = own.fold(0, (sum, e) => sum + e.$2 - e.$1);
+    busy.addAll(own);
   }
-  return from == null ? 0 : to - from;
+  return out;
 }
 
 /// Причина ядра словами; незнакомая — как есть. Несколько причин ядро пишет

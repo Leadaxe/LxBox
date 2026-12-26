@@ -5175,6 +5175,21 @@
   "Site error: %d": {
     "value": "网站错误：%d"
   },
+  "Blocked by a rule": {
+    "value": "已被规则拦截"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "已被规则「%s」拦截"
+  },
+  "%s B": {
+    "value": "%s B"
+  },
+  "%s KB": {
+    "value": "%s KB"
+  },
+  "%s MB": {
+    "value": "%s MB"
+  },
   "Opens through %d of %d, refused: %d": {
     "value": "%d / %d 个服务器可以打开，被拒绝：%d"
   },

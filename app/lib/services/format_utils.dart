@@ -18,6 +18,8 @@
 
 import 'package:intl/intl.dart';
 
+import 'l10n/locale_controller.dart';
+
 /// Человекочитаемый размер. `spaced=false` → компактно (`100KB`,
 /// live/per-app trace). `spaced=true` → с пробелом + явный `0 B` для
 /// неположительных (`100 KB`, stats screen).
@@ -34,6 +36,18 @@ String formatBytes(int b, {bool spaced = false}) {
     return '${(b / 1024 / 1024).toStringAsFixed(1)}${sp}MB';
   }
   return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)}${sp}GB';
+}
+
+/// Размер словами языка приложения: `577 Б`. Для ответа сайта — так на
+/// утверждённом рисунке; остальной интерфейс держит латинские единицы (выше).
+String formatSize(int bytes) {
+  final [n, unit] = formatBytes(bytes, spaced: true).split(' ');
+  return switch (unit) {
+    'B' => getLocalText.s("%s B", n),
+    'KB' => getLocalText.s("%s KB", n),
+    'MB' => getLocalText.s("%s MB", n),
+    _ => '$n $unit',
+  };
 }
 
 /// Компактная длительность: `2h 5m` / `5m 30s` / `30s`.

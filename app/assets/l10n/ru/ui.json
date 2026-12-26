@@ -5460,6 +5460,21 @@
   "Site error: %d": {
     "value": "Ошибка сайта: %d"
   },
+  "Blocked by a rule": {
+    "value": "Заблокировано правилом"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "Заблокировано правилом «%s»"
+  },
+  "%s B": {
+    "value": "%s Б"
+  },
+  "%s KB": {
+    "value": "%s КБ"
+  },
+  "%s MB": {
+    "value": "%s МБ"
+  },
   "Opens through %d of %d, refused: %d": {
     "value": "Открывается через %d из %d, отказов: %d"
   },
