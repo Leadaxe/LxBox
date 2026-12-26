@@ -888,7 +888,10 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       FindingLevel.info => BannerSeverity.info,
     };
     final text = findingText(f.code);
-    final attrs = f.attrs.map((a) => '${a.key}=${a.value}').join(', ');
+    // У готовых шагов это счётчики ядра: человеку они ничего не говорят.
+    final attrs = f.code == 'partially_reused'
+        ? ''
+        : f.attrs.map((a) => '${a.key}=${a.value}').join(', ');
     final ids = f.stages.toSet();
     final focused = ids.isNotEmpty &&
         _focus.length == ids.length &&
