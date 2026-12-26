@@ -178,6 +178,7 @@ internal fun tailscaleEndpointMap(e: TailscaleEndpointStatus): HashMap<String, A
     m["network_name"] = e.networkName
     m["magic_dns_suffix"] = e.magicDNSSuffix
     m["key_auth"] = e.keyAuth
+    TailscaleAwgBridge.transport(e)?.let { m["transport"] = it }
     // Пустой узел биндинг отдаёт объектом, а не null — смотреть признак `has…`.
     if (e.hasLocalPeer) m["self"] = tailscalePeerMap(e.localPeer)
     if (e.hasExitNode) m["exit_node"] = tailscalePeerMap(e.exitNode)

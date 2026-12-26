@@ -142,7 +142,7 @@ android {
                 }
             // §624 — sora-editor: jcodings/joni/tm4e ищут классы по имени,
             // без keep-правил release падает при открытии редактора.
-            proguardFiles("proguard-sora.pro")
+            proguardFiles("proguard-sora.pro", "proguard-tailscale-awg.pro")
         }
     }
 

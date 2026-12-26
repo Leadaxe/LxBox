@@ -34,6 +34,7 @@ import '../models/source_replace.dart';
 import '../models/tls_policy.dart';
 import 'contract/registry.dart' show ContractRegistry, PresetReadAs;
 import 'app_log.dart';
+import 'atomic_transport_backup.dart';
 import 'core_reject/core_reject_backup.dart';
 import 'lx_backup_slice.dart';
 import 'node_link_address.dart';
@@ -188,6 +189,10 @@ LxBackupFile decodeLxBackup(
   if (version < kLxBackupFormat0x) {
     throw const FormatException('Это не файл LX Backup: нет поля lx_backup');
   }
+  final requires =
+      version == kLxBackupFormatAtomic || decoded.containsKey('requires')
+      ? LxBackupRequirements.parse(decoded['requires'])
+      : null;
   // §773 — файлы до `lx_backup: 4` пишут режим авто-группы прежними
   // именами (`failover` = Hold).
   if (version < kLxBackupFormat12) renameLegacyUrltestModes(decoded);
@@ -197,9 +202,11 @@ LxBackupFile decodeLxBackup(
   if (liftedResolve != null) AppLog.I.info('lx backup: $liftedResolve');
   if (version == kLxBackupFormat10 ||
       version == kLxBackupFormat11 ||
-      version == kLxBackupFormat12) {
+      version == kLxBackupFormat12 ||
+      version == kLxBackupFormatAtomic) {
     return _parse10(
       decoded,
+      requires: requires,
       takenTags: takenTags,
       knownPresets: knownPresets,
       knownChains: knownChains,
@@ -1114,6 +1121,7 @@ LxBackupFile gateLxBackupTargets(LxBackupFile file, Set<String>? known,
   }
   return LxBackupFile(
     version: file.version,
+    requires: file.requires,
     exportedByApp: file.exportedByApp,
     exportedByVersion: file.exportedByVersion,
     exportedAt: file.exportedAt,

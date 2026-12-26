@@ -358,6 +358,7 @@ internal object BgCcMethods {
 
         // ───── ядро без туннеля: версия, форматирование и проверка конфига ─────
         "getCoreVersion" -> coreVersion(ctx)
+        "getCoreCapabilities" -> TailscaleAwgBridge.coreCapabilities()
         // §324 — каноническая форма конфига (`Libbox.formatConfig`); null — не
         // удалось (пустой текст, ядро не разобрало).
         "formatConfig" -> {

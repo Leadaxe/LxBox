@@ -22,7 +22,7 @@ the node becomes an ordinary Direction and carries the internet traffic.
 The user wants to reach the machines of their tailnet (home NAS, office
 server, a router with subnets) through LxBox without a second VPN app, and,
 when a peer offers an exit node, to send the whole internet through it. The
-core runs the Tailscale client (tsnet) in user space; the app's job is
+core runs the Tailscale client in user space; the app's job is
 everything around it: a node that carries only its body, a stable device
 identity that survives renames, folder moves and Workspace switches, the
 tailnet DNS and routes that come from a template preset rather than from the
@@ -196,11 +196,34 @@ lives in the core until "Save choice" writes it into the node.
   "Debug API: state and device count, no names or addresses". **Mutation:**
   the peer list in `GET /state`.
 
+## AmneziaWG peer transport
+
+Choose WireGuard, AWG2 or AWG 3.1 in the Tailscale form. Use compatible
+profiles on both peers. To sign in without a key, open the sign-in link from the
+Network tab after starting the VPN. The tab reports the saved and applied modes
+independently of live device reachability.
+
+In the node's Source, `wireguard_dialer` selects the UDP path,
+`derp_dialer` selects the relay path, and the node's normal detour configures
+the control connection. Each data dialer can select a different outbound.
+Use a UDP-capable outbound for the WireGuard data dialer. A DERP detour also
+needs a DERP region or an explicit relay list. Existing AWG profiles inherit
+the shared detour when a dedicated data dialer is absent.
+`underlay_mode: "derp"` limits the peer transport to DERP. Apply a profile
+only with a core that supports it. Rejection preserves the last good config.
+
+Use the Protected Tailscale networks preset for explicit CIDRs and private DNS
+suffixes. It routes them through the selected endpoint throughout login,
+logout and outages. AWG settings and this preset use portable backup format 5.
+The app keeps the node's device identity in local storage.
+
+[Android core 1.15 implementation and validation](../../tasks/823-tailscale-awg-core-1-15-android.md)
+
 ## Controlled parameters
 
 | Knob | Values | Default |
 |------|--------|---------|
-| Wizard → Tailscale: Tag, Auth key, Control URL, Hostname, Ephemeral, Accept routes, Exit node | strings, two switches; Auth key required, masked with Show/Hide | `tailscale` · — · empty · `LxBox-<model>` · off · off · empty |
+| Wizard → Tailscale: Tag, Auth key, Control URL, Hostname, Ephemeral, Accept routes, Exit node | strings, two switches; Auth key optional, masked with Show/Hide | `tailscale` · — · empty · `LxBox-<model>` · off · off · empty |
 | Node screen → "Skip Tailscale presets" | on/off; visible on an own Tailscale server or folder member when the template has a node-loop preset that accepts it | off |
 | Preset "Tailscale networks" (`tailscale`) | on/off, sortable, `num` 945; variable "DNS" (`dns_enable`) | on · DNS on |
 | DNS server of type `tailscale` | `endpoint` (a Tailscale node, required), `accept_default_resolvers` | — |
@@ -249,7 +272,7 @@ Build: registry gate → core gate (with_tailscale) → endpoints[] {type, tag, 
        → preset tailscale: for_each over the emitted Tailscale nodes (skip_presets off)
          → route.rules: resolve via <tag>-dns, preferred_by [<tag>] → <tag>   (position 945)
          → dns.servers: {tailscale, <tag>-dns, endpoint <tag>} · dns.rules: preferred_by [<tag>-dns] → <tag>-dns
-Core: tsnet joins the tailnet (auth key, or a sign-in link as a notification)
+Core: joins the tailnet (auth key or interactive sign-in from Network)
        → SubscribeTailscaleStatus → NETWORKS row state · Network tab · Diagnostics · GET /state
 Network tab: pick exit → SetTailscaleExitNode (core only) → "Save choice" → exit_node in the body → rebuild
        → the node moves between NETWORKS and the Direction lists
@@ -312,7 +335,7 @@ Delete node / Workspace delete → index record removed → directory removed wh
   conflicts with `advertise_exit_node`, `exit_node_allow_lan_access` requires
   `exit_node`).
 - `exit_node_allow_lan_access` is accepted from JSON and passed to the core,
-  but the core on Android does not apply it: tsnet has no OS router there, so
+  but the embedded client does not apply it: Android has no separate Tailscale router there, so
   the field changes no route. Traffic is routed by sing-box rules: with an
   exit node on, the local network stays reachable because the "Private IPs"
   preset (local addresses → direct, position 950) or a user rule sends it

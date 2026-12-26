@@ -576,6 +576,8 @@ final class CoreUnsupported {
 
   bool get dropsNode => action == 'drop_node';
 
+  bool get failsBuild => action == 'fail_build';
+
   static CoreUnsupported? tryParse(Object? raw) {
     if (raw is! Map) return null;
     final action = raw['action'];

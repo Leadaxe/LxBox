@@ -63,6 +63,7 @@ DetourPolicy _flagsOf(DetourPolicy p) => p.copyWith(overrideDetour: NodeLink.non
 
 LxBackupFile _parse10(
   Map<String, dynamic> decoded, {
+  required LxBackupRequirements? requires,
   required Set<String> takenTags,
   required Set<String> knownPresets,
   required Set<String> knownChains,
@@ -186,10 +187,12 @@ LxBackupFile _parse10(
   return LxBackupFile(
     // §757/§773 — 2, 3 и 4 читаются одним путём; версия — как в файле.
     version: switch (decoded['lx_backup']) {
+      kLxBackupFormatAtomic => kLxBackupFormatAtomic,
       kLxBackupFormat12 => kLxBackupFormat12,
       kLxBackupFormat11 => kLxBackupFormat11,
       _ => kLxBackupFormat10,
     },
+    requires: requires,
     exportedByApp: _str(by['app']),
     exportedByVersion: _str(by['version']),
     exportedAt: _str(decoded['exported_at']),
@@ -744,6 +747,7 @@ const Set<String> _root10Keys = {
   'lx_backup',
   'exported_by',
   'exported_at',
+  'requires',
   'sources',
   'directions',
   'rules',

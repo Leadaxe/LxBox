@@ -55,7 +55,7 @@ Map<String, dynamic> _server(String tag, String host, {Object? sections}) => {
 void main() {
   group('§438 версии формата', () {
     test('пишем 4 (§773), читаем 4, 3, 2 и legacy 1', () async {
-      expect(kLxBackupVersion, kLxBackupFormat12);
+      expect(kLxBackupVersion, kLxBackupFormatAtomic);
       final out = await buildLxBackup(lists: const [], rules: const [], vars: const {});
       expect((jsonDecode(out.json) as Map)['lx_backup'], 4);
       expect(parseLxBackup(_file({})).version, 2);
@@ -64,7 +64,8 @@ void main() {
       expect(parseLxBackup(jsonEncode({'lx_backup': 1})).version, 1);
     });
 
-    test('больше читаемого и вне {1, 2, 3, 4} — отказ', () {
+    test('выше читаемого и формат 5 без requires — отказ', () {
+      expect(() => parseLxBackup(jsonEncode({'lx_backup': 6})), throwsFormatException);
       expect(() => parseLxBackup(jsonEncode({'lx_backup': 5})), throwsFormatException);
       expect(() => parseLxBackup(jsonEncode({'lx_backup': 0})), throwsFormatException);
     });

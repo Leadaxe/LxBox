@@ -901,6 +901,27 @@ class BoxVpnClient {
   // Diagnostics / introspection
   // ---------------------------------------------------------------------------
 
+  /// Optional capabilities reported by a local check of the bundled core.
+  Future<Map<String, bool>?> getCoreCapabilities() async {
+    try {
+      final result = await _invoke<Map<dynamic, dynamic>>(
+        _Methods.getCoreCapabilities,
+        timeout: _Timeouts.settings,
+        onTimeoutValue: null,
+      );
+      if (result == null) return null;
+      return {
+        for (final entry in result.entries)
+          if (entry.key is String && entry.value is bool)
+            entry.key as String: entry.value as bool,
+      };
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// Версия sing-box core (libbox) — статический Go-side метод
   /// `Libbox.version()`. Возвращает строку вида `"1.13.11"`. Используется в
   /// About screen чтобы юзер видел какое именно core встроено.

@@ -648,6 +648,61 @@
   },
   "selectable_rules": [
     {
+      "preset_id": "tailscale-protected",
+      "ui": {
+        "label": "Protected Tailscale networks",
+        "description": "Keep these networks and private names on the selected Tailscale endpoint, including before login and during outages. Choose the endpoint explicitly.",
+        "default": false,
+        "num": 944,
+        "isSortable": true
+      },
+      "vars": [
+        {
+          "name": "out",
+          "type": "outbound",
+          "default_value": "",
+          "required": true,
+          "title": "Tailscale endpoint",
+          "tooltip": "Select the Tailscale endpoint that owns these networks."
+        },
+        {
+          "name": "protected_cidrs",
+          "type": "text_list",
+          "default_value": "",
+          "title": "Protected CIDRs",
+          "tooltip": "One CIDR per line. These networks must never fall back to direct or VLESS."
+        },
+        {
+          "name": "private_dns_suffixes",
+          "type": "text_list",
+          "default_value": "",
+          "title": "Private DNS suffixes",
+          "tooltip": "One suffix per line. Resolve these names through the selected endpoint without public DNS fallback."
+        }
+      ],
+      "dns_servers": [
+        {
+          "type": "tailscale",
+          "tag": {
+            "#tpl": "@{out}-protected-dns"
+          },
+          "endpoint": "@out"
+        }
+      ],
+      "for_each_node": {
+        "#filter": {
+          "#and": [
+            {
+              "@node.body.type": "tailscale"
+            },
+            {
+              "@node": "@out"
+            }
+          ]
+        }
+      }
+    },
+    {
       "preset_id": "traffic-processing",
       "ui": {"label": "Traffic Processing", "description": "Core packet handling: sniff the domain, hijack DNS into the tunnel, resolve destinations for routing. Applied first, before all other rules, unless you allow moving it.", "default": true, "locked": true, "num": 0, "isSortable": false},
       "vars": [

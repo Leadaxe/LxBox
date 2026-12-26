@@ -119,6 +119,7 @@ class _Methods {
 
   // Diagnostics / introspection
   static const getCoreVersion = 'getCoreVersion';
+  static const getCoreCapabilities = 'getCoreCapabilities';
   static const getMemoryInfo = 'getMemoryInfo';
 
   /// §324 — каноническая форма конфига через `Libbox.formatConfig()`: тот же

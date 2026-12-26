@@ -23,6 +23,7 @@ import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/openconnect_form.dart';
+import '../widgets/tailscale_awg_form.dart';
 import '../widgets/openvpn_form.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/subscription/subscription_identity.dart';
@@ -131,6 +132,8 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   final _tsHostname = TextEditingController();
   final _tsExitNode = TextEditingController();
   final _tsFormKey = GlobalKey<FormState>();
+  final _tsAwgFormKey = GlobalKey<TailscaleAwgFormState>();
+  Map<String, dynamic> _tsAwgBody = {};
   bool _tsEphemeral = false;
   bool _tsAcceptRoutes = false;
   bool _tsAllowTaildrop = false; // §707 итер. 4 — по умолчанию выкл
@@ -247,6 +250,11 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   /// делает сборка).
   Future<void> _submitTailscale() async {
     if (!(_tsFormKey.currentState?.validate() ?? false)) return;
+    final transportForm = _tsAwgFormKey.currentState;
+    if (transportForm == null || !await transportForm.validate() || !mounted) {
+      return;
+    }
+    final authKey = _tsAuthKey.text.trim();
     final tagInput = _tsTag.text.trim();
     final tag = tagInput.isNotEmpty ? tagInput : _kDefaultTailscaleTag;
     final controlUrl = _tsControlUrl.text.trim();
@@ -258,7 +266,8 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
       tag: tag,
       label: tag,
       body: {
-        'auth_key': _tsAuthKey.text.trim(),
+        ..._tsAwgBody,
+        if (authKey.isNotEmpty) 'auth_key': authKey,
         if (controlUrl.isNotEmpty) 'control_url': controlUrl,
         if (hostname.isNotEmpty) 'hostname': hostname,
         if (_tsEphemeral) 'ephemeral': true,
@@ -645,7 +654,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
   }
 
   /// §435 — форма Tailscale (NODE_SECTIONS.md §6): Tag, Auth key (секрет,
-  /// обязателен, с подсказкой про одноразовый ключ и каталог состояния),
+  /// необязательный ключ, режим транспорта и профиль AWG),
   /// Control URL, Hostname, Ephemeral, Accept routes, Exit node.
   Widget _buildTailscaleForm(BuildContext context) {
     final hintStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -675,7 +684,13 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
               style: hintStyle,
             ),
             const SizedBox(height: 12),
-            _label(getLocalText.s("Auth key")),
+            TailscaleAwgForm(
+              key: _tsAwgFormKey,
+              body: _tsAwgBody,
+              onChanged: (body) => _tsAwgBody = body,
+            ),
+            const SizedBox(height: 12),
+            _label(getLocalText.s("Auth key (optional)")),
             TextFormField(
               controller: _tsAuthKey,
               obscureText: !_tsShowKey,
@@ -693,14 +708,11 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
                   onPressed: () => setState(() => _tsShowKey = !_tsShowKey),
                 ),
               ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? getLocalText.s("Auth key required")
-                  : null,
             ),
             const SizedBox(height: 6),
             Text(
               getLocalText.s(
-                "A one-time key is consumed on the first login; the device identity then lives in the state directory. Clearing the app data registers a new device.",
+                "Leave empty to sign in from the Network tab. A one-time key is consumed at login and the device keeps its identity in app storage.",
               ),
               style: hintStyle,
             ),

@@ -526,7 +526,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
             "ccSetTailscaleExitNode", "ccTaildropCancelReceiving", "ccTaildropDelete",
             "ccTaildropInboxSnapshot", "ccTaildropMarkRead", "ccTaildropSendBytes",
             "ccTailscaleLogin", "ccTailscaleLogout", "ccUrlTestGroup", "ccUrlTestOutbound",
-            "systemDnsQuery", "checkConfig", "formatConfig", "inspectRuleSet", "getCoreVersion", "pprofProfile", "probeCancel",
+            "systemDnsQuery", "checkConfig", "formatConfig", "inspectRuleSet", "getCoreVersion", "getCoreCapabilities", "pprofProfile", "probeCancel",
             "probeGetUrl", "probeStart", "probeStop", "probeUrlTest",
             // §750 — операции ассистента (Debug API): исполняет `:bg`.
             "assistantOverview", "assistantListExits", "assistantCheckUrl", "assistantCheckExit",

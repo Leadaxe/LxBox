@@ -955,9 +955,6 @@
   "A nested chain (%s) is only allowed at the first position — move it to the top or remove it.": {
     "value": "Вложенная цепочка (%s) допустима только первой позицией — поднимите её наверх или уберите."
   },
-  "A one-time key is consumed on the first login; the device identity then lives in the state directory. Clearing the app data registers a new device.": {
-    "value": "Одноразовый ключ расходуется при первом входе; дальше идентичность устройства живёт в каталоге состояния. Очистка данных приложения регистрирует новое устройство."
-  },
   "A routing loop was found between groups. Review the loop below and break it, then start again.": {
     "value": "Обнаружена петля маршрутизации между группами. Просмотрите петлю ниже, разорвите её и запустите снова."
   },
@@ -1453,9 +1450,6 @@
   },
   "Auth key": {
     "value": "Ключ авторизации"
-  },
-  "Auth key required": {
-    "value": "Нужен ключ авторизации"
   },
   "Auto": {
     "value": "Авто"
@@ -10534,5 +10528,68 @@
   },
   "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
     "value": "Если включить, кто-то в сети сможет выдать себя за этот прокси и увидеть имя пользователя, пароль и незашифрованный трафик."
+  },
+  "Tailscale peer transport": {
+    "value": "Транспорт между узлами Tailscale"
+  },
+  "Ordinary Tailscale (WireGuard)": {
+    "value": "Обычный Tailscale (WireGuard)"
+  },
+  "Unsupported profile": {
+    "value": "Неподдерживаемый профиль"
+  },
+  "Import profile": {
+    "value": "Импортировать профиль"
+  },
+  "Paste profile": {
+    "value": "Вставить профиль"
+  },
+  "Export profile": {
+    "value": "Экспортировать профиль"
+  },
+  "Copy profile": {
+    "value": "Копировать профиль"
+  },
+  "Profile label (optional)": {
+    "value": "Метка профиля (необязательно)"
+  },
+  "AWG parameters (JSON)": {
+    "value": "Параметры AWG (JSON)"
+  },
+  "Both peers must use a compatible profile. Export may contain a shared key; it never includes this device's identity.": {
+    "value": "Оба узла должны использовать совместимый профиль. Экспорт может содержать общий ключ, но не идентификационные данные этого устройства."
+  },
+  "Invalid AWG profile. Check its version, label and typed parameters.": {
+    "value": "Некорректный профиль AWG. Проверьте версию, метку и типы значений параметров."
+  },
+  "Select an AWG mode before exporting a profile.": {
+    "value": "Перед экспортом профиля выберите режим AWG."
+  },
+  "Profile exported": {
+    "value": "Профиль экспортирован"
+  },
+  "Auth key (optional)": {
+    "value": "Ключ авторизации (необязательно)"
+  },
+  "Peer transport": {
+    "value": "Транспорт между узлами"
+  },
+  "Configured: %s": {
+    "value": "Настроено: %s"
+  },
+  "Applied: %s": {
+    "value": "Применено: %s"
+  },
+  "Applied mode unavailable": {
+    "value": "Применённый режим недоступен"
+  },
+  "Leave empty to sign in from the Network tab. A one-time key is consumed at login and the device keeps its identity in app storage.": {
+    "value": "Оставьте поле пустым, чтобы войти на вкладке «Сеть». Одноразовый ключ используется при входе, а идентификатор устройства сохраняется в приложении."
+  },
+  "Fix the AWG profile in Source before saving.": {
+    "value": "Исправьте профиль AWG на вкладке «Исходник» перед сохранением."
+  },
+  "The peer transport could not be applied.": {
+    "value": "Не удалось применить транспорт между узлами."
   }
 }

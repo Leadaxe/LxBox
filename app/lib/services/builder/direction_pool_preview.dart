@@ -22,6 +22,7 @@ import '../settings_storage.dart';
 import '../template_loader.dart';
 import 'build_config.dart';
 import 'core_chain_capability.dart';
+import 'core_transport_capability.dart';
 
 /// Настройки сборки из хранилища (только чтение). Общий источник для
 /// `SubscriptionController._generate` и превью §674: превью обязано видеть
@@ -44,6 +45,9 @@ Future<BuildSettings> readStoredBuildSettings({
       // Кэшируется на сессию — версия ядра вкомпилирована в APK и не меняется
       // (см. [CoreVersionCache]).
       coreVersion: await CoreVersionCache.ensure(BoxVpnClient().getCoreVersion),
+      coreBuildTags: await CoreTransportCapability.ensureTags(
+        BoxVpnClient().getCoreCapabilities,
+      ),
       tunApps: await SettingsStorage.getTunApps(),
       vpnMode: await SettingsStorage.getVpnMode(),
       tailscaleStateRoot: tailscaleStateRoot,
