@@ -737,7 +737,10 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           _blockedBy(trace) && s != UrlCheckStep.dns ||
           _runDepth == ConnectionTestDepth.dns && s != UrlCheckStep.dns);
     final ms = stepTimes(steps);
-    final findings = trace.result?.findings ?? const <TestFinding>[];
+    final findings = [
+      for (final f in trace.result?.findings ?? const <TestFinding>[])
+        if (!_blockedBy(trace) || !repeatsBlock(f, trace)) f,
+    ];
     return [
       _summary(context, trace),
       if (savedAt != null)
@@ -1154,6 +1157,25 @@ String coreReasonText(String reason) => [
           _ => part,
         },
     ].join('\n');
+
+/// Правило, которое блокирует адрес, ядро называет ещё и отказом QUIC: на экране
+/// это лишнее и неверное «браузеры переходят на TCP». Другое правило — своя
+/// находка.
+bool repeatsBlock(TestFinding f, ConnectionTestTrace t) {
+  if (f.code != 'quic_rejected') return false;
+  // Место в конфиге у правила одно; без него сравнивается само правило.
+  String place(String rule) =>
+      RegExp(r'^route\[\d+\]').stringMatch(rule) ??
+      rule.replaceFirst(RegExp(r'\s*=> .*$'), '');
+  String? ruleOf(List<TestAttr> attrs) =>
+      attrs.where((a) => a.key == 'rule').firstOrNull?.value;
+  final by = t.stages
+      .where((s) => s.kind == 'route' && s.parent == 0)
+      .map((s) => ruleOf(s.attrs))
+      .firstOrNull;
+  final own = ruleOf(f.attrs);
+  return by != null && own != null && place(by) == place(own);
+}
 
 /// Подробности находки словами: известные ключи ядра с подписью, остальные —
 /// только в копируемом отчёте ([traceToText]).
