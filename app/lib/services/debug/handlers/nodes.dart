@@ -11,8 +11,9 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
-import '../../direction_facts.dart' show directSelectedNow;
+import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
+import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -339,6 +340,12 @@ Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
   final direct = field == 'handshake_detour' && detour.isRoot
       ? directSelectedNow(ctx.home?.state, detour.tag)
       : null;
+  final empty = field == 'handshake_detour' &&
+      detour.isRoot &&
+      await directionHasNoServers(
+          detour.tag,
+          await SettingsStorage.getDirections(),
+          [for (final x in ctx.requireSub().entries) x.list]);
   return JsonResponse({
     'ok': true,
     'action': 'node-detour',
@@ -347,6 +354,9 @@ Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
     'kind': e.list is FolderServers ? 'FolderServers' : 'UserServer',
     field: nodeLinkToRecordOrNull(detour),
     'direct_selected': ?direct,
+    if (empty)
+      'warning': 'no server fits "${detour.tag}" now, so the build leaves '
+          'this WARP server out of the VPN until one does',
     if (direct == true)
       'note': 'Direct is selected in "${detour.tag}": the next time WARP opens, '
           'it exits in the country of the phone. A new choice there also acts '

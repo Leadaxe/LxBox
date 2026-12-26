@@ -15,6 +15,7 @@ import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show CoreVersionCache;
+import 'package:lxbox/services/builder/direction_pool_preview.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/cc_channel.dart';
@@ -75,6 +76,7 @@ void main() {
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    directionPoolWorkerForTesting = (input) => input.run();
     unloadEngineSections();
     await loadEngineSections();
     await loadHandshakeRegistry();
@@ -86,6 +88,7 @@ void main() {
   });
 
   tearDown(() async {
+    directionPoolWorkerForTesting = null;
     try {
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     } on FileSystemException {
@@ -311,6 +314,20 @@ void main() {
     select('direct-out');
     await tester.pumpAndSettle();
     expect(note, findsOneWidget);
+  });
+
+  testWidgets('Направление с Direct без серверов — красный текст',
+      (tester) async {
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-2')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(
+          tag: 'vpn-2', label: 'H', nodeFilter: 'nothing', includeDirect: true),
+    ]);
+    await settle(tester, () => find.byKey(error).evaluate().isNotEmpty);
+    expect(find.textContaining('through the server chosen in'), findsNothing);
   });
 
   testWidgets('помощник пропал или ведёт обратно — красный текст',

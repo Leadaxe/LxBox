@@ -46,7 +46,7 @@ import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
 import '../services/debug/debug_registry.dart';
 import '../services/detour_loops.dart';
-import '../services/direction_facts.dart' show directSelectedNow;
+import '../services/direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
@@ -500,7 +500,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     _directions = await SettingsStorage.getDirections();
     _linkGroups = await SettingsStorage.getLinkGroups();
     _chains = await SettingsStorage.getChains();
-    _handshakeMissing = _helperMissing();
+    _handshakeMissing = await _helperMissing();
 
     // §656 — блок входящих из туннеля: своя запись и тип endpoint'а.
     final nodeBody = node.emit(TemplateVars.empty).map;
@@ -576,16 +576,24 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         (list is UserServer ? list.handshakeDetour : NodeLink.none);
   }
 
-  bool _helperMissing() =>
-      handshakeHelperFault(
-        _handshake,
-        holder: _detourHolder(),
-        lists: [for (final e in widget.subController.entries) e.list],
-        directions: _directions,
-        linkGroups: _linkGroups,
-        chains: _chains,
-      ) !=
-      null;
+  Future<bool> _helperMissing() async {
+    final lists = [for (final e in widget.subController.entries) e.list];
+    final fault = handshakeHelperFault(
+      _handshake,
+      holder: _detourHolder(),
+      lists: lists,
+      directions: _directions,
+      linkGroups: _linkGroups,
+      chains: _chains,
+    );
+    if (fault != null) return true;
+    if (!_handshake.isRoot) return false;
+    try {
+      return await directionHasNoServers(_handshake.tag, _directions, lists);
+    } catch (_) {
+      return false; // шаблон не загрузился — отбор не посчитать
+    }
+  }
 
   /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
   Future<void> _pickHandshake() async {
@@ -620,10 +628,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             .setServerHandshakeDetour(widget.index, target.link);
     if (!mounted) return;
     if (err != null) _snack(err.render());
-    setState(() {
-      _handshake = _storedHandshake();
-      _handshakeMissing = _helperMissing();
-    });
+    _handshake = _storedHandshake();
+    final missing = await _helperMissing();
+    if (!mounted) return;
+    setState(() => _handshakeMissing = missing);
   }
 
   /// Что в узле несовместимо с помощником (переведённая причина).

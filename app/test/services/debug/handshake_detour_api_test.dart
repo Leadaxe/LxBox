@@ -79,6 +79,11 @@ void main() {
           Direction(tag: 'europe', label: 'Europe', nodeFilter: 'de|nl'),
           Direction(tag: 'open', label: 'Open', includeDirect: true),
           Direction(tag: 'shut', label: 'Shut', includeBlock: true),
+          Direction(
+              tag: 'void',
+              label: 'Void',
+              nodeFilter: 'nothing',
+              includeDirect: true),
         ])
           d.toJson(),
       ],
@@ -151,10 +156,13 @@ void main() {
 
   test('Направление с Direct годится; ответ говорит, что выбран Direct',
       () async {
+    final none = await patch('warp', {'handshake_detour': 'void'});
+    expect(none['warning'], contains('no server fits "void"'));
     // VPN выключен — выбор неизвестен.
     final off = await patch('warp', {'handshake_detour': 'open'});
     expect(off['handshake_detour'], {'tag': 'open'});
     expect(off.containsKey('direct_selected'), isFalse);
+    expect(off.containsKey('warning'), isFalse);
 
     final home = HomeController();
     DebugRegistry.I.home = home;

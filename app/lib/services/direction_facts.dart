@@ -86,6 +86,16 @@ Map<String, Object?> directionFacts(Direction d, HomeState? home,
   };
 }
 
+/// Направление [tag], под отбор которого не подходит ни один сервер и которое
+/// никуда больше не ведёт: помощником WARP оно быть не может, сборка оставит
+/// узел вне VPN. Не Направление — `false`.
+Future<bool> directionHasNoServers(
+    String tag, List<Direction> directions, List<ServerList> lists) async {
+  final d = directions.where((d) => d.tag == tag).firstOrNull;
+  if (d == null || d.include.isNotEmpty) return false;
+  return d.filterNodeTags(await directionPoolPreview(lists)).isEmpty;
+}
+
 /// Выбран ли сейчас в группе [tag] прямой выход, вглубь вложенных групп; `null`
 /// — это не группа или выбор неизвестен (VPN выключен).
 bool? directSelectedNow(HomeState? home, String tag) {

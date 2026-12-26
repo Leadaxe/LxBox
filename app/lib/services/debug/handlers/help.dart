@@ -461,15 +461,17 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  value: a server, a Direction or a group of servers; a server of a
                                                  folder or a subscription is {folder_id, tag}. 400 with the reason:
                                                  not WARP MASQUE, HTTP/2, a detour of its own or of its folder, a
-                                                 loop, no such server, a chain, a Direction with include_block or
-                                                 without servers. A Direction with include_direct is fine: opened
+                                                 loop, no such server, a chain, a Direction with include_block. A
+                                                 Direction where no server fits is saved with a warning: the build
+                                                 leaves WARP out. A Direction with include_direct is fine: opened
                                                  while Direct is selected in it, WARP exits in the country of the
                                                  phone; the answer says direct_selected: true with a note (absent =
                                                  not known, the VPN is off). A new choice in a Direction or a group
                                                  acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
                                                  "handshake_detour" inside the server text (raw, input) is not
                                                  used: raw → 400, a new server → "handshake_detour_note".
-                                                 → {ok, tag, entry_id, kind, handshake_detour, direct_selected?, note?}.
+                                                 → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
+                                                 note?, warning?}.
 
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
