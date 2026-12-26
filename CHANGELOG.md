@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.1] — 2026-12-26
+
 ### Added
 
 - **Diagnostics → Address check: where a site goes, before it is opened.** Type a
