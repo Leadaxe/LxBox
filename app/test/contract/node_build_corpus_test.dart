@@ -26,6 +26,8 @@ const _notApplicable = {
   'handshake_target_direction_own_block': 'своих узлов типа block нет',
   // Своя группа у L×Box всегда автовыбор: Direct в ней взял бы автомат, узел
   // выпадает. Direct в Направлении — `handshake_detour_build_test`.
+  'handshake_target_direction_direct_default':
+      'ручной группы из ссылок нет, она автовыбор',
   'handshake_target_direction_direct_nested':
       'ручной группы из ссылок нет, она автовыбор',
 };
