@@ -5271,15 +5271,6 @@
   "Opens the site and shows its answer": {
     "value": "Открывает сайт и показывает его ответ"
   },
-  "Connects to the server and sends nothing to the site": {
-    "value": "Соединяется с сервером, сайту ничего не шлёт"
-  },
-  "The rule and the server, without a connection": {
-    "value": "Правило и сервер, без соединения"
-  },
-  "Only the DNS answer": {
-    "value": "Только ответ DNS"
-  },
   "Depth": {
     "value": "Глубина"
   },
@@ -5298,14 +5289,11 @@
   "Check again": {
     "value": "Проверить ещё раз"
   },
-  "Start VPN to see where it goes": {
-    "value": "Запустите VPN, чтобы увидеть путь"
+  "Stop the check": {
+    "value": "Остановить"
   },
   "Finding the way…": {
     "value": "Ищем путь…"
-  },
-  "Enter a site to see where it goes": {
-    "value": "Введите сайт, чтобы увидеть путь"
   },
   "Could not find the way": {
     "value": "Путь узнать не удалось"
@@ -5337,8 +5325,122 @@
   "Also in: %s": {
     "value": "Есть и в наборах: %s"
   },
+  "Does not open the site: only connects to the server": {
+    "value": "Сайт не открывается: только соединение с сервером"
+  },
+  "Does not open the site: only the rule and the server": {
+    "value": "Сайт не открывается: только правило и сервер"
+  },
+  "Does not open the site: only the DNS answer": {
+    "value": "Сайт не открывается: только ответ DNS"
+  },
+  "Server name (SNI)": {
+    "value": "Имя сервера (SNI)"
+  },
+  "Checked site": {
+    "value": "Проверяемый сайт"
+  },
+  "Address of the site now": {
+    "value": "Адрес сайта сейчас"
+  },
+  "DNS gave no address for this name. This rule may match or may not.": {
+    "value": "DNS не дал адреса для этого имени. Это правило может сработать, а может и нет."
+  },
+  "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Имя сайта ядро узнаёт из первых пакетов, здесь оно неизвестно. Это правило может сработать, а может и нет."
+  },
+  "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Протокол ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Вид приложения ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "DNS does not know this name (NXDOMAIN)": {
+    "value": "DNS не знает такого имени (NXDOMAIN)"
+  },
+  "The DNS server could not answer (SERVFAIL)": {
+    "value": "DNS-сервер не смог ответить (SERVFAIL)"
+  },
+  "The DNS server refused to answer (REFUSED)": {
+    "value": "DNS-сервер отказался отвечать (REFUSED)"
+  },
+  "%d ms": {
+    "value": "%d мс"
+  },
+  "Directly": {
+    "value": "Напрямую"
+  },
   "Address from DNS": {
     "value": "Адрес от DNS"
+  },
+  "The site refused: %d": {
+    "value": "Сайт отказал: %d"
+  },
+  "Site error: %d": {
+    "value": "Ошибка сайта: %d"
+  },
+  "Which server": {
+    "value": "Через какой сервер"
+  },
+  "the server is not ready yet": {
+    "value": "сервер ещё не готов"
+  },
+  "the server did not wake up": {
+    "value": "сервер не проснулся"
+  },
+  "Stopped, checked %d of %d": {
+    "value": "Остановлено, проверено %d из %d"
+  },
+  "Rule without a name": {
+    "value": "Правило без имени"
+  },
+  "Failed at the step “%s”": {
+    "value": "Сбой на этапе «%s»"
+  },
+  "Opens · HTTP %d · %d ms": {
+    "value": "Открывается · HTTP %d · %d мс"
+  },
+  "under 1 ms": {
+    "value": "меньше 1 мс"
+  },
+  "from cache": {
+    "value": "из кэша"
+  },
+  "the certificate did not pass the check": {
+    "value": "сертификат не прошёл проверку"
+  },
+  "connection refused": {
+    "value": "в соединении отказано"
+  },
+  "the connection was reset": {
+    "value": "соединение сброшено"
+  },
+  "no answer in time": {
+    "value": "нет ответа вовремя"
+  },
+  "the network is unavailable": {
+    "value": "сеть недоступна"
+  },
+  "the name was not found": {
+    "value": "имя не найдено"
+  },
+  "the connection was closed": {
+    "value": "соединение закрыто"
+  },
+  "Blocked by a rule": {
+    "value": "Заблокировано правилом"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "Заблокировано правилом «%s»"
+  },
+  "%s B": {
+    "value": "%s Б"
+  },
+  "%s KB": {
+    "value": "%s КБ"
+  },
+  "%s MB": {
+    "value": "%s МБ"
   },
   "%s answered": {
     "value": "Ответил %s"
@@ -5349,11 +5451,380 @@
   "Connection": {
     "value": "Соединение"
   },
-  "Opens · %d ms": {
-    "value": "Открывается · %d мс"
-  },
   "Address check": {
     "value": "Проверка адреса"
+  },
+  "A private key is 32 bytes in base64, 44 characters.": {
+    "value": "Закрытый ключ — 32 байта в base64, 44 знака."
+  },
+  "New pair": {
+    "value": "Новая пара"
+  },
+  "Private key": {
+    "value": "Закрытый ключ"
+  },
+  "Public key": {
+    "value": "Открытый ключ"
+  },
+  "The phone makes the keys and saves them nowhere: copy them before you leave.": {
+    "value": "Ключи создаёт телефон и нигде не сохраняет: скопируйте их, прежде чем уйти."
+  },
+  "Public key from a private one": {
+    "value": "Открытый ключ по закрытому"
+  },
+  "New identifier": {
+    "value": "Новый идентификатор"
+  },
+  "New UUID": {
+    "value": "Новый UUID"
+  },
+  "It serves as the key of a VLESS, VMess or TUIC server. It is saved nowhere.": {
+    "value": "Служит ключом сервера VLESS, VMess или TUIC. Нигде не сохраняется."
+  },
+  "The name was not found": {
+    "value": "Имя не найдено"
+  },
+  "No way out": {
+    "value": "Нет выхода"
+  },
+  "The server did not answer": {
+    "value": "Сервер не ответил"
+  },
+  "No connection": {
+    "value": "Нет соединения"
+  },
+  "The site broke off TLS": {
+    "value": "Сайт оборвал TLS"
+  },
+  "The site sent no answer": {
+    "value": "Сайт не прислал ответ"
+  },
+  "No answer in time": {
+    "value": "Нет ответа в срок"
+  },
+  "Answer %d": {
+    "value": "Ответ %d"
+  },
+  "no": {
+    "value": "нет"
+  },
+  "Up to %d: the selected one, then the fastest": {
+    "value": "До %d: выбранный, затем самые быстрые"
+  },
+  "Start VPN to try the servers": {
+    "value": "Запустите VPN, чтобы проверить серверы"
+  },
+  "Opens through %d of %d": {
+    "value": "Открывается через %d из %d"
+  },
+  "Does not open through any server": {
+    "value": "Не открывается ни через один сервер"
+  },
+  "Opens through %d of %d, refused: %d": {
+    "value": "Открывается через %d из %d, отказов: %d"
+  },
+  "Does not open through any server, refused: %d": {
+    "value": "Не открывается ни через один сервер, отказов: %d"
+  },
+  "Result": {
+    "value": "Итог"
+  },
+  "Checked %d of %d": {
+    "value": "Проверено %d из %d"
+  },
+  "Directly, without a server": {
+    "value": "Напрямую, без сервера"
+  },
+  "Servers not checked: %d.": {
+    "value": "Не проверено серверов: %d."
+  },
+  "The selected server does not change. A check takes a few kilobytes per server.": {
+    "value": "Выбранный сервер не меняется. Проверка тратит несколько килобайт на сервер."
+  },
+  "Enter a site or an IP address": {
+    "value": "Введите сайт или IP-адрес"
+  },
+  "blocked": {
+    "value": "блокировка"
+  },
+  "rule is off": {
+    "value": "правило выключено"
+  },
+  "By the address %s": {
+    "value": "По адресу %s"
+  },
+  "The address is in the set": {
+    "value": "Адрес есть в наборе"
+  },
+  "The name is in the set": {
+    "value": "Имя есть в наборе"
+  },
+  "The set also asks for something else: a port, an app or a network": {
+    "value": "У набора есть и другие условия: порт, приложение или сеть"
+  },
+  "No rule uses it": {
+    "value": "Ни одно правило его не использует"
+  },
+  "Partly": {
+    "value": "Частично"
+  },
+  "In the set": {
+    "value": "Есть"
+  },
+  "The file cannot be read": {
+    "value": "Файл не читается"
+  },
+  "Too large, not checked in full": {
+    "value": "Слишком большой, проверен не целиком"
+  },
+  "Site or IP": {
+    "value": "Сайт или IP"
+  },
+  "Searching…": {
+    "value": "Ищем…"
+  },
+  "In none of the sets": {
+    "value": "Ни в одном наборе"
+  },
+  "Found in sets: %d": {
+    "value": "Найден в наборах: %d"
+  },
+  "Sets checked: %d.": {
+    "value": "Проверено наборов: %d."
+  },
+  "DNS did not answer: only the name was checked, not its addresses.": {
+    "value": "DNS не ответил: проверено только имя, без адресов."
+  },
+  "Not checked": {
+    "value": "Не проверены"
+  },
+  "https://…, tls://host, an IP or IP:port": {
+    "value": "https://…, tls://хост, IP или IP:порт"
+  },
+  "Phone network, without VPN": {
+    "value": "Сеть телефона, без VPN"
+  },
+  "What apps get": {
+    "value": "Что получают приложения"
+  },
+  "Chosen server": {
+    "value": "Выбранный сервер"
+  },
+  "%s is an address of a private network, a site cannot be there": {
+    "value": "%s — адрес частной сети, сайта там быть не может"
+  },
+  "%s is a stub, a site cannot be there": {
+    "value": "%s — заглушка, сайта там быть не может"
+  },
+  "%s answers with a certificate of another site": {
+    "value": "%s отвечает с сертификатом другого сайта"
+  },
+  "%s is given to apps by the core (FakeIP), this is not tampering": {
+    "value": "%s выдаёт приложениям ядро (FakeIP), это не подмена"
+  },
+  "The answers are the same": {
+    "value": "Ответы одинаковые"
+  },
+  "The answers differ": {
+    "value": "Ответы разные"
+  },
+  "Looks like tampering": {
+    "value": "Похоже на подмену"
+  },
+  "Nothing to compare": {
+    "value": "Сравнить не с чем"
+  },
+  "Start VPN to see it": {
+    "value": "Запустите VPN, чтобы увидеть ответ"
+  },
+  "The core answers only for A, AAAA and HTTPS": {
+    "value": "Ядро отвечает только за A, AAAA и HTTPS"
+  },
+  "No answer": {
+    "value": "Нет ответа"
+  },
+  "No records: %s": {
+    "value": "Записей нет: %s"
+  },
+  "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
+    "value": "При включённом VPN запросы на порт 53 перехватывает ядро: ответ мог дать не сервер, а оно."
+  },
+  "No data from the registry": {
+    "value": "Реестр не дал данных"
+  },
+  "This server takes only HTTP/2. Try its name with tls://": {
+    "value": "Этот сервер принимает только HTTP/2. Попробуйте его имя с tls://"
+  },
+  "This zone has no server that answers about names": {
+    "value": "У этой зоны нет сервера, который отвечает об именах"
+  },
+  "%s answered in a form the app does not know": {
+    "value": "%s ответил в виде, которого приложение не знает"
+  },
+  "Not registered: nobody owns it": {
+    "value": "Не зарегистрирован, владельца нет"
+  },
+  "The registry does not name it": {
+    "value": "Реестр его не называет"
+  },
+  "Registrar": {
+    "value": "Регистратор"
+  },
+  "Created": {
+    "value": "Создан"
+  },
+  "Updated": {
+    "value": "Обновлён"
+  },
+  "Expires": {
+    "value": "Истекает"
+  },
+  "Name servers": {
+    "value": "Серверы имён"
+  },
+  "Range": {
+    "value": "Диапазон"
+  },
+  "Country": {
+    "value": "Страна"
+  },
+  "DNS server to compare with": {
+    "value": "DNS-сервер для сравнения"
+  },
+  "Asking…": {
+    "value": "Спрашиваем…"
+  },
+  "Look up": {
+    "value": "Узнать"
+  },
+  "Usual for large sites: their addresses change. This is not a sign of tampering.": {
+    "value": "У больших сайтов это обычно: адреса меняются. Подмены это не означает."
+  },
+  "Asking DNS…": {
+    "value": "Спрашиваем DNS…"
+  },
+  "Who owns it": {
+    "value": "Кому принадлежит"
+  },
+  "Asking the registry…": {
+    "value": "Спрашиваем реестр…"
+  },
+  "Answered by %s.": {
+    "value": "Ответил %s."
+  },
+  "The request goes past the VPN too: your operator will see the name of the site": {
+    "value": "Запрос уйдёт и мимо VPN: имя сайта увидит ваш оператор"
+  },
+  "Keys and time": {
+    "value": "Ключи и время"
+  },
+  "Where a site or an app goes and whether it opens": {
+    "value": "Куда пойдёт сайт или приложение и открывается ли"
+  },
+  "Which server opens it": {
+    "value": "Через какой сервер открывается"
+  },
+  "Tries the site through your servers": {
+    "value": "Пробует сайт через ваши серверы"
+  },
+  "Which rule set holds it": {
+    "value": "В каком наборе правил"
+  },
+  "Looks for the site in the downloaded lists": {
+    "value": "Ищет сайт в скачанных списках"
+  },
+  "DNS and WHOIS": {
+    "value": "DNS и WHOIS"
+  },
+  "DNS records and who owns the site": {
+    "value": "Записи DNS и кому принадлежит сайт"
+  },
+  "Latency and response under load": {
+    "value": "Задержка и отклик под нагрузкой"
+  },
+  "Download and upload": {
+    "value": "Загрузка и отдача"
+  },
+  "NAT and UDP": {
+    "value": "NAT и UDP"
+  },
+  "STUN check: external address and NAT type": {
+    "value": "Проверка STUN: внешний адрес и тип NAT"
+  },
+  "Packet size": {
+    "value": "Размер пакета"
+  },
+  "Path MTU: the largest packet that gets through whole": {
+    "value": "Path MTU: какой пакет проходит целиком"
+  },
+  "Exact time": {
+    "value": "Точное время"
+  },
+  "How far the phone clock is off": {
+    "value": "Насколько часы телефона спешат или отстают"
+  },
+  "WireGuard keys": {
+    "value": "Ключи WireGuard"
+  },
+  "A new pair of keys": {
+    "value": "Новая пара ключей"
+  },
+  "A new identifier": {
+    "value": "Новый идентификатор"
+  },
+  "under a second": {
+    "value": "меньше секунды"
+  },
+  "%d s": {
+    "value": "%d с"
+  },
+  "%d min %d s": {
+    "value": "%d мин %d с"
+  },
+  "%d h %d min": {
+    "value": "%d ч %d мин"
+  },
+  "behind by %s": {
+    "value": "отстают на %s"
+  },
+  "ahead by %s": {
+    "value": "спешат на %s"
+  },
+  "Asking for the exact time…": {
+    "value": "Узнаём точное время…"
+  },
+  "Could not get the exact time": {
+    "value": "Точное время узнать не удалось"
+  },
+  "The clock is wrong": {
+    "value": "Часы идут неверно"
+  },
+  "The clock is right": {
+    "value": "Часы идут верно"
+  },
+  "On the phone": {
+    "value": "На телефоне"
+  },
+  "From the site %s, accurate to a second": {
+    "value": "С сайта %s, точность до секунды"
+  },
+  "From %s": {
+    "value": "По %s"
+  },
+  "Difference": {
+    "value": "Разница"
+  },
+  "Some servers will not connect: Shadowsocks 2022 allows 30 s. Turn on automatic date and time in Android Settings → System → Date & time.": {
+    "value": "Часть серверов не подключится: Shadowsocks 2022 допускает 30 с. Включите автоматические дату и время: Настройки Android → Система → Дата и время."
+  },
+  "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
+    "value": "Время спрашивается у time.cloudflare.com, time.google.com и pool.ntp.org, а если они молчат — у сайтов Cloudflare, Google и Яндекса."
+  },
+  "new, made in this chat": {
+    "value": "новый, создан в этом разговоре"
+  },
+  "Copy key": {
+    "value": "Копировать ключ"
   },
   "Speed Test": {
     "value": "Тест скорости"
@@ -7083,12 +7554,6 @@
   "Too many checks running, try again": {
     "value": "Слишком много проверок сразу, повторите позже"
   },
-  "Failed at %s: %s": {
-    "value": "Сбой на %s: %s"
-  },
-  "HTTP %d · %d ms": {
-    "value": "HTTP %d · %d мс"
-  },
   "Completed · %d ms": {
     "value": "Готово · %d мс"
   },
@@ -8355,8 +8820,11 @@
   "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
     "value": "DNS-сервер «%1$s» не вошёл в конфиг: его detour «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
   },
-  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
-    "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  "A connection alone sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "Одно соединение не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  },
+  "Connection only": {
+    "value": "Только соединение"
   },
   "Nodes of this folder…": {
     "value": "Узлы этой папки…"

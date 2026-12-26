@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/diagnostics/diagnostics_history.dart';
+import '../services/format_utils.dart' show keepUnits;
 import '../services/l10n/locale_controller.dart';
 import 'banner_palette.dart';
 
@@ -85,14 +86,14 @@ class DiagnosticsHistoryBlock extends StatelessWidget {
                     r.title,
                     style: theme.textTheme.bodyMedium,
                     overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+                    maxLines: 2,
                   ),
                   Text(
                     // Время первым: длинный текст ошибки режется с конца.
-                    '${historyTime(r.at)} · ${r.summary}',
+                    keepUnits('${historyTime(r.at)} · ${r.summary}'),
                     style: theme.textTheme.bodySmall?.copyWith(color: color),
                     overflow: TextOverflow.ellipsis,
-                    maxLines: 1,
+                    maxLines: 3,
                   ),
                 ],
               ),

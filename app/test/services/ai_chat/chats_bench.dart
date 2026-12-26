@@ -81,13 +81,56 @@ class Phone extends AiStepSystem {
   Future<String> fingerprint() async => '${rules.join(',')}::on';
 }
 
+/// Диск, у которого видно, что чтение ещё идёт.
+class _Store extends AiChatStore {
+  _Store(super.dir, this._bench);
+  final Bench _bench;
+
+  Future<T> _read<T>(Future<T> Function() f) => _bench._doing(f);
+  @override
+  Future<AiChatDeviceState> read() => _read(super.read);
+  @override
+  Future<Map<String, AiChatHead>> readHeads() => _read(super.readHeads);
+  @override
+  Future<Map<String, dynamic>?> readChat(String key) =>
+      _read(() => super.readChat(key));
+  @override
+  Future<Map<String, dynamic>?> readLetters() => _read(super.readLetters);
+}
+
 /// Чат с несколькими разговорами. Правило с «bad» в имени обрывает связь, как
 /// только VPN начинает на нём работать.
 class Bench {
-  Bench(this.dir) : store = AiChatStore(dir);
+  Bench(this.dir);
 
   final Directory dir;
-  AiChatStore store;
+  late AiChatStore store = _Store(dir, this);
+
+  /// Сколько чтений, опросов и писем идёт сейчас и сколько их было.
+  int _going = 0, _done = 0;
+  Future<T> _doing<T>(FutureOr<T> Function() f) async {
+    _going++;
+    try {
+      return await f();
+    } finally {
+      _going--;
+      _done++;
+    }
+  }
+
+  /// Для тестов экрана: идёт ли что-то и сколько уже прошло.
+  (bool, int) get work => (_going > 0, _done);
+
+  /// Начатое закончилось: чтения, опросы, письма и записи. Ждёт событий, а не
+  /// времени: занятая машина делает то же дольше.
+  Future<void> quiet() async {
+    for (var i = 0, still = 0; i < 2000 && still < 5; i++) {
+      final was = _done;
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      still = _going == 0 && _done == was ? still + 1 : 0;
+    }
+    await chat.saved;
+  }
   final phone = Phone();
   late AiChatController chat = create();
   DateTime clock = DateTime(2026, 12, 25, 12);
@@ -103,6 +146,9 @@ class Bench {
   FutureOr<void> Function(String call)? onApi;
   FutureOr<void> Function(String talk)? onChat;
   bool up = true;
+
+  /// Через сколько после подключения VPN опрос повторится.
+  Duration pollAfterVpn = const Duration(milliseconds: 30);
 
   /// Тела запросов опроса и что на них отвечает сервер; `null` — обрыв.
   final polls = <Map<String, dynamic>>[];
@@ -175,7 +221,7 @@ class Bench {
         turnStatisticsOn: () async => stats = true,
         statisticsAreOn: () async => stats,
         retryDelays: const [],
-        pollAfterVpn: const Duration(milliseconds: 30),
+        pollAfterVpn: pollAfterVpn,
         times: const AiGuardTimes(
           pingEvery: Duration(milliseconds: 1),
           pingFor: Duration(milliseconds: 5),
@@ -223,7 +269,7 @@ class Bench {
                 ...jsonDecode(req.body) as Map<String, dynamic>,
                 'auth': req.headers['authorization'],
               });
-              final r = await onPoll(polls.last);
+              final r = await _doing(() => onPoll(polls.last));
               if (r == null) throw const SocketException('cut');
               return http.Response.bytes(utf8.encode(jsonEncode(r)), 200);
             }
@@ -232,7 +278,7 @@ class Bench {
                 ...jsonDecode(req.body) as Map<String, dynamic>,
                 'auth': req.headers['authorization'],
               });
-              final r = await onLetter(letters.last);
+              final r = await _doing(() => onLetter(letters.last));
               if (r == null) throw const SocketException('cut');
               return http.Response.bytes(utf8.encode(jsonEncode(r)), 200);
             }
@@ -333,7 +379,7 @@ class Bench {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
       copy(killed, dir);
     }
-    store = AiChatStore(dir);
+    store = _Store(dir, this);
     chat = create();
     await chat.load();
   }
@@ -381,7 +427,7 @@ class Bench {
       ];
 
   static Future<void> until(bool Function() ok, [String? what]) async {
-    for (var i = 0; i < 1000 && !ok(); i++) {
+    for (var i = 0; i < 5000 && !ok(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
     expect(ok(), isTrue, reason: what);

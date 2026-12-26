@@ -112,7 +112,7 @@ object PathMtuProbe {
     /// Физическая сеть: при поднятом туннеле — та, что держит
     /// DefaultNetworkMonitor; иначе activeNetwork, если не VPN; иначе первая
     /// подходящая из allNetworks.
-    private fun physicalNetwork(): Network? {
+    internal fun physicalNetwork(): Network? {
         if (BoxVpnService.live != null) {
             DefaultNetworkMonitor.defaultNetwork?.let { if (isPhysical(it)) return it }
         }

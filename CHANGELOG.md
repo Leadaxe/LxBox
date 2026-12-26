@@ -8,16 +8,30 @@
 
 ## [Unreleased]
 
+## [2.27.1] — 2026-12-26
+
 ### Added
 
-- **Diagnostics → Address check: where a site goes, before it is opened.** Type a
-  site or an address with the VPN on, and you see which rule takes it, because of
-  which rule set, which other sets hold it, and through which Direction and server
-  it goes. The former *URL Check* is on the same tab, below. (RU: Диагностика →
-  «Проверка адреса»: куда пойдёт сайт, ещё до того как его открыть. Введите сайт или
-  адрес при включённом VPN, и видно, какое правило сработает, из-за какого набора
-  правил, в каких ещё наборах он есть, через какое направление и сервер пойдёт.
-  Прежняя «Проверка URL» — на той же вкладке, ниже.)
+- **Diagnostics → Address check: where a site goes and whether it opens.** Type a
+  site or an address with the VPN on and press *Check the site*: you see which rule
+  takes it, because of which rule set, which other sets hold it, through which
+  Direction and server it goes, and the steps of the connection. At the *Route*
+  depth the site is not opened. It replaces *URL Check*. (RU: Диагностика →
+  «Проверка адреса»: куда пойдёт сайт и открывается ли он. Введите сайт или адрес
+  при включённом VPN и нажмите «Проверить»: видно, какое правило сработает, из-за
+  какого набора правил, в каких ещё наборах он есть, через какое направление и
+  сервер пойдёт, и этапы соединения. На глубине «Маршрут» сайт не открывается.
+  Заменяет «Проверку URL».)
+- **Diagnostics is a list of tools, six are new.** *Which server opens it*, *Which
+  rule set holds it*, *DNS and WHOIS*, *Exact time*, *WireGuard keys*, *UUID*. They
+  only read: the choice of servers and the settings stay. The key screens save
+  nothing; a key made in the AI chat stays in that conversation on the phone. The AI
+  chat and the Debug API have the tools too. (RU: «Диагностика» — список
+  инструментов, шесть новых: «Через какой сервер открывается», «В каком наборе
+  правил», «DNS и WHOIS», «Точное время», «Ключи WireGuard», «UUID». Они только
+  читают: выбор серверов и настройки остаются. Экраны ключей ничего не сохраняют;
+  ключ, созданный в AI-чате, хранится в этом разговоре на телефоне. Инструменты есть
+  и у AI-чата, и в Debug API.)
 - **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
   longer erases the previous; answers come to their own conversation, with an orange
   dot at what you have not read. The settings are changed by one conversation at a
@@ -158,6 +172,15 @@
   проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
   «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
   называет модель, а отказ по стране — и путь запроса.)
+- **The AI chat does not send the names and addresses of Wi-Fi networks.** They
+  leave the phone only as labels, in the logs too. (RU: AI-чат не отправляет
+  имена и адреса сетей Wi-Fi. С телефона уходят только метки вместо них, в
+  журналах тоже.)
+- **Own model works only over `https://`.** An `http://` address, also in the home
+  network, is refused: the key and the conversation would go unencrypted. A model
+  saved with one is turned off. (RU: Своя модель работает только по `https://`.
+  Адрес `http://`, в том числе в домашней сети, не принимается: ключ и разговор
+  ушли бы без шифрования. Сохранённая с ним модель выключается.)
 - **Two WireGuard settings are gone: *Datagrams per read* and *MTU-sized send
   buffers*.** The new core takes as much memory as a packet needs, and they no
   longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
@@ -198,6 +221,11 @@
   выглядел открытым, а первые запросы висели. Теперь он сам открывается заново,
   поэтому «Подключение…» может держаться 10–15 секунд. IPv6 внутри туннеля
   больше не пропадает после части подключений.)
+
+- **The AI assistant sees the servers of each Direction with the VPN off too.** It takes
+  them from the last built config and knows when the settings are newer. (RU: AI-помощь
+  видит серверы каждого Направления и при выключенном VPN. Берёт их из последнего
+  собранного конфига и знает, если настройки с тех пор изменились.)
 
 - **The AI assistant no longer says that a server is missing when it is there.**
   It used to get the first 200 servers only; now it gets a line about each one,

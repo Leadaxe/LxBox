@@ -2,6 +2,7 @@ import '../../../controllers/home_controller.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
 import '../../../models/node_spec.dart';
+import '../../diagnostics/tool_runs.dart' show serversInGroup;
 import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
 import '../context.dart';
@@ -107,19 +108,6 @@ Future<Set<String>> _tagsOfDirections(
     List<String> wanted, ParsedConfig model) async {
   final known = await SettingsStorage.getDirections();
   final out = <String>{};
-  // В Направление входят и группы: автовыбор, свёртка подписки.
-  void add(String tag, Set<String> seen) {
-    if (!seen.add(tag)) return;
-    final members = model[tag]?.raw['outbounds'];
-    if (members is! List) {
-      out.add(tag);
-      return;
-    }
-    for (final m in members.whereType<String>()) {
-      add(m, seen);
-    }
-  }
-
   for (final w in wanted) {
     final lower = w.toLowerCase();
     final d = known
@@ -129,7 +117,8 @@ Future<Set<String>> _tagsOfDirections(
             .where((d) => d.displayLabel.toLowerCase() == lower)
             .firstOrNull;
     if (d == null) throw NotFound('direction: $w');
-    if (model[d.tag] != null) add(d.tag, {});
+    // В Направление входят и группы: автовыбор, свёртка подписки.
+    if (model[d.tag] != null) out.addAll(serversInGroup(model, d.tag));
   }
   return out;
 }

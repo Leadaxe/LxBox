@@ -227,7 +227,7 @@ void main() {
       b.clock = b.clock.add(const Duration(hours: 3));
       b.chat.appShown(true);
       await Bench.until(() => b.polls.length >= n);
-      await Future<void>.delayed(const Duration(milliseconds: 10));
+      await b.quiet();
     }
 
     await poll(1);

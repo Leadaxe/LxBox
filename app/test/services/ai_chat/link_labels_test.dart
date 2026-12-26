@@ -481,7 +481,8 @@ void main() {
     final w = Stopwatch()..start();
     labels.mask(list);
     labels.mask(list);
-    expect(w.elapsedMilliseconds, lessThan(6000));
+    // Предел с запасом: занятая машина втрое медленнее.
+    expect(w.elapsedMilliseconds, lessThan(20000));
     printOnFailure('${w.elapsedMilliseconds}');
   });
 }

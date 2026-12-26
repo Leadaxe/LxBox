@@ -1,6 +1,0 @@
-v1.15.0-lx.1-rc.13 51864162597 dffc87957723a920f052c4158cdbe9daed7f80713e4cb2d2b780cc473ed6cbea
-# The RELEASE file of the core tag v1.15.0-lx.1-rc.13 (b6297c69c), not a trial one: the
-# release page waits for the macOS builds, so the AAR comes from the run of the tag.
-# Once the page is out and its SHA256SUMS gives the same sum, git rm this file.
-# scripts/fetch-libbox.sh reads the first line only: version, sing-box-lx run id,
-# sha256 of the AAR.

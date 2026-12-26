@@ -323,6 +323,14 @@ void main() {
     Future<void> pause([int ms = 80]) =>
         Future<void>.delayed(Duration(milliseconds: ms));
 
+    /// Шаг ушёл и вторым путём.
+    Future<void> second() async {
+      for (var i = 0; i < 1000 && !path.contains('relay'); i++) {
+        await pause(5);
+      }
+      expect(path, contains('relay'));
+    }
+
     setUp(() {
       byDirect = Completer();
       byRelay = Completer();
@@ -344,7 +352,7 @@ void main() {
         answers++;
         return x;
       });
-      await pause();
+      await second();
       expect(path, ['chat', 'relay']);
       byRelay.complete(says('relay'));
       expect(text(await r), 'relay');
@@ -365,7 +373,7 @@ void main() {
     test('первый раньше, хотя второй уже послан: остаёмся на прямом', () async {
       final c = waiting();
       final r = c.chat(at, token, '{}');
-      await pause();
+      await second();
       byDirect.complete(says('direct'));
       expect(text(await r), 'direct');
       path.clear();
@@ -376,14 +384,14 @@ void main() {
     test('второй путь отказал сразу — ждём первый', () async {
       final r = waiting().chat(at, token, '{}');
       byRelay.complete(null);
-      await pause();
+      await second();
       byDirect.complete(says('direct'));
       expect(text(await r), 'direct');
     });
 
     test('отказ модели — это ответ: второй путь обрывается', () async {
       final r = waiting().chat(at, token, '{}');
-      await pause();
+      await second();
       byDirect.complete({
         'v': 1,
         'error': {'code': 'own_model_failed', 'message': 'm'},
@@ -395,7 +403,7 @@ void main() {
 
     test('оба оборвались — связи нет; «Стоп» обрывает оба', () async {
       final r = waiting().chat(at, token, '{}');
-      await pause();
+      await second();
       byRelay.complete(null);
       byDirect.complete(null);
       expect(await r, isNull);
@@ -403,9 +411,10 @@ void main() {
       byDirect = Completer();
       byRelay = Completer();
       closed.clear();
+      path.clear();
       final c = waiting();
       final stopped = c.chat(at, token, '{}');
-      await pause();
+      await second();
       c.cancel();
       expect(await stopped, isNull);
       expect(closed, hasLength(2));

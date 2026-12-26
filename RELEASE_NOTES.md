@@ -1,450 +1,110 @@
-# L×Box v2.27.0
+# L×Box v2.27.1
 
-**A stable release on top of [v2.26.6](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.6).**
+**Several AI chats at once, an L×Box chat where a person answers, and Address check: which rule and server a site goes through. WARP over MASQUE servers no longer turn off by themselves, and one broken server no longer keeps the VPN from starting. Core 1.15.0-lx.1-rc.13.**
 
-**AI chat**: describe the problem in your own words, and the assistant reads
-the settings and logs, finds the cause and changes the settings. It works with
-your own model — Google Gemini or any service with an OpenAI-compatible API —
-and one button returns everything to how it was. **WARP over MASQUE: Handshake
-detour** — the tunnel opens through another server, then the traffic goes
-directly, and the exit country is that server's. **OpenVPN from an `.ovpn`
-profile**, **`lxbox://` links** that add a subscription or a server with a tap,
-and a server the core refuses no longer stops the VPN however it was started.
-**Core `v1.15.0-lx.1-rc.11`** on sing-box 1.15: WARP over WireGuard no longer
-hangs after a network change, and WARP over MASQUE starts more reliably.
-
-**Стабильный релиз поверх [v2.26.6](https://github.com/Leadaxe/LxBox/releases/tag/v2.26.6).**
-
-**AI-чат**: опишите проблему своими словами — помощница прочитает настройки и
-журналы, найдёт причину и поменяет настройки. Работает со своей моделью —
-Google Gemini или любым сервисом с API формата OpenAI, — а одна кнопка
-возвращает всё как было. **WARP по MASQUE: Handshake detour** — туннель
-открывается через другой сервер, потом трафик идёт напрямую, страна выхода —
-того сервера. **OpenVPN из профиля `.ovpn`**, **ссылки `lxbox://`**, которые
-добавляют подписку или сервер по нажатию, а сервер, который не принимает ядро,
-больше не срывает VPN, как бы его ни запустили. **Ядро
-`v1.15.0-lx.1-rc.11`** на sing-box 1.15: WARP через WireGuard не зависает после
-смены сети, а WARP по MASQUE запускается надёжнее.
+**Несколько AI-чатов сразу, чат «L×Box», где отвечает человек, и «Проверка адреса»: по какому правилу и через какой сервер пойдёт сайт. Серверы WARP по MASQUE больше не выключаются сами, а один негодный сервер не мешает включить VPN. Ядро 1.15.0-lx.1-rc.13.**
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
-## ✨ New
+## 🐞 Fixed
 
-- **AI chat: an assistant that sets up the app and finds problems.** Menu →
-  **AI chat** → **Connect your own model**: pick Google and paste a Gemini API
-  key, or enter the address, the key and the models of any service with an
-  OpenAI-compatible API. This is BYOK, Bring Your Own Key; no promo code is
-  needed, though the chat can be connected with one too. **Check connection** tells
-  whether each model fits. With Google, **Intelligence** has two levels, Low
-  and Medium. Limits and payment are those of the service you chose.
-  - Every action is shown on a card: what was called and what came of it. With
-    your own key the assistant asks before every change until you allow
-    otherwise in the chat settings. It always asks before deleting data.
-  - **Undo these** takes back the last card only, **Undo all** returns the
-    settings to how they were before its first change, and the assistant is told
-    at once; the card says in advance if something cannot be brought back. The
-    **Stop** button lets the action in progress finish and starts no more.
-  - The requests are prepared by the L×Box chat server, so the conversation
-    goes through it. The key stays on the phone and is sent only to the service you
-    chose; the owner of an address you entered sees the key and the conversation.
-    Keys, passwords and the secret part of subscription links are cut out of
-    the settings before sending; logs go as they are.
-  - Usage statistics are on while the chat is active.
-  - AI makes mistakes: check what matters. The flag under an answer reports a
-    wrong one. What is sent and how long it is kept is in the
-    [AI Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/AI_POLICY.md).
+- **One broken server no longer keeps the VPN from starting.** A WARP server written as JSON without a key, or an AmneziaWG server whose settings contradict each other, is left out with the reason. An AmneziaWG packet line the core does not know is dropped, and the server works.
+- **A saved server the app can no longer read** shows the reason in the list, and its screen opens with the original text to correct or delete. Before, the screen kept loading forever, and the server could lose its name.
+- **Large font:** server rows grow with the text instead of cutting it.
+- **The connection comes back sooner** when the network returns, with WireGuard, AmneziaWG and WARP.
+- **WARP with Handshake detour:** sites over IPv6 no longer hang, and an IPv6 server address works if both the phone and the jump server have IPv6.
+- **WARP over MASQUE servers no longer turn off by themselves** with "unknown outbound type: masque". In 2.27.0 it happened when a subscription or a rule set was updated while the app was closed. Servers turned off this way come back on after the update; those you turned off yourself stay off.
+- **WARP over MASQUE servers saved as JSON for the previous core** keep their settings, `sni` included. A setting the new core does not have is dropped with a warning, and the server stays. `skip_cert_verify: true` in such JSON works again: it turns the certificate check off.
+- **A DNS rule works by domains only.** IP addresses in its list no longer send other sites' queries to its server. A rule with a list of IP addresses alone is left out, with the reason next to it, and no longer keeps the VPN from starting. An `ip_cidr` or `ip_is_private` condition in your own DNS rule no longer applies.
+- **A WireGuard or AmneziaWG `.conf` with several `Address` lines is read in full**, repeated `AllowedIPs` and `DNS` too. Before, IPv4 could be lost and sites did not open. There is no need to add the server again.
+- **AI chat with your own model** no longer names a wrong server when the connection is lost or in **Check connection**.
 
-- **WARP over MASQUE: Handshake detour.** A new line in the settings of a WARP
-  server over MASQUE. The tunnel opens through the server you pick, then the
-  traffic goes directly, not through it, and websites see that server's
-  country. The picked server is needed at every opening: at the start, after a
-  break and after a network change. If it is not available, WARP does not
-  connect; it never goes out with its own country instead. It works over
-  HTTP/3 with an IPv4 server address, and not together with a detour on the
-  same server. See Known issues for networks with heavy packet loss.
+## ✨ Added
 
-- **WARP over MASQUE: the Tunnel section on the server screen.** It says
-  whether the tunnel is open, over HTTP/3 or HTTP/2, since when, through which
-  server it was opened, and the last error with its time. The debug report has
-  the same.
+- **Address check** in Diagnostics: type a site or an IP address with the VPN on and press **Check the site**. You see which rule takes it, because of which rule set, which other sets hold it, through which Direction and server it goes, and whether it opens. At the **Route** depth the site is not opened. You can pick an app too. It replaces the URL check, and the AI chat can use it.
+- **Six new tools in Diagnostics**, which is now a list instead of tabs:
+  - **Which server opens it:** one site is tried directly and, with the VPN on, through up to 20 servers of a group; the chosen server stays;
+  - **Which rule set holds it:** every downloaded rule set with the site or IP address, and the rules that use it;
+  - **DNS and WHOIS:** the answers of the phone's network, of the VPN and of a DNS server you choose, side by side, and what the registry says about the owner; the site name goes to all of them, also past the VPN;
+  - **Exact time:** how far the phone's clock is off; with 30 seconds or more some servers do not connect;
+  - **WireGuard keys** and **UUID:** made on the phone; the screen saves them nowhere. A key made by the AI chat stays in that conversation on the phone, our server gets a label instead of it.
+  - The AI chat can use all of them. With the VPN on, the AI chat by default does not contact the site directly or ask the DNS of the phone's network; it turns such a comparison on at your request. **STUN [UDP]** is now **NAT and UDP**, **Path MTU** is now **Packet size**.
+- **Chats** in the menu: several conversations with the AI chat side by side. An orange dot shows where something is new. The conversation you had is kept.
+- **`/end` and `/compact`** in a conversation: type `/` and pick a command. `/end` closes it, a new message opens it again; a compacted one costs less, and the messages stay on the screen. The same is in **Chats** by a long press.
+- **L×Box chat**, first in **Chats**: our news instead of pop-up screens, and a place to write to us. To write, you agree to usage statistics. An AI checks the message and rewrites rude words, a person answers.
+- **Messages from the L×Box team** come into your conversations. For this an app where the AI chat or the L×Box chat was used asks our server for new messages at start and then from time to time while it is open.
+- **HTTP and HTTPS proxies** load from subscriptions and lists with lines like `https://host:port`. A single link is first tried as a subscription; if it does not load, **Add as HTTPS proxy** appears.
+- **Your own model through the L×Box server.** A switch on the **Own model** screen for Google, OpenAI, OpenRouter and DeepSeek, off by default: turn it on if the service does not answer directly. Your key then passes through the server.
+- **AI chat, deletion:** the card says how many servers go away with a folder or a subscription.
 
-- **OpenVPN servers from an `.ovpn` profile.** Pick the file, paste the text
-  or add a subscription that returns a profile. Add server has an OpenVPN tab
-  with a form, **Load .ovpn file…** fills it in, and an added server has the
-  same form. A profile without its login and password is added with a warning.
-  One that cannot work is refused with the reason: TAP, certificates in
-  separate files, a key with a passphrase, a one-time code.
+## 🔧 Changed
 
-- **A tap on a link adds a subscription or a server.** `lxbox://sub/…` and
-  `lxbox://node/…` open L×Box and show the full subscription address or the
-  list of servers. Nothing is added or downloaded before you tap Add. The same
-  links work from the clipboard, the input field and a QR code.
-
-- **Open direction.** A long press on a Direction inside another one on Home,
-  or a double tap while the VPN is on, switches the list at the top to it.
-
-- **Proxy mode: one more way to download a subscription.** If its server
-  cannot be reached directly while the local proxy is running, the app tries
-  once through that proxy. The provider then sees the address of the VPN
-  server. It does not work if the proxy is set to SOCKS only.
-
-- **Debug API**: snapshots of the whole app state, a VPN start that answers
-  after the connection (`wait=`), testing servers with one call, a subscription
-  update that answers after the loading (`wait=`). Parameters of actions and
-  deletions are read from the body too; a deletion with an unknown one is
-  refused, and nothing is deleted.
-
-- **Core sing-box-lx `v1.15.0-lx.1-rc.11`, on upstream sing-box 1.15.** The
-  new upstream line (sing-box `1.15.0-beta.4`) with the L×Box core changes of
-  the stable line. TUN, WireGuard, Tailscale, OpenVPN and OpenConnect run on
-  the core's own TCP/IP stack; gVisor is gone. A VPN stop and start no longer
-  leaves the previous core in memory. Also:
-  - WARP over WireGuard no longer hangs after a network change until the app
-    is restarted.
-  - OpenVPN, OpenConnect, IKEv2 and SSTP: a connection made while the tunnel is
-    coming up waits for it, up to 15 seconds, instead of being refused at once.
-    An auto group checks such a server again in 5, 15 and 30 seconds if it was
-    not ready, instead of leaving it without a result until the next check.
-  - WARP over MASQUE: if HTTP/3 has not answered in 3 seconds, HTTP/2 starts
-    next to it and the first to answer is used; before, HTTP/3 was given up.
-    Pages over IPv6 no longer hang where large packets do not pass. A
-    registration WARP no longer accepts is named in the Tunnel section: register
-    the server again with Get WARP.
-  - A WireGuard or AmneziaWG server that does not answer goes silent when
-    there is no traffic and no longer drains the battery.
-  - Hysteria 2 through another tunnel no longer stays silent when its packets
-    do not fit into that tunnel.
-  - TrustTunnel: one slow or broken connection no longer closes the others.
-
-## 🔄 Changed
-
-- **A server the core refuses no longer stops the VPN, however it was
-  started.** From the Quick Settings tile, at boot and from automation such a
-  server is now turned off with the core's reason and the VPN starts on the
-  rest, as with the Start button. A subscription update with the app closed
-  does the same before it restarts the VPN. The "N disabled" banner lists what
-  was turned off. If the core refuses the update for another reason, the VPN
-  stays on the previous config. A tap on the tile while the VPN is starting
-  cancels the start.
-
-- **Add detour has three modes.** In the settings of a subscription or a
-  folder: **Replace existing** (was Replace all), **Add to all** (was Fill
-  missing) and the new **Only where missing**, which sends through the chosen
-  outbound only the servers without a detour. The line under each mode shows
-  the path. Your saved choice stays.
-
-- **The list at the top of Home shows Directions first**, in the order of the
-  Directions tab, then folders, subscriptions and other groups.
-
-- **WARP over MASQUE on core 1.15.** Saved servers, links and backups stay as
-  they were; the app writes the form the new core needs. The idle timeout is
-  now one for all MASQUE servers: VPN Settings → Core → QUIC. New servers get
-  MTU 1300 instead of 1280: at 1280 QUIC over IPv6 did not come up.
-
-- **Rule links are written as `lxbox://rules/…`.** Chrome did not open the
-  previous form, `lxbox://rules:…`. Old links are still read.
-
-- **Auto-ping after connect checks slow starters twice.** WARP over MASQUE,
-  OpenVPN, OpenConnect, IKEv2 and SSTP servers that did not answer are checked
-  once more in 10 seconds. Auto-ping no longer stops a ping you started
-  yourself.
-
-- **An XHTTP server whose session id settings the core rejects** is left out
-  with a warning; before, the whole VPN did not start.
-
-- **Bypass the tunnel shows which entries are not applied**, with the reason,
-  as you type.
-
-- **Import rules: Create the field if the node has none.** Turned off, the
-  rule only replaces a field the server already has. On by default, as before.
-
-- **Get WARP: the Auto tab has the same header as Manual.**
-
-- **Usage statistics: Don't send while roaming**, on by default.
-
-- **The snapshot of a hung stop in the debug report is dated** and names the
-  app and core versions that wrote it.
-
-- **Settings that work differently on core 1.15.** TUN `Stack`: `go` (default)
-  and `system`. A saved `gvisor` or `mixed` shows as `go`, a saved `system`
-  stays; who never changed Stack moves from `system` to `go`. WireGuard
-  `Datagrams per read` has no effect on this core. `MTU-sized send buffers` is
-  off by default.
-
-## 🐛 Fixed
-
-- **A renamed subscription or folder group keeps its place.** After a new
-  Group name in Replace with a group, Directions, rules, the default route, DNS
-  servers, detours and chains follow the new name. Before, its box in the
-  Direction went off.
-
-- **A long press on the speedometer works on the subscription screen** and
-  opens the shared test URL and timeout.
-
-- **"Block everything else" brought by a backup stays a block.** Default
-  traffic set to `reject` or `drop` in the launcher went through the VPN after
-  the import. Now it is blocked, and `direct` goes directly.
-
-- **No needless "Config changed — restart VPN to apply"** after two restarts
-  of the VPN within a few seconds.
-
-- **Replace existing no longer leaves the main Direction without servers**:
-  the app refuses such a choice and the previous one stays.
-
-- **A server in a folder with its own Detour server** no longer gets a false
-  "leads back here".
-
-- **The app picker always shows the ticked apps**, system ones too.
-
-- **Server names with flags and Cyrillic** are read correctly when the
-  subscription server does not name the encoding.
-
-- **Speed Test** shows Failed instead of 0.0 Mbps when nothing was downloaded,
-  and goes on to the next server when the chosen one refuses.
-
-- **"Errors (N)" on Home** no longer opens an empty log, and the notification
-  says Auto, as Home does.
-
-## ⚠️ Known issues
-
-- **Handshake detour on a network with heavy packet loss.** The connection
-  sometimes comes up without traffic: in a test with 20% loss, 3 starts out of
-  30. The core opens the tunnel again in about 30 seconds. The WARP server
-  address must be `162.159.198.2` or `162.159.199.2`.
-- **Handshake detour may need more than one attempt through some servers.** The
-  core repeats by itself: in a test the slowest opening took 23 seconds. If WARP
-  stays off, the reason is shown; pick another server.
-- With Handshake detour the tunnel opens in about 1 second instead of 0.3, and
-  in about 3 seconds, at worst 10, where large packets do not pass, for
-  example under another VPN.
-- L×Box 2.26.6 and launcher 2.4.12 do not read `lxbox://rules/…` links:
-  update them.
-- An older version of L×Box reads the mode Only where missing as Add to all.
-- A connection that one side has finished and the other keeps open without
-  a single byte for 2 minutes is closed by the core. A request that waits for
-  its answer longer than that after closing its own side breaks.
-- Older versions of L×Box and the launcher don't know rules of several
-  parts: importing a rules exchange file skips such a rule, and restoring a
-  backup splits it into "name", "name #2"…
-- A config mixin aimed at the common resolve rule by its strategy
-  (`route.rules[action=resolve,strategy=prefer_ipv4]`) no longer finds its
-  target: the common resolve has no strategy by default. Such a mixin needs to
-  be edited by hand.
-- A backup with **Use as detour** on vpn-1, opened in an older version of
-  L×Box, loses the checkbox: the servers that went through vpn-1 then go
-  direct, with a warning.
+- **WireGuard:** two settings that do nothing on the new core, **Datagrams per read** and **MTU-sized send buffers**, are gone.
+- **AI chat asks about a link in your message:** send it as it is or cut it out. **Always trust** turns the question off. Links to public sites, such as GitHub and Wikipedia, are visible to the chat whole.
+- **AI chat sees every server:** whether it is on, whether it got into the config and why not. It no longer says there are no servers when the VPN is off.
+- **AI chat knows the servers of every Direction** with the VPN off too.
+- **AI chat can send all your servers whole**, if the chat server asks for them: each goes with its settings, keys are hidden. The link of a list with more than 500 servers goes open, without a password.
+- **Names and addresses of Wi-Fi networks** are no longer sent by the AI chat.
+- **Your own model works only over `https://`.** An `http://` address, also in the home network, is refused; a model saved with one is turned off.
+- **AI chat goes on reading after the app was closed.** Changes are never repeated.
+- **Own model:** **Connect** checks the models first and names the one that does not fit.
+- **App log:** harmless delays, as after the phone starts, are no longer shown as errors.
+- **AI chat:** one tap rates the conversation, without a field for words.
+- **WARP with Handshake detour:** the app no longer offers to replace the server address.
+- **Support the project:** in the Russian interface SBP and the Telegram bot come first.
 
 </details>
 
 <details open>
 <summary><h2>🇷🇺 Русский</h2></summary>
 
-## ✨ Новое
+## 🐞 Исправлено
 
-- **AI-чат: помощница настраивает приложение и ищет неполадки.** Меню → **AI
-  chat** → **Connect your own model**: выберите Google и вставьте ключ Gemini
-  API или впишите адрес, ключ и модели любого сервиса с API формата OpenAI. Это
-  BYOK, Bring Your Own Key, «свой ключ»; промокод не нужен, хотя подключить чат
-  можно и им. **Check connection** покажет, подходит ли каждая модель. У Google в
-  **Intelligence** два уровня, Low и Medium. Лимиты и оплата — выбранного
-  сервиса.
-  - Каждое действие видно карточкой: что вызвано и что получилось. Со своим
-    ключом помощница спрашивает перед каждым изменением, пока вы не разрешите
-    иное в настройках чата. Перед удалением данных спрашивает всегда.
-  - **Undo these** отменяет только последнюю карточку, **Undo all** возвращает
-    настройки к состоянию до её первого изменения; помощница сразу узнаёт об
-    откате; если
-    что-то вернуть нельзя, карточка говорит об этом заранее. Кнопка **Stop**
-    даёт закончиться начатому действию, новые не начинаются.
-  - Запросы готовит сервер чата L×Box, поэтому разговор идёт через него. Ключ
-    остаётся на телефоне и уходит только в выбранный вами сервис; владелец
-    вписанного адреса видит ключ и переписку. Ключи, пароли и секретная
-    часть ссылок подписок вырезаются из настроек перед отправкой; журналы
-    уходят как есть.
-  - Пока чат активен, включена статистика использования.
-  - ИИ ошибается: важное проверяйте. Флажок под ответом — жалоба на неверный.
-    Что отправляется и сколько хранится — в
-    [политике работы с ИИ](https://github.com/Leadaxe/LxBox/blob/main/docs/AI_POLICY.ru.md).
+- **Один негодный сервер больше не мешает включить VPN.** Сервер WARP, вписанный как JSON без ключа, и сервер AmneziaWG с противоречивыми настройками остаются в стороне, причина названа. Непонятная ядру строка пакета AmneziaWG убирается, сервер работает.
+- **Сохранённый сервер, который приложение больше не может прочитать,** показывает причину в списке, а его экран открывается с исходным текстом: его можно исправить или удалить. Раньше экран загружался без конца, а сервер мог потерять имя.
+- **Крупный шрифт:** строки серверов растут вместе с текстом и не обрезают его.
+- **Связь быстрее возвращается**, когда снова появляется сеть: WireGuard, AmneziaWG и WARP.
+- **WARP с Handshake detour:** сайты по IPv6 больше не зависают, а IPv6-адрес сервера работает, если IPv6 есть и у телефона, и у jump-сервера.
+- **Серверы WARP по MASQUE больше не выключаются сами** с ошибкой «unknown outbound type: masque». В 2.27.0 так бывало, когда подписка или набор правил обновлялись при закрытом приложении. Выключенные так серверы после обновления включатся снова, а выключенные вами останутся выключенными.
+- **Серверы WARP по MASQUE, сохранённые как JSON для прежнего ядра,** сохраняют настройки, в том числе `sni`. Настройка, которой в новом ядре нет, снимается с предупреждением, а сервер остаётся. `skip_cert_verify: true` в таком JSON снова действует: проверка сертификата отключается.
+- **Правило DNS работает только по доменам.** Из-за IP-адресов в его списке запросы других сайтов больше не уходят на его сервер. Правило со списком из одних IP-адресов не применяется, причина написана рядом с ним, и запуску VPN оно больше не мешает. Условия `ip_cidr` и `ip_is_private` в своём правиле DNS больше не действуют.
+- **`.conf` WireGuard и AmneziaWG с несколькими строками `Address` читается целиком**, повторы `AllowedIPs` и `DNS` тоже. Раньше мог потеряться IPv4, и сайты не открывались. Добавлять сервер заново не нужно.
+- **AI-чат со своей моделью** больше не называет чужой сервер при обрыве связи и в «Проверить связь».
 
-- **WARP по MASQUE: Handshake detour.** Новая строка в настройках сервера WARP
-  по MASQUE. Туннель открывается через выбранный сервер, потом трафик идёт
-  напрямую, мимо него, а сайты видят страну этого сервера. Выбранный сервер
-  нужен при каждом открытии: при старте, после обрыва и после смены сети. Если
-  он недоступен, WARP не подключается, а не выходит со своей страной. Работает
-  по HTTP/3 с адресом сервера IPv4 и не вместе с detour у того же сервера. О
-  сетях с большими потерями пакетов — в известных проблемах.
+## ✨ Добавлено
 
-- **WARP по MASQUE: секция «Туннель» (Tunnel) на экране сервера.** Видно,
-  открыт ли туннель, по HTTP/3 или HTTP/2, с какого времени, через какой сервер
-  открыт и какой была последняя ошибка и когда. То же есть в отладочном отчёте.
+- **«Проверка адреса»** в «Диагностике»: введите сайт или IP-адрес при включённом VPN и нажмите «Проверить». Видно, какое правило сработает, из-за какого набора, в каких ещё наборах он есть, через какое направление и сервер пойдёт и открывается ли сайт. На глубине «Маршрут» сайт не открывается. Можно выбрать и приложение. Она заменяет «Проверку URL», и AI-чат умеет ею пользоваться.
+- **Шесть новых инструментов в «Диагностике»**, она теперь список, а не вкладки:
+  - **«Через какой сервер открывается»:** сайт пробуется напрямую, а при включённом VPN и через серверы группы, до 20; выбранный сервер не меняется;
+  - **«В каком наборе правил»:** все скачанные наборы, где есть сайт или IP-адрес, и правила, которые их используют;
+  - **«DNS и WHOIS»:** рядом ответы сети телефона, VPN и выбранного вами DNS-сервера, и что о владельце говорит реестр; имя сайта получают они все, в том числе мимо VPN;
+  - **«Точное время»:** насколько ошибаются часы телефона; при 30 секундах и больше часть серверов не подключается;
+  - **«Ключи WireGuard»** и **UUID:** создаются на телефоне, экран их нигде не сохраняет. Ключ, созданный AI-чатом, остаётся в этом разговоре на телефоне, наш сервер вместо него получает метку.
+  - AI-чат умеет пользоваться всеми. При включённом VPN AI-чат по умолчанию не обращается к сайту напрямую и к DNS сети телефона; такое сравнение он включает по вашей просьбе. **STUN [UDP]** теперь называется **«NAT и UDP»**, **Path MTU** — **«Размер пакета»**.
+- **«Чаты» в меню:** несколько разговоров с AI-чатом рядом. Оранжевая точка показывает, где новое. Ваш прежний разговор сохранится.
+- **Команды `/end` и `/compact`** в разговоре: наберите `/` и выберите. `/end` заканчивает его, новое сообщение откроет снова; сжатый стоит дешевле, а переписка на экране остаётся. То же есть в «Чатах» по долгому нажатию.
+- **Чат «L×Box»**, первый в «Чатах»: наши новости вместо всплывающих окон и место, где можно написать нам. Чтобы писать, нужно согласие на статистику использования. ИИ проверяет сообщение и переписывает грубое, отвечает человек.
+- **Сообщения от команды L×Box** приходят в ваши разговоры. Для этого приложение, где пользовались AI-чатом или чатом «L×Box», при запуске и потом время от времени, пока открыто, спрашивает наш сервер о новых сообщениях.
+- **HTTP- и HTTPS-прокси** загружаются из подписок и списков со строками вида `https://адрес:порт`. Одиночная ссылка сначала проверяется как подписка; если не загрузилась, появляется «Добавить как HTTPS-прокси».
+- **Своя модель через сервер L×Box.** Галка на экране «Своя модель» для Google, OpenAI, OpenRouter и DeepSeek, по умолчанию выключена: включите, если сервис не отвечает напрямую. Ключ тогда проходит через сервер.
+- **AI-чат, удаление:** карточка говорит, сколько серверов пропадёт вместе с папкой или подпиской.
 
-- **Серверы OpenVPN из профиля `.ovpn`.** Выберите файл, вставьте текст или
-  добавьте подписку, которая отдаёт профиль. В Add server есть вкладка OpenVPN
-  с формой, **Load .ovpn file…** заполняет её, такая же форма — у добавленного
-  сервера. Профиль без логина и пароля добавляется с предупреждением. Профиль,
-  который работать не может, отклоняется с причиной: TAP, сертификаты
-  отдельными файлами, ключ под паролем, одноразовый код.
+## 🔧 Изменено
 
-- **Нажатие на ссылку добавляет подписку или сервер.** `lxbox://sub/…` и
-  `lxbox://node/…` открывают L×Box и показывают полный адрес подписки или
-  список серверов. До кнопки Add ничего не добавляется и не скачивается. Те же
-  ссылки работают из буфера, поля ввода и QR-кода.
-
-- **Open direction.** Долгое нажатие на Направление внутри другого на главном,
-  или двойное при включённом VPN, переключает на него список сверху.
-
-- **Режим Proxy: ещё один способ скачать подписку.** Если её сервер недоступен
-  напрямую, а локальный прокси работает, приложение один раз пробует скачать
-  через него. Провайдер при этом видит адрес VPN-сервера. Не работает, если
-  прокси настроен только на SOCKS.
-
-- **Debug API**: снапшоты всего состояния приложения, старт VPN с ответом
-  после подключения (`wait=`), замер серверов одним вызовом, обновление
-  подписки с ответом после загрузки (`wait=`). Параметры действий и удалений
-  читаются и из тела; удаление с незнакомым параметром отклоняется, ничего не
-  удаляется.
-
-- **Ядро sing-box-lx `v1.15.0-lx.1-rc.11` на апстримном sing-box 1.15.** Новая
-  линия апстрима (sing-box `1.15.0-beta.4`) с изменениями ядра L×Box стабильной
-  линии. TUN, WireGuard, Tailscale, OpenVPN и OpenConnect работают на
-  собственном стеке TCP/IP ядра; gVisor убран. Остановка и запуск VPN больше не
-  оставляют прежнее ядро в памяти. Кроме того:
-  - WARP через WireGuard больше не зависает после смены сети до перезапуска
-    приложения.
-  - OpenVPN, OpenConnect, IKEv2 и SSTP: соединение, открытое, пока туннель
-    поднимается, ждёт его до 15 секунд, а не получает сразу отказ. Автогруппа
-    перепроверяет такой сервер через 5, 15 и 30 секунд, если он был не готов, а
-    не оставляет его без результата до следующей проверки.
-  - WARP по MASQUE: если HTTP/3 не ответил за 3 секунды, рядом запускается
-    HTTP/2, и работает тот, кто ответил первым; раньше HTTP/3 на этом бросали.
-    Страницы по IPv6 больше не виснут там, где не проходят большие пакеты.
-    Если WARP больше не принимает регистрацию, секция «Туннель» говорит об этом:
-    создайте сервер заново через Get WARP.
-  - Сервер WireGuard или AmneziaWG, который не отвечает, замолкает, когда
-    трафика нет, и больше не расходует батарею.
-  - Hysteria 2 через другой туннель больше не молчит, когда её пакеты в этот
-    туннель не помещаются.
-  - TrustTunnel: одно медленное или оборванное соединение больше не закрывает
-    остальные.
-
-## 🔄 Изменено
-
-- **Сервер, который не принимает ядро, больше не срывает VPN, как бы его ни
-  запустили.** С плитки в шторке, при загрузке телефона и из автоматизации
-  такой сервер теперь выключается с причиной ядра, а VPN поднимается на
-  остальных, как от кнопки Start. То же делает обновление подписки при закрытом
-  приложении, прежде чем перезапустить VPN. Плашка «N disabled» перечисляет
-  выключенное. Если ядро отвергло обновление по другой причине, VPN остаётся на
-  прежнем конфиге. Нажатие на плитку, пока VPN запускается, отменяет запуск.
-
-- **У Add detour три режима.** В настройках подписки или папки: **Replace
-  existing** (раньше Replace all), **Add to all** (раньше Fill missing) и новый
-  **Only where missing** — через выбранный исходящий идут только серверы без
-  detour. Строка под каждым режимом показывает путь. Сохранённый выбор остаётся.
-
-- **Список сверху на главном начинается с Направлений**, в порядке вкладки
-  Directions, за ними — папки, подписки и остальные группы.
-
-- **WARP по MASQUE на ядре 1.15.** Сохранённые серверы, ссылки и бэкапы не
-  меняются: форму, нужную новому ядру, пишет приложение. Срок простоя теперь
-  один на все серверы MASQUE: VPN Settings → Core → QUIC. Новые серверы получают
-  MTU 1300 вместо 1280: при 1280 QUIC по IPv6 не поднимался.
-
-- **Ссылка на правила пишется как `lxbox://rules/…`.** Прежнюю запись,
-  `lxbox://rules:…`, Chrome не открывал. Старые ссылки читаются.
-
-- **Автопинг после подключения проверяет не успевшие серверы второй раз.**
-  Серверы WARP по MASQUE, OpenVPN, OpenConnect, IKEv2 и SSTP, которые не
-  ответили, проверяются ещё раз через 10 секунд. Автопинг больше не
-  останавливает пинг, который вы запустили сами.
-
-- **XHTTP-сервер с настройками идентификатора сессии, которые ядро отвергает,**
-  отбрасывается с предупреждением; раньше не запускался весь VPN.
-
-- **Bypass the tunnel показывает, какие строки не применяются**, с причиной,
-  сразу при вводе.
-
-- **Правила импорта: Create the field if the node has none.** Если галку снять,
-  правило только заменяет поле, которое у сервера уже есть. По умолчанию
-  включена, как и работало раньше.
-
-- **Get WARP: на вкладке Auto такая же шапка, как на Manual.**
-
-- **Статистика использования: Don't send while roaming**, по умолчанию
-  включено.
-
-- **Снимок зависшей остановки в отладочном отчёте получил дату** и версии
-  приложения и ядра, которые его записали.
-
-- **Настройки, которые на ядре 1.15 работают иначе.** TUN `Stack`: `go` (по
-  умолчанию) и `system`. Сохранённые `gvisor` и `mixed` показываются как `go`,
-  сохранённый `system` остаётся; кто Stack не менял, переходит с `system` на
-  `go`. WireGuard `Datagrams per read` на этом ядре ни на что не влияет.
-  `MTU-sized send buffers` по умолчанию выключен.
-
-## 🐛 Исправлено
-
-- **Переименованная группа подписки или папки остаётся на месте.** После смены
-  Group name в Replace with a group за новым именем идут Направления, правила,
-  маршрут по умолчанию, DNS-серверы, detour и цепочки. Раньше галочка группы в
-  Направлении пропадала.
-
-- **Долгое нажатие на спидометр работает на экране подписки** и открывает общие
-  адрес и тайм-аут проверки.
-
-- **«Блокировать всё остальное» из бэкапа остаётся блокировкой.** Default
-  traffic со значением `reject` или `drop` из лаунчера после импорта уходил в
-  VPN. Теперь он блокируется, а `direct` идёт напрямую.
-
-- **Лишней подсказки «Config changed — restart VPN to apply» больше нет** после
-  двух перезапусков VPN с разницей в несколько секунд.
-
-- **Replace existing больше не оставляет главное Направление без серверов**:
-  приложение отказывает в таком выборе, прежний остаётся.
-
-- **Сервер папки со своим Detour server** больше не получает ложное «leads back
-  here».
-
-- **Выбор приложений всегда показывает отмеченные**, и системные тоже.
-
-- **Имена серверов с флагами и кириллицей** читаются верно, если сервер
-  подписки не назвал кодировку.
-
-- **Speed Test** показывает Failed вместо 0.0 Mbps, если ничего не скачалось, и
-  переходит к следующему серверу, если выбранный отказал.
-
-- **«Errors (N)» на главном** больше не ведёт в пустой журнал, а уведомление
-  пишет Auto, как главный экран.
-
-## ⚠️ Известные проблемы
-
-- **Handshake detour в сети с большими потерями пакетов.** Подключение иногда
-  поднимается без трафика: в проверке при потере 20 % — 3 старта из 30. Ядро
-  открывает туннель заново примерно через 30 секунд. Адрес сервера WARP нужен
-  `162.159.198.2` или `162.159.199.2`.
-- **Через некоторые серверы Handshake detour открывается не с первой попытки.**
-  Ядро повторяет само: в проверке самое долгое открытие заняло 23 секунды. Если
-  WARP остаётся выключенным, причина показана; выберите другой сервер.
-- С Handshake detour туннель открывается около 1 секунды вместо 0,3, а там, где
-  не проходят большие пакеты, например под другим VPN, — около 3 секунд, в
-  худшем случае 10.
-- L×Box 2.26.6 и лаунчер 2.4.12 не читают ссылки `lxbox://rules/…`: обновите
-  их.
-- Старая версия L×Box читает режим Only where missing как Add to all.
-- Соединение, которое одна сторона закончила, а другая держит открытым
-  без единого байта 2 минуты, ядро закрывает. Запрос, который после закрытия
-  своей стороны ждёт ответ дольше, обрывается.
-- Старые версии L×Box и лаунчера не знают правил из нескольких частей:
-  при импорте файла обмена правилами такое правило пропускается, а при
-  восстановлении бэкапа делится на «имя», «имя #2»…
-- Миксин конфига, нацеленный на общее правило resolve по стратегии
-  (`route.rules[action=resolve,strategy=prefer_ipv4]`), больше не находит цель:
-  у общего resolve по умолчанию нет стратегии. Такой миксин нужно поправить
-  вручную.
-- Бэкап с галочкой **Use as detour** на vpn-1, открытый в старой версии
-  L×Box, галочку теряет: серверы, шедшие через vpn-1, идут напрямую, с
-  предупреждением.
+- **WireGuard:** убраны две настройки, которые на новом ядре ничего не делают: «Датаграмм за одно чтение» и «Буферы отправки по MTU».
+- **AI-чат спрашивает о ссылке в вашем сообщении:** отправить с ней или вырезать. «Всегда доверять» отключает вопрос. Ссылки на открытые сайты, например GitHub и Википедию, чат видит целиком.
+- **AI-чат видит все серверы:** включён ли каждый, попал ли в конфиг и почему нет. При выключенном VPN он больше не говорит, что серверов нет.
+- **AI-чат знает серверы каждого направления** и при выключенном VPN.
+- **AI-чат может отправить все ваши серверы целиком**, если их запросит сервер чата: каждый уходит со своими настройками, ключи скрыты. Ссылка списка, где больше 500 серверов, уходит открытой, без пароля.
+- **Имена и адреса сетей Wi-Fi** AI-чат больше не отправляет.
+- **Своя модель работает только по `https://`.** Адрес `http://`, в том числе в домашней сети, не принимается; сохранённая с ним модель выключается.
+- **AI-чат продолжает чтение после закрытия приложения.** Изменения сами не повторяются.
+- **Своя модель:** «Подключить» сначала проверяет модели и называет неподошедшую.
+- **Журнал приложения:** безобидные задержки, например после включения телефона, больше не выглядят ошибками.
+- **AI-чат:** оценка разговора отправляется одним нажатием, без поля для слов.
+- **WARP с Handshake detour:** приложение больше не предлагает заменить адрес сервера.
+- **Поддержать проект:** в русском интерфейсе первыми идут СБП и бот в Telegram.
 
 </details>
 
@@ -453,7 +113,7 @@ Google Gemini или любым сервисом с API формата OpenAI, �
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.27.0-arm64-v8a.apk
+adb install -r LxBox-v2.27.1-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -463,4 +123,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.26.6](docs/releases/v2.26.6.md).
+Previous release / Предыдущий релиз: [v2.27.0](docs/releases/v2.27.0.md).

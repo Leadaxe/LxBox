@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../config/consts.dart' show kDirectOutboundTag;
 import '../../controllers/home_controller.dart';
 import '../../services/app_info_cache.dart';
 import '../../services/diagnostics/connection_test.dart';
@@ -10,7 +11,7 @@ import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/http_reply.dart';
 import '../../services/diagnostics/route_check.dart';
 import '../../services/diagnostics/url_check_history.dart';
-import '../../services/format_utils.dart' show formatBytes;
+import '../../services/format_utils.dart' show formatSize;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/rule_name_resolver.dart';
 import '../../services/subscription/user_agent.dart';
@@ -28,12 +29,9 @@ import '../../widgets/safe_bottom.dart';
 import '../app_picker_screen.dart';
 import 'tool_parts.dart';
 
-/// Пауза после правки адреса, после которой считается путь.
-const kRoutePause = Duration(milliseconds: 800);
-
-/// §687, задача 822 — проверка адреса: куда он пойдёт — сразу, как его ввели
-/// (сайт не открывается), открывается ли — по кнопке (активный тест ядра,
-/// SPEC 139). Дерево стадий приходит потоком; один тест за раз.
+/// §687, задача 822 — проверка адреса: по кнопке — куда он пойдёт
+/// (`MatchRoute` ядра) и, если глубина велит, открывается ли (активный тест
+/// ядра, SPEC 139). Дерево стадий приходит потоком; один тест за раз.
 class UrlCheckTab extends StatefulWidget {
   const UrlCheckTab({super.key, required this.homeController});
 
@@ -73,13 +71,15 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   /// Показан сохранённый результат из истории: время той проверки.
   DateTime? _savedAt;
 
-  /// Куда пойдёт адрес; `null` — ещё не посчитано.
+  /// Куда пойдёт адрес, по ответу ядра; `null` — не спрашивали.
   RouteCheck? _route;
-  bool _routing = false;
-  Timer? _routeTimer;
 
-  /// Номер расчёта пути: новый отменяет прежний.
-  int _routeRun = 0;
+  /// Каким путём пошло соединение теста; `null` — ядро его не выбрало.
+  RouteCheck? _went;
+  bool _routing = false;
+
+  /// Номер проверки: ответ прежней не показывается.
+  int _runNo = 0;
   Map<String, String> _names = const {};
 
   /// Раскрытые этапы итога.
@@ -115,7 +115,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   @override
   void dispose() {
     widget.homeController.removeListener(_onHome);
-    _routeTimer?.cancel();
     _stop();
     _urlCtrl.dispose();
     _headersCtrl.dispose();
@@ -131,45 +130,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     if (!_tunnelUp && _running) _stop();
     if (_wasUp != _tunnelUp) {
       _wasUp = _tunnelUp;
-      _dropRoute();
-      if (_tunnelUp) _planRoute();
+      if (_savedAt == null) _route = _went = null;
     }
     setState(() {});
-  }
-
-  void _dropRoute() {
-    _routeTimer?.cancel();
-    _routeRun++;
-    _routing = false;
-    _route = null;
-  }
-
-  /// Посчитать путь после паузы ([now] — сразу): по букве адреса ядро не
-  /// дёргается.
-  void _planRoute({bool now = false}) {
-    _dropRoute();
-    if (_running || !_tunnelUp || normalizeCheckUrl(_urlCtrl.text) == null) {
-      return;
-    }
-    if (now) {
-      unawaited(_countRoute());
-    } else {
-      _routeTimer = Timer(kRoutePause, () => unawaited(_countRoute()));
-    }
-  }
-
-  Future<void> _countRoute() async {
-    final link = normalizeCheckUrl(_urlCtrl.text);
-    if (link == null || _running || !mounted) return;
-    final run = ++_routeRun;
-    setState(() => _routing = true);
-    final r = await findRoute(link,
-        app: _packageName, config: widget.homeController.state.activeModel);
-    if (!mounted || run != _routeRun) return;
-    setState(() {
-      _routing = false;
-      _route = r;
-    });
   }
 
   Future<void> _run() async {
@@ -179,29 +142,51 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       return;
     }
     final headers = parseRequestHeaders(_headersCtrl.text);
-    if (headers == null) return;
+    if (headers == null || !_tunnelUp || _running) return;
     FocusScope.of(context).unfocus();
-    _dropRoute();
-    _stop();
-    _openSteps.clear();
     usageEvent(2003); // статистика: запуск диагностики
-    final trace = ConnectionTestTrace();
+    final depth = _depth;
     setState(() {
+      _resetResult();
       _urlError = null;
-      _trace = trace;
       _runLink = link;
-      _runDepth = _depth;
+      _runDepth = depth;
       _runApp = _packageName;
       _runFresh = _fresh;
       _running = true;
-      _savedAt = null;
-      _stagesEpoch++;
-      _focus = const {};
+      _routing = depth != ConnectionTestDepth.dns;
     });
+    final run = _runNo;
+    if (_routing) {
+      final route = await findRoute(link,
+          app: _runApp, config: widget.homeController.state.activeModel);
+      if (!mounted || run != _runNo) return;
+      setState(() {
+        _routing = false;
+        _route = route;
+      });
+      if (depth == ConnectionTestDepth.route) {
+        setState(() {
+          _running = false;
+          if (route == null) {
+            _trace = ConnectionTestTrace()
+              ..transportError = getLocalText.s("VPN is not running");
+          }
+        });
+        _record(_trace);
+        return;
+      }
+    }
+    final trace = ConnectionTestTrace();
+    setState(() => _trace = trace);
     _sub = _cc.connectionTest.listen((e) {
       if (!mounted || !identical(_trace, trace)) return;
       setState(() {
         trace.apply(e);
+        if (_runDepth != ConnectionTestDepth.dns) {
+          _went = routeOfTrace(trace,
+              planned: _route, config: widget.homeController.state.activeModel);
+        }
         if (trace.finished) {
           _running = false;
           final r = trace.result;
@@ -219,9 +204,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     });
     final ok = await _cc.startConnectionTest(
       link: link,
-      packageName: _packageName,
-      depth: _depth,
-      fresh: _fresh,
+      packageName: _runApp,
+      depth: depth,
+      fresh: _runFresh,
       userAgent: resolveAppUserAgent(),
       maxBytes: HttpReply.maxBytes,
       // §774 — заголовки из поля Headers.
@@ -241,17 +226,21 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     _reply = null;
     _sub?.cancel();
     _sub = null;
+    _runNo++;
+    _routing = false;
     if (_running) {
-      _cc.stopConnectionTest();
       _running = false;
       final t = _trace;
-      if (t != null) _record(t);
+      if (t != null) {
+        _cc.stopConnectionTest();
+        _record(t);
+      }
     }
   }
 
   /// Закончившаяся проверка — в историю (только память процесса).
-  void _record(ConnectionTestTrace t) {
-    final (sev, text) = _summaryOf(t);
+  void _record(ConnectionTestTrace? t) {
+    final (sev, text) = t == null ? _routeSummary(_route!) : _summaryOf(t);
     UrlCheckHistory.instance.add(UrlCheckRecord(
       link: _runLink,
       depth: _runDepth,
@@ -266,6 +255,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       packageName: _runApp,
       fresh: _runFresh,
       trace: t,
+      route: _route,
+      went: _went,
     ));
   }
 
@@ -285,7 +276,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       _urlError = null;
       _resetResult();
     });
-    _planRoute(now: true);
     // Закрытие меню возвращает фокус полю и поднимает клавиатуру; печатать
     // нечего — снимаем фокус следующим кадром (как у полей с подсказками).
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -296,10 +286,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   /// Строка истории: её результат и параметры наверху, без нового запроса.
   void _showSaved(UrlCheckRecord r) {
     FocusScope.of(context).unfocus();
-    _dropRoute();
-    _stop();
-    _openSteps.clear();
     setState(() {
+      _resetResult();
       _urlCtrl.text = r.link;
       _urlCtrl.selection = TextSelection.collapsed(offset: r.link.length);
       _urlError = null;
@@ -307,12 +295,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       _packageName = r.packageName;
       _fresh = r.fresh;
       _trace = r.trace;
+      _route = r.route;
+      _went = r.went;
       _runLink = r.link;
       _runDepth = r.depth;
       _runApp = r.packageName;
       _runFresh = r.fresh;
-      _stagesEpoch++;
-      _focus = const {};
       _savedAt = r.at;
     });
     if (_scroll.hasClients) {
@@ -362,6 +350,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   void _resetResult() {
     _stop();
     _trace = null;
+    _route = _went = null;
     _savedAt = null;
     _stagesEpoch++;
     _focus = const {};
@@ -387,7 +376,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       _packageName = picked;
       _resetResult();
     });
-    _planRoute(now: true);
   }
 
   String _appLabel(String pkg) {
@@ -401,17 +389,23 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     if (t == null) return;
     await Clipboard.setData(
       ClipboardData(
-        text: traceToText(t, link: _runLink, app: _runApp, depth: _runDepth),
+        text: traceToText(t,
+            link: _runLink,
+            app: _runApp,
+            depth: _runDepth,
+            note: routeDifference(_route, _went)),
       ),
     );
     showSnack(getLocalText.s("Copied to clipboard"));
   }
 
-  String _name(String tag) => _names[tag] ?? tag;
+  String _name(String tag) => tag == kDirectOutboundTag
+      ? getLocalText.s("Directly")
+      : _names[tag] ?? tag;
 
   static String _depthName(ConnectionTestDepth d) => switch (d) {
         ConnectionTestDepth.http => getLocalText.s("Full"),
-        ConnectionTestDepth.connect => getLocalText.s("Connect"),
+        ConnectionTestDepth.connect => getLocalText.s("Connection only"),
         ConnectionTestDepth.route => getLocalText.s("Route"),
         ConnectionTestDepth.dns => getLocalText.s("DNS"),
       };
@@ -420,10 +414,11 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         ConnectionTestDepth.http =>
           getLocalText.s("Opens the site and shows its answer"),
         ConnectionTestDepth.connect =>
-          getLocalText.s("Connects to the server and sends nothing to the site"),
+          getLocalText.s("Does not open the site: only connects to the server"),
         ConnectionTestDepth.route =>
-          getLocalText.s("The rule and the server, without a connection"),
-        ConnectionTestDepth.dns => getLocalText.s("Only the DNS answer"),
+          getLocalText.s("Does not open the site: only the rule and the server"),
+        ConnectionTestDepth.dns =>
+          getLocalText.s("Does not open the site: only the DNS answer"),
       };
 
   Future<void> _pickDepth() async {
@@ -494,16 +489,11 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             hint: getLocalText.s("example.com or https://…"),
             error: _urlError,
             suffix: _presets(),
-            onSubmitted: () {
-              if (!_running) _planRoute(now: true);
-            },
-            onChanged: (_) {
-              setState(() {
-                _urlError = null;
-                _resetResult();
-              });
-              _planRoute();
-            },
+            onSubmitted: _run,
+            onChanged: (_) => setState(() {
+              _urlError = null;
+              _resetResult();
+            }),
           ),
           BlockValueRow(
             title: getLocalText.s("App"),
@@ -517,16 +507,19 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             BlockRow(
               title: getLocalText.s("Any app"),
               titleColor: Theme.of(context).colorScheme.primary,
-              onTap: () {
-                setState(() {
-                  _packageName = '';
-                  _resetResult();
-                });
-                _planRoute(now: true);
-              },
+              onTap: () => setState(() {
+                _packageName = '';
+                _resetResult();
+              }),
             ),
         ]),
-        if (trace != null) ..._result(context, trace) else ..._whereItGoes(),
+        if (_routing || _route != null || _went != null)
+          ..._whereItGoes(context, trace),
+        if (trace != null)
+          ..._result(context, trace)
+        else if (_savedAt case final at?)
+          SavedResultNote(
+              at: at, padding: const EdgeInsets.fromLTRB(24, 8, 24, 0)),
         BlockTitle(getLocalText.s("Check")),
         Block(children: [
           BlockValueRow(
@@ -544,6 +537,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             title: getLocalText.s("From scratch"),
             subtitle:
                 getLocalText.s("Bypass DNS cache and open new connections"),
+            hintLines: 5,
             value: _fresh,
             onChanged: _running
                 ? null
@@ -555,8 +549,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         ]),
         BlockMainButton(
           label: _running
-              ? getLocalText.s("Stop")
-              : trace == null
+              ? getLocalText.s("Stop the check")
+              : trace == null && _route == null
                   ? getLocalText.s("Check the site")
                   : getLocalText.s("Check again"),
           onPressed: _running
@@ -565,6 +559,16 @@ class _UrlCheckTabState extends State<UrlCheckTab>
                   ? _run
                   : null,
         ),
+        if (!_tunnelUp && !_running)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(
+              getLocalText.s("Start VPN to run a check"),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
         // §778 — общий с STUN и Network Quality блок истории.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -584,39 +588,99 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     );
   }
 
-  /// Блок «Куда пойдёт»: считается сам, сайт не открывается.
-  List<Widget> _whereItGoes() {
-    final r = _route;
-    final List<Widget> rows;
-    if (!_tunnelUp) {
-      rows = [
-        BlockRow(title: getLocalText.s("Start VPN to see where it goes")),
-      ];
-    } else if (_routing) {
-      rows = [
-        BlockRow(
-            title: getLocalText.s("Finding the way…"),
-            trailing: const ToolSpinner()),
-      ];
-    } else if (r == null) {
-      rows = [
-        BlockRow(title: getLocalText.s("Enter a site to see where it goes")),
-      ];
-    } else {
-      rows = [
-        if (r.error.isNotEmpty)
-          BlockRow(
-            title: getLocalText.s("Could not find the way"),
-            subtitle: r.error,
-            titleColor: blockToneColor(context, BlockTone.error),
-          ),
-        if (r.hasRule) ..._way(r),
-      ];
-    }
+  /// Блок «Куда пойдёт». После соединения — путь, которым оно пошло, а
+  /// подробности выбора пути — под стрелкой первой строки.
+  List<Widget> _whereItGoes(BuildContext context, ConnectionTestTrace? trace) {
+    final r = _went ?? _route;
+    final part =
+        trace == null ? null : urlCheckSteps(trace)[UrlCheckStep.route];
+    final open =
+        part != null && _stepOpen(trace!, UrlCheckStep.route, part);
+    final onTap =
+        part == null ? null : () => _toggleStep(UrlCheckStep.route);
+    final arrow = part == null
+        ? null
+        : Icon(open ? Icons.expand_less : Icons.expand_more, size: 20);
+    final details = [
+      if (open) _stepDetails(UrlCheckStep.route, part),
+    ];
     return [
       BlockTitle(getLocalText.s("Where it goes")),
-      Block(children: rows),
+      Block(children: [
+        if (r == null)
+          BlockRow(
+              title: getLocalText.s("Finding the way…"),
+              trailing: const ToolSpinner())
+        else ...[
+          if (r.error.isNotEmpty)
+            BlockRow(
+              title: getLocalText.s("Could not find the way"),
+              subtitle: r.error,
+              titleColor: blockToneColor(context, BlockTone.error),
+              trailing: arrow,
+              onTap: onTap,
+            )
+          else
+            BlockRow(
+              title: _wayName(r),
+              subtitle: _wayPath(r),
+              titleColor:
+                  r.blocked ? blockToneColor(context, BlockTone.error) : null,
+              trailing: arrow,
+              onTap: onTap,
+            ),
+          ...details,
+          if (r.hasRule) ..._way(r),
+        ],
+      ]),
+      // QA задачи 790 — на Connect тест не шлёт данных: sniff не видит SNI,
+      // правило по домену не совпадает (решение AI PM, текст его).
+      if (_runDepth == ConnectionTestDepth.connect && trace != null)
+        Padding(
+          key: const ValueKey('url-check-connect-domain-note'),
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: Text(
+              getLocalText.s(
+                  "A connection alone sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule."),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
     ];
+  }
+
+  static String _wayName(RouteCheck r) => r.blocked
+      ? getLocalText.s("Blocked")
+      : r.direct
+          ? getLocalText.s("Directly, without VPN")
+          : getLocalText.s("Through VPN");
+
+  String? _wayPath(RouteCheck r) => r.path.isEmpty || r.direct
+      ? null
+      : [for (final h in r.path) _name(h.tag)].join(' → ');
+
+  /// Блокировка — работа правила, а не сбой. Имя — как в строке «Правило».
+  static String _blockedText(RouteCheck r) {
+    final text = r.ruleText ?? '';
+    final name = text.isEmpty || text.startsWith('route[')
+        ? 'final'
+        : RuleNameResolver.I.resolve(text);
+    return name == 'final' // l10n-exempt: a word of the core
+        ? getLocalText.s("Blocked by a rule")
+        : getLocalText.s("Blocked by the rule “%s”", name);
+  }
+
+  /// Соединение остановило правило, до сайта дело не дошло.
+  bool _blockedBy(ConnectionTestTrace t) =>
+      (_went?.blocked ?? false) &&
+      (t.rootStage == null || t.rootStage!.kind == 'route');
+
+  (BannerSeverity, String) _routeSummary(RouteCheck r) {
+    if (r.blocked) return (BannerSeverity.error, _blockedText(r));
+    if (r.error.isNotEmpty) return (BannerSeverity.error, r.error);
+    return (
+      BannerSeverity.success,
+      [_wayName(r), ?_wayPath(r)].join(' · '),
+    );
   }
 
   List<Widget> _way(RouteCheck r) {
@@ -625,19 +689,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         if (s != r.ruleSet) s,
     ];
     return [
-      if (r.error.isEmpty)
-        BlockRow(
-          title: r.blocked
-              ? getLocalText.s("Blocked")
-              : r.direct
-                  ? getLocalText.s("Directly, without VPN")
-                  : getLocalText.s("Through VPN"),
-          subtitle: r.path.isEmpty || r.direct
-              ? null
-              : [for (final h in r.path) _name(h.tag)].join(' → '),
-          titleColor:
-              r.blocked ? blockToneColor(context, BlockTone.error) : null,
-        ),
       BlockValueRow(
         title: getLocalText.s("Rule"),
         value: r.isFinal
@@ -662,7 +713,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           title: getLocalText.s("Address from DNS"),
           value: r.addresses.firstOrNull ?? '—',
           subtitle: r.dnsError.isNotEmpty
-              ? r.dnsError
+              ? coreReasonText(r.dnsError)
               : r.dnsServer == null
                   ? null
                   : getLocalText.s("%s answered", r.dnsServer!),
@@ -671,41 +722,34 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         BlockRow(
           title: getLocalText.s(
               "Cannot be checked: %s", RuleNameResolver.I.resolve(x.rule)),
-          subtitle: x.reason,
+          subtitle: coreReasonText(x.reason),
         ),
     ];
   }
 
   /// Итог словом, этапы строками, находки, ответ сайта.
   List<Widget> _result(BuildContext context, ConnectionTestTrace trace) {
-    final cs = Theme.of(context).colorScheme;
-    final small = Theme.of(context)
-        .textTheme
-        .bodySmall
-        ?.copyWith(color: cs.onSurfaceVariant);
     final savedAt = _savedAt;
-    final steps = urlCheckSteps(trace);
-    final findings = trace.result?.findings ?? const <TestFinding>[];
+    // Путь показывает блок «Куда пойдёт»; на глубине DNS важен только адрес.
+    final steps = urlCheckSteps(trace)
+      ..removeWhere((s, _) =>
+          s == UrlCheckStep.route ||
+          _blockedBy(trace) && s != UrlCheckStep.dns ||
+          _runDepth == ConnectionTestDepth.dns && s != UrlCheckStep.dns);
+    final ms = stepTimes(steps);
+    final findings = [
+      for (final f in trace.result?.findings ?? const <TestFinding>[])
+        if (!_blockedBy(trace) || !repeatsBlock(f, trace)) f,
+    ];
     return [
       _summary(context, trace),
       if (savedAt != null)
         SavedResultNote(
             at: savedAt, padding: const EdgeInsets.fromLTRB(24, 0, 24, 8)),
-      // QA задачи 790 — на Connect тест не шлёт данных: sniff не видит SNI,
-      // правило по домену не совпадает (решение AI PM, текст его).
-      if (_runDepth == ConnectionTestDepth.connect)
-        Padding(
-          key: const ValueKey('url-check-connect-domain-note'),
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text(
-              getLocalText.s(
-                  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule."),
-              style: small),
-        ),
       if (steps.isNotEmpty)
         Block(children: [
           for (final e in steps.entries)
-            ..._step(context, trace, e.key, e.value),
+            ..._step(context, trace, e.key, e.value, ms[e.key]!),
         ]),
       if (findings.isNotEmpty)
         Padding(
@@ -726,57 +770,78 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         UrlCheckStep.reply => getLocalText.s("Response"),
       };
 
-  List<Widget> _step(BuildContext context, ConnectionTestTrace trace,
-      UrlCheckStep step, ConnectionTestTrace part) {
-    final failed = trace.result != null &&
-        part.stage(trace.result!.rootCause) != null;
+  /// Этап с причиной отказа или выбранной находкой раскрыт сам; нажатие меняет.
+  bool _stepOpen(
+      ConnectionTestTrace trace, UrlCheckStep step, ConnectionTestTrace part) {
+    final cause = trace.result != null &&
+        part.stage(trace.result!.rootCause) != null &&
+        !_blockedBy(trace);
     final focused = _focus.any((id) => part.stage(id) != null);
-    // Упавший этап раскрыт сам; нажатие меняет.
-    final open = (failed || focused) != _openSteps.contains(step);
-    final ms = stepMs(part);
+    return (cause || focused) != _openSteps.contains(step);
+  }
+
+  void _toggleStep(UrlCheckStep step) => setState(() =>
+      _openSteps.contains(step) ? _openSteps.remove(step) : _openSteps.add(step));
+
+  /// Стадии ядра под строкой этапа.
+  Widget _stepDetails(UrlCheckStep step, ConnectionTestTrace part) {
     final reply = step == UrlCheckStep.reply &&
             _savedAt == null &&
             _runDepth == ConnectionTestDepth.http
         ? _reply
         : null;
-    return [
-      BlockRow(
-        title: _stepName(step),
-        subtitle: _stepAbout(step, trace, part),
-        onTap: () => setState(() =>
-            _openSteps.contains(step) ? _openSteps.remove(step) : _openSteps.add(step)),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (failed)
-            ToneText(getLocalText.s("Failed"), BlockTone.error)
-          else if (_running &&
-              part.stages.any((s) => s.result == StageResult.running))
-            const ToolSpinner()
-          else if (ms > 0)
-            ToneText('$ms ms', BlockTone.ok), // l10n-exempt: unit
-          Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
-        ]),
-      ),
-      if (open)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ConnectionTestStages(
-                key: ValueKey((_stagesEpoch, step)),
-                trace: part,
-                running: _running,
-                focus: _focus,
-              ),
-              // §769 — что ответил сервер на запрос самого теста.
-              if (reply != null)
-                HttpReplyView(
-                    key: const ValueKey('url-check-reply'),
-                    reply: reply,
-                    collapseBody: true),
-            ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConnectionTestStages(
+            key: ValueKey((_stagesEpoch, step)),
+            trace: part,
+            running: _running,
+            focus: _focus,
           ),
-        ),
+          // §769 — что ответил сервер на запрос самого теста.
+          if (reply != null)
+            HttpReplyView(
+                key: const ValueKey('url-check-reply'),
+                reply: reply,
+                collapseBody: true),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _step(BuildContext context, ConnectionTestTrace trace,
+      UrlCheckStep step, ConnectionTestTrace part, int ms) {
+    final result = stepResult(trace, part);
+    final open = _stepOpen(trace, step, part);
+    return [
+      ToolStepRow(
+        title: _stepName(step),
+        about: _stepAbout(step, trace, part),
+        open: open,
+        onTap: () => _toggleStep(step),
+        state: result == StageResult.failed
+            ? (text: getLocalText.s("Failed"), tone: BlockTone.error)
+            : _running &&
+                    part.stages.any((s) => s.result == StageResult.running)
+                ? null
+                : result == StageResult.ok
+                    ? (
+                        text: ms > 0
+                            ? getLocalText.s("%d ms", ms)
+                            : getLocalText.s("under 1 ms"),
+                        tone: step == UrlCheckStep.reply &&
+                                siteRefusalText(
+                                        trace.result?.httpStatus ?? 0) !=
+                                    null
+                            ? BlockTone.warning
+                            : BlockTone.ok,
+                      )
+                    : (text: '', tone: null),
+      ),
+      if (open) _stepDetails(step, part),
     ];
   }
 
@@ -787,31 +852,19 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         part.stages.where((s) => s.kind == kind).firstOrNull;
     switch (step) {
       case UrlCheckStep.route:
-        final route = first('route');
-        if (route == null) return null;
-        final rule = route
-            .attr('rule')
-            .replaceFirst(RegExp(r'^route\[\d+\]\s*'), '');
-        return [
-          rule == 'final'
-              ? getLocalText.s("By default")
-              : RuleNameResolver.I.resolve(rule),
-          if (route.attr('outbound').isNotEmpty) _name(route.attr('outbound')),
-          for (final g in part.stages)
-            if (g.kind == 'group' && g.attr('selected').isNotEmpty)
-              _name(g.attr('selected')),
-        ].join(' → ');
+        return null;
       case UrlCheckStep.dns:
-        return first('dns')?.subject;
+        return dnsStepAnswer(part) ?? first('app_dns')?.subject;
       case UrlCheckStep.connection:
-        return first('dial')?.subject;
+        final tag = first('dial')?.subject;
+        return tag == null ? null : _name(tag);
       case UrlCheckStep.tls:
         return Uri.tryParse(_runLink)?.host;
       case UrlCheckStep.reply:
         final r = trace.result;
         return r == null || r.httpStatus == 0
             ? null
-            : '${r.httpStatus} · ${formatBytes(r.bodyBytes, spaced: true)}';
+            : '${r.httpStatus} · ${formatSize(r.bodyBytes)}';
     }
   }
 
@@ -832,21 +885,36 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       text = r.error == 'busy'
           ? getLocalText.s("Too many checks running, try again")
           : r.error;
+    } else if (_blockedBy(t)) {
+      sev = BannerSeverity.error;
+      text = _blockedText(_went!);
     } else if (root != null) {
       sev = BannerSeverity.error;
-      text = getLocalText.s(
-        "Failed at %s: %s",
-        '${root.kind} ${root.subject}'.trim(), // l10n-exempt: core identifiers
-        root.error,
-      );
+      final step = urlCheckSteps(t)
+          .entries
+          .firstWhere((e) => e.value.stage(root.id) != null)
+          .key;
+      final failed = getLocalText.s("Failed at the step “%s”", _stepName(step));
+      text = root.error.isEmpty
+          ? failed
+          : '$failed: ${coreErrorText(root.error)}';
     } else if (_runDepth == ConnectionTestDepth.http && r.httpStatus == 0) {
       // Путь не оборвался, а ответа сайта нет: ядро не довело обмен.
       sev = BannerSeverity.warning;
       text = getLocalText.s("No HTTP response · %d ms", r.elapsedMs);
+    } else if (siteRefusalText(r.httpStatus) case final refusal?
+        when _runDepth == ConnectionTestDepth.http) {
+      // Связь есть, но человеку сайт не открылся.
+      sev = BannerSeverity.warning;
+      text = [
+        refusal,
+        getLocalText.s("%d ms", r.elapsedMs),
+      ].join(' · ');
     } else {
       sev = BannerSeverity.success;
       text = _runDepth == ConnectionTestDepth.http
-          ? getLocalText.s("HTTP %d · %d ms", r.httpStatus, r.elapsedMs)
+          ? getLocalText.s(
+              "Opens · HTTP %d · %d ms", r.httpStatus, r.elapsedMs)
           : getLocalText.s("Completed · %d ms", r.elapsedMs);
     }
     return (sev, text);
@@ -855,11 +923,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   Widget _summary(BuildContext context, ConnectionTestTrace t) {
     final r = t.result;
     final (sev, text) = _summaryOf(t);
-    final opened = sev == BannerSeverity.success &&
-        _runDepth == ConnectionTestDepth.http &&
-        r != null;
     final shown = [
-      opened ? getLocalText.s("Opens · %d ms", r.elapsedMs) : text,
+      text,
       if (r?.stagesTruncated == true) getLocalText.s("trace truncated"),
     ].join(' · ');
     final copy = IconButton(
@@ -887,7 +952,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       FindingLevel.info => BannerSeverity.info,
     };
     final text = findingText(f.code);
-    final attrs = f.attrs.map((a) => '${a.key}=${a.value}').join(', ');
+    final details = findingDetails(f, nameOf: _name).join('\n');
     final ids = f.stages.toSet();
     final focused = ids.isNotEmpty &&
         _focus.length == ids.length &&
@@ -921,9 +986,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
                 TextSpan(
                   children: [
                     TextSpan(text: text ?? f.code),
-                    if (attrs.isNotEmpty)
+                    if (details.isNotEmpty)
                       TextSpan(
-                        text: '\n$attrs',
+                        text: '\n$details',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                   ],
@@ -965,16 +1030,180 @@ Map<UrlCheckStep, ConnectionTestTrace> urlCheckSteps(ConnectionTestTrace t) {
   };
 }
 
-/// Сколько занял этап: от начала первой стадии до конца последней.
-int stepMs(ConnectionTestTrace part) {
-  int? from;
-  var to = 0;
-  for (final s in part.stages) {
-    if (from == null || s.startMs < from) from = s.startMs;
-    final end = s.startMs + s.durationMs;
-    if (end > to) to = end;
+/// Адрес от DNS и сервер, который ответил: `198.51.100.10 · cf`; `null` —
+/// адреса в ответах нет.
+String? dnsStepAnswer(ConnectionTestTrace part) {
+  final record = RegExp(r'(?:^|\s)(?:A|AAAA) \d+ (\S+)$');
+  final queries = part.stages.where((s) => s.kind == 'app_dns').toList();
+  // Приложение берёт IPv4, если он есть.
+  for (final type in const ['A', 'AAAA']) {
+    for (final q in queries.where((s) => s.attr('type') == type)) {
+      for (final a in q.attrsOf('answer')) {
+        final address = record.firstMatch(a)?.group(1);
+        if (address == null) continue;
+        final server = part.stages
+            .where((s) => s.kind == 'dns' && s.parent == q.id)
+            .lastOrNull
+            ?.subject;
+        return [
+          address,
+          ?server,
+          if (q.attr('source') == 'cache') getLocalText.s("from cache"),
+        ].join(' · ');
+      }
+    }
   }
-  return from == null ? 0 : to - from;
+  return null;
+}
+
+/// Чем кончился этап, по его верхним стадиям: `failed` — хоть одна упала, `ok` —
+/// прошёл, `skipped` — до него не дошло. Адрес открылся — неудачные попытки по
+/// дороге (второй запрос DNS, запасное соединение) отказом не считаются. DNS дал
+/// адрес — этап прошёл, что бы ни ответили запросы других типов.
+StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
+  if (dnsStepAnswer(part) != null) return StageResult.ok;
+  final r = trace.result;
+  if (r != null && part.stage(r.rootCause) != null) return StageResult.failed;
+  final passed = r != null && r.error.isEmpty && r.rootCause == 0;
+  final top = [
+    for (final s in part.stages)
+      if (s.parent == 0 || part.stage(s.parent) == null) s.result,
+  ];
+  if (!passed && top.contains(StageResult.failed)) return StageResult.failed;
+  const done = {StageResult.ok, StageResult.reused, StageResult.noAck};
+  return passed || top.any(done.contains)
+      ? StageResult.ok
+      : StageResult.skipped;
+}
+
+/// Сколько занял каждый этап. Ядро ведёт этапы с перекрытием: рукопожатие TLS
+/// начинается сразу, и пока идёт соединение, оно ждёт. Общее время достаётся
+/// этапу, который раньше по порядку, поэтому сумма не больше всего времени.
+Map<UrlCheckStep, int> stepTimes(Map<UrlCheckStep, ConnectionTestTrace> steps) {
+  final busy = <(int, int)>[];
+  final out = <UrlCheckStep, int>{};
+  for (final MapEntry(key: step, value: part) in steps.entries) {
+    int? from;
+    var to = 0;
+    for (final s in part.stages) {
+      if (from == null || s.startMs < from) from = s.startMs;
+      final end = s.startMs + s.durationMs;
+      if (end > to) to = end;
+    }
+    var own = [if (from != null) (from, to)];
+    for (final (a, b) in busy) {
+      own = [
+        for (final (x, y) in own) ...[
+          if (x < a) (x, y < a ? y : a),
+          if (y > b) (x > b ? x : b, y),
+        ],
+      ];
+    }
+    out[step] = own.fold(0, (sum, e) => sum + e.$2 - e.$1);
+    busy.addAll(own);
+  }
+  return out;
+}
+
+/// Ошибка соединения словами. Незнакомая — конец текста ядра, без пути до него:
+/// `dial wlan0 (16): dial tcp 192.0.2.1:443: xyz` → `xyz`. Целиком она в стадии.
+String coreErrorText(String error) {
+  final e = error.toLowerCase();
+  bool has(List<String> parts) => parts.any(e.contains);
+  if (has(['is not ready yet'])) {
+    return getLocalText.s("the server is not ready yet");
+  }
+  if (has(['did not wake'])) return getLocalText.s("the server did not wake up");
+  if (has(['x509', 'certificate'])) {
+    return getLocalText.s("the certificate did not pass the check");
+  }
+  if (has(['connection refused'])) return getLocalText.s("connection refused");
+  if (has(['connection reset'])) return getLocalText.s("the connection was reset");
+  if (has(['timeout', 'timed out', 'deadline exceeded'])) {
+    return getLocalText.s("no answer in time");
+  }
+  if (has(['network is unreachable', 'no route to host', 'no available network'])) {
+    return getLocalText.s("the network is unavailable");
+  }
+  if (has(['no such host', 'nxdomain'])) {
+    return getLocalText.s("the name was not found");
+  }
+  final known = coreReasonText(error);
+  if (known != error) return known;
+  final tail = error.split(': ').last.trim();
+  if (tail == 'EOF') return getLocalText.s("the connection was closed"); // l10n-exempt: Go io.EOF
+  return tail.length > 80 ? '${tail.substring(0, 79)}…' : tail;
+}
+
+/// Причина ядра словами; незнакомая — как есть. Несколько причин ядро пишет
+/// через `; `.
+String coreReasonText(String reason) => [
+      for (final part in reason.split('; '))
+        switch (part) {
+          'the address of the domain is unknown' => getLocalText.s(
+              "DNS gave no address for this name. This rule may match or may not."),
+          'the domain of the connection is unknown' => getLocalText.s(
+              "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not."),
+          'the protocol of the connection is unknown' => getLocalText.s(
+              "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not."),
+          'the client of the connection is unknown' => getLocalText.s(
+              "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not."),
+          'rcode NXDOMAIN' =>
+            getLocalText.s("DNS does not know this name (NXDOMAIN)"),
+          'rcode SERVFAIL' =>
+            getLocalText.s("The DNS server could not answer (SERVFAIL)"),
+          'rcode REFUSED' =>
+            getLocalText.s("The DNS server refused to answer (REFUSED)"),
+          _ => part,
+        },
+    ].join('\n');
+
+/// Правило, которое блокирует адрес, ядро называет ещё и отказом QUIC: на экране
+/// это лишнее и неверное «браузеры переходят на TCP». Другое правило — своя
+/// находка.
+bool repeatsBlock(TestFinding f, ConnectionTestTrace t) {
+  if (f.code != 'quic_rejected') return false;
+  // Место в конфиге у правила одно; без него сравнивается само правило.
+  String place(String rule) =>
+      RegExp(r'^route\[\d+\]').stringMatch(rule) ??
+      rule.replaceFirst(RegExp(r'\s*=> .*$'), '');
+  String? ruleOf(List<TestAttr> attrs) =>
+      attrs.where((a) => a.key == 'rule').firstOrNull?.value;
+  final by = t.stages
+      .where((s) => s.kind == 'route' && s.parent == 0)
+      .map((s) => ruleOf(s.attrs))
+      .firstOrNull;
+  final own = ruleOf(f.attrs);
+  return by != null && own != null && place(by) == place(own);
+}
+
+/// Подробности находки словами: известные ключи ядра с подписью, остальные —
+/// только в копируемом отчёте ([traceToText]).
+List<String> findingDetails(TestFinding f,
+    {required String Function(String tag) nameOf}) {
+  String line(String label, String value) => '$label: $value';
+  // `route[3] domain=x => reject` → имя правила.
+  String rule(String text) => RuleNameResolver.I.resolve(text
+      .replaceFirst(RegExp(r'^(?:route|dns)\[\d+\]\s+'), '')
+      .replaceFirst(RegExp(r'\s*=> .*$'), ''));
+  return {
+    for (final a in f.attrs)
+      if (a.value.isNotEmpty)
+        ?switch (a.key) {
+          'node' => line(getLocalText.s("Server"), nameOf(a.value)),
+          'detour' => line(getLocalText.s("Through"), nameOf(a.value)),
+          'dns_server' => line(getLocalText.s("DNS server"), a.value),
+          'domain' => line(getLocalText.s("Domain"), a.value),
+          'server_name' => line(getLocalText.s("Server name (SNI)"), a.value),
+          'address' => line(getLocalText.s("Address"), a.value),
+          'expected' => line(getLocalText.s("Checked site"), a.value),
+          'expected_address' =>
+            line(getLocalText.s("Address of the site now"), a.value),
+          'protocol' => line(getLocalText.s("Protocol"), a.value),
+          'rule' => line(getLocalText.s("Rule"), rule(a.value)),
+          _ => null,
+        },
+  }.toList();
 }
 
 /// §687 — текст находки по коду ядра (SPEC 139 §6); null — код неизвестен,

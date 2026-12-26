@@ -18,6 +18,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart' show fieldBool, fieldString;
+import 'net_tools.dart';
 
 /// Замеры дольше обычного запроса.
 const Map<String, Duration> kDiagnosticsRequestTimeouts = {
@@ -26,6 +27,11 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
   '/diagnostics/network-quality': Duration(seconds: 60),
   '/diagnostics/speed-test': Duration(seconds: 150),
   '/diagnostics/route': Duration(seconds: 35),
+  '/diagnostics/time': Duration(seconds: 60),
+  '/diagnostics/rule-sets': Duration(seconds: 150),
+  '/diagnostics/dns': Duration(seconds: 45),
+  '/diagnostics/whois': Duration(seconds: 90),
+  '/diagnostics/exits': Duration(seconds: 75),
 };
 
 /// `/diagnostics/*` — раздел Diagnostics приложения целиком: те же тесты с теми
@@ -34,7 +40,10 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
 /// Провал самой проверки — не ошибка запроса: 200 и `error` в ответе.
 Future<DebugResponse> diagnosticsHandler(
     DebugRequest req, DebugContext ctx) async {
-  final method = req.path == '/diagnostics/targets' ? 'GET' : 'POST';
+  final method =
+      const {'/diagnostics/targets', '/diagnostics/time'}.contains(req.path)
+          ? 'GET'
+          : 'POST';
   final Future<Map<String, Object?>> Function(DebugRequest) run =
       switch (req.path) {
     '/diagnostics/targets' => _targets,
@@ -43,6 +52,12 @@ Future<DebugResponse> diagnosticsHandler(
     '/diagnostics/network-quality' => _networkQuality,
     '/diagnostics/speed-test' => _speedTest,
     '/diagnostics/route' => (r) => _route(r, ctx),
+    '/diagnostics/time' => (r) => netToolTime(r, ctx),
+    '/diagnostics/keys' => (r) => netToolKeys(r, ctx),
+    '/diagnostics/rule-sets' => (r) => netToolRuleSets(r, ctx),
+    '/diagnostics/dns' => (r) => netToolDns(r, ctx),
+    '/diagnostics/whois' => (r) => netToolWhois(r, ctx),
+    '/diagnostics/exits' => (r) => netToolExits(r, ctx),
     _ => throw NotFound('diagnostics: ${req.path}'),
   };
   if (req.method != method) {

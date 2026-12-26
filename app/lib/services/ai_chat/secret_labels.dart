@@ -26,7 +26,7 @@ enum AiSecretOrigin {
 
 final class AiSecret {
   const AiSecret(this.number, this.value, this.origin, this.ownerName,
-      [this.home = const {}, this.keyNo = 0]);
+      [this.home = const {}, this.keyNo = 0, this.created = false]);
   final int number;
   final String value;
   final AiSecretOrigin origin;
@@ -40,6 +40,10 @@ final class AiSecret {
   /// Который ключ подписки [ownerName]: на один ключ бывает много серверов, и
   /// имя одного из них сбивает. 0 — ключ не из её серверов.
   final int keyNo;
+
+  /// Ключ создало приложение по просьбе помощника (`/diagnostics/keys`): нигде
+  /// больше его нет, поэтому человек видит его целиком, а сервер — метку.
+  final bool created;
 }
 
 /// Кусок текста, на месте которого встанет метка.
@@ -140,6 +144,7 @@ class AiSecretLabels {
           AiSecretOrigin.values.byName(s[1] as String), s[2] as String,
           s.length > 3 ? {...(s[3] as List).cast<String>()} : const {},
           s.length > 4 ? s[4] as int : 0);
+      if (s.length > 5 && s[5] == true) l.addCreated(s[0] as String);
     }
     return l;
   }
@@ -190,8 +195,10 @@ class AiSecretLabels {
                 s.value,
                 s.origin.name,
                 s.ownerName,
-                if (s.home.isNotEmpty || s.keyNo > 0) [...s.home],
-                if (s.keyNo > 0) s.keyNo,
+                if (s.home.isNotEmpty || s.keyNo > 0 || s.created) [...s.home],
+                if (s.keyNo > 0 || s.created) s.keyNo,
+                // Прошлая сборка этого поля не читает и показывает имя.
+                if (s.created) true,
               ],
         ],
       };
@@ -329,7 +336,8 @@ class AiSecretLabels {
               : known.origin,
           named ? owner : known.ownerName,
           {...known.home, ...home},
-          named ? keyNo : known.keyNo);
+          named ? keyNo : known.keyNo,
+          known.created);
       _byValue[value] = next;
       _all[known.number - 1] = next;
       return next;
@@ -351,6 +359,14 @@ class AiSecretLabels {
       _index(escaped.substring(1, escaped.length - 1), resolve);
     }
     return s;
+  }
+
+  /// Ключ [value] только что создан: признак остаётся и когда ключ поставят в
+  /// сервер, метка — та же.
+  void addCreated(String value) {
+    final s = _register(value);
+    _byValue[value] = _all[s.number - 1] = AiSecret(
+        s.number, value, s.origin, s.ownerName, s.home, s.keyNo, true);
   }
 
   void _index(String needle, AiSecret Function() secret) {
@@ -991,8 +1007,24 @@ class AiSecretLabels {
     return host.contains('.') || host.contains(':') ? host : '';
   }
 
-  /// Текст с метками → текст для экрана: метка заменена на [name].
-  String present(String text, String Function(AiSecret) name) =>
+  /// Метка ключа [value]; `null` — в этой таблице его нет.
+  String? labelOf(String value) => switch (_byValue[value]) {
+        final s? => _label(s),
+        null => null,
+      };
+
+  /// Созданные ключи, метки которых стоят в [text].
+  Set<String> createdIn(String text) => {
+        for (final m in _labelRe.allMatches(text))
+          if (_all.where((s) => s.created && _label(s) == m[0]).firstOrNull
+              case final s?)
+            s.value,
+      };
+
+  /// Текст с метками → текст для экрана: метка заменена на [name]. Созданный
+  /// ключ виден целиком; [created] `false` — и он именем.
+  String present(String text, String Function(AiSecret) name,
+          {bool created = true}) =>
       text.replaceAllMapped(_labelRe, (m) {
         final AiSecret s;
         try {
@@ -1003,7 +1035,8 @@ class AiSecretLabels {
         // Вырезанная ссылка — слова самого человека, сеть — его сеть: видны
         // целиком.
         return s.origin == AiSecretOrigin.link ||
-                s.origin == AiSecretOrigin.wifi
+                s.origin == AiSecretOrigin.wifi ||
+                created && s.created
             ? s.value
             : name(s);
       });
