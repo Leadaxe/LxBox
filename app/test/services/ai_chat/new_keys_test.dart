@@ -149,6 +149,7 @@ void main() {
     expect(keys['private_key'], matches(label));
     expect(base64.decode(keys['public_key'] as String), hasLength(32));
     expect(id['uuid'], matches(label));
+    expect([keys['note'], id['note']], [kAiNewKeyNote, kAiNewKeyNote]);
     expect(answer(3)['status'], 201);
 
     // Настоящие значения знает только телефон: нет ни в запросах, ни в журнале.

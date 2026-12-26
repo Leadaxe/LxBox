@@ -153,6 +153,13 @@ final class AiCallResult {
       };
 }
 
+/// К созданному ключу: без этой строки помощница отвечает, что показать его не
+/// может, — она видит только метку.
+const kAiNewKeyNote =
+    'Put the label into your answer exactly as it is: the app shows the person '
+    'the real key in its place, with a Copy button. The same label can be used '
+    'in a server.';
+
 /// Исполняет пачки вызовов Debug API теми же обработчиками, что и сервер,
 /// без HTTP. Один экземпляр на разговор.
 class AiBatchRunner {
@@ -439,18 +446,22 @@ class AiBatchRunner {
           500, {'error': labels.maskText('internal error: $e')});
     }
     AppLog.I.info('[ai-chat] ${c.method} ${c.path} → ${r.status}');
+    var newKeys = false;
     if (c.path == '/diagnostics/keys' && r.status < 400) {
       if (r.body case final Map keys) {
         for (final k in const ['private_key', 'uuid']) {
-          if (keys[k] case final String value) labels.addCreated(value);
+          if (keys[k] case final String value) {
+            labels.addCreated(value);
+            newKeys = true;
+          }
         }
       }
     }
     await collectSecrets();
     // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
     // пишет. Имена и адреса сетей Wi-Fi прячутся и в нём.
-    final body =
-        aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
+    var body = aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
+    if (newKeys && body is Map) body = {...body, 'note': kAiNewKeyNote};
     final size = utf8.encode(jsonEncode(body)).length;
     if (size > maxResultBytes) {
       // Изменение уже выполнено — его статус не меняется.
