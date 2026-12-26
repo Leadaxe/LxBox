@@ -50,7 +50,6 @@ import 'subscription_detail_screen/widgets/subscription_source_tab.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/telegram_link.dart'; // §657
 import '../widgets/focus_safe_tab_bar_view.dart';
-import 'home/home_header_mode.dart';
 import 'home/home_menus.dart' show showPingSettings;
 import 'target_delete_confirm.dart';
 
@@ -121,20 +120,10 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// зайдя на экран — и тогда `initState` отработает снова.
   bool _autoReloadOnChange = false;
 
-  // Задача 780 — блок над узлами уезжает вместе со списком, когда под ним
-  // помещается меньше строк, чем велит [HomeHeaderMode] (правило главной).
-  // Вид блока в обоих режимах один, поэтому до замера он в прокрутке: при
-  // нуле смещения разницы не видно.
-  final HomeHeaderMode _headerMode = HomeHeaderMode();
-  bool _headerScrolls = true;
-  bool _headerMeasureScheduled = false;
+  // Задача 780 — блок над узлами уезжает вместе со списком.
   final GlobalKey _headerKey = GlobalKey(debugLabel: 'subscription-header');
-  final GlobalKey _nodeRowKey = GlobalKey(debugLabel: 'subscription-node-row');
   final ScrollController _nodesScroll = ScrollController();
   double _headerHeight = 0;
-  // Две строки текста и разделитель; уточняется по настоящей строке.
-  double _nodeRowHeight = 65;
-  Size? _lastScreenSize;
 
   // §283/§400 — per-node disable. Идентичность узла зависит от соседей по
   // источнику (уникализация тёзок), поэтому карта считается целиком на
@@ -913,114 +902,39 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // 'keep' / null (dismiss) — остаёмся.
   }
 
-  /// Список узлов на экране есть — блоку есть с чем уезжать.
+  /// На экране список узлов, а не надпись вместо него.
   bool get _showsNodes => _error == null && (_nodes?.isNotEmpty ?? false);
 
-  /// Задача 780 — после кадра: сколько строк поместилось бы под блоком, будь
-  /// он закреплён. [barsHeight] — заголовок с вкладками и статус-бар.
-  void _scheduleHeaderMeasure(double barsHeight) {
-    if (_headerMeasureScheduled) return;
-    _headerMeasureScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _headerMeasureScheduled = false;
-      if (mounted) _measureHeader(barsHeight);
-    });
-  }
+  void _scheduleKeepRows() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _keepRowsInPlace();
+      });
 
-  void _measureHeader(double barsHeight) {
-    // Открыта другая вкладка или списка нет — мерить нечего.
+  /// Задача 780 — уехавший блок вырос или сжался (обновление подписки):
+  /// строки на экране остаются на месте.
+  void _keepRowsInPlace() {
     final header = _headerKey.currentContext?.findRenderObject();
-    if (!_showsNodes || header is! RenderBox || !header.hasSize) return;
-    final row = _nodeRowKey.currentContext?.findRenderObject();
-    if (row is RenderBox && row.hasSize) _nodeRowHeight = row.size.height + 1;
-    final grown = header.size.height - _headerHeight;
+    if (header is! RenderBox || !header.hasSize) return;
+    final before = _headerHeight;
     _headerHeight = header.size.height;
-    // Блок над видимой частью списка вырос или сжался (обновление подписки) —
-    // строки остаются на месте.
-    if (_headerScrolls &&
-        grown != 0 &&
-        _nodesScroll.hasClients &&
-        _nodesScroll.offset > _headerHeight - grown) {
-      _nodesScroll.jumpTo(_nodesScroll.offset + grown);
+    // Без изменения высоты не трогаем: jumpTo обрывает прокрутку пальцем.
+    if (_headerHeight == before) return;
+    if (_nodesScroll.hasClients && _nodesScroll.offset > before) {
+      _nodesScroll.jumpTo(_nodesScroll.offset + _headerHeight - before);
     }
-    // Ужатой раскладки у блока нет — каждый замер это замер обычной.
-    _headerMode.reset();
-    final scrolls = _headerMode.update(
-      // Высота окна: клавиатура (поле имени) режим не меняет.
-      screenHeight: MediaQuery.sizeOf(context).height,
-      overhead: barsHeight,
-      measuredHeader: _headerHeight,
-      rowHeight: _nodeRowHeight,
-    );
-    if (scrolls != _headerScrolls) setState(() => _headerScrolls = scrolls);
   }
 
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
     final theme = Theme.of(context);
-    final screenSize = MediaQuery.sizeOf(context);
-    if (_lastScreenSize != screenSize) {
-      // Поворот, split-screen: до замера блок в прокрутке, чтобы высокий блок
-      // не упёрся в низкое окно.
-      _lastScreenSize = screenSize;
-      _headerScrolls = true;
-    }
-    final appBar = AppBar(
-      title: _editing
-          ? TextField(
-              controller: _nameCtrl,
-              autofocus: true,
-              style: theme.textTheme.titleLarge,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: getLocalText.s("Display name"),
-              ),
-              onSubmitted: (_) => _toggleEdit(),
-            )
-          : Text(
-              entry.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-      actions: [
-        IconButton(
-          tooltip: _editing ? getLocalText.s("Save") : getLocalText.s("Rename"),
-          icon: Icon(_editing ? Icons.check : Icons.edit_outlined),
-          onPressed: _toggleEdit,
-        ),
-        IconButton(
-          tooltip: getLocalText.s("Refresh"),
-          icon: const Icon(Icons.refresh),
-          onPressed: _loading ? null : () => _loadNodes(cacheOnly: false),
-        ),
-        IconButton(
-          tooltip: getLocalText.s("Delete"),
-          icon: const Icon(Icons.delete_outline),
-          onPressed: _delete,
-        ),
-      ],
-      bottom: TabBar(
-        controller: _tabCtrl,
-        isScrollable: true,
-        tabs: [
-          Tab(text: getLocalText.s("Nodes")),
-          Tab(text: getLocalText.s("Settings")),
-          Tab(text: getLocalText.s("Source")),
-          Tab(text: getLocalText.s("Filters")),
-        ],
-      ),
-    );
-    final barsHeight =
-        MediaQuery.paddingOf(context).top + appBar.preferredSize.height;
-    _scheduleHeaderMeasure(barsHeight);
-    final headerScrolls = _headerScrolls && _showsNodes;
-    // Ключ сохраняет состояние блока (раскрытое описание) при переносе между
-    // закреплённым местом и прокруткой.
+    _scheduleKeepRows();
+    // Ключ сохраняет состояние блока (раскрытое описание), когда вместо
+    // списка появляется или уходит надпись.
     final nodesHeader = NotificationListener<SizeChangedLayoutNotification>(
       key: _headerKey,
       onNotification: (_) {
-        _scheduleHeaderMeasure(barsHeight);
+        _scheduleKeepRows();
         return true;
       },
       child: SizeChangedLayoutNotifier(
@@ -1058,7 +972,51 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
         unawaited(_handleBack());
       },
       child: Scaffold(
-      appBar: appBar,
+      appBar: AppBar(
+        title: _editing
+            ? TextField(
+                controller: _nameCtrl,
+                autofocus: true,
+                style: theme.textTheme.titleLarge,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  hintText: getLocalText.s("Display name"),
+                ),
+                onSubmitted: (_) => _toggleEdit(),
+              )
+            : Text(
+                entry.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+        actions: [
+          IconButton(
+            tooltip: _editing ? getLocalText.s("Save") : getLocalText.s("Rename"),
+            icon: Icon(_editing ? Icons.check : Icons.edit_outlined),
+            onPressed: _toggleEdit,
+          ),
+          IconButton(
+            tooltip: getLocalText.s("Refresh"),
+            icon: const Icon(Icons.refresh),
+            onPressed: _loading ? null : () => _loadNodes(cacheOnly: false),
+          ),
+          IconButton(
+            tooltip: getLocalText.s("Delete"),
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _delete,
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabCtrl,
+          isScrollable: true,
+          tabs: [
+            Tab(text: getLocalText.s("Nodes")),
+            Tab(text: getLocalText.s("Settings")),
+            Tab(text: getLocalText.s("Source")),
+            Tab(text: getLocalText.s("Filters")),
+          ],
+        ),
+      ),
       body: FocusSafeTabBarView(
         controller: _tabCtrl,
         children: [
@@ -1067,14 +1025,12 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_loading) const LinearProgressIndicator(),
-              if (!headerScrolls) nodesHeader,
-              // Ключ — тот же список при смене режима: место сохраняется.
+              // Нет узлов — блоку не с чем уезжать.
+              if (!_showsNodes) nodesHeader,
               Expanded(
-                key: const ValueKey('nodes'),
                 child: SubscriptionNodeList(
                   scrollController: _nodesScroll,
-                  scrollHeader: headerScrolls ? nodesHeader : null,
-                  rowKey: _nodeRowKey,
+                  scrollHeader: _showsNodes ? nodesHeader : null,
                   nodes: _nodes,
                   configTagOf:
                       entry.list is SubscriptionServers ? _configTagOf : null,

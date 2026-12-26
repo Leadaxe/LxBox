@@ -15,8 +15,7 @@ import 'package:lxbox/services/settings_storage.dart';
 
 import '../parser/engine_test_setup.dart';
 
-/// Задача 780 — экран подписки: блок сведений уезжает вместе со списком,
-/// когда под ним помещается меньше 5 строк узлов.
+/// Задача 780 — экран подписки: блок сведений уезжает вместе со списком.
 const _announce = 'One\nTwo\nThree\nFour';
 
 SubscriptionServers _sub() =>
@@ -80,31 +79,17 @@ void main() {
 
   final meta = find.byType(header.SubscriptionMeta, skipOffstage: false);
   final list = find.byType(CustomScrollView);
-  bool pinned() => find
-      .descendant(of: list, matching: meta, skipOffstage: false)
-      .evaluate()
-      .isEmpty;
   double y(WidgetTester tester, String node) =>
       tester.getTopLeft(find.text(node)).dy;
 
-  testWidgets('exactly 5 rows — pinned, one pixel less — scrolls away',
+  testWidgets('the block scrolls away with the nodes, the tabs stay',
       (tester) async {
     await open(tester, 900);
-    expect(pinned(), isTrue);
-    final top = tester.getTopLeft(list).dy;
-    final row = y(tester, 'N1') - y(tester, 'N0');
-    await resize(tester, top + 5 * row);
-    expect(pinned(), isTrue);
-    await tester.drag(list, const Offset(0, -150));
+    expect(tester.getTopLeft(meta).dy, 104);
+    await tester.drag(list, const Offset(0, -500));
     await tester.pumpAndSettle();
-    expect(tester.getTopLeft(meta).dy, 104, reason: 'закреплена');
-
-    await resize(tester, top + 5 * row - 1);
-    expect(pinned(), isFalse);
-    await tester.drag(list, const Offset(0, -400));
-    await tester.pumpAndSettle();
-    expect(tester.getTopLeft(list).dy, 104, reason: 'список под вкладками');
     expect(tester.getBottomLeft(meta).dy, lessThan(104), reason: 'уехал');
+    expect(tester.getTopLeft(list).dy, 104, reason: 'список под вкладками');
     expect(find.text('Settings'), findsOneWidget, reason: 'вкладки на месте');
   });
 
@@ -113,7 +98,6 @@ void main() {
     await open(tester, 900);
     await resize(tester, 300);
     expect(tester.takeException(), isNull);
-    expect(pinned(), isFalse);
     await tester.scrollUntilVisible(find.text('N29'), 200,
         scrollable: find.descendant(
             of: list, matching: find.byType(Scrollable)).first);
@@ -122,7 +106,6 @@ void main() {
   testWidgets('a block that changes its height keeps the rows in place',
       (tester) async {
     final sub = await open(tester, 560);
-    expect(pinned(), isFalse);
     await tester.drag(list, const Offset(0, -500));
     await tester.pumpAndSettle();
     final node = find
@@ -148,7 +131,6 @@ void main() {
     await tester.tap(find.text('Nodes'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(pinned(), isFalse);
     expect(tester.getTopLeft(meta).dy, 104);
   });
 }

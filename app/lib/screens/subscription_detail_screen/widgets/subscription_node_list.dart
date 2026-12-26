@@ -53,17 +53,12 @@ class SubscriptionNodeList extends StatelessWidget {
     this.configTagOf,
     this.scrollController,
     this.scrollHeader,
-    this.rowKey,
   });
 
   final ScrollController? scrollController;
 
-  /// Задача 780 — блок над списком, когда он уезжает вместе с ним; `null` —
-  /// блок закреплён (или его нет).
+  /// Задача 780 — блок над узлами, уезжает вместе с ними.
   final Widget? scrollHeader;
-
-  /// Задача 780 — по этой строке экран меряет высоту строки списка.
-  final GlobalKey? rowKey;
 
   /// Имя узла в конфиге (решение владельца 21.12.2026: повтор «QX» в
   /// подписке — «QX #2», и в списке так же, как в лаунчере): строка и
@@ -224,11 +219,6 @@ class SubscriptionNodeList extends StatelessWidget {
       );
     }
 
-    // Ключ высоты — на первой строке без предупреждения: строка с ним выше.
-    final plain = nodes.indexWhere((n) => !_hasActionable(n));
-    final measured = plain < 0 ? 0 : plain;
-    // Задача 780 — прокрутка одна и та же в обоих режимах: при смене режима
-    // место списка сохраняется, строки не сдвигаются.
     return CustomScrollView(
       controller: scrollController,
       slivers: [
@@ -250,7 +240,6 @@ class SubscriptionNodeList extends StatelessWidget {
         final disabled = disabledNodes.contains(node);
         final probeResult = probe[node]; // §339
         return ListTile(
-          key: i == measured ? rowKey : null,
           contentPadding: EdgeInsets.zero,
           // §283 — Switch слева, как per-member toggle папок (§234). Иконки
           // протокола нет (решение пользователя): протокол виден в подстроке.
