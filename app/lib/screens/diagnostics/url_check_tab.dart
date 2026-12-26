@@ -1006,8 +1006,10 @@ String? dnsStepAnswer(ConnectionTestTrace part) {
 
 /// Чем кончился этап, по его верхним стадиям: `failed` — хоть одна упала, `ok` —
 /// прошёл, `skipped` — до него не дошло. Адрес открылся — неудачные попытки по
-/// дороге (второй запрос DNS, запасное соединение) отказом не считаются.
+/// дороге (второй запрос DNS, запасное соединение) отказом не считаются. DNS дал
+/// адрес — этап прошёл, что бы ни ответили запросы других типов.
 StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
+  if (dnsStepAnswer(part) != null) return StageResult.ok;
   final r = trace.result;
   if (r != null && part.stage(r.rootCause) != null) return StageResult.failed;
   final passed = r != null && r.error.isEmpty && r.rootCause == 0;
