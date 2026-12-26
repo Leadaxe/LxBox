@@ -1,9 +1,13 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/link_group_record.dart'
     show groupMemberToRecord;
+import '../../../models/codec/auto_group_record.dart'
+    show autoGroupMemberToRecord;
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/codec/source_record.dart';
+import '../../../models/codec/source_replace_record.dart';
 import '../../../models/import_rule.dart';
+import '../../../models/node_spec.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_chain.dart';
@@ -159,6 +163,11 @@ Map<String, Object?> serializeSubEntry(
     // §636 — TLS-политика: у подписки и папки — уровень источника, у
     // одиночного сервера — узловой.
     'tls': serializeTlsPolicy(list.tls),
+    // Серверы папки или подписки одной группой; `null` — по отдельности.
+    if (list is! UserServer)
+      'replace': list.replace == null
+          ? null
+          : sourceReplaceToRecord(list.replace!),
     // Фича 478 — `raw` одиночного узла под `reveal=true`. Раньше сырое тело
     // отдавал только член папки (`serializeFolderMember`), и проверить, что
     // именно лежит у одиночной записи, снаружи было нечем — при разборе
@@ -359,7 +368,8 @@ Map<String, Object?> serializeFolderEntry(
     'disabled_count': folder.disabledCount,
     'members': [
       for (var i = 0; i < folder.members.length; i++)
-        serializeFolderMember(folder.members[i], i, reveal: reveal),
+        serializeFolderMember(folder.members[i], i,
+            folderId: folder.id, reveal: reveal),
     ],
   };
 }
@@ -369,6 +379,7 @@ Map<String, Object?> serializeFolderEntry(
 Map<String, Object?> serializeFolderMember(
   FolderMember m,
   int index, {
+  required String folderId,
   required bool reveal,
 }) =>
     {
@@ -380,6 +391,9 @@ Map<String, Object?> serializeFolderMember(
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,
+      // Узел автовыбора: состав и параметры, форма записи.
+      if (m.node case final AutoSelectSpec g)
+        'group': autoGroupMemberToRecord(m, g, folderId)['group'],
       if (reveal) 'raw': m.raw,
       // §578/§656 — поля записи узла, read-only.
       'skip_tailscale_presets': m.skipTailscalePresets,

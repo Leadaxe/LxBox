@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
-import '../models/direction.dart';
-import '../models/link_group.dart';
-import '../models/node_link.dart';
-import '../models/server_list.dart';
-import '../models/source_chain.dart';
 import '../services/builder/handshake_detour.dart';
-import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
-import '../services/detour_loops.dart';
 import '../services/l10n/locale_controller.dart';
 
 
@@ -27,64 +19,6 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
       HandshakeConflict.profile || HandshakeConflict.protocol =>
         getLocalText.s("Works only with Cloudflare WARP"),
     };
-
-/// Помощник [link] сборке не годится: он удалён, выключен, ведёт обратно к узлу
-/// [holder], это цепочка или в его составе есть прямой либо блокирующий выход.
-/// Узел тогда остаётся вне VPN.
-bool handshakeHelperMissing(
-  NodeLink link, {
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (link.isEmpty) return false;
-  if (chains.any((c) => c.tag == link.tag && c.folderId == link.folderId)) {
-    return true;
-  }
-  if (link.isRoot &&
-      _hasServiceExit(link.tag, directions, linkGroups, <String>{})) {
-    return true;
-  }
-  final pool = computeNodeLinkPool(
-    lists,
-    directions: [
-      for (final d in directions)
-        if (d.enabled || d.isRequired) d,
-    ],
-    linkGroupTags: [
-      for (final g in linkGroups)
-        if (g.enabled) g.tag,
-    ],
-  );
-  if (!pool.resolve(link).ok) return true;
-  return detourNodeLoopCheck(holder: holder, lists: lists)(link) ||
-      detourGroupLoops(link.tag,
-          holder: holder,
-          lists: lists,
-          directions: directions,
-          linkGroups: linkGroups,
-          chains: chains);
-}
-
-/// То же правило, что у сборки (`sanitizeOutboundGraph`), по настройкам: в
-/// составе [tag] вглубь есть Direct или Block.
-bool _hasServiceExit(String tag, List<Direction> directions,
-    List<LinkGroup> linkGroups, Set<String> seen) {
-  if (tag == kDirectOutboundTag || tag == kBlockOutboundTag) return true;
-  if (!seen.add(tag)) return false;
-  bool deeper(String t) => _hasServiceExit(t, directions, linkGroups, seen);
-  for (final d in directions) {
-    if (d.tag != tag) continue;
-    return d.includeDirect || d.includeBlock || d.include.any(deeper);
-  }
-  for (final g in linkGroups) {
-    if (g.tag != tag) continue;
-    return g.members.any((m) => m.link.isRoot && deeper(m.link.tag));
-  }
-  return false;
-}
 
 /// Строка Handshake detour экрана узла WARP и пояснение под ней.
 class HandshakeDetourSection extends StatelessWidget {

@@ -198,7 +198,7 @@ def figs(items, k, up):
 
 def assistant(k, up):
     t = AI['text'][k]
-    more = '<p class="ew"><a href="ai-agent-first-day/">Отчёт о первом дне работы помощника: 126 обращений за сутки</a> · <a href="https://habr.com/ru/articles/1125370/" rel="noopener">Как устроен помощник: статья на Хабре</a></p>' if k == 'ru' else ''
+    more = '<p class="ew"><a href="ai-agent-first-day/">Отчёт о первом дне работы помощника: 126 обращений за сутки</a></p>' if k == 'ru' else ''
     return f'<section class="ai" id="assistant"><div class="w"><p class="tag">{e(t["tag"])}</p><h2>{e(t["h"])}</h2><p class="ep">{e(t["p"])}</p><div class="shots" tabindex="0">\n{figs(AI["shots"], k, up)}</div>{more}</div></section>\n'
 
 def report():

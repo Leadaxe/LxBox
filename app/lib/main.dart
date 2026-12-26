@@ -152,6 +152,8 @@ void main() async {
     // §707 итер. 9 — тема из хранилища (перенос из SharedPreferences один
     // раз) ДО первого кадра.
     await themeNotifier.load();
+    SettingsStorage.nativePrefsGeneration
+        .addListener(() => unawaited(applyAllowRotationSetting()));
     // §279 — язык приложения: применить сохранённую настройку ДО runApp
     // (первый кадр локализован) и ДО seed-миграций ниже (seed-time метки
     // резолвятся через активную локаль — TemplateLoader.load() кладёт кэш

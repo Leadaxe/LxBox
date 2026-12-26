@@ -18,6 +18,7 @@ import '../handlers/device.dart';
 import '../handlers/diag.dart';
 import '../handlers/files.dart';
 import '../handlers/folders.dart';
+import '../handlers/groups.dart';
 import '../handlers/logs.dart';
 import '../handlers/mixins.dart';
 import '../handlers/help.dart';
@@ -365,6 +366,7 @@ Router buildDebugRouter() {
     ..mount('/nodes', nodesHandler)
     ..mount('/directions', directionsHandler) // §238 — Направления роутинга §125
     ..mount('/chains', chainsHandler) // §393 C — источники-цепочки SPEC 110
+    ..mount('/groups', groupsHandler) // группы автовыбора в корне списка
     ..mount('/mixins', mixinsHandler) // §704 — миксины итогового конфига
     ..mount('/snapshots', snapshotsHandler) // снять и вернуть всё состояние
     ..mount('/workspaces', workspacesHandler) // копии рабочих пространств

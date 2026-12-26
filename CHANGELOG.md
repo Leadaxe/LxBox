@@ -8,6 +8,28 @@
 
 ## [Unreleased]
 
+## [2.27.2] — 2026-12-26
+
+### Added
+
+- **The AI chat and the Debug API reach the settings that only a screen could
+  change.** Auto groups, a folder or a subscription shown as one group, the switches
+  of a WireGuard or Tailscale server, condition groups and "not" in a rule, the
+  refresh period of rule sets, moving a hop chain into a folder, start on boot, the
+  memory limit, the notification buttons and the theme. App settings changed this way
+  work at once, not after a restart. (RU: AI-чату и Debug API доступны настройки,
+  которые раньше менялись только на экране: группы автовыбора, папка или подписка
+  одной группой, переключатели сервера WireGuard и Tailscale, группы условий и «не» в
+  правиле, период обновления наборов, перенос цепочки в папку, автозапуск, лимит
+  памяти, кнопки уведомления и тема. Такие настройки приложения действуют сразу, без
+  перезапуска.)
+- **The AI chat and the Debug API can set Handshake detour of a WARP server.** Ask to
+  open WARP through a server or a group; before, only the server screen could do it.
+  A value that would not work is refused with the reason. (RU: AI-чат и Debug API
+  умеют ставить Handshake detour у сервера WARP. Попросите открыть WARP через сервер
+  или группу; раньше это делалось только на экране сервера. Неподходящее значение
+  отклоняется с причиной.)
+
 ## [2.27.1] — 2026-12-26
 
 ### Added

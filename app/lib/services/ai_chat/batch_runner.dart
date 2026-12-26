@@ -157,8 +157,9 @@ final class AiCallResult {
 /// может, — она видит только метку.
 const kAiNewKeyNote =
     'Put the label into your answer exactly as it is: the app shows the person '
-    'the real key in its place, with a Copy button. The same label can be used '
-    'in a server.';
+    'the real key in its place, with a Copy button. The key stays in this '
+    'conversation on the phone until the person deletes it; it is not in the '
+    'settings. The same label can be used in a server.';
 
 /// Исполняет пачки вызовов Debug API теми же обработчиками, что и сервер,
 /// без HTTP. Один экземпляр на разговор.
@@ -208,11 +209,11 @@ class AiBatchRunner {
   }
 
   /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
-  /// папке, правило, направление, цепочка, правка конфига, DNS-сервер, правило
+  /// папке, правило, направление, цепочка, группа, правка конфига, DNS-сервер, правило
   /// DNS. Ответ — где прочесть, включено ли оно.
   static final _switchable = RegExp(
       r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+)|'
-      r'(settings/dns_options/(?:servers|rules)|directions|chains|mixins)/'
+      r'(settings/dns_options/(?:servers|rules)|directions|chains|groups|mixins)/'
       r'([^/]+))$');
 
   /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
