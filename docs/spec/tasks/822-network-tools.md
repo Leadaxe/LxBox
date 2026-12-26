@@ -83,6 +83,13 @@ address check, it is not a tool of its own.
 - The core takes the earliest failure for the cause, so a DNS query of one type
   without an answer hides the real one. When another query gave the address, the
   cause is the first failure outside the app's DNS.
+- The core starts TLS with the site together with the connection to the server, so a
+  step is timed after the end of the one before; the arrow keeps the core's own
+  times. An answer of DNS taken ready is marked "from cache".
+- An address blocked by a rule is not a failure: "Blocked by the rule …", no steps
+  after the route. A failure names the step and the cause in words.
+- 403, 407, 429 and 451 — the site refused, 5xx — an error of the site; any other answer,
+  401 and 404 too, means that the site was reached.
 - The known reasons and finding details of the core are shown in words, an unknown
   reason as it is; unknown details stay in the copied report.
 - The core starts TLS with the site together with the connection to the server, so a

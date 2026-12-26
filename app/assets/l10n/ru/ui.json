@@ -5373,6 +5373,60 @@
   "Address from DNS": {
     "value": "Адрес от DNS"
   },
+  "The site refused: %d": {
+    "value": "Сайт отказал: %d"
+  },
+  "Site error: %d": {
+    "value": "Ошибка сайта: %d"
+  },
+  "Failed at the step “%s”": {
+    "value": "Сбой на этапе «%s»"
+  },
+  "Opens · HTTP %d · %d ms": {
+    "value": "Открывается · HTTP %d · %d мс"
+  },
+  "under 1 ms": {
+    "value": "меньше 1 мс"
+  },
+  "from cache": {
+    "value": "из кэша"
+  },
+  "the certificate did not pass the check": {
+    "value": "сертификат не прошёл проверку"
+  },
+  "connection refused": {
+    "value": "в соединении отказано"
+  },
+  "the connection was reset": {
+    "value": "соединение сброшено"
+  },
+  "no answer in time": {
+    "value": "нет ответа вовремя"
+  },
+  "the network is unavailable": {
+    "value": "сеть недоступна"
+  },
+  "the name was not found": {
+    "value": "имя не найдено"
+  },
+  "the connection was closed": {
+    "value": "соединение закрыто"
+  },
+  "Blocked by a rule": {
+    "value": "Заблокировано правилом"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "Заблокировано правилом «%s»"
+  },
+  "%s B": {
+    "value": "%s Б"
+  },
+  "%s KB": {
+    "value": "%s КБ"
+  },
+  "%s MB": {
+    "value": "%s МБ"
+  },
   "%s answered": {
     "value": "Ответил %s"
   },
