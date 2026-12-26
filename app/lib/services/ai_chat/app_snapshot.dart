@@ -21,6 +21,10 @@ import 'server_facts.dart';
 /// До этого числа серверы уходят целиком, больше — кратким списком.
 const int kAiFullServers = 50;
 
+/// Имён выходов у каждого Направления: сводка остаётся в разговоре до конца, а
+/// серверы в Направлениях обычно одни и те же. Все — в `GET /directions/{tag}`.
+const int kAiListedExits = 20;
+
 /// Подписка больше этого — длинный список из непонятного источника: по одному
 /// идут только включённые и вошедшие в конфиг, прочие числом (`not_listed`).
 /// Ссылка у неё открыта: «это 100% какой-то публичный файл». С открытого сайта
@@ -89,7 +93,7 @@ class AiAppSnapshot {
     // Какие у Направления выходы, видно и без VPN: из собранного конфига.
     final facts = {
       for (final d in await SettingsStorage.getDirections())
-        d.tag: directionFacts(d, _registry.home?.state),
+        d.tag: directionFacts(d, _registry.home?.state, names: kAiListedExits),
     };
     final whole = allServers || nodes.length <= kAiFullServers;
     final public = {

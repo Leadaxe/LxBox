@@ -94,6 +94,14 @@ void main() {
     expect([d['label'], d['exit_count'], d['exits_from'], d['exits']],
         ['VPN ①', 2, 'config', ['wg-0', 'wg-1']]);
     expect(d, isNot(contains('auto_selected')));
+    DebugRegistry.I.home!.debugSetConfigRaw(jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'vpn-1',
+         'outbounds': [for (var i = 0; i < 25; i++) 'wg-$i']},
+      ],
+    }));
+    final long = ((await config(2))['directions'] as List).single as Map;
+    expect([long['exit_count'], long['exits']], [25, hasLength(20)]);
   });
 
   test('больше 50 — коротко, но каждый сервер', () async {
