@@ -131,7 +131,7 @@ void main() {
     ).run();
     expect([for (final x in r.results) x.exit],
         ['moved', 'slow', 'no', 'busy5xx', 'dead']);
-    expect([r.opened, r.refused], [2, 2]);
+    expect([r.opened, r.refused, r.results.length], [2, 2, 5]);
   });
 
   test('ответ 403 — связь есть, сайт отказал', () {

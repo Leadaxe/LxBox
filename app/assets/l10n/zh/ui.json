@@ -5172,6 +5172,9 @@
   "The site refused: %d": {
     "value": "网站拒绝：%d"
   },
+  "Site error: %d": {
+    "value": "网站错误：%d"
+  },
   "Opens through %d of %d, refused: %d": {
     "value": "%d / %d 个服务器可以打开，被拒绝：%d"
   },

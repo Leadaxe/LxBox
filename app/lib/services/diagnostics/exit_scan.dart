@@ -16,9 +16,6 @@ const kExitScanParallel = 3;
 /// Срок одной проверки.
 const kExitCheckTimeout = Duration(seconds: 10);
 
-/// Ответ 4xx и 5xx — отказ, перенаправление — нет.
-bool siteRefused(int? httpStatus) => (httpStatus ?? 0) >= 400;
-
 class ExitCheckResult {
   const ExitCheckResult(
     this.exit, {
@@ -39,8 +36,9 @@ class ExitCheckResult {
   final int? httpStatus;
   final int? elapsedMs;
 
-  /// Сайт ответил отказом: связь есть, а человеку он не открылся.
-  bool get refused => outcome == 'ok' && siteRefused(httpStatus);
+  /// Сайт ответил отказом или ошибкой: связь есть, а человеку он не открылся.
+  bool get refused =>
+      outcome == 'ok' && siteReplyOf(httpStatus) != SiteReply.opens;
   bool get opened => outcome == 'ok' && !refused;
 
   factory ExitCheckResult.ofTrace(String exit, ConnectionTestTrace t) {

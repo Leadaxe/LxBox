@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../services/diagnostics/connection_test.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/settings_storage.dart';
 import '../../widgets/blocks.dart';
@@ -146,6 +147,13 @@ class CopyButton extends StatelessWidget {
         onPressed: () => copyToolText(context, text),
       );
 }
+
+/// Отказ или ошибка сайта словами; `null` — сайт открылся.
+String? siteRefusalText(int httpStatus) => switch (siteReplyOf(httpStatus)) {
+      SiteReply.refused => getLocalText.s("The site refused: %d", httpStatus),
+      SiteReply.broken => getLocalText.s("Site error: %d", httpStatus),
+      SiteReply.opens => null,
+    };
 
 /// Имена Направлений по тегу: на экране — как назвал человек.
 Future<Map<String, String>> loadDirectionNames() async => {

@@ -901,8 +901,8 @@ POST /diagnostics/whois                        Body {target}: owner, registrar, 
 POST /diagnostics/exits                        Body {url, direction?, exits?, limit?: 1..100 (20), wait?: 1..60 s (25)}: opens the
                                                  address directly and through each server; the choice of servers does not change →
                                                  {direct, results:[{exit, outcome, failed_stage, http_status, elapsed_ms}], summary,
-                                                 not_checked}. http_status 400 and above: the site refused, it is not
-                                                 opened (summary.refused). A few KB per server
+                                                 not_checked}. http_status 403, 429, 451 (the site refused) and 5xx (site error)
+                                                 count as summary.refused, not as opened. A few KB per server
 
 === Connections, build problems, catalog ===
 
@@ -1347,7 +1347,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/diagnostics/rule-sets', 'body': '{target: domain or IP}', 'description': 'Take it for «which list holds this site»; which rule wins — route. Which rule sets hold it and whose rules they are → {matches:[{rule_set,matched_by,ip,conditional,rules}],not_checked}. A domain is also checked by its addresses: asks the DNS of the phone, for FakeIP — Cloudflare. Works without the VPN'},
     {'method': 'POST', 'path': '/diagnostics/dns', 'body': '{name, types?: [A,AAAA,CNAME,MX,TXT,NS,SOA,HTTPS,CAA,PTR], server?: https://… | tls://host | IP[:port]}', 'description': 'Take it for DNS records or for a suspicion that an answer was replaced. DNS answers side by side: system (the network, past the VPN), core (what apps get; A, AAAA, HTTPS), server (Cloudflare by default). verdict: same|different|suspicious|incomplete. The name goes to all three'},
     {'method': 'POST', 'path': '/diagnostics/whois', 'body': '{target: domain or IP}', 'description': 'Take it for «whose site or address is this» and when a domain expires. Owner, registrar, dates; for an IP owner, network, country. The name or IP goes to its registry (server)'},
-    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary:{total,checked,opened,refused,failed,not_checked},not_checked,complete}. http_status 400 and above: the server connects, but the site refused — it did not open. The choice of servers does not change. Default: 20 servers of the selected group, 25 s'},
+    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary:{total,checked,opened,refused,failed,not_checked},not_checked,complete}. http_status 403, 429, 451 (the site refused) and 5xx (site error) count as refused, any other answer as opened: 401 and 404 mean the site was reached. The choice of servers does not change. Default: 20 servers of the selected group, 25 s'},
     // Connections, build problems, catalog
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},

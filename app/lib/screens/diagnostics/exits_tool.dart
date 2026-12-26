@@ -143,7 +143,7 @@ class _ExitsToolState extends State<ExitsTool> {
   Widget _row(String title, ExitCheckResult r) => BlockRow(
         title: title,
         subtitle: r.refused
-            ? getLocalText.s("The site refused: %d", r.httpStatus ?? 0)
+            ? siteRefusalText(r.httpStatus ?? 0)
             : r.opened
                 ? getLocalText.s("Answer %d", r.httpStatus ?? 0)
                 : [

@@ -5457,6 +5457,9 @@
   "The site refused: %d": {
     "value": "Сайт отказал: %d"
   },
+  "Site error: %d": {
+    "value": "Ошибка сайта: %d"
+  },
   "Opens through %d of %d, refused: %d": {
     "value": "Открывается через %d из %d, отказов: %d"
   },
