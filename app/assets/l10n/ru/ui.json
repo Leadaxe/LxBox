@@ -5382,9 +5382,6 @@
   "Connection": {
     "value": "Соединение"
   },
-  "Opens · %d ms": {
-    "value": "Открывается · %d мс"
-  },
   "Address check": {
     "value": "Проверка адреса"
   },
@@ -5459,6 +5456,39 @@
   },
   "Site error: %d": {
     "value": "Ошибка сайта: %d"
+  },
+  "Failed at the step “%s”": {
+    "value": "Сбой на этапе «%s»"
+  },
+  "Opens · HTTP %d · %d ms": {
+    "value": "Открывается · HTTP %d · %d мс"
+  },
+  "under 1 ms": {
+    "value": "меньше 1 мс"
+  },
+  "from cache": {
+    "value": "из кэша"
+  },
+  "the certificate did not pass the check": {
+    "value": "сертификат не прошёл проверку"
+  },
+  "connection refused": {
+    "value": "в соединении отказано"
+  },
+  "the connection was reset": {
+    "value": "соединение сброшено"
+  },
+  "no answer in time": {
+    "value": "нет ответа вовремя"
+  },
+  "the network is unavailable": {
+    "value": "сеть недоступна"
+  },
+  "the name was not found": {
+    "value": "имя не найдено"
+  },
+  "the connection was closed": {
+    "value": "соединение закрыто"
   },
   "Blocked by a rule": {
     "value": "Заблокировано правилом"
@@ -7508,12 +7538,6 @@
   },
   "Too many checks running, try again": {
     "value": "Слишком много проверок сразу, повторите позже"
-  },
-  "Failed at %s: %s": {
-    "value": "Сбой на %s: %s"
-  },
-  "HTTP %d · %d ms": {
-    "value": "HTTP %d · %d мс"
   },
   "Completed · %d ms": {
     "value": "Готово · %d мс"

@@ -11,6 +11,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/blocks.dart';
 import '../../widgets/safe_bottom.dart';
 import 'tool_parts.dart';
+import 'url_check_tab.dart' show coreErrorText;
 
 /// Задача 822 — через какой сервер открывается сайт. Выбор серверов не
 /// меняется; пока идёт обход, готовое уже видно.
@@ -148,7 +149,7 @@ class _ExitsToolState extends State<ExitsTool> {
                 ? getLocalText.s("Answer %d", r.httpStatus ?? 0)
                 : [
                     _stage(r),
-                    if (r.error.isNotEmpty) r.error,
+                    if (r.error.isNotEmpty) coreErrorText(r.error),
                   ].join(': '),
         trailing: r.opened || r.refused
             ? ToneText(getLocalText.s("%d ms", r.elapsedMs ?? 0),

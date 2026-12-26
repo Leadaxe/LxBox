@@ -537,6 +537,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             title: getLocalText.s("From scratch"),
             subtitle:
                 getLocalText.s("Bypass DNS cache and open new connections"),
+            hintLines: 5,
             value: _fresh,
             onChanged: _running
                 ? null
@@ -673,11 +674,14 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       (_went?.blocked ?? false) &&
       (t.rootStage == null || t.rootStage!.kind == 'route');
 
-  (BannerSeverity, String) _routeSummary(RouteCheck r) => r.blocked
-      ? (BannerSeverity.warning, _blockedText(r))
-      : r.error.isNotEmpty
-      ? (BannerSeverity.error, r.error)
-      : (BannerSeverity.success, [_wayName(r), ?_wayPath(r)].join(' · '));
+  (BannerSeverity, String) _routeSummary(RouteCheck r) {
+    if (r.blocked) return (BannerSeverity.error, _blockedText(r));
+    if (r.error.isNotEmpty) return (BannerSeverity.error, r.error);
+    return (
+      BannerSeverity.success,
+      [_wayName(r), ?_wayPath(r)].join(' · '),
+    );
+  }
 
   List<Widget> _way(RouteCheck r) {
     final others = [
@@ -756,7 +760,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   }
 
   static String _stepName(UrlCheckStep s) => switch (s) {
-        UrlCheckStep.route => getLocalText.s("Where it goes"),
+        UrlCheckStep.route => getLocalText.s("Route"),
         UrlCheckStep.dns => getLocalText.s("DNS"),
         UrlCheckStep.connection => getLocalText.s("Connection"),
         UrlCheckStep.tls => 'TLS', // l10n-exempt: a protocol
@@ -810,20 +814,29 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     final result = stepResult(trace, part);
     final open = _stepOpen(trace, step, part);
     return [
-      BlockRow(
+      ToolStepRow(
         title: _stepName(step),
-        subtitle: _stepAbout(step, trace, part),
+        about: _stepAbout(step, trace, part),
+        open: open,
         onTap: () => _toggleStep(step),
-        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (result == StageResult.failed)
-            ToneText(getLocalText.s("Failed"), BlockTone.error)
-          else if (_running &&
-              part.stages.any((s) => s.result == StageResult.running))
-            const ToolSpinner()
-          else if (ms > 0 && result == StageResult.ok)
-            ToneText(getLocalText.s("%d ms", ms), BlockTone.ok),
-          Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
-        ]),
+        state: result == StageResult.failed
+            ? (text: getLocalText.s("Failed"), tone: BlockTone.error)
+            : _running &&
+                    part.stages.any((s) => s.result == StageResult.running)
+                ? null
+                : result == StageResult.ok
+                    ? (
+                        text: ms > 0
+                            ? getLocalText.s("%d ms", ms)
+                            : getLocalText.s("under 1 ms"),
+                        tone: step == UrlCheckStep.reply &&
+                                siteRefusalText(
+                                        trace.result?.httpStatus ?? 0) !=
+                                    null
+                            ? BlockTone.warning
+                            : BlockTone.ok,
+                      )
+                    : (text: '', tone: null),
       ),
       if (open) _stepDetails(step, part),
     ];
@@ -870,15 +883,18 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           ? getLocalText.s("Too many checks running, try again")
           : r.error;
     } else if (_blockedBy(t)) {
-      sev = BannerSeverity.warning;
+      sev = BannerSeverity.error;
       text = _blockedText(_went!);
     } else if (root != null) {
       sev = BannerSeverity.error;
-      text = getLocalText.s(
-        "Failed at %s: %s",
-        '${root.kind} ${root.subject}'.trim(), // l10n-exempt: core identifiers
-        root.error,
-      );
+      final step = urlCheckSteps(t)
+          .entries
+          .firstWhere((e) => e.value.stage(root.id) != null)
+          .key;
+      final failed = getLocalText.s("Failed at the step “%s”", _stepName(step));
+      text = root.error.isEmpty
+          ? failed
+          : '$failed: ${coreErrorText(root.error)}';
     } else if (_runDepth == ConnectionTestDepth.http && r.httpStatus == 0) {
       // Путь не оборвался, а ответа сайта нет: ядро не довело обмен.
       sev = BannerSeverity.warning;
@@ -894,7 +910,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     } else {
       sev = BannerSeverity.success;
       text = _runDepth == ConnectionTestDepth.http
-          ? getLocalText.s("HTTP %d · %d ms", r.httpStatus, r.elapsedMs)
+          ? getLocalText.s(
+              "Opens · HTTP %d · %d ms", r.httpStatus, r.elapsedMs)
           : getLocalText.s("Completed · %d ms", r.elapsedMs);
     }
     return (sev, text);
@@ -903,11 +920,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   Widget _summary(BuildContext context, ConnectionTestTrace t) {
     final r = t.result;
     final (sev, text) = _summaryOf(t);
-    final opened = sev == BannerSeverity.success &&
-        _runDepth == ConnectionTestDepth.http &&
-        r != null;
     final shown = [
-      opened ? getLocalText.s("Opens · %d ms", r.elapsedMs) : text,
+      text,
       if (r?.stagesTruncated == true) getLocalText.s("trace truncated"),
     ].join(' · ');
     final copy = IconButton(
@@ -1028,7 +1042,11 @@ String? dnsStepAnswer(ConnectionTestTrace part) {
             .where((s) => s.kind == 'dns' && s.parent == q.id)
             .lastOrNull
             ?.subject;
-        return [address, ?server].join(' · ');
+        return [
+          address,
+          ?server,
+          if (q.attr('source') == 'cache') getLocalText.s("from cache"),
+        ].join(' · ');
       }
     }
   }
@@ -1082,6 +1100,32 @@ Map<UrlCheckStep, int> stepTimes(Map<UrlCheckStep, ConnectionTestTrace> steps) {
     busy.addAll(own);
   }
   return out;
+}
+
+/// Ошибка соединения словами. Незнакомая — конец текста ядра, без пути до него:
+/// `dial wlan0 (16): dial tcp 192.0.2.1:443: xyz` → `xyz`. Целиком она в стадии.
+String coreErrorText(String error) {
+  final e = error.toLowerCase();
+  bool has(List<String> parts) => parts.any(e.contains);
+  if (has(['x509', 'certificate'])) {
+    return getLocalText.s("the certificate did not pass the check");
+  }
+  if (has(['connection refused'])) return getLocalText.s("connection refused");
+  if (has(['connection reset'])) return getLocalText.s("the connection was reset");
+  if (has(['timeout', 'timed out', 'deadline exceeded'])) {
+    return getLocalText.s("no answer in time");
+  }
+  if (has(['network is unreachable', 'no route to host', 'no available network'])) {
+    return getLocalText.s("the network is unavailable");
+  }
+  if (has(['no such host', 'nxdomain'])) {
+    return getLocalText.s("the name was not found");
+  }
+  final known = coreReasonText(error);
+  if (known != error) return known;
+  final tail = error.split(': ').last.trim();
+  if (tail == 'EOF') return getLocalText.s("the connection was closed"); // l10n-exempt: Go io.EOF
+  return tail.length > 80 ? '${tail.substring(0, 79)}…' : tail;
 }
 
 /// Причина ядра словами; незнакомая — как есть. Несколько причин ядро пишет

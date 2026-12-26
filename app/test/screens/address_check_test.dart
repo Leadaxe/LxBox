@@ -9,6 +9,7 @@ import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/screens/diagnostics/url_check_tab.dart';
 import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/url_check_history.dart';
+import 'package:lxbox/services/format_utils.dart' show keepUnits;
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../parser/engine_test_setup.dart';
@@ -238,6 +239,47 @@ void main() {
     });
   }
 
+  testWidgets('сбой — этап и причина словами, текст ядра под стрелкой', (t) async {
+    await open(t);
+    await t.enterText(field(), 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await settle(t);
+    const raw = 'dial wlan0 (16): dial tcp 127.0.0.1:9: connect: connection refused';
+    sink!.success([
+      {'event': 'stage', 'id': 1, 'kind': 'dial', 'result': 2, 'error': raw},
+      {'event': 'stage', 'id': 2, 'parent': 1, 'kind': 'tcp_connect', 'subject': '127.0.0.1:9', 'result': 2, 'error': raw},
+      {'event': 'result', 'root_cause': 2, 'elapsed_ms': 50},
+    ]);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await settle(t);
+    const title = 'Failed at the step “Connection”: connection refused';
+    expect(find.text(title), findsWidgets);
+    expect(UrlCheckHistory.instance.items.single.summary, title);
+    expect(find.textContaining('wlan0'), findsWidgets);
+  });
+
+  test('ошибки соединения словами, незнакомая — концом текста', () {
+    expect([
+      for (final e in [
+        'dial tcp 192.0.2.1:443: i/o timeout',
+        'context deadline exceeded',
+        'connect: network is unreachable',
+        'lookup x.com: no such host',
+        'rcode NXDOMAIN',
+        'x509: certificate has expired',
+        'dial wlan0 (16): dial tcp 192.0.2.1:443: something odd',
+        'EOF',
+      ])
+        coreErrorText(e),
+    ], [
+      'no answer in time', 'no answer in time', 'the network is unavailable',
+      'the name was not found', 'the name was not found',
+      'the certificate did not pass the check', 'something odd',
+      'the connection was closed', //
+    ]);
+    expect(keepUnits('Opens · HTTP 200 · 1066 ms'), 'Opens · HTTP 200 · 1066\u00A0ms');
+  });
+
   testWidgets('сайт ответил 403 — отказ, а не «открывается»', (t) async {
     await open(t);
     await t.enterText(field(), 'a.com');
@@ -288,12 +330,16 @@ void main() {
       const TestStage(id: 3, kind: 'dial', startMs: 8, durationMs: 440),
       const TestStage(id: 4, kind: 'first_byte', startMs: 960, durationMs: 70),
     ].forEach(t.applyStage);
-    expect(stepTimes(urlCheckSteps(t)), {
+    final times = stepTimes(urlCheckSteps(t));
+    expect(times, {
       UrlCheckStep.dns: 5,
       UrlCheckStep.connection: 440,
       UrlCheckStep.tls: 514,
       UrlCheckStep.reply: 70,
     });
+    final whole = [for (final s in t.stages) s.startMs + s.durationMs]
+        .reduce((a, b) => a > b ? a : b);
+    expect(times.values.reduce((a, b) => a + b), lessThanOrEqualTo(whole));
   });
 
   test('подробности замечания: известные ключи словами, счётчиков нет', () {
@@ -324,10 +370,11 @@ void main() {
         (key: 'type', value: 'A'),
         (key: 'answer', value: 'CNAME 60 a.example.'),
         (key: 'answer', value: 'a.example. A 60 192.0.2.1'),
+        (key: 'source', value: 'cache'),
       ]),
       const TestStage(id: 3, parent: 2, kind: 'dns', subject: 'cf'),
     ].forEach(t.applyStage);
-    expect(dnsStepAnswer(t), '192.0.2.1 · cf');
+    expect(dnsStepAnswer(t), '192.0.2.1 · cf · from cache');
     expect(dnsStepAnswer(ConnectionTestTrace()), isNull);
   });
 

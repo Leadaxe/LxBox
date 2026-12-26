@@ -38,6 +38,11 @@ String formatBytes(int b, {bool spaced = false}) {
   return '${(b / 1024 / 1024 / 1024).toStringAsFixed(2)}${sp}GB';
 }
 
+/// Число не отрывается от единицы: `1066 мс` переносится целиком.
+String keepUnits(String text) => text.replaceAllMapped(
+    RegExp(r'(\d) (?=(?:ms|мс|毫秒|[KM]?B|[КМ]?Б)(?![a-zа-я]))'),
+    (m) => '${m[1]}\u00A0');
+
 /// Размер словами языка приложения: `577 Б`. Для ответа сайта — так на
 /// утверждённом рисунке; остальной интерфейс держит латинские единицы (выше).
 String formatSize(int bytes) {

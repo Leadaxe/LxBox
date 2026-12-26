@@ -8,6 +8,7 @@ import '../../services/diagnostics/dns_server_query.dart';
 import '../../services/diagnostics/net_target.dart';
 import '../../services/diagnostics/tool_runs.dart';
 import '../../services/diagnostics/whois.dart';
+import '../../services/format_utils.dart' show keepUnits;
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/blocks.dart';
 import '../../widgets/safe_bottom.dart';
@@ -141,7 +142,7 @@ class _DnsToolState extends State<DnsTool> {
         trailing: ok
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 if (a.elapsedMs case final ms?)
-                  Text(getLocalText.s("%d ms", ms), style: small),
+                  Text(keepUnits(getLocalText.s("%d ms", ms)), style: small),
                 Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
               ])
             : null,
