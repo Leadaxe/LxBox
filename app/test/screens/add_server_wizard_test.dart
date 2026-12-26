@@ -351,16 +351,16 @@ void main() {
       expect(node.body['accept_routes'], isTrue);
     });
 
-    testWidgets('пустой Auth key → валидатор не пускает, ничего не добавлено',
+    testWidgets('empty auth key saves a node for interactive sign-in',
         (tester) async {
       final c = await openTailscale(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Add'));
-      await tester.pumpAndSettle();
+      await submit(tester, c);
 
-      expect(find.text('Auth key required'), findsOneWidget);
-      expect(c.entries, isEmpty);
-      // Мастер остался открыт.
-      expect(find.text('Tailscale'), findsOneWidget);
+      expect(c.lastError, isNull);
+      final source = c.entries.single.list as UserServer;
+      final node = source.nodes.single as TailscaleSpec;
+      expect(node.body.containsKey('auth_key'), isFalse);
+      expect(source.rawBody, isNot(contains('auth_key')));
     });
   });
 }

@@ -465,14 +465,14 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
   @override
   Widget build(BuildContext context) {
     if (!_vpnUp) {
-      return _centerText(getLocalText.s("Start VPN to see the network."));
+      return _offlineState(getLocalText.s("Start VPN to see the network."));
     }
     if (!_hasData) {
       return const Center(child: CircularProgressIndicator());
     }
     final s = _status;
     if (s == null) {
-      return _centerText(
+      return _offlineState(
         getLocalText.s("The node is not in the running config."),
       );
     }
@@ -487,6 +487,8 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
     final children = <Widget>[
       if (s.health.isNotEmpty) _healthBlock(context, s.health),
       _statusSection(context, s),
+      if (s.transport != null || widget.body.containsKey('awg'))
+        _transportBlock(context, s.transport),
       if (s.self != null) _thisDeviceBlock(context, s.self!, running),
       if (running)
         _exitNodeBlock(context, s)
@@ -526,12 +528,49 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
     );
   }
 
-  Widget _centerText(String text) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(text, textAlign: TextAlign.center),
-    ),
+  Widget _offlineState(String text) => ListView(
+    children: [
+      ListTile(title: Text(text)),
+      if (widget.body.containsKey('awg')) _transportBlock(context, null),
+    ],
   );
+
+  String _transportName(String mode) => switch (mode) {
+    'wireguard' => 'WireGuard',
+    'awg2' => 'AWG2',
+    'awg3' => 'AWG 3.1',
+    _ => getLocalText.s("Unsupported profile"),
+  };
+
+  Widget _transportBlock(BuildContext context, CcTailscaleTransport? status) {
+    final profile = widget.body['awg'];
+    final configured = profile == null ? 'wireguard' : switch (profile) {
+      {'version': 2} => 'awg2',
+      {'version': 3} => 'awg3',
+      _ => '',
+    };
+    final applied = status?.applied == true && status!.appliedMode.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _header(context, getLocalText.s("Peer transport")),
+        ListTile(
+          dense: true,
+          title: Text(getLocalText.s("Configured: %s", _transportName(configured))),
+          subtitle: Text(
+            applied
+                ? getLocalText.s("Applied: %s", _transportName(status.appliedMode))
+                : getLocalText.s("Applied mode unavailable"),
+          ),
+        ),
+        if (status?.lastError.isNotEmpty == true)
+          ListTile(
+            dense: true,
+            title: Text(getLocalText.s("The peer transport could not be applied.")),
+          ),
+      ],
+    );
+  }
 
   Widget _header(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),

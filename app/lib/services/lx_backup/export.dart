@@ -106,7 +106,7 @@ Future<LxBackupExport> buildLxBackup({
   // Порядок ключей корня — перечень BACKUP.md §2: файл читают и правят руками,
   // и перестановка ключей между версиями была бы шумом в diff'ах.
   final out = <String, dynamic>{
-    'lx_backup': kLxBackupVersion,
+    'lx_backup': kLxBackupFormat12,
     'exported_by': {
       'app': kLxAppLxBox,
       'version': appVersion,
@@ -142,6 +142,12 @@ Future<LxBackupExport> buildLxBackup({
           if (nativePrefs[k] != null) k: nativePrefs[k],
       },
   };
+
+  final requirements = atomicTransportRequirements(out);
+  if (requirements != null) {
+    out['lx_backup'] = kLxBackupFormatAtomic;
+    out['requires'] = requirements.toJson();
+  }
 
   return LxBackupExport(
     const JsonEncoder.withIndent('  ').convert(out),

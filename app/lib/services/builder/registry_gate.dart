@@ -22,6 +22,38 @@ import '../contract/node_core_gate.dart';
 import '../contract/registry.dart';
 import 'core_chain_capability.dart' show kCoreBuildTags;
 
+/// A fatal capability mismatch rejects the candidate as a whole. Callers keep
+/// the last-good configuration; this error contains no profile values/secrets.
+final class CoreBuildFailure implements Exception {
+  const CoreBuildFailure(this.tag, this.refusal);
+
+  final String tag;
+  final CoreRefusal refusal;
+
+  String get code => refusal.code;
+  String? get path => refusal.path;
+
+  @override
+  String toString() =>
+      '[$code] $tag${path == null ? '' : ' [$path]'}: '
+      '${refusal.reason}';
+}
+
+/// Preflight every entry before any caller is allowed to drop or edit nodes.
+void assertCoreBuildSupported(
+  Iterable<SingboxEntry> entries, {
+  required String coreVersion,
+  Set<String>? coreBuildTags = kCoreBuildTags,
+}) {
+  final core = CoreInfo(version: coreVersion, tags: coreBuildTags);
+  for (final entry in entries) {
+    final type = entry.map['type'];
+    if (type is! String || type.isEmpty) continue;
+    final refusal = nodeCoreBuildFailure(type, entry.map, core);
+    if (refusal != null) throw CoreBuildFailure(entry.tag, refusal);
+  }
+}
+
 /// Результат прогона гарда по одной сборке.
 final class RegistryGateReport {
   const RegistryGateReport(
@@ -67,6 +99,7 @@ RegistryGateReport applyRegistryGate(
   Set<String>? coreBuildTags = kCoreBuildTags,
   RegistryGateCache? cache,
 }) {
+  assertCoreBuildSupported(entries, coreVersion: coreVersion, coreBuildTags: coreBuildTags);
   final warnings = <String>[];
   final dropped = <SingboxEntry>[];
   final warningsByEmittedTag = <String, List<NodeWarning>>{};
@@ -199,6 +232,41 @@ RegistryGateReport applyRegistryGate(
     dropped,
     warningsByEmittedTag: warningsByEmittedTag,
   );
+}
+
+/// Emit a singleton list item's implicit default only when required by the
+/// running core. The source record keeps its explicit value.
+void omitRegistryDefaults(Map<String, dynamic> config, String coreVersion) {
+  if (coreVersion.trim().isEmpty || !ContractRegistry.I.isLoaded) return;
+  for (final section in const ['endpoints', 'outbounds']) {
+    final entries = config[section];
+    if (entries is! List) continue;
+    for (final body in entries.whereType<Map>()) {
+      final type = body['type'];
+      if (type is! String) continue;
+      final fields = ContractRegistry.I.schemaFor(type)?.fields;
+      if (fields == null) continue;
+      for (final field in fields.entries) {
+        final items = body[field.key];
+        final itemFields = field.value.items?.fields;
+        if (itemFields == null || items is! List || items.length != 1) continue;
+        final item = items.single;
+        if (item is! Map) continue;
+        for (final sub in itemFields.entries) {
+          final omit = sub.value.defaultWhen?['omit'];
+          final minCore = omit is Map ? omit['min_core'] : null;
+          if (minCore is! String || !coreKnownAtLeast(coreVersion, minCore)) continue;
+          final value = item[sub.key];
+          final fallback = sub.value.defaultWhenValue;
+          if (value is List && fallback is List &&
+              value.length == fallback.length &&
+              value.toSet().containsAll(fallback)) {
+            item.remove(sub.key);
+          }
+        }
+      }
+    }
+  }
 }
 
 /// §772 (волна 3) — кэш чистого вердикта гарда в памяти процесса.
@@ -336,4 +404,24 @@ String reportLineOf(RegistryWarning w) {
       : ' [${w.path}${w.value == null ? '' : '=${w.value}'}]';
   final mark = w.applied ? '' : ' (not applied)';
   return '${w.message()}$where$mark';
+}
+
+/// Mixins can add endpoints after the normal registry pass. Check their atomic
+/// requirements before the config becomes eligible for application.
+void assertRawCoreBuildSupported(
+  Map<String, dynamic> config, {
+  required String coreVersion,
+  required Set<String>? coreBuildTags,
+}) {
+  final core = CoreInfo(version: coreVersion, tags: coreBuildTags);
+  for (final key in ['outbounds', 'endpoints']) {
+    final entries = config[key];
+    if (entries is! List) continue;
+    for (final body in entries.whereType<Map<String, dynamic>>()) {
+      final type = body['type'];
+      if (type is! String || type.isEmpty) continue;
+      final refusal = nodeCoreBuildFailure(type, body, core);
+      if (refusal != null) throw CoreBuildFailure('${body['tag'] ?? type}', refusal);
+    }
+  }
 }

@@ -17,12 +17,9 @@ import android.util.Log
 import android.webkit.MimeTypeMap
 import androidx.core.app.NotificationCompat
 import com.leadaxe.lxbox.R
-import io.nekohasekai.libbox.TaildropChunkSize
 import io.nekohasekai.libbox.TaildropDownloadHandler
 import io.nekohasekai.libbox.TaildropOutgoingFile
-import io.nekohasekai.libbox.TaildropSendHandler
 import io.nekohasekai.libbox.TaildropSendOptions
-import io.nekohasekai.libbox.TaildropSendSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,7 +38,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLongArray
 import java.util.concurrent.atomic.AtomicReference
 
 /// §707 — Taildrop на стороне натива: отправка файлов пиру (потоком из
@@ -73,17 +69,12 @@ object Taildrop {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val nextId = AtomicInteger(0)
-    private val sends = ConcurrentHashMap<Int, SendJob>()
+    private val sends = ConcurrentHashMap<Int, TaildropTransfer>()
 
     /// Файл к отправке: поток уже открыт (права на `content://` из
     /// «Поделиться» живут, пока жива активность; открытый поток — дольше).
     /// [size] < 0 — размер неизвестен.
     class Item(val name: String, val size: Long, val stream: InputStream)
-
-    private class SendJob {
-        @Volatile var session: TaildropSendSession? = null
-        @Volatile var cancelled = false
-    }
 
     // ───────────────────────── источники ─────────────────────────
 
@@ -155,9 +146,11 @@ object Taildrop {
         }
         val app = ctx.applicationContext
         val id = SEND_ID_BASE + (nextId.getAndIncrement() and 0xfff)
-        val job = SendJob()
-        sends[id] = job
-        scope.launch { runSend(app, cc, id, job, tag, peerId, peerName, items, quiet, onDone) }
+        val total = if (items.all { it.size >= 0 }) items.sumOf { it.size } else -1L
+        val notifier = SendNotifier(app, id, peerName, items.size, total, quiet)
+        val transfer = TaildropTransfer(items) { done, sent -> notifier.progress(done, sent) }
+        sends[id] = transfer
+        scope.launch { runSend(app, cc, id, transfer, notifier, tag, peerId, items, onDone) }
         return true
     }
 
@@ -176,150 +169,74 @@ object Taildrop {
         runCatching { notificationManager(ctx).cancel(coreNotificationId("taildrop/$tag/$name")) }
     }
 
-    /// Cancel из уведомления: закрыть сессию; ядро рвёт передачу.
+    /// Cancel из уведомления: отменить вызов ядра; ядро рвёт передачу.
     fun cancelSend(ctx: Context, id: Int) {
-        val job = sends[id] ?: run { notificationManager(ctx).cancel(id); return }
-        job.cancelled = true
-        scope.launch { job.session?.runCatching { goClose() } }
+        val transfer = sends[id] ?: run { notificationManager(ctx).cancel(id); return }
+        scope.launch { transfer.cancel() }
     }
 
-    private fun runSend(
+    private suspend fun runSend(
         ctx: Context,
         cc: ServiceCommandClient,
         id: Int,
-        job: SendJob,
+        transfer: TaildropTransfer,
+        notifier: SendNotifier,
         tag: String,
         peerId: String,
-        peerName: String,
         items: List<Item>,
-        quiet: Boolean,
         onDone: SendDone?,
     ) {
         fun done(status: String, error: String?) {
             runCatching { onDone?.onDone(status, error) }
         }
-        val total = if (items.all { it.size >= 0 }) items.sumOf { it.size } else -1L
-        val notifier = SendNotifier(ctx, id, peerName, items.size, total, quiet)
+        fun fail(reason: String) {
+            notifier.failed(reason)
+            done("error", reason)
+        }
         notifier.progress(0, 0L, force = true)
         val client = cc.newCallClient()
         if (client == null) {
-            val reason = L10n.str(ctx, R.string.taildrop_reason_vpn_off)
-            notifier.failed(reason)
             closeAll(items)
             sends.remove(id)
-            done("error", reason)
+            fail(L10n.str(ctx, R.string.taildrop_reason_vpn_off))
             return
         }
-        val finished = CountDownLatch(1)
-        val finishError = AtomicReference("")
-        val sent = AtomicLongArray(items.size)
-        val handler = object : TaildropSendHandler {
-            // Колбэки из Go-потока: исключения наружу не выходят (JNI abort).
-            override fun onProgress(fileIndex: Int, sentBytes: Long) {
-                runCatching {
-                    if (fileIndex in 0 until sent.length()) sent.set(fileIndex, sentBytes)
-                    notifier.progress(fileIndex, sum(sent))
-                }
+        val outcome = try {
+            transfer.run { handler ->
+                client.sendTaildropFiles(
+                    TaildropSendOptions(
+                        endpointTag = tag,
+                        peerStableID = peerId,
+                        // Неизвестный размер для ядра — ровно −1.
+                        files = items.map {
+                            TaildropOutgoingFile(name = it.name, size = it.size.coerceAtLeast(-1L))
+                        },
+                    ),
+                    handler,
+                )
             }
-
-            override fun onFileCompleted(fileIndex: Int, sentBytes: Long) {
-                runCatching {
-                    if (fileIndex in 0 until sent.length()) sent.set(fileIndex, sentBytes)
-                    notifier.progress(fileIndex + 1, sum(sent))
-                }
-            }
-
-            override fun onFinish(errorMessage: String) {
-                runCatching {
-                    finishError.set(errorMessage)
-                    finished.countDown()
-                }
-            }
-        }
-        var readError: String? = null
-        try {
-            val opts = TaildropSendOptions(
-                endpointTag = tag,
-                peerStableID = peerId,
-                files = items.map { TaildropOutgoingFile(name = it.name, size = it.size) },
-            )
-            val session = client.sendTaildropFiles(opts, handler) ?: error("core returned no session")
-            job.session = session
-            if (job.cancelled) session.runCatching { goClose() }
-            val buf = ByteArray(TaildropChunkSize.toInt().coerceAtLeast(16 * 1024))
-            outer@ for (item in items) {
-                while (true) {
-                    if (job.cancelled) break@outer
-                    val n = try {
-                        item.stream.read(buf)
-                    } catch (e: IOException) {
-                        readError = L10n.str(ctx, R.string.taildrop_reason_cant_read)
-                        break@outer
-                    }
-                    if (n < 0) break
-                    if (n == 0) continue
-                    // Ошибка записи — сессия кончилась; причина придёт в onFinish.
-                    try {
-                        session.writeChunk(if (n == buf.size) buf else buf.copyOf(n))
-                    } catch (_: Exception) {
-                        break@outer
-                    }
-                }
-                try {
-                    session.finishFile()
-                } catch (_: Exception) {
-                    break@outer
-                }
-            }
-            if (readError != null || job.cancelled) {
-                session.runCatching { goClose() }
-            } else {
-                // Ждём итог ядра; Cancel посреди ожидания закрывает сессию,
-                // и onFinish тогда не приходит.
-                while (!finished.await(500, TimeUnit.MILLISECONDS)) {
-                    if (job.cancelled) break
-                }
-            }
-        } catch (e: Exception) {
-            // Старт отвергнут (пир ушёл, узел не запущен…): текст ядра.
-            if (finishError.get().isEmpty()) finishError.set(e.message ?: "failed")
-            finished.countDown()
         } finally {
-            closeAll(items)
             client.runCatching { disconnect() }
             sends.remove(id)
         }
-        when {
-            job.cancelled -> {
-                notifier.cancel()
-                done("cancelled", null)
-            }
-            readError != null -> {
-                notifier.failed(readError!!)
-                done("error", readError)
-            }
-            finished.count > 0L -> {
-                val reason = L10n.str(ctx, R.string.taildrop_reason_interrupted)
-                notifier.failed(reason)
-                done("error", reason)
-            }
-            finishError.get().isNotEmpty() -> {
-                Log.w(TAG, "taildrop send failed")
-                val reason = failureText(finishError.get())
-                notifier.failed(reason)
-                done("error", reason)
-            }
-            else -> {
+        when (outcome.status) {
+            TaildropTransfer.Status.SENT -> {
                 notifier.sent()
                 done("sent", null)
             }
+            TaildropTransfer.Status.CANCELLED -> {
+                notifier.cancel()
+                done("cancelled", null)
+            }
+            TaildropTransfer.Status.CANT_READ ->
+                fail(L10n.str(ctx, R.string.taildrop_reason_cant_read))
+            TaildropTransfer.Status.INTERRUPTED ->
+                fail(L10n.str(ctx, R.string.taildrop_reason_interrupted))
+            TaildropTransfer.Status.FAILED -> {
+                Log.w(TAG, "taildrop send failed")
+                fail(failureText(outcome.error.orEmpty()))
+            }
         }
-    }
-
-    private fun sum(a: AtomicLongArray): Long {
-        var s = 0L
-        for (i in 0 until a.length()) s += a.get(i)
-        return s
     }
 
     private fun closeAll(items: List<Item>) {

@@ -956,6 +956,7 @@ final class _Ctx {
   /// строка у обычного поля (не `required`, не `tristate` — у них пустое
   /// значимо) и скаляр-литерал `absent_values` (после `normalize`).
   static bool _unsetForDefault(Object? v, FieldSchema f) {
+    if (f.type == 'json' || f.onCoreUnsupported?.failsBuild == true) return false;
     if (v is! String) return false;
     if (v.isEmpty) return !f.required && f.raw['tristate'] != true;
     final absent = f.absentValues;
@@ -1006,6 +1007,11 @@ final class _Ctx {
   }
 
   _Value _sanitizeValue(Object? value, FieldSchema f, String path) {
+    // Atomic fields must reach the core as supplied. The build preflight
+    // checks support before this sanitizer runs.
+    if (f.onCoreUnsupported?.failsBuild == true) {
+      return _Value.keep(_deepCopy(value));
+    }
     if (_gated(f, path, value)) return const _Value.drop();
 
     // §481 (контракт 1.1.12, CANON §6.1) — `absent_when`: ВЫКЛЮЧАТЕЛЬ ВНУТРИ
@@ -1033,6 +1039,8 @@ final class _Ctx {
     }
 
     switch (f.type) {
+      case 'json':
+        return _Value.keep(_deepCopy(value));
       case 'object':
         if (f.variants != null) return _sanitizeVariantObject(value, f, path);
         return _sanitizeObjectField(value, f, path);

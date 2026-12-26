@@ -9395,5 +9395,74 @@
   },
   "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
     "value": "开启后，网络中的他人可能冒充此代理，并看到您的用户名、密码和未加密的流量。"
+  },
+  "Tailscale peer transport": {
+    "value": "Tailscale 节点间传输"
+  },
+  "Ordinary Tailscale (WireGuard)": {
+    "value": "普通 Tailscale（WireGuard）"
+  },
+  "Unsupported profile": {
+    "value": "不支持的配置文件"
+  },
+  "Import profile": {
+    "value": "导入配置文件"
+  },
+  "Paste profile": {
+    "value": "粘贴配置文件"
+  },
+  "Export profile": {
+    "value": "导出配置文件"
+  },
+  "Copy profile": {
+    "value": "复制配置文件"
+  },
+  "Profile label (optional)": {
+    "value": "配置文件标签（可选）"
+  },
+  "AWG parameters (JSON)": {
+    "value": "AWG 参数（JSON）"
+  },
+  "Both peers must use a compatible profile. Export may contain a shared key; it never includes this device's identity.": {
+    "value": "两端节点必须使用兼容的配置文件。导出内容可能包含共享密钥，但绝不会包含此设备的身份信息。"
+  },
+  "Invalid AWG profile. Check its version, label and typed parameters.": {
+    "value": "AWG 配置文件无效。请检查版本、标签和参数值的类型。"
+  },
+  "Select an AWG mode before exporting a profile.": {
+    "value": "导出配置文件前，请先选择 AWG 模式。"
+  },
+  "Profile exported": {
+    "value": "配置文件已导出"
+  },
+  "Auth key (optional)": {
+    "value": "认证密钥（可选）"
+  },
+  "Leave empty to sign in interactively from the Network tab. A one-time key is consumed on first login; clearing app data registers a new device.": {
+    "value": "留空即可通过“网络”选项卡进行交互式登录。一次性密钥会在首次登录时使用；清除应用数据后将注册为新设备。"
+  },
+  "Peer transport": {
+    "value": "节点间传输"
+  },
+  "Configured: %s": {
+    "value": "已配置：%s"
+  },
+  "Applied: %s": {
+    "value": "已应用：%s"
+  },
+  "Applied mode unavailable": {
+    "value": "无法获取已应用的模式"
+  },
+  "Copy sign-in link": {
+    "value": "复制登录链接"
+  },
+  "Leave empty to sign in from the Network tab. A one-time key is consumed at login and the device keeps its identity in app storage.": {
+    "value": "留空可在“网络”标签页登录。一次性密钥在登录时使用，设备身份保存在应用存储中。"
+  },
+  "Fix the AWG profile in Source before saving.": {
+    "value": "请在保存前修正“源”标签页中的 AWG 配置。"
+  },
+  "The peer transport could not be applied.": {
+    "value": "无法应用对等节点传输方式。"
   }
 }

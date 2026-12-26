@@ -15,6 +15,7 @@ class CcTailscaleStatus {
     this.networkName = '',
     this.magicDnsSuffix = '',
     this.keyAuth = false,
+    this.transport,
     this.self,
     this.exitNode,
     this.userGroups = const [],
@@ -30,6 +31,7 @@ class CcTailscaleStatus {
   final String networkName;
   final String magicDnsSuffix;
   final bool keyAuth;
+  final CcTailscaleTransport? transport;
 
   /// Свой узел.
   final CcTailscalePeer? self;
@@ -67,6 +69,8 @@ class CcTailscaleStatus {
       networkName: '${m['network_name'] ?? ''}',
       magicDnsSuffix: '${m['magic_dns_suffix'] ?? ''}',
       keyAuth: m['key_auth'] == true,
+      transport: m['transport'] is Map
+          ? CcTailscaleTransport.fromMap(CcChannel._asMap(m['transport'])) : null,
       self: self is Map ? CcTailscalePeer.fromMap(CcChannel._asMap(self)) : null,
       exitNode:
           exit is Map ? CcTailscalePeer.fromMap(CcChannel._asMap(exit)) : null,
@@ -423,5 +427,39 @@ class CcTailscalePingResult {
         endpoint: '${m['endpoint'] ?? ''}',
         derpRegionCode: '${m['derp_region_code'] ?? ''}',
         error: '${m['error'] ?? ''}',
+      );
+}
+
+class CcTailscaleTransport {
+  const CcTailscaleTransport({
+    this.configuredMode = '',
+    this.appliedMode = '',
+    this.profileId = '',
+    this.profileFingerprint = '',
+    this.applied = false,
+    this.lastError = '',
+  });
+
+  final String configuredMode;
+  final String appliedMode;
+  final String profileId;
+  final String profileFingerprint;
+  final bool applied;
+  final String lastError;
+
+  factory CcTailscaleTransport.fromMap(Map<String, dynamic> m) =>
+      CcTailscaleTransport(
+        configuredMode: m['configured_mode'] is String
+            ? m['configured_mode'] as String
+            : '',
+        appliedMode: m['applied_mode'] is String
+            ? m['applied_mode'] as String
+            : '',
+        profileId: m['profile_id'] is String ? m['profile_id'] as String : '',
+        profileFingerprint: m['profile_fingerprint'] is String
+            ? m['profile_fingerprint'] as String
+            : '',
+        applied: m['applied'] == true,
+        lastError: m['last_error'] is String ? m['last_error'] as String : '',
       );
 }

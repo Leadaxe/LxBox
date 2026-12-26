@@ -316,7 +316,7 @@ Network, на странице устройства, в уведомлениях
   расхождении прав контракт. Источник клипа — отправитель Taildrop, в имени
   файла маркера нет.
 - **API ядра для приложения** (есть в пине lx.29): `subscribeTaildropInbox`,
-  `sendTaildropFiles` (+ `TaildropSendSession.writeChunk` / `finishFile`),
+  `sendTaildropFiles` (данные ядро берёт через `TaildropSendHandler.readChunk`),
   `downloadTaildropFile`, `deleteTaildropFile`, `cancelTaildropReceiving`,
   `markTaildropInboxRead`; у статуса узла `canShareFiles`, у пира
   `canReceiveFiles` (ядро уже учло право на отправку и своё/чужое). Ядро само

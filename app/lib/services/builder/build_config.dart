@@ -48,6 +48,7 @@ import '../chains/chain_takeover.dart'
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
 import 'registry_gate.dart';
+import 'tailscale_protected.dart';
 import 'rule_origins.dart';
 import 'rule_set_registry.dart';
 import 'server_list_build.dart';
@@ -523,6 +524,11 @@ Future<BuildResult?> _buildConfig({
   for (final list in lists) {
     list.build(ctx);
   }
+  assertCoreBuildSupported(
+    [...ctx.outbounds, ...ctx.endpoints],
+    coreVersion: settings.coreVersion,
+    coreBuildTags: settings.coreBuildTags,
+  );
   // Фича 565 фаза B — имя свёртки, у которой на сборке есть члены, —
   // корневая цель ссылок (detour `{tag}`). Свёртка без членов группы не даст,
   // и ссылка на неё обязана не разрешиться (fail-closed), а не уйти напрямую.
@@ -900,6 +906,12 @@ Future<BuildResult?> _buildConfig({
     [...settings.customRules],
     template.selectableRules,
     template,
+  );
+  final tailscaleProtection = validateTailscaleProtection(
+    customRules,
+    template.selectableRules,
+    presetNodes,
+    globalVars: vars,
   );
 
   // Pre-resolve srs local paths (sing-box получает file:// — rule set
@@ -1571,11 +1583,19 @@ Future<BuildResult?> _buildConfig({
     }
   }
 
+  omitRegistryDefaults(config, settings.coreVersion);
+
   // §704 — миксины: сырой обход последним шагом. Санитайзер реестра и
   // автоснятия их не видят, валидатор видит результат. Отказ миксина (нет
   // совпадений, тип цели, дубль тега) — fatal-issue: конфиг не собирается.
   final mixed = applyMixins(config, settings.mixins);
   final built = mixed.config;
+  assertRawCoreBuildSupported(
+    built,
+    coreVersion: settings.coreVersion,
+    coreBuildTags: settings.coreBuildTags,
+  );
+  enforceTailscaleProtection(built, tailscaleProtection);
   // 692 — после миксинов: они могли дописать правило, с которым ядро без
   // сверки адресов не запустится.
   if (needsDnsAddressFilterOff(built, await dnsRuleSetContents(built))) {

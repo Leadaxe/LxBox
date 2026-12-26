@@ -172,6 +172,7 @@ internal fun tailscaleEndpointMap(e: TailscaleEndpointStatus): HashMap<String, A
     m["network_name"] = e.networkName
     m["magic_dns_suffix"] = e.magicDNSSuffix
     m["key_auth"] = e.keyAuth
+    TailscaleAwgBridge.transport(e)?.let { m["transport"] = it }
     // Пустой узел биндинг отдаёт объектом, а не null — смотреть признак `has…`.
     if (e.hasLocalPeer) m["self"] = tailscalePeerMap(e.localPeer)
     if (e.hasExitNode) m["exit_node"] = tailscalePeerMap(e.exitNode)
@@ -213,6 +214,16 @@ internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
         "can_receive_files" to p.canReceiveFiles,
     )
 }
+
+/// С 1.15.0-lx.1-rc.12 подписка на входящие узла с `disable_taildrop` кончается
+/// этой ошибкой (`adapter.ErrTaildropDisabled`); раньше ядро отдавало пустой список.
+internal fun isTaildropDisabledError(message: String): Boolean =
+    message.contains("Taildrop is disabled on this node")
+
+/// Пустой снимок входящих [tag] — то, что ядро отдавало у выключенного Taildrop.
+internal fun emptyTaildropInboxMap(tag: String): Map<String, Any> = mapOf(
+    "tag" to tag, "files" to emptyList<Any>(), "receiving" to emptyList<Any>(),
+)
 
 internal fun taildropInboxMap(inbox: TaildropInbox, tag: String): Map<String, Any> {
     return mapOf(
@@ -350,7 +361,10 @@ internal fun taildropInboxOnceCall(tag: String, timeoutMs: Long): Map<String, An
             }
 
             override fun onError(message: String) {
-                runCatching { latch.countDown() }
+                runCatching {
+                    if (isTaildropDisabledError(message)) out.set(emptyTaildropInboxMap(tag))
+                    latch.countDown()
+                }
             }
         })
         latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)

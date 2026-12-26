@@ -455,6 +455,7 @@ Map<String, LxDirectionPing> lxDirectionPingFromStorage(
 class LxBackupFile {
   const LxBackupFile({
     required this.version,
+    this.requires,
     required this.exportedByApp,
     required this.exportedByVersion,
     required this.exportedAt,
@@ -480,6 +481,7 @@ class LxBackupFile {
   });
 
   final int version;
+  final LxBackupRequirements? requires;
   final String exportedByApp;
   final String exportedByVersion;
   final String exportedAt;
@@ -593,6 +595,7 @@ class LxBackupFile {
   }) =>
       LxBackupFile(
         version: version,
+        requires: requires,
         exportedByApp: exportedByApp,
         exportedByVersion: exportedByVersion,
         exportedAt: exportedAt,

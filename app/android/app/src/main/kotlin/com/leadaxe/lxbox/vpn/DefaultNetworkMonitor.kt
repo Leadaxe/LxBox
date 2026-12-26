@@ -24,10 +24,7 @@ object DefaultNetworkMonitor {
     /// §087 — callback на genuine смену интерфейса (BoxService → resetNetwork()).
     private var onNetworkSwitch: (() -> Unit)? = null
 
-    /// §087 — имя последнего реального интерфейса (baseline для детекта смены).
-    /// `@Volatile`: пишется из notifySync (attach-thread) и checkUpdate (actor).
-    @Volatile
-    private var lastIfName: String? = null
+    private val networkIdentity = NetworkIdentityTracker()
     private var resetJob: Job? = null
 
     suspend fun start(scope: CoroutineScope, onNetworkSwitch: () -> Unit) {
@@ -64,7 +61,7 @@ object DefaultNetworkMonitor {
         resetJob?.cancel()
         resetJob = null
         onNetworkSwitch = null
-        lastIfName = null
+        networkIdentity.clear()
         scope = null
         listener = null
     }
@@ -102,7 +99,7 @@ object DefaultNetworkMonitor {
             for (attempt in 0 until 10) {
                 try {
                     val ni = NetworkInterface.getByName(ifName) ?: continue
-                    lastIfName = ifName  // §087 — baseline для детекта последующих смен
+                    networkIdentity.seedIfAbsent(network.networkHandle, ifName)
                     listener.updateDefaultInterface(ifName, ni.index, isMetered(network), false)
                     return@runCatching
                 } catch (_: Exception) {
@@ -120,9 +117,7 @@ object DefaultNetworkMonitor {
         val l = listener ?: return
         val s = scope ?: return  // service already dead — don't touch Go objects
         if (network == null) {
-            // §087 — disconnect: НЕ трогаем lastIfName (сохраняем baseline, чтобы
-            // switch через "" к ДРУГОМУ интерфейсу всё равно детектился) и НЕ
-            // ресетим (нет сети для re-dial).
+            networkIdentity.disconnect()
             s.launch(Dispatchers.IO) {
                 runCatching { l.updateDefaultInterface("", -1, false, false) }
             }
@@ -134,8 +129,7 @@ object DefaultNetworkMonitor {
         for (attempt in 0 until 10) {
             try {
                 val ni = NetworkInterface.getByName(ifName) ?: continue
-                maybeResetOnSwitch(ifName, s)  // §087
-                lastIfName = ifName
+                if (networkIdentity.observe(network.networkHandle, ifName)) scheduleNetworkReset(s)
                 val metered = isMetered(network)
                 s.launch(Dispatchers.IO) {
                     runCatching { l.updateDefaultInterface(ifName, ni.index, metered, false) }
@@ -147,17 +141,8 @@ object DefaultNetworkMonitor {
         }
     }
 
-    /// §087 — force-reset стейл-соединений на genuine смену интерфейса.
-    ///
-    /// `checkUpdate` дёргается из `DefaultNetworkListener` на ЛЮБОЙ
-    /// `onCapabilitiesChanged`, поэтому reset только на реальный switch:
-    /// `prev → new`, оба непустые и разные. НЕ на первый connect (prev пуст),
-    /// capability-update (prev == new) или disconnect (см. ветку network==null).
-    /// Иначе — регрессия класса sing-box #3400 (убить весь TCP на каждый чих).
-    /// Debounced: пачка переходов схлопывается в один resetNetwork().
-    private fun maybeResetOnSwitch(newIfName: String, s: CoroutineScope) {
-        val prev = lastIfName
-        if (prev.isNullOrEmpty() || newIfName.isEmpty() || prev == newIfName) return
+    /// Same-interface network replacements can invalidate existing sockets.
+    private fun scheduleNetworkReset(s: CoroutineScope) {
         resetJob?.cancel()
         resetJob = s.launch(Dispatchers.IO) {
             delay(RESET_DEBOUNCE_MS)

@@ -142,6 +142,7 @@ _restore_contract() {
     exit 1
   fi
 
+  if [[ "$launcher_repo" != /* ]]; then launcher_repo="$REPO_DIR/$launcher_repo"; fi
   if [[ ! -d "$launcher_repo/.git" ]]; then
     echo "sync_contract: репозиторий лаунчера не найден: $launcher_repo" >&2
     exit 1
@@ -229,9 +230,15 @@ _bump_contract() {
   cp "$DEST_DIR"/registry/*.json "$ASSETS_DIR/registry/"
   cp "$DEST_DIR"/registry/protocols/*.json "$ASSETS_DIR/registry/protocols/"
 
+  # Store a portable hint rather than the transient archive or author's path.
+  if [[ -f "$contract_src/schema/tailscale_awg.schema.json" ]]; then
+    mkdir -p "$ASSETS_DIR/schema"
+    cp "$contract_src/schema/tailscale_awg.schema.json" "$ASSETS_DIR/schema/"
+  fi
+
   cat > "$LOCK_FILE" <<EOF
-source=$contract_src
-launcher_repo=$launcher_repo
+source=contract
+launcher_repo=../singbox-launcher
 source_sha=$source_sha
 synced_at=$synced_at
 sha256=$tree_hash

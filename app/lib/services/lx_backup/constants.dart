@@ -19,11 +19,11 @@ const int kLxBackupFormat11 = 3;
 /// [renameLegacyUrltestModes] до разбора. Тот же декодер, что 2 и 3.
 const int kLxBackupFormat12 = 4;
 
-/// §438 — формат, который эта сторона пишет, и старший, который читает. Файл
-/// с `lx_backup` выше отвергается целиком, а не разбирается частично
-/// (BACKUP.md §8); младший `1` читается legacy-входом. §757 — 2 и 3
-/// читаются одним путём; §773 — пишется 4, читается тем же путём.
-const int kLxBackupVersion = kLxBackupFormat12;
+/// §822 — atomic Tailscale transport and protected network rules.
+const int kLxBackupFormatAtomic = 5;
+
+/// The largest readable marker. Ordinary exports use [kLxBackupFormat12].
+const int kLxBackupVersion = kLxBackupFormatAtomic;
 
 /// Значения `exported_by.app`. §401 — только они: ключами карманов
 /// `extensions.<приложение>` эти имена больше не служат, механизм упразднён.

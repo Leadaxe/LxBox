@@ -36,6 +36,7 @@ import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/node_diagnostics_tab.dart';
 import '../widgets/openconnect_form.dart';
+import '../widgets/tailscale_awg_form.dart';
 import '../widgets/openvpn_form.dart';
 import '../services/parser/parse_all.dart' show parseAll;
 import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
@@ -157,6 +158,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §654 B2 — последнее тело формы OpenConnect, разобранное из Source: пока
   /// текст не объект, форма показывает его неактивной.
   Map<String, dynamic>? _ocLastBody;
+  final _tsAwgFormKey = GlobalKey<TailscaleAwgFormState>();
+  bool _tsAwgDraftChanged = false;
 
   /// То же у формы OpenVPN.
   Map<String, dynamic>? _ovpnLastBody;
@@ -326,6 +329,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   AutoSelectSpec? _autoLastGroup;
 
   Future<void> _load() async {
+    _tsAwgDraftChanged = false;
     // v2: одиночный — узел уже распарсен в entry.list.nodes.first;
     // §237 член папки — из members[memberIndex].
     final NodeSpec node;
@@ -1033,6 +1037,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       (_tagCtrl.text != _originalTag ||
           _sourceCtrl.text != _containerRaw ||
           _ovpnRowsError != null ||
+          _tsAwgDraftChanged ||
           _relayTagsEdited);
 
   /// §722 D — правлено поле Tag узла записи из аккордеона.
@@ -1048,6 +1053,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (_saving) return false;
     _saving = true;
     try {
+      if (_tsAwgDraftChanged) {
+        final form = _tsAwgFormKey.currentState;
+        if (form == null || !await form.validate() || _tsAwgDraftChanged) {
+          _snack(getLocalText.s("Fix the AWG profile in Source before saving."));
+          return false;
+        }
+      }
       return await (_autoGroup != null ? _saveAutoSource() : _saveSource());
     } finally {
       _saving = false;
@@ -1720,6 +1732,27 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         else
           _sectionHeader(getLocalText.s("Source"),
               getLocalText.s("The node's original text. Save writes it as is."), theme),
+        if (_isTailscale)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: ListenableBuilder(
+              listenable: _sourceCtrl,
+              builder: (context, _) {
+                final body = formBodyFromSource(_sourceCtrl.text);
+                if (body == null) return const SizedBox.shrink();
+                return TailscaleAwgForm(
+                  key: _tsAwgFormKey,
+                  body: body,
+                  onDraftChanged: () => _tsAwgDraftChanged = true,
+                  onChanged: (nextBody) {
+                    _tsAwgDraftChanged = false;
+                    final next = sourceWithFormBody(_sourceCtrl.text, nextBody);
+                    if (next != _sourceCtrl.text) _sourceCtrl.text = next;
+                  },
+                );
+              },
+            ),
+          ),
         if (isOpenConnect || isOpenVpn) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
