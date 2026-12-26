@@ -35,6 +35,8 @@ routes are in [`debug-api-reference.md`](../../api/debug-api-reference.md).
   outside its dates and the received date is inside them. The chain itself cannot
   be checked at another moment: Dart has no such call.
 - **Rule sets.** A domain is compared by itself and by each of its addresses.
+  A rule without a word about the address (only apps, ports or networks, with
+  `invert` too) does not answer whether a site is there and is skipped.
   A rule of a set that also asks for a port, an app or a network gives
   `conditional`, not "no". At most 200 000 values of a list are read; past that
   an address that was not found gives `too_large`. FakeIP addresses are left out.

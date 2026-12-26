@@ -26,7 +26,8 @@ void main() {
     expect(v('пример.рф'), 'xn--e1afmkfd.xn--p1ai');
     expect(v('[2001:db8::1]:443'), '2001:db8::1');
     expect(v('1.2.3.4:53'), '1.2.3.4');
-    expect([v(''), v('a b'), v('1.2.3'), v('a..b')], [null, null, null, null]);
+    expect([v(''), v('a b'), v('1.2.3'), v('a..b'), v('ab')], everyElement(isNull));
+    expect(v('localhost:80'), 'localhost');
   });
 
   test('виды условий об адресе', () {
@@ -59,7 +60,6 @@ void main() {
     const c = RuleSetVerdict.conditional, no = RuleSetVerdict.no;
     expect(of({'domain': 'a.com', 'port': 443}, 'a.com'), c);
     expect(of({'domain': 'a.com', 'port': 443}, 'b.com'), no);
-    expect(of({'package_name': ['org.x']}, 'a.com'), c);
     expect(of({'domain': 'a.com', 'wifi_ssid': ['H']}, 'a.com'), c);
     expect(
         of({
@@ -71,6 +71,42 @@ void main() {
           ],
         }, 'a.com'),
         c);
+  });
+
+  test('правило без адреса не отвечает, есть ли в наборе сайт', () {
+    const yes = RuleSetVerdict.yes, no = RuleSetVerdict.no;
+    const c = RuleSetVerdict.conditional;
+    const apps = {'package_name': ['org.x']};
+    Map<String, Object> logical(String mode, List<Object> rules, {bool invert = false}) =>
+        {'type': 'logical', 'mode': mode, 'rules': rules, if (invert) 'invert': true};
+    for (final target in ['a.com', '1.2.3.4']) {
+      for (final rule in <Object>[
+        apps,
+        {...apps, 'invert': true},
+        logical('and', [apps, {'port': 443}]),
+        logical('or', [apps, {'network': 'udp'}], invert: true),
+      ]) {
+        expect(of(rule, target), no, reason: '$rule $target');
+      }
+    }
+    expect(of({'domain': 'a.com', ...apps}, 'a.com'), c);
+    expect(of(logical('and', [{'domain': 'a.com'}, apps]), 'a.com'), c);
+    final or = [{'domain': 'a.com'}, apps];
+    expect([of(logical('or', or), 'a.com'), of(logical('or', or), 'b.com')], [yes, no]);
+    // «Не (сайт или программа)»: свой сайт — нет, чужой — смотря чья программа.
+    expect([
+      of(logical('or', or, invert: true), 'a.com'),
+      of(logical('or', or, invert: true), 'b.com'),
+    ], [no, c]);
+  });
+
+  test('набор одних программ: проверен, но ни сайта, ни адреса в нём нет', () async {
+    for (final target in ['no-such-name.com', '8.8.8.8']) {
+      final r = await searchRuleSets(NetTarget.parse(target)!, [
+        RuleSetSource('apps', inline: '{"rules":[{"package_name":["org.x"]}]}'),
+      ], resolve: (_) => throw StateError('no'));
+      expect([r.matches, r.checked], [isEmpty, 1]);
+    }
   });
 
   test('список пришёл не целиком: нашёлся — «да», нет — «не проверен»', () {

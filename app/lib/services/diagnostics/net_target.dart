@@ -14,7 +14,7 @@ class NetTarget {
   bool get isIp => ip != null;
   String get kind => isIp ? 'ip' : 'domain';
 
-  /// `null` — ни домен, ни IP.
+  /// `null` — ни домен, ни IP. Слово без точки — не сайт, кроме `localhost`.
   static NetTarget? parse(String input) {
     var s = input.trim();
     if (s.isEmpty || s.contains(RegExp(r'\s'))) return null;
@@ -36,6 +36,7 @@ class NetTarget {
     final labels = s.split('.');
     if (s.isEmpty ||
         s.length > 253 ||
+        labels.length < 2 && s != 'localhost' ||
         labels.any((l) => l.isEmpty || l.length > 63) ||
         !RegExp(r'^[a-z0-9._-]+$').hasMatch(s) ||
         // Только цифры — недописанный IP, а не домен.

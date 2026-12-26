@@ -17,7 +17,7 @@ enum RuleSetVerdict {
   yes,
 
   /// Адрес подходит, но у правила есть и другие условия (порт, протокол,
-  /// программа) или условий об адресе в нём нет вовсе.
+  /// программа).
   conditional,
 
   /// Набор пришёл не целиком, в пришедшем адреса нет.
@@ -50,7 +50,7 @@ List<RuleSetVerdict> matchRuleSetJsonAll(String json, List<NetTarget> targets) {
     for (final t in targets)
       _any([
         for (final r in tree['rules'] as List? ?? const [])
-          if (r is Map) _rule(r, t),
+          if (r is Map) ?_rule(r, t),
         if (tree.containsKey('rules_total')) RuleSetVerdict.tooLarge,
       ]),
   ];
@@ -86,15 +86,33 @@ RuleSetVerdict _not(RuleSetVerdict v) => switch (v) {
       _ => v,
     };
 
-RuleSetVerdict _rule(Map rule, NetTarget target) {
+/// `null` — об адресе в правиле нет ничего, даже внутри: оно о программах, порте
+/// или сети и на «есть ли там сайт» не отвечает. [flipped] — над правилом
+/// нечётное число `invert`.
+RuleSetVerdict? _rule(Map rule, NetTarget target, {bool flipped = false}) {
+  final invert = rule['invert'] == true;
   final RuleSetVerdict v;
   if (rule['type'] == 'logical') {
-    final subs = [
-      for (final r in rule['rules'] as List? ?? const [])
-        if (r is Map) _rule(r, target),
-      if (rule.containsKey('rules_total')) RuleSetVerdict.tooLarge,
-    ];
-    v = rule['mode'] == 'or' ? _any(subs) : _all(subs);
+    final inner = flipped != invert;
+    final subs = <RuleSetVerdict>[];
+    var others = false;
+    for (final r in rule['rules'] as List? ?? const []) {
+      if (r is! Map) continue;
+      final sub = _rule(r, target, flipped: inner);
+      sub == null ? others = true : subs.add(sub);
+    }
+    if (rule.containsKey('rules_total')) subs.add(RuleSetVerdict.tooLarge);
+    if (subs.isEmpty) return null;
+    if (rule['mode'] == 'or') {
+      // «Программа ИЛИ сайт»: чужой сайт тут не лежит, а «не (программа ИЛИ
+      // сайт)» для него зависит от программы.
+      final any = _any(subs);
+      v = others && inner && any == RuleSetVerdict.no
+          ? RuleSetVerdict.conditional
+          : any;
+    } else {
+      v = _all([...subs, if (others) RuleSetVerdict.conditional]);
+    }
   } else {
     final about = <RuleSetVerdict>[];
     var others = false;
@@ -110,12 +128,13 @@ RuleSetVerdict _rule(Map rule, NetTarget target) {
         others = true;
       }
     }
+    if (about.isEmpty) return null;
     v = _all([
-      if (about.isNotEmpty) _any(about),
+      _any(about),
       if (others) RuleSetVerdict.conditional,
     ]);
   }
-  return rule['invert'] == true ? _not(v) : v;
+  return invert ? _not(v) : v;
 }
 
 bool _address(String key, Object? value, NetTarget target) {
