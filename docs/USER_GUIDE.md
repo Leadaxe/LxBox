@@ -642,6 +642,11 @@ that came in the subscription itself, such as "Auto | Best server", has a
 switch too and turns off like a node, also after an update and a restart; its
 members keep their own switches.
 
+When fewer than 5 rows of nodes would fit under the block with the address,
+the traffic, the provider's description and the buttons, the block and the bar
+under it scroll away together with the nodes; the title and the tabs stay.
+Otherwise the block stays in place.
+
 A provider sometimes lists the same server several times under different
 names. The app keeps the first entry and drops the repeats: two entries are
 one server when everything except the name matches — address, port, keys,

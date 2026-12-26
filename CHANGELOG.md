@@ -60,6 +60,11 @@
   under it**, not fewer than 4: more servers are visible on a short screen. (RU: Шапка
   главного экрана уезжает вместе со списком серверов, когда под ней помещается меньше 5
   строк, а не меньше 4: на коротком экране видно больше серверов.)
+- **The subscription screen follows the same rule.** When a long description from the
+  provider leaves room for fewer than 5 nodes, the block above the list scrolls away with
+  the nodes; the title and the tabs stay. (RU: Экран подписки держит то же правило. Когда
+  из-за длинного описания от провайдера под блоком помещается меньше 5 узлов, блок
+  уезжает вместе с ними, заголовок и вкладки остаются.)
 
 ## [2.27.2] — 2026-12-26
 

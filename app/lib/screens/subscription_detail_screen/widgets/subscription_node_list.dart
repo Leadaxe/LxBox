@@ -51,7 +51,19 @@ class SubscriptionNodeList extends StatelessWidget {
     this.buildWarningsOf,
     this.onDuplicateNode,
     this.configTagOf,
+    this.scrollController,
+    this.scrollHeader,
+    this.rowKey,
   });
+
+  final ScrollController? scrollController;
+
+  /// Задача 780 — блок над списком, когда он уезжает вместе с ним; `null` —
+  /// блок закреплён (или его нет).
+  final Widget? scrollHeader;
+
+  /// Задача 780 — по этой строке экран меряет высоту строки списка.
+  final GlobalKey? rowKey;
 
   /// Имя узла в конфиге (решение владельца 21.12.2026: повтор «QX» в
   /// подписке — «QX #2», и в списке так же, как в лаунчере): строка и
@@ -212,45 +224,21 @@ class SubscriptionNodeList extends StatelessWidget {
       );
     }
 
-    // Считаем только actionable (warning/error). Info (TLS-insecure) тут
-    // не учитываем — это часто намеренный выбор провайдера, чтобы не пугать.
-    final actionableCount = nodes.where(_hasActionable).length;
-    // §471 — цвет полосы берётся из общей палитры уровней (был плоский
-    // `Colors.orange`, не считавшийся с темой).
-    final warnColor = warningSeverityColor(context, WarningSeverity.warning);
-    return Column(
-      children: [
-        if (actionableCount > 0)
-          Container(
-            width: double.infinity,
-            color: warnColor.withValues(alpha: 0.15),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                Icon(Icons.warning_amber, size: 16, color: warnColor),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    countLabel(
-                      actionableCount,
-                      getLocalText.plural(
-                          "%d nodes with warnings (XHTTP fallback etc.)",
-                          actionableCount),
-                      getLocalText
-                          .s("1 node with warnings (XHTTP fallback etc.)"),
-                    ),
-                    style: TextStyle(fontSize: 12, color: warnColor),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: ListView.separated(
+    // Ключ высоты — на первой строке без предупреждения: строка с ним выше.
+    final plain = nodes.indexWhere((n) => !_hasActionable(n));
+    final measured = plain < 0 ? 0 : plain;
+    // Задача 780 — прокрутка одна и та же в обоих режимах: при смене режима
+    // место списка сохраняется, строки не сдвигаются.
+    return CustomScrollView(
+      controller: scrollController,
+      slivers: [
+        if (scrollHeader != null) SliverToBoxAdapter(child: scrollHeader),
+        SliverPadding(
       // Bottom safe-area: последняя нода не должна прятаться за системной
       // навигацией Android. Паттерн проекта — padding.bottom + 24.
       padding: EdgeInsets.fromLTRB(
           12, 0, 12, MediaQuery.of(context).padding.bottom + 24),
+          sliver: SliverList.separated(
       itemCount: nodes.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, i) {
@@ -262,6 +250,7 @@ class SubscriptionNodeList extends StatelessWidget {
         final disabled = disabledNodes.contains(node);
         final probeResult = probe[node]; // §339
         return ListTile(
+          key: i == measured ? rowKey : null,
           contentPadding: EdgeInsets.zero,
           // §283 — Switch слева, как per-member toggle папок (§234). Иконки
           // протокола нет (решение пользователя): протокол виден в подстроке.
@@ -440,6 +429,49 @@ class SubscriptionNodeList extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Полоса «N nodes with warnings» над списком узлов.
+class NodeWarningsStrip extends StatelessWidget {
+  const NodeWarningsStrip({super.key, required this.nodes});
+
+  final List<NodeSpec> nodes;
+
+  @override
+  Widget build(BuildContext context) {
+    // Считаем только actionable (warning/error). Info (TLS-insecure) тут
+    // не учитываем — это часто намеренный выбор провайдера, чтобы не пугать.
+    final actionableCount =
+        nodes.where(SubscriptionNodeList._hasActionable).length;
+    // §471 — цвет полосы берётся из общей палитры уровней (был плоский
+    // `Colors.orange`, не считавшийся с темой).
+    final warnColor = warningSeverityColor(context, WarningSeverity.warning);
+    if (actionableCount == 0) return const SizedBox.shrink();
+    return Container(
+      width: double.infinity,
+      color: warnColor.withValues(alpha: 0.15),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber, size: 16, color: warnColor),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              countLabel(
+                actionableCount,
+                getLocalText.plural(
+                    "%d nodes with warnings (XHTTP fallback etc.)",
+                    actionableCount),
+                getLocalText
+                    .s("1 node with warnings (XHTTP fallback etc.)"),
+              ),
+              style: TextStyle(fontSize: 12, color: warnColor),
+            ),
+          ),
+        ],
       ),
     );
   }
