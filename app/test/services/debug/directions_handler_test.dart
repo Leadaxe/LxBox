@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/dns_ref.dart';
@@ -16,6 +17,7 @@ import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -80,6 +82,43 @@ void main() {
     final list = (r as JsonResponse).body as List;
     expect(list, hasLength(1));
     expect((list.single as Map)['tag'], 'vpn-1');
+  });
+
+  test('auto_selected: выбран ли автоузел; не знаем — поля нет', () async {
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    Future<List<Object?>> got() async => [
+          for (final r in [
+            ((await directionsHandler(req('GET', '/directions'), ctx()))
+                as JsonResponse).body as List,
+            [asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()))],
+          ])
+            (r.single as Map).containsKey('auto_selected')
+                ? (r.single as Map)['auto_selected']
+                : 'absent',
+        ];
+    void groups(List<String> selected) => home.debugSetCcGroups([
+          for (final s in selected)
+            CcGroup(
+                tag: 'vpn-1', type: 'Selector', selectable: true, selected: s,
+                isExpand: false, items: const []),
+        ]);
+
+    expect(await got(), ['absent', 'absent']);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl');
+    expect(await got(), ['absent', 'absent'], reason: 'групп ещё нет');
+    groups(['']);
+    expect(await got(), ['absent', 'absent']);
+    groups(['vpn-1-auto']);
+    expect(await got(), [true, true]);
+    groups(['nl']);
+    expect(await got(), [false, false]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl', tunnelUp: false);
+    expect(await got(), ['absent', 'absent'], reason: 'VPN выключен');
   });
 
   test(

@@ -51,7 +51,7 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
 
   if (path == '/directions') {
     return switch (req.method) {
-      'GET' => _list(),
+      'GET' => _list(ctx),
       'POST' => _create(req, ctx),
       _ => throw BadRequest('method ${req.method} not allowed on /directions'),
     };
@@ -71,7 +71,7 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
     }
     final tag = pathItem(item);
     return switch (req.method) {
-      'GET' => _single(tag),
+      'GET' => _single(tag, ctx),
       'PATCH' => _update(tag, req, ctx),
       'DELETE' => _delete(tag, req, ctx),
       _ => throw BadRequest('method ${req.method} not allowed on /directions/{tag}'),
@@ -81,16 +81,30 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
   throw NotFound('directions path: $path');
 }
 
-Future<DebugResponse> _list() async {
-  final directions = await SettingsStorage.getDirections();
-  return JsonResponse(directions.map((c) => c.toJson()).toList());
+/// Поле ответа `auto_selected`: `true` — в Направлении выбран его автоузел,
+/// `false` — другой выход. Чего не знаем (VPN выключен, ядро групп ещё не
+/// прислало), того не говорим.
+Map<String, dynamic> _view(Direction d, DebugContext ctx) {
+  final home = ctx.home?.state;
+  final selected = home == null || !home.tunnelUp
+      ? ''
+      : home.ccGroups.where((g) => g.tag == d.tag).firstOrNull?.selected ?? '';
+  return {
+    ...d.toJson(),
+    if (selected.isNotEmpty) 'auto_selected': selected == d.autoTag,
+  };
 }
 
-Future<DebugResponse> _single(String tag) async {
+Future<DebugResponse> _list(DebugContext ctx) async {
+  final directions = await SettingsStorage.getDirections();
+  return JsonResponse([for (final d in directions) _view(d, ctx)]);
+}
+
+Future<DebugResponse> _single(String tag, DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
   final ch = directions.where((c) => c.tag == tag).firstOrNull;
   if (ch == null) throw NotFound('direction: $tag');
-  return JsonResponse(ch.toJson());
+  return JsonResponse(_view(ch, ctx));
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {

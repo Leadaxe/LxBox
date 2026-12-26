@@ -923,7 +923,7 @@ storage-JSON Направления (`Direction.toJson()`, snake_case), вклю
 
 | Endpoint | Метод | Body |
 |---|---|---|
-| `/directions` | GET | — |
+| `/directions` | GET | — ; в ответе ещё `auto_selected` (только чтение): `true` — выбран автоузел Направления, `false` — другой выход, поля нет — VPN выключен или выбор ещё не известен |
 | `/directions/{tag}` | GET | tag = тег Направления (`vpn-1` или произвольный) |
 | `/directions` | POST | опц. `{"label":"...","tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `vpn-N`, 201 |
 | `/directions/{tag}` | PATCH | subset: `label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour` |
