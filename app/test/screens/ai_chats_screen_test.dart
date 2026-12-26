@@ -417,6 +417,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(b.line('one').finished, isTrue);
     expect(b.sent, hasLength(1));
+    // Enter экранной клавиатуры — перевод строки; в обычных словах он и
+    // остаётся.
+    await type(tester, '/');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pump();
+    await type(tester, '/\n');
+    expect(field(tester), '/', reason: 'уже закончен: причина в строке');
+    expect(selected('/end'), isTrue);
+    await type(tester, '/com');
+    await type(tester, '/com\n');
+    await tester.pumpAndSettle();
+    expect(field(tester), isEmpty);
+    expect(find.text('Compress the conversation?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await type(tester, 'one');
+    await type(tester, 'one\n');
+    expect(field(tester), 'one\n');
+    await type(tester, '');
     // TalkBack: список назван, строка — кнопка с командой и её смыслом.
     final voice = tester.ensureSemantics();
     await type(tester, '/');

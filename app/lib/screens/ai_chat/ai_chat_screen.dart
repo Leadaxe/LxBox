@@ -100,6 +100,19 @@ class _AiChatScreenState extends State<AiChatScreen> {
     setState(() => _picked = _commands[at]);
   }
 
+  /// Enter экранной клавиатуры приходит не нажатием, а переводом строки;
+  /// клавиатура Android так отдаёт и Enter внешней.
+  TextEditingValue _enterRuns(TextEditingValue was, TextEditingValue now) {
+    if (_commands.isEmpty || now.text == was.text ||
+        now.text.replaceAll('\n', '') != was.text) {
+      return now;
+    }
+    scheduleMicrotask(() {
+      if (mounted) unawaited(_send());
+    });
+    return was;
+  }
+
   /// [tell] — причину отказа сказать строкой: списка команд на экране нет.
   void _run(AiCommand c, {bool tell = false}) {
     final block = c.block(_chat);
@@ -698,6 +711,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
             },
             child: TextField(
               controller: _input,
+              inputFormatters: [TextInputFormatter.withFunction(_enterRuns)],
               enabled: !_chat.locked,
               minLines: 1,
               maxLines: 5,
