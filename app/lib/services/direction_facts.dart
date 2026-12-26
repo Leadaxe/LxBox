@@ -2,6 +2,11 @@ import '../models/direction.dart';
 import '../models/home_state.dart';
 import 'settings_storage.dart';
 
+/// Поля [directionFacts]: правкой не меняются.
+const kDirectionFacts = {
+  'exit_count', 'exits_from', 'exits', 'config_stale', 'auto_selected',
+};
+
 /// Что о Направлении известно сверх настроек: какие у него выходы и выбран ли
 /// автоузел. Имена полей — общие с лаунчером.
 ///

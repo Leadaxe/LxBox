@@ -99,7 +99,7 @@ Future<DebugResponse> _single(String tag, DebugContext ctx) async {
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, _directionFields);
+  final body = strictBody(req, _directionFields, ignored: kDirectionFacts);
   final label = fieldString(body, 'label');
   // §393 A3 — опциональный пользовательский тег; отсутствует → первый
   // свободный `vpn-N`. Валидацию (пустой/служебный/дубль/тёзка `<tag>-auto`)
@@ -170,7 +170,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   final body = strictBody(
     req,
     _directionFields,
-    ignored: const {'healed', ...kRebuildReplyFields},
+    ignored: const {'healed', ...kRebuildReplyFields, ...kDirectionFacts},
   );
   if (isShown(shown, 'tag', body['tag'])) body.remove('tag');
 

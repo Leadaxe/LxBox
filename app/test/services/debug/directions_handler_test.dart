@@ -166,6 +166,14 @@ void main() {
     expect(await got(), ['absent', 'absent']);
     groups(['vpn-1-auto']);
     expect(await got(), [true, true]);
+    // Ответ целиком можно прислать обратно: сведения о работе не правятся.
+    SettingsStorage.configDirty = true;
+    final shown = asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
+    expect(shown.keys, contains('auto_selected'));
+    final back = asMap(await directionsHandler(
+        req('PATCH', '/directions/vpn-1', body: {...shown, 'config_stale': true}), ctx()));
+    expect(back['label'], shown['label']);
+    SettingsStorage.configDirty = false;
     groups(['nl']);
     expect(await got(), [false, false]);
     home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl', tunnelUp: false);
