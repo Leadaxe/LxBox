@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.2] — 2026-12-26
+
 ### Added
 
 - **The AI chat and the Debug API reach the settings that only a screen could
