@@ -265,7 +265,11 @@ class AiBatchRunner {
       }
     }
     if (!approved) {
-      return labels.hasLabel(c.api, c.body)
+      // Место ключа, который раскроет [_withOwnPrivateKey], — не нарушение.
+      final body = c.path == '/diagnostics/keys' && c.body is Map
+          ? ({...c.body as Map}..remove('private_key'))
+          : c.body;
+      return labels.hasLabel(c.api, body)
           ? const AiCallResult(400, {'error': 'secret label in a read'})
           : null;
     }
@@ -476,6 +480,20 @@ class AiBatchRunner {
     return AiCallResult(r.status, body);
   }
 
+  /// Открытый ключ по закрытому считает сам телефон, и в ответе только он:
+  /// метка в `private_key` раскрывается и без карточки. Незнакомая остаётся —
+  /// маршрут ответит, что это не ключ.
+  Object? _withOwnPrivateKey(Object? body) {
+    if (body case {'private_key': final String key}) {
+      try {
+        return {...body as Map, 'private_key': labels.restoreBody(key)};
+      } on AiUnknownLabel {
+        return body;
+      }
+    }
+    return body;
+  }
+
   /// Чтение для снимка данных: ответ как есть, с ключами — метки ставит
   /// снимок.
   Future<Object?> read(String api) async =>
@@ -495,6 +513,8 @@ class AiBatchRunner {
     if (approved) {
       api = labels.restoreApi(api);
       body = labels.restoreBody(body);
+    } else if (c.path == '/diagnostics/keys') {
+      body = _withOwnPrivateKey(body);
     }
     final bytes = switch (body) {
       null => Uint8List(0),

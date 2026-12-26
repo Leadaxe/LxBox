@@ -1007,6 +1007,12 @@ class AiSecretLabels {
     return host.contains('.') || host.contains(':') ? host : '';
   }
 
+  /// Метка ключа [value]; `null` — в этой таблице его нет.
+  String? labelOf(String value) => switch (_byValue[value]) {
+        final s? => _label(s),
+        null => null,
+      };
+
   /// Созданные ключи, метки которых стоят в [text].
   Set<String> createdIn(String text) => {
         for (final m in _labelRe.allMatches(text))

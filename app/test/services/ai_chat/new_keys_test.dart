@@ -14,6 +14,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_transcript.dart';
+import 'package:lxbox/services/ai_chat/data_kinds.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
@@ -186,6 +187,126 @@ void main() {
         .cast<List>()
         .firstWhere((s) => s[0] == uuid);
     expect([row.length, row[3], row[4], row[5]], [6, isA<List>(), isA<int>(), true]);
+  });
+
+  test('разговор оборвался и приложение перезапущено: ключ на экране есть, в '
+      'файле и в копии — именем; открытый ключ по метке', () async {
+    await setUpTempStorage();
+    final dir = await Directory.systemTemp.createTemp('ai_keys_');
+    final sub = SubscriptionController();
+    await sub.init();
+    DebugRegistry.I
+      ..home = HomeController()
+      ..sub = sub;
+    final sent = <Map>[];
+    Map result() =>
+        ((((sent.last['events'] as List).single as Map)['results']) as List)
+            .single as Map;
+    Map<String, Object?> ask(Object body) => {
+          'items': [
+            {
+              'type': 'run',
+              'id': 'b${sent.length}',
+              'calls': [
+                {'label': 'Key', 'method': 'POST', 'api': '/diagnostics/keys', 'body': body},
+              ],
+            },
+          ],
+          'done': false,
+        };
+    Map<String, Object?> says(String text) => {
+          'items': [
+            {'type': 'text', 'text': text},
+          ],
+          'done': true,
+        };
+    late String label, public;
+    final replies = <(int, Map<String, Object?> Function())>[
+      (200, () => ask({'kind': 'wireguard'})),
+      (200, () {
+        label = (result()['body'] as Map)['private_key'] as String;
+        public = (result()['body'] as Map)['public_key'] as String;
+        return ask({'kind': 'wireguard', 'private_key': label});
+      }),
+      (200, () {
+        expect(result()['body'], {'kind': 'wireguard', 'public_key': public});
+        return says('Private: $label');
+      }),
+      (400, () => {'error': {'code': 'bad_request', 'message': 'x'}}),
+      (200, () => says('Hello')),
+    ];
+    final store = AiChatStore(dir);
+    AiChatController start() => AiChatController(
+          system: _System(),
+          client: AiChatClient(
+            client: () => MockClient((req) async {
+              if (req.url.path != '/v1/chat') return http.Response('{"ok":true}', 200);
+              sent.add(jsonDecode(req.body) as Map);
+              final (status, body) = replies.removeAt(0);
+              return http.Response.bytes(
+                  utf8.encode(jsonEncode({'v': 1, ...body()})), status);
+            }),
+          ),
+          store: () async => store,
+          turnStatisticsOn: () async {},
+        );
+    var chat = start();
+    addTearDown(() async {
+      await chat.saved;
+      chat.dispose();
+      DebugRegistry.I.home?.dispose();
+      sub.dispose();
+      DebugRegistry.I
+        ..home = null
+        ..sub = null;
+      await dir.delete(recursive: true);
+    });
+    await store.write(AiChatDeviceState(
+        token: 't' * 43, active: true, permissions: const AiPermissions()));
+    await chat.open();
+    await chat.send('make a key');
+    String shown() {
+      final e = chat.entries
+          .whereType<AiAnswerEntry>()
+          .firstWhere((e) => e.text.startsWith('Private'));
+      return aiPresent(e.labels, e.text);
+    }
+
+    final private = shown().substring('Private: '.length);
+    expect(base64.decode(private), hasLength(32));
+    await chat.send('again');
+    await chat.send('again');
+    expect(shown(), 'Private: $private');
+    await chat.saved;
+    final talks = [
+      for (final f in dir.listSync(recursive: true).whereType<File>())
+        if (f.readAsStringSync() case final text when text.contains('Private: '))
+          text,
+    ];
+    expect(talks, isNotEmpty);
+    expect(talks.join(), isNot(contains('Private: $private')));
+
+    chat.dispose();
+    chat = start();
+    await chat.open();
+    expect(shown(), 'Private: $private');
+    expect(aiChatTranscript(chat), isNot(contains(private)));
+  });
+
+  test('метка в чтении: только private_key этого вызова', () async {
+    final labels = AiSecretLabels();
+    final key = base64.encode([for (var i = 0; i < 32; i++) i]);
+    final label = '${(labels.mask({'private_key': key}) as Map)['private_key']}';
+    final r = await AiBatchRunner(labels: labels, collectSecrets: () async {}).run([
+      for (final body in [
+        {'kind': label, 'private_key': label},
+        {'kind': 'wireguard', 'other': label},
+      ])
+        AiCall(method: 'POST', api: '/diagnostics/keys', body: body),
+    ], consent: {...AiDataKind.values}, approved: false);
+    for (final x in r) {
+      expect(x.toJson()['body'], {'error': 'secret label in a read'});
+    }
   });
 
   test('чужой UUID в ответе созданным не считается', () {
