@@ -106,10 +106,12 @@ Three things are needed from the jump server:
 If you pick a group or a Direction, the tunnel opens through the server selected in it at
 that moment. To keep the country the same, build the group from servers of one country.
 
-A Direction may have Direct next to the servers. While Direct is selected in it, WARP opens
-from your own address and exits in your country; the line under Handshake detour then says
-"Now Direct is selected: WARP exits in your country". Select a server there to get its
-country back.
+A Direction may have Direct next to the servers. If Direct is selected when WARP opens, WARP
+opens from your own address and exits in your country; the line under Handshake detour then
+says "Direct is selected: the next time WARP opens, it exits in your country".
+
+A new choice in a group or a Direction does not change a tunnel that is already open: the
+country changes the next time WARP opens. To open it at once, restart the VPN.
 
 ## What it costs
 

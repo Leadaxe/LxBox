@@ -1582,7 +1582,8 @@ If the connection breaks or the network changes, the tunnel opens again through
 the jump server, so it has to stay available. When it is turned off or deleted, WARP
 is left out of the VPN and the reason is shown under the line: by itself it never goes
 out with its own country instead. If the jump server is a Direction where Direct is
-selected, WARP exits in your country, and the line says so.
+selected, WARP exits in your country, and the line says so. A new choice in a group or
+a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 
 | Condition | What is needed |
 |---|---|

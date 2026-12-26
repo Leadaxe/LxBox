@@ -32,11 +32,11 @@
 ### Changed
 
 - **Handshake detour takes a Direction with Direct.** Such a WARP server used to be left
-  out of the VPN. While Direct is selected in the Direction, WARP exits in your country,
+  out of the VPN. If Direct is selected there when WARP opens, WARP exits in your country,
   and the line under the setting says so. A Direction with Block still does not fit.
   (RU: Handshake detour принимает направление с Direct. Раньше такой сервер WARP не
-  попадал в VPN. Пока в направлении выбран Direct, WARP выходит в вашей стране, и строка
-  под настройкой это говорит. Направление с Block по-прежнему не годится.)
+  попадал в VPN. Если при открытии WARP там выбран Direct, он выходит в вашей стране, и
+  строка под настройкой это говорит. Направление с Block по-прежнему не годится.)
 - **The server list shows the SOCKS version:** SOCKS5, SOCKS4 or SOCKS4a instead of
   SOCKS, on the server screen too. The filter by protocol is one for all, as before.
   (RU: В списке серверов видна версия SOCKS: SOCKS5, SOCKS4 или SOCKS4a вместо SOCKS, на

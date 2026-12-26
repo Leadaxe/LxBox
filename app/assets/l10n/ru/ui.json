@@ -7119,8 +7119,8 @@
   "None": {
     "value": "Нет"
   },
-  "Now Direct is selected: WARP exits in your country": {
-    "value": "Сейчас выбран Direct: WARP выйдет в вашей стране"
+  "Direct is selected: the next time WARP opens, it exits in your country": {
+    "value": "Выбран Direct: при следующем открытии WARP выйдет в вашей стране"
   },
   "offline": {
     "value": "не в сети"

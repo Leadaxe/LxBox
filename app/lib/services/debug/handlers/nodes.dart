@@ -334,7 +334,8 @@ Future<DebugResponse> _copy(
 Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
     SubscriptionEntry e, String field, NodeLink detour, String tag) async {
   final extras = await maybeRebuild(req, ctx);
-  // Направление помощника стоит на Direct: WARP выйдет в своей стране.
+  // Направление помощника стоит на Direct: WARP выйдет в своей стране, когда
+  // откроется в следующий раз.
   final direct = field == 'handshake_detour' && detour.isRoot
       ? directSelectedNow(ctx.home?.state, detour.tag)
       : null;
@@ -347,8 +348,9 @@ Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
     field: nodeLinkToRecordOrNull(detour),
     'direct_selected': ?direct,
     if (direct == true)
-      'note': 'Direct is selected in "${detour.tag}" now: WARP exits in the '
-          'country of the phone until a server is selected there',
+      'note': 'Direct is selected in "${detour.tag}": the next time WARP opens, '
+          'it exits in the country of the phone. A new choice there also acts '
+          'from the next opening',
     ...extras,
   });
 }

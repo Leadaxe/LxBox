@@ -41,7 +41,8 @@ class HandshakeDetourSection extends StatelessWidget {
   /// Помощник выбран, но недоступен.
   final bool missing;
 
-  /// В выбранном Направлении сейчас стоит Direct: WARP выйдет в своей стране.
+  /// В выбранном Направлении сейчас стоит Direct: со следующего открытия WARP
+  /// выйдет в своей стране. Уже открытый туннель смены выбора не замечает.
   final bool directNow;
 
   final VoidCallback onPick;
@@ -92,7 +93,7 @@ class HandshakeDetourSection extends StatelessWidget {
               else if (chosen && directNow)
                 Text(
                   getLocalText.s(
-                      "Now Direct is selected: WARP exits in your country"),
+                      "Direct is selected: the next time WARP opens, it exits in your country"),
                   key: const ValueKey('handshake-detour-direct'),
                   style: muted,
                 )
