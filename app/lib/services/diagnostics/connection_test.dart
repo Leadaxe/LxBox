@@ -187,6 +187,23 @@ class TestResult {
         stagesTruncated: stagesTruncated,
       );
 
+  TestResult withRootCause(int id) => id == rootCause
+      ? this
+      : TestResult(
+          error: error,
+          rootCause: id,
+          findings: findings,
+          httpStatus: httpStatus,
+          contentType: contentType,
+          bodyBytes: bodyBytes,
+          truncated: truncated,
+          elapsedMs: elapsedMs,
+          stagesTruncated: stagesTruncated,
+          body: body,
+          headers: headers,
+          headersTruncated: headersTruncated,
+        );
+
   factory TestResult.fromMap(Map<String, dynamic> m) => TestResult(
         error: '${m['error'] ?? ''}',
         rootCause: _int(m['root_cause']),
@@ -266,11 +283,51 @@ class ConnectionTestTrace {
     if (e.stage != null) {
       applyStage(e.stage!);
     } else if (e.result != null) {
-      result = e.result;
+      final r = e.result!;
+      result = r.withRootCause(_realCause(r.rootCause));
     } else {
       transportError = e.error ?? 'failed';
     }
   }
+
+  /// Ядро берёт причиной самую раннюю неудачу, и запрос DNS одного типа без
+  /// ответа (HTTPS) закрывает собой настоящую, хотя адрес по другому типу
+  /// получен. Тогда причина — первая неудача вне DNS приложения, самая глубокая
+  /// в своей ветке; нет такой — причины нет (0).
+  int _realCause(int cause) {
+    int appDnsOf(TestStage? s) {
+      for (var i = 0; s != null && i < 64; i++) {
+        if (s.kind == 'app_dns') return s.id;
+        s = s.parent == 0 || s.parent == s.id ? null : _stages[s.parent];
+      }
+      return 0;
+    }
+
+    final query = appDnsOf(_stages[cause]);
+    if (query == 0) return cause;
+    final resolved = stages.any((s) =>
+        s.kind == 'app_dns' &&
+        s.id != query &&
+        s.attrsOf('answer').any(_addressRe.hasMatch));
+    if (!resolved) return cause;
+    final failed = [
+      for (final s in stages)
+        if (s.result == StageResult.failed && appDnsOf(s) == 0) s,
+    ]..sort((a, b) {
+        final c = a.startMs.compareTo(b.startMs);
+        return c != 0 ? c : a.id.compareTo(b.id);
+      });
+    var root = failed.firstOrNull;
+    for (var i = 0; root != null && i < 64; i++) {
+      final deeper = failed.where((s) => s.parent == root!.id && s.id != s.parent);
+      if (deeper.isEmpty) break;
+      root = deeper.first;
+    }
+    return root?.id ?? 0;
+  }
+
+  /// Запись с адресом: `A 60 192.0.2.1`, перед ней бывает имя.
+  static final _addressRe = RegExp(r'(?:^|\s)(?:A|AAAA) \d+ ');
 
   /// Дерево в порядке обхода: дети под родителем, внутри уровня — по
   /// `startMs`, при равенстве — по `id` (порядок прихода не годится: стадия
@@ -333,17 +390,20 @@ String stageMark(StageResult r) => switch (r) {
     };
 
 /// Текстовая трасса для Copy: строка на стадию, затем итог и находки.
-/// Машинный текст (для issue и поддержки), не переводится.
+/// Машинный текст (для issue и поддержки), не переводится. [note] — строка под
+/// заголовком.
 String traceToText(
   ConnectionTestTrace t, {
   required String link,
   String app = '',
   required ConnectionTestDepth depth,
+  String note = '',
 }) {
   final b = StringBuffer()
     ..writeln('URL check: $link')
-    ..writeln('depth: ${depth.name}${app.isEmpty ? '' : ' · app: $app'}')
-    ..writeln();
+    ..writeln('depth: ${depth.name}${app.isEmpty ? '' : ' · app: $app'}');
+  if (note.isNotEmpty) b.writeln(note);
+  b.writeln();
   for (final row in t.rows()) {
     final s = row.stage;
     final pad = '  ' * row.depth;

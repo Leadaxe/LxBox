@@ -17,13 +17,23 @@ rule takes it, because of which rule set, through which server.
 The URL Check tab becomes **Address check**. The owner approved the drawing on
 2026-12-26.
 
-- **Where it goes** is counted on Enter or 0.8 s after the last letter, without
-  opening the site: the Direction and the server, the rule, the rule set by which
+- Nothing is asked before the check: **Where it goes** appears after "Check the
+  site" or Enter, and picking an address from the list only fills the field (owner,
+  2026-12-26). It names the Direction and the server, the rule, the rule set by which
   it matched, the other sets that hold the address, the address from DNS. A new
-  count cancels the old one.
-- The former check with all its settings and history stays below. Its stages are
-  grouped into Route, DNS, Connection, TLS and Response; each opens the core's
-  stages. The depth, headers and "From scratch" rows stay under a result.
+  address, app or depth removes the result.
+- The depth decides what is shown. Route: only "Where it goes", the site is not
+  opened. DNS: only the address from DNS. Connect and Full: "Where it goes", then
+  DNS, Connection, TLS and Response; each step opens the core's stages.
+- After a connection the block shows the way it really took (the `route`, `group`
+  and `dial` stages); the arrow of its first row opens those stages. A different rule
+  or Direction than `MatchRoute` answered goes into the copied report as one line;
+  another server of the same group is balancing, not a difference.
+- The core takes the earliest failure for the cause, so a DNS query of one type
+  without an answer hides the real one. When another query gave the address, the
+  cause is the first failure outside the app's DNS.
+- The known reasons and finding details of the core are shown in words, an unknown
+  reason as it is; unknown details stay in the copied report.
 - The answer comes from the core's `MatchRoute`, with the inbound and the package
   of real traffic. DNS is asked as an app behind TUN does, otherwise rules and
   sets by IP cannot be decided. The protocol and client are left to the sniffer.
@@ -35,7 +45,8 @@ The URL Check tab becomes **Address check**. The owner approved the drawing on
 ## Verification
 
 Unit and widget tests: the answer of the core, no matched rule, a refusal, a failed
-call, the pause and the cancelled count, the VPN off, a 320 dp screen with a large font.
+call, a stopped check, the way of the connection against the answer of `MatchRoute`,
+the VPN off, a 320 dp screen with a large font.
 
 ## Unresolved / follow-up
 
