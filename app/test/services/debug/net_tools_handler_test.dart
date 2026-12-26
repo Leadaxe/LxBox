@@ -143,7 +143,7 @@ void main() {
       {'exit': 'b', 'outcome': 'failed', 'failed_stage': 'connect', 'error': 'refused', 'http_status': null, 'elapsed_ms': 4},
     ]);
     expect(r['summary'],
-        {'total': 2, 'checked': 2, 'opened': 1, 'failed': 1, 'not_checked': 0});
+        {'total': 2, 'checked': 2, 'opened': 1, 'refused': 0, 'failed': 1, 'not_checked': 0});
     expect((r['direct'] as Map)['http_status'], 200);
     // Ядру — только сами проверки: ни выбора, ни замера группы.
     expect(calls.toSet().difference({'getVpnStatus', 'ccConnectionTestOnce'}),

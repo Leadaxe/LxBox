@@ -5454,6 +5454,15 @@
   "Does not open through any server": {
     "value": "Не открывается ни через один сервер"
   },
+  "The site refused: %d": {
+    "value": "Сайт отказал: %d"
+  },
+  "Opens through %d of %d, refused: %d": {
+    "value": "Открывается через %d из %d, отказов: %d"
+  },
+  "Does not open through any server, refused: %d": {
+    "value": "Не открывается ни через один сервер, отказов: %d"
+  },
   "Result": {
     "value": "Итог"
   },

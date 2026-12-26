@@ -8,6 +8,7 @@ import '../../controllers/home_controller.dart';
 import '../../services/app_info_cache.dart';
 import '../../services/diagnostics/connection_test.dart';
 import '../../services/diagnostics/diagnostic_check.dart';
+import '../../services/diagnostics/exit_scan.dart' show siteRefused;
 import '../../services/diagnostics/http_reply.dart';
 import '../../services/diagnostics/route_check.dart';
 import '../../services/diagnostics/url_check_history.dart';
@@ -860,6 +861,14 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       // Путь не оборвался, а ответа сайта нет: ядро не довело обмен.
       sev = BannerSeverity.warning;
       text = getLocalText.s("No HTTP response · %d ms", r.elapsedMs);
+    } else if (_runDepth == ConnectionTestDepth.http &&
+        siteRefused(r.httpStatus)) {
+      // Связь есть, но человеку сайт не открылся: 403, 451, 5xx.
+      sev = BannerSeverity.warning;
+      text = [
+        getLocalText.s("The site refused: %d", r.httpStatus),
+        getLocalText.s("%d ms", r.elapsedMs),
+      ].join(' · ');
     } else {
       sev = BannerSeverity.success;
       text = _runDepth == ConnectionTestDepth.http

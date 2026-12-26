@@ -16,6 +16,9 @@ const kExitScanParallel = 3;
 /// Срок одной проверки.
 const kExitCheckTimeout = Duration(seconds: 10);
 
+/// Ответ 4xx и 5xx — отказ, перенаправление — нет.
+bool siteRefused(int? httpStatus) => (httpStatus ?? 0) >= 400;
+
 class ExitCheckResult {
   const ExitCheckResult(
     this.exit, {
@@ -36,7 +39,9 @@ class ExitCheckResult {
   final int? httpStatus;
   final int? elapsedMs;
 
-  bool get opened => outcome == 'ok';
+  /// Сайт ответил отказом: связь есть, а человеку он не открылся.
+  bool get refused => outcome == 'ok' && siteRefused(httpStatus);
+  bool get opened => outcome == 'ok' && !refused;
 
   factory ExitCheckResult.ofTrace(String exit, ConnectionTestTrace t) {
     final r = t.result;
@@ -104,7 +109,7 @@ class ExitScanResult {
   });
   final ExitCheckResult? direct;
 
-  /// Открывшиеся сверху, быстрые первыми.
+  /// Открылось, отказал, не соединился; внутри — быстрые первыми.
   final List<ExitCheckResult> results;
 
   /// Серверов в группе, с теми, до кого не дошёл предел.
@@ -115,6 +120,7 @@ class ExitScanResult {
   final bool complete;
 
   int get opened => results.where((r) => r.opened).length;
+  int get refused => results.where((r) => r.refused).length;
 }
 
 /// Один обход. [exits] — в порядке проверки. Остановка и срок отдают то, что
@@ -159,7 +165,8 @@ class ExitScan {
 
     ExitScanResult partial() {
       final sorted = [...done]..sort((a, b) {
-          if (a.opened != b.opened) return a.opened ? -1 : 1;
+          int rank(ExitCheckResult r) => r.opened ? 0 : r.refused ? 1 : 2;
+          if (rank(a) != rank(b)) return rank(a) - rank(b);
           return (a.elapsedMs ?? 1 << 30).compareTo(b.elapsedMs ?? 1 << 30);
         });
       final checked = {for (final r in done) r.exit};

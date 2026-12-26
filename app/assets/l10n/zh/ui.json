@@ -5169,6 +5169,15 @@
   "Does not open through any server": {
     "value": "所有服务器都无法打开"
   },
+  "The site refused: %d": {
+    "value": "网站拒绝：%d"
+  },
+  "Opens through %d of %d, refused: %d": {
+    "value": "%d / %d 个服务器可以打开，被拒绝：%d"
+  },
+  "Does not open through any server, refused: %d": {
+    "value": "所有服务器都无法打开，被拒绝：%d"
+  },
   "Result": {
     "value": "结果"
   },

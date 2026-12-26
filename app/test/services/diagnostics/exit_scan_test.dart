@@ -117,10 +117,28 @@ void main() {
     expect(of([stage(1, 'first_byte', r: bad)], 1), 'http');
   });
 
-  test('ответ 403 — сайт достигнут', () {
+  test('отказ сайта — не «открылось»: свой счёт и место между', () async {
+    final r = await ExitScan(
+      exits: ['dead', 'no', 'slow', 'moved', 'busy5xx'],
+      checkDirect: direct,
+      check: (e) async => switch (e) {
+        'dead' => ExitCheckResult(e, outcome: 'failed', elapsedMs: 1),
+        'no' => ExitCheckResult(e, httpStatus: 403, elapsedMs: 2),
+        'busy5xx' => ExitCheckResult(e, httpStatus: 503, elapsedMs: 3),
+        'moved' => ExitCheckResult(e, httpStatus: 301, elapsedMs: 8),
+        _ => ExitCheckResult(e, httpStatus: 200, elapsedMs: 90),
+      },
+    ).run();
+    expect([for (final x in r.results) x.exit],
+        ['moved', 'slow', 'no', 'busy5xx', 'dead']);
+    expect([r.opened, r.refused], [2, 2]);
+  });
+
+  test('ответ 403 — связь есть, сайт отказал', () {
     final r = ExitCheckResult.ofTrace(
         'x', trace([], const TestResult(httpStatus: 403, elapsedMs: 7)));
-    expect([r.outcome, r.httpStatus, r.elapsedMs], ['ok', 403, 7]);
+    expect([r.outcome, r.httpStatus, r.elapsedMs, r.opened, r.refused],
+        ['ok', 403, 7, false, true]);
   });
 
   test('напрямую без ядра: код ответа и шаг отказа', () async {

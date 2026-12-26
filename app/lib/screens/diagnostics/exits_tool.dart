@@ -142,14 +142,17 @@ class _ExitsToolState extends State<ExitsTool> {
 
   Widget _row(String title, ExitCheckResult r) => BlockRow(
         title: title,
-        subtitle: r.opened
-            ? getLocalText.s("Answer %d", r.httpStatus ?? 0)
-            : [
-                _stage(r),
-                if (r.error.isNotEmpty) r.error,
-              ].join(': '),
-        trailing: r.opened
-            ? ToneText(getLocalText.s("%d ms", r.elapsedMs ?? 0), BlockTone.ok)
+        subtitle: r.refused
+            ? getLocalText.s("The site refused: %d", r.httpStatus ?? 0)
+            : r.opened
+                ? getLocalText.s("Answer %d", r.httpStatus ?? 0)
+                : [
+                    _stage(r),
+                    if (r.error.isNotEmpty) r.error,
+                  ].join(': '),
+        trailing: r.opened || r.refused
+            ? ToneText(getLocalText.s("%d ms", r.elapsedMs ?? 0),
+                r.refused ? BlockTone.warning : BlockTone.ok)
             : ToneText(getLocalText.s("no"), BlockTone.error),
       );
 
@@ -185,11 +188,21 @@ class _ExitsToolState extends State<ExitsTool> {
         ]),
         if (r != null || running) ...[
           if (r != null && r.opened > 0)
-            ToolVerdict(getLocalText.s("Opens through %d of %d", r.opened, checked),
+            ToolVerdict(
+                r.refused > 0
+                    ? getLocalText.s("Opens through %d of %d, refused: %d",
+                        r.opened, checked, r.refused)
+                    : getLocalText.s(
+                        "Opens through %d of %d", r.opened, checked),
                 BlockTone.ok)
           else if (r != null && checked > 0 && !running)
             ToolVerdict(
-                getLocalText.s("Does not open through any server"), BlockTone.error)
+                r.refused > 0
+                    ? getLocalText.s(
+                        "Does not open through any server, refused: %d",
+                        r.refused)
+                    : getLocalText.s("Does not open through any server"),
+                BlockTone.error)
           else
             BlockTitle(getLocalText.s("Result")),
           if (running && _asked > 0) ...[
