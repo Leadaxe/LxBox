@@ -269,6 +269,12 @@ GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset|json
                                                  Match fields and "outbound" go at the top level:
                                                  {"name":"Ads","domain_suffixes":["ads.example.com"],"outbound":"reject"}
+                                                 All match fields (inline, srs): domains, domain_suffixes,
+                                                 domain_keywords, domain_regexes, ip_cidrs, ip_is_private, ports,
+                                                 port_ranges ("1000:2000"), packages, package_regexes, protocols,
+                                                 network ["tcp"|"udp"], network_type ["wifi"|"cellular"|"ethernet"|
+                                                 "other"], network_is_expensive, wifi_ssids, wifi_bssids, inbounds,
+                                                 source_ip_cidrs, source_ip_is_private, srs_urls. Lists are arrays.
                                                  "body" is only for condition groups and "not": sing-box conditions,
                                                  {"type":"logical","mode":"and"|"or","rules":[...]}, "invert":true on
                                                  any of them, rule sets in "refs":["https://….srs"]. It holds ALL the
@@ -397,6 +403,8 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  {user_agent,send_hwid,hwid,device_os,ver_os,device_model}.
                                                  So {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables
                                                  HWID for this subscription only, leaving globals untouched.
+                                                 update_interval_hours: 0 = as the subscription itself says (24 if
+                                                 it says nothing), a number of hours = own interval, -1 = never.
                                                  tls = TLS overrides {fragment,record_fragment,fallback_delay,
                                                  mixed_case_sni}: source level for a subscription or folder,
                                                  node level for a standalone server. A missing key keeps the
@@ -864,7 +872,8 @@ GET /files/oom?name=<n>[&file=<f>]             File of an OOM snapshot; default 
 
 System-wide (inclusive observer — Live tab in Statistics):
 POST   /profiler/live/start                    startGlobalRecording — subscribes to core connections +
-                                                 DNS streams. Idempotent.
+                                                 DNS streams. Idempotent. It does not stop by itself: call
+                                                 /profiler/live/stop when the check is over.
 POST   /profiler/live/stop                     stopGlobalRecording. Idempotent.
 GET    /profiler/live/state                    {recording, started_at, buffer_count, unattributed_count, banner_active}.
 GET    /profiler/live?seconds=60               Snapshot of the global rolling buffer for the window (default 60s).
@@ -927,7 +936,8 @@ POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, 
                                                  connection) | dns (which DNS server answered and what). app = package
                                                  whose traffic it imitates; url may be host:port or IP:port; udp = the route
                                                  of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
-                                                 group tag instead of the rules (depth full only). 409 VPN off
+                                                 group tag instead of the rules: depth full only, WITHOUT app and
+                                                 fresh, else 400. 409 VPN off
 POST /diagnostics/route                        Body {url, app?, udp?}: where it would go and by which rule, the site is not
                                                  opened → {outcome: ok|failed|vpn_off, dns, rule {index: place in the core
                                                  config, not in GET /rules; text, action, final: no rule matched}, route
@@ -1110,9 +1120,10 @@ GET|PUT /settings/vpn/allow_bypass              VpnService.Builder.allowBypass()
                                                  Effect at next establish() — reload VPN.
 GET|PUT /settings/vpn/keep_on_exit              keep VPN running when app closed. body {"enabled":bool}.
 GET|PUT /settings/vpn/background_mode           foreground-service tunnel sleep mode.
-                                                 body {"mode":"never|lazy|always"}.
-                                                 never (default) — always-on; lazy — pause in deep Doze;
-                                                 always — pause on screen-off. Effect at next VPN connect.
+                                                 body {"mode":"never|lazy|always"} = when the tunnel sleeps.
+                                                 never (default) — it never sleeps, the VPN always works;
+                                                 lazy — pause in deep Doze; always — pause on every screen-off.
+                                                 Effect at next VPN connect.
 POST   /settings/rebuild-config                Alias /action/rebuild-config
 
 === Backup ===
@@ -1416,7 +1427,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/taildrop/service-files', 'params': {'reveal': 'true|false'}, 'description': 'Service-file counters since process start; last executed command {kind,at,sha256}, value with reveal'},
     // Diagnostics screen
     {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
-    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only; with app or fresh → 400). 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/route', 'body': '{url, app?: package, udp?: bool}', 'description': 'Where the address would go and by which rule, without opening it. First choice for «why does it go past the VPN / through that server»; does it open at all — url-check. → {outcome: ok|failed|vpn_off, dns, rule{index: place in the core config, not in GET /rules; text, action, final: no rule matched}, route{direction,exit,direct,blocked}, path, rule_set: the set that matched, rule_sets: all sets that hold it, findings}. Asks DNS as an app does'},
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
