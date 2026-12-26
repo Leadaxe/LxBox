@@ -5485,7 +5485,7 @@
     "value": "Имя есть в наборе"
   },
   "The set also asks for something else: a port, an app or a network": {
-    "value": "У набора есть и другие условия: порт, программа или сеть"
+    "value": "У набора есть и другие условия: порт, приложение или сеть"
   },
   "No rule uses it": {
     "value": "Ни одно правило его не использует"
@@ -5530,7 +5530,7 @@
     "value": "Сеть телефона, без VPN"
   },
   "What apps get": {
-    "value": "Что получают программы"
+    "value": "Что получают приложения"
   },
   "Chosen server": {
     "value": "Выбранный сервер"
@@ -5545,7 +5545,7 @@
     "value": "%s отвечает с сертификатом другого сайта"
   },
   "%s is given to apps by the core (FakeIP), this is not tampering": {
-    "value": "%s выдаёт программам ядро (FakeIP), это не подмена"
+    "value": "%s выдаёт приложениям ядро (FakeIP), это не подмена"
   },
   "The answers are the same": {
     "value": "Ответы одинаковые"
@@ -5644,7 +5644,7 @@
     "value": "Ключи и время"
   },
   "Where a site or an app goes and whether it opens": {
-    "value": "Куда пойдёт сайт или программа и открывается ли"
+    "value": "Куда пойдёт сайт или приложение и открывается ли"
   },
   "Which server opens it": {
     "value": "Через какой сервер открывается"
