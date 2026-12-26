@@ -84,6 +84,57 @@ void main() {
     expect((list.single as Map)['tag'], 'vpn-1');
   });
 
+  test('выходы: без VPN из собранного конфига, с ним — из работающего; '
+      'не знаем — null, а не ноль', () async {
+    await SettingsStorage.setDirections([
+      const Direction(tag: 'vpn-1', label: 'VPN ①'),
+      const Direction(tag: 'off', label: 'Off', enabled: false),
+      const Direction(tag: 'none', label: 'None'),
+    ]);
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      SettingsStorage.configDirty = false;
+      home.dispose();
+    });
+    SettingsStorage.configDirty = false;
+    String config(int n) => jsonEncode({
+          'outbounds': [
+            {'type': 'selector', 'tag': 'vpn-1',
+             'outbounds': [for (var i = 0; i < n; i++) 's$i']},
+            {'type': 'selector', 'tag': 'none', 'outbounds': <String>[]},
+          ],
+        });
+    Future<Map<String, List<Object?>>> got() async => {
+          for (final d in ((await directionsHandler(
+                  req('GET', '/directions'), ctx())) as JsonResponse).body as List)
+            '${(d as Map)['tag']}': [
+              d['exit_count'], d['exits_from'], (d['exits'] as List?)?.length,
+              d['config_stale'],
+            ],
+        };
+
+    expect((await got())['vpn-1'], [null, '', null, null], reason: 'не собирали');
+    home.debugSetConfigRaw(config(60));
+    expect(await got(), {
+      'vpn-1': [60, 'config', 50, null],
+      'off': [null, '', null, null],
+      'none': [0, 'config', 0, null],
+    });
+    final one = asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
+    expect(one['exits'], [for (var i = 0; i < 60; i++) 's$i']);
+    SettingsStorage.configDirty = true;
+    expect((await got())['vpn-1'], [60, 'config', 50, true]);
+    SettingsStorage.configDirty = false;
+    home
+      ..debugSeedNodeState(group: 'vpn-1', activeNode: 's0')
+      ..debugSetRunningConfigRaw(config(2));
+    expect((await got())['vpn-1'], [2, 'core', 2, null]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 's0', tunnelUp: false);
+    expect((await got())['vpn-1'], [60, 'config', 50, null]);
+  });
+
   test('auto_selected: выбран ли автоузел; не знаем — поля нет', () async {
     final home = HomeController();
     DebugRegistry.I.home = home;

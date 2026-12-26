@@ -923,12 +923,22 @@ storage-JSON Направления (`Direction.toJson()`, snake_case), вклю
 
 | Endpoint | Метод | Body |
 |---|---|---|
-| `/directions` | GET | — ; в ответе ещё `auto_selected` (только чтение): `true` — выбран автоузел Направления, `false` — другой выход, поля нет — VPN выключен или выбор ещё не известен |
+| `/directions` | GET | — ; в ответе ещё поля только для чтения, см. ниже |
 | `/directions/{tag}` | GET | tag = тег Направления (`vpn-1` или произвольный) |
 | `/directions` | POST | опц. `{"label":"...","tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `vpn-N`, 201 |
 | `/directions/{tag}` | PATCH | subset: `label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour` |
 | `/directions/{tag}` | DELETE | опц. `?target=` — цель замены (по умолчанию `vpn-1`) |
 | `/directions/reorder` | POST | `{"order":["vpn-1",...]}` — ровно текущие теги; ссылка `include` вниз → 409 |
+
+Только для чтения в `GET`:
+- `exit_count`, `exits` — сколько у Направления выходов и их теги (в списке до
+  50, у одного Направления до 1000); `exits_from` — откуда: `core` — работающее
+  ядро, `config` — последний собранный конфиг, когда VPN выключен. `null` —
+  неизвестно: Направление выключено или конфига ещё нет. `config_stale: true` —
+  настройки новее; список обновит `POST /action/rebuild-config`, а при
+  включённом VPN — ещё и его перезапуск.
+- `auto_selected` — `true`: выбран автоузел Направления, `false`: другой выход;
+  поля нет — VPN выключен или выбор ещё не известен.
 
 Все write'ы принимают `?rebuild=true` (порядок Направлений = порядок эмита в
 конфиге, так что reorder тоже config-significant).

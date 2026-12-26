@@ -210,6 +210,11 @@
   поэтому «Подключение…» может держаться 10–15 секунд. IPv6 внутри туннеля
   больше не пропадает после части подключений.)
 
+- **The AI assistant sees the servers of each Direction with the VPN off too.** It takes
+  them from the last built config and knows when the settings are newer. (RU: AI-помощь
+  видит серверы каждого Направления и при выключенном VPN. Берёт их из последнего
+  собранного конфига и знает, если настройки с тех пор изменились.)
+
 - **The AI assistant no longer says that a server is missing when it is there.**
   It used to get the first 200 servers only; now it gets a line about each one,
   the disabled in folders too, and with the VPN off it is not told “0 servers”.

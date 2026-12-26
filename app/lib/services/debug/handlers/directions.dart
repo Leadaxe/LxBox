@@ -1,4 +1,5 @@
 import '../../../models/direction.dart';
+import '../../direction_facts.dart';
 import '../../direction_mutations.dart';
 import '../../pending_group_picks.dart';
 import '../../settings_storage.dart';
@@ -81,30 +82,20 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
   throw NotFound('directions path: $path');
 }
 
-/// Поле ответа `auto_selected`: `true` — в Направлении выбран его автоузел,
-/// `false` — другой выход. Чего не знаем (VPN выключен, ядро групп ещё не
-/// прислало), того не говорим.
-Map<String, dynamic> _view(Direction d, DebugContext ctx) {
-  final home = ctx.home?.state;
-  final selected = home == null || !home.tunnelUp
-      ? ''
-      : home.ccGroups.where((g) => g.tag == d.tag).firstOrNull?.selected ?? '';
-  return {
-    ...d.toJson(),
-    if (selected.isNotEmpty) 'auto_selected': selected == d.autoTag,
-  };
-}
-
 Future<DebugResponse> _list(DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
-  return JsonResponse([for (final d in directions) _view(d, ctx)]);
+  return JsonResponse([
+    for (final d in directions)
+      {...d.toJson(), ...directionFacts(d, ctx.home?.state)},
+  ]);
 }
 
 Future<DebugResponse> _single(String tag, DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
   final ch = directions.where((c) => c.tag == tag).firstOrNull;
   if (ch == null) throw NotFound('direction: $tag');
-  return JsonResponse(_view(ch, ctx));
+  return JsonResponse(
+      {...ch.toJson(), ...directionFacts(ch, ctx.home?.state, names: 1000)});
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
