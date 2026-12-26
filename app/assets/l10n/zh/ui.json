@@ -5085,6 +5085,12 @@
   "Address from DNS": {
     "value": "DNS 返回的地址"
   },
+  "The site refused: %d": {
+    "value": "网站拒绝：%d"
+  },
+  "Site error: %d": {
+    "value": "网站错误：%d"
+  },
   "%s answered": {
     "value": "%s 已响应"
   },

@@ -201,6 +201,21 @@ void main() {
         '-> vpn-1; connection final -> direct-out'));
   });
 
+  testWidgets('сайт ответил 403 — отказ, а не «открывается»', (t) async {
+    await open(t);
+    await t.enterText(field(), 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await settle(t);
+    sink!.success([
+      {'event': 'result', 'http_status': 403, 'elapsed_ms': 50},
+    ]);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await settle(t);
+    expect(find.textContaining('The site refused: 403'), findsWidgets);
+    expect(find.textContaining('Opens'), findsNothing);
+    expect(UrlCheckHistory.instance.items.single.outcome, CheckOutcome.warning);
+  });
+
   testWidgets('VPN выключен: ядро не спрашивается; 320 точек, шрифт 1.6',
       (t) async {
     t.view

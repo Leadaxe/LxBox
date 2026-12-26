@@ -860,6 +860,14 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       // Путь не оборвался, а ответа сайта нет: ядро не довело обмен.
       sev = BannerSeverity.warning;
       text = getLocalText.s("No HTTP response · %d ms", r.elapsedMs);
+    } else if (siteRefusalText(r.httpStatus) case final refusal?
+        when _runDepth == ConnectionTestDepth.http) {
+      // Связь есть, но человеку сайт не открылся.
+      sev = BannerSeverity.warning;
+      text = [
+        refusal,
+        getLocalText.s("%d ms", r.elapsedMs),
+      ].join(' · ');
     } else {
       sev = BannerSeverity.success;
       text = _runDepth == ConnectionTestDepth.http

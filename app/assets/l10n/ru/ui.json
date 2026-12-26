@@ -5370,6 +5370,12 @@
   "Address from DNS": {
     "value": "Адрес от DNS"
   },
+  "The site refused: %d": {
+    "value": "Сайт отказал: %d"
+  },
+  "Site error: %d": {
+    "value": "Ошибка сайта: %d"
+  },
   "%s answered": {
     "value": "Ответил %s"
   },
