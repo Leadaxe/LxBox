@@ -219,7 +219,7 @@ class _ExitsToolState extends State<ExitsTool> {
         ],
         BlockMainButton(
           label: running
-              ? getLocalText.s("Stop")
+              ? getLocalText.s("Stop the check")
               : r == null
                   ? getLocalText.s("Check")
                   : getLocalText.s("Check again"),

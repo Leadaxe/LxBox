@@ -548,7 +548,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         ]),
         BlockMainButton(
           label: _running
-              ? getLocalText.s("Stop")
+              ? getLocalText.s("Stop the check")
               : trace == null && _route == null
                   ? getLocalText.s("Check the site")
                   : getLocalText.s("Check again"),

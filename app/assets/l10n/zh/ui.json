@@ -5004,6 +5004,9 @@
   "Check again": {
     "value": "再次检查"
   },
+  "Stop the check": {
+    "value": "停止检查"
+  },
   "Finding the way…": {
     "value": "正在查找路径…"
   },
