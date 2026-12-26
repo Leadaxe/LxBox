@@ -136,6 +136,28 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  test('этап с упавшей стадией не зелёный, даже если причина в другом', () {
+    ConnectionTestTrace trace(StageResult dns, StageResult dial, TestResult r) {
+      final t = ConnectionTestTrace();
+      [
+        TestStage(id: 1, kind: 'app_dns', durationMs: 5, result: dns),
+        TestStage(id: 2, kind: 'dial', durationMs: 19, result: dial),
+        const TestStage(id: 3, kind: 'target_tls', durationMs: 24, result: StageResult.skipped),
+      ].forEach(t.applyStage);
+      return t..result = r;
+    }
+
+    List<StageResult> of(ConnectionTestTrace t) =>
+        [for (final p in urlCheckSteps(t).values) stepResult(t, p)];
+    const ok = StageResult.ok, bad = StageResult.failed;
+    expect(of(trace(bad, bad, const TestResult(rootCause: 1))),
+        [bad, bad, StageResult.skipped]);
+    expect(of(trace(ok, bad, const TestResult(rootCause: 2))),
+        [ok, bad, StageResult.skipped]);
+    // Сайт открылся: неудачный запрос по дороге — не отказ.
+    expect(of(trace(bad, ok, const TestResult(httpStatus: 200))).take(2), [ok, ok]);
+  });
+
   test('этапы: стадия идёт за корневым предком', () {
     TestStage s(int id, String kind, {int parent = 0, int at = 0, int ms = 0}) =>
         TestStage(id: id, kind: kind, parent: parent, startMs: at, durationMs: ms, result: StageResult.ok);
