@@ -10,6 +10,14 @@
 
 ### Fixed
 
+- **A wrong setting in a chain turns off the chain, not a healthy server.** When the core
+  rejects a server because of what a chain changes in it, the app asks the core about the
+  same config without the chain. Before, the server was turned off and stayed off after
+  the chain was deleted, or the new config was not accepted at all. (RU: Из-за негодной
+  настройки в цепочке выключается цепочка, а не исправный сервер. Если ядро отвергло
+  сервер из-за того, что в нём меняет цепочка, приложение спрашивает ядро о том же конфиге
+  без неё. Раньше выключался сервер и оставался выключенным после удаления цепочки, или
+  новый конфиг не принимался совсем.)
 - **The app log names a Direction with an invalid filter** when the config is built. Such
   a filter chooses nothing, and every server is in the Direction. (RU: Журнал приложения
   при сборке конфига называет направление с негодным фильтром. Такой фильтр ничего не

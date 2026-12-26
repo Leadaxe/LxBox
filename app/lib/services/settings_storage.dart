@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/background_mode.dart';
 import '../models/codec/chain_record.dart';
+import '../models/core_reject_verdict.dart';
 import '../models/codec/link_group_record.dart';
 import '../models/codec/dns_record.dart';
 import '../models/codec/rule_record.dart';
@@ -733,6 +734,11 @@ class SettingsStorage {
   /// Обновить цепочку по [SourceChain.tag]. Throws, если тег не найден.
   /// Позиция в общем списке источников не меняется.
   static Future<void> updateChain(SourceChain chain) => _updateChain(chain);
+
+  /// Ядро не приняло цепочку [tag]: выключить и запомнить причину. `false` —
+  /// цепочки нет.
+  static Future<bool> rejectChain(String tag, String reason) =>
+      _rejectChain(tag, reason);
 
   /// Перенести цепочку [tag] в папку [folderId] или в корень (`''`); см.
   /// [ChainMoveResult]. Ссылки на цепочку не меняются: имя остаётся прежним.

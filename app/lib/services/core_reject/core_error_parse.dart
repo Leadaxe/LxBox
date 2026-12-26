@@ -70,9 +70,22 @@
 /// слова у формы нет, поэтому она признаётся только в самом начале отказа, после
 /// метки уровня и обёрток ядра, и проверяется первой. Начало сошлось, а тег не
 /// наш — узел не назван, прочие формы не пробуются. Тег кончается по §9.2.
+///
+/// ## Четвёртая форма: отказ цепочки (контракт 1.1.274)
+///
+/// ```
+/// chain <tag>: <text>
+/// ```
+///
+/// Цепочку ядро разворачивает до создания узлов. Названа цепочка, а не сервер,
+/// чей тег стоит в тексте. Условия — как у третьей формы: только начало отказа,
+/// другие формы на этой строке не пробуются. Тег обязан принадлежать записи
+/// `type: chain` отправленного конфига.
 library;
 
 import 'dart:convert';
+
+import '../../models/source_chain.dart' show kChainOutboundType;
 
 /// Результат разбора: ошибка назвала узел и тег сопоставился с конфигом.
 final class CoreRejection {
@@ -189,6 +202,8 @@ CoreRejection? parseCoreRejection(String line, CoreConfigTags config) {
   final raw = line.trim();
   final lead = _taggedLead.firstMatch(raw);
   if (lead != null) return _parseTagged(raw.substring(lead.end), lead[1]!, config);
+  final chain = _chainLead.firstMatch(raw);
+  if (chain != null) return _parseChain(raw.substring(chain.end), config);
   var at = raw.indexOf(_prefix);
   while (at >= 0) {
     final hit = _parseAt(raw.substring(at + _prefix.length), config.all);
@@ -198,9 +213,32 @@ CoreRejection? parseCoreRejection(String line, CoreConfigTags config) {
   return _parseDecode(raw, config);
 }
 
-final _taggedLead = RegExp(r'^(?:FATAL(?:\[\d+\])? )?'
-    r'(?:(?:start or reload|create|start|reload) service: )*'
-    r'(outbound|endpoint)\[');
+const _leadPrefix = r'^(?:FATAL(?:\[\d+\])? )?'
+    r'(?:(?:start or reload|create|start|reload) service: )*';
+final _taggedLead = RegExp('$_leadPrefix(outbound|endpoint)\\[');
+final _chainLead = RegExp('${_leadPrefix}chain ');
+
+/// Остаток четвёртой формы после `chain `: `<tag>: <text>`. Кандидаты — от
+/// самого длинного тега к самому короткому.
+CoreRejection? _parseChain(String rest, CoreConfigTags config) {
+  const sep = ': ';
+  for (var cut = rest.lastIndexOf(sep);
+      cut > 0;
+      cut = rest.lastIndexOf(sep, cut - 1)) {
+    final tag = rest.substring(0, cut);
+    final index = config.outbounds
+        .indexWhere((e) => e.type == kChainOutboundType && e.tag == tag);
+    if (index < 0) continue;
+    return CoreRejection(
+      kind: 'outbound',
+      index: index,
+      type: kChainOutboundType,
+      tag: tag,
+      reason: rest.substring(cut + sep.length),
+    );
+  }
+  return null;
+}
 
 /// Остаток третьей формы после `endpoint[`: `<tag>]: <text>`.
 CoreRejection? _parseTagged(String rest, String kind, CoreConfigTags config) {

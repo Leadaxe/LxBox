@@ -2581,6 +2581,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return null;
   }
 
+  /// То же для цепочки (контракт 1.1.274): `null` — цепочки с таким тегом нет
+  /// (её добавил миксин).
+  Future<CoreRejectNodeRef?> disableChainByCoreTag(
+      String tag, String reason) async {
+    if (!await SettingsStorage.rejectChain(tag, reason)) return null;
+    notifyListeners();
+    return CoreRejectNodeRef(sourceId: 'chain', nodeKey: tag);
+  }
+
   /// §503 — узел из листа страховки по идентичности вердикта, не по карте
   /// текущей сборки (выключенный узел из сборки исключён).
   CoreRejectNavigationTarget? resolveCoreRejectNavigation(DisabledNode disabled) =>
