@@ -2,6 +2,8 @@
 
 English · [Русский](handshake-detour.ru.md)
 
+Author: [Cultsonfire](https://github.com/Cultsonfire). Edited and checked against the core by L×Box.
+
 Cloudflare WARP gives you an exit in the country the tunnel is opened from. Open it at
 home, and websites see your country. Handshake detour opens the tunnel through another
 server of yours and then sends the traffic directly. Websites see the country of that
