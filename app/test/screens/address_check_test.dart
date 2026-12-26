@@ -136,6 +136,14 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  test('причины ядра: известные словами, незнакомая — как есть', () {
+    expect(
+        coreReasonText(
+            'the domain of the connection is unknown; something new'),
+        allOf(startsWith('The core learns the name'), endsWith('\nsomething new')));
+    expect(coreReasonText('rcode NXDOMAIN'), contains('does not know'));
+  });
+
   test('этапы: стадия идёт за корневым предком', () {
     TestStage s(int id, String kind, {int parent = 0, int at = 0, int ms = 0}) =>
         TestStage(id: id, kind: kind, parent: parent, startMs: at, durationMs: ms, result: StageResult.ok);

@@ -662,7 +662,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           title: getLocalText.s("Address from DNS"),
           value: r.addresses.firstOrNull ?? '—',
           subtitle: r.dnsError.isNotEmpty
-              ? r.dnsError
+              ? coreReasonText(r.dnsError)
               : r.dnsServer == null
                   ? null
                   : getLocalText.s("%s answered", r.dnsServer!),
@@ -671,7 +671,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         BlockRow(
           title: getLocalText.s(
               "Cannot be checked: %s", RuleNameResolver.I.resolve(x.rule)),
-          subtitle: x.reason,
+          subtitle: coreReasonText(x.reason),
         ),
     ];
   }
@@ -976,6 +976,29 @@ int stepMs(ConnectionTestTrace part) {
   }
   return from == null ? 0 : to - from;
 }
+
+/// Причина ядра словами; незнакомая — как есть. Несколько причин ядро пишет
+/// через `; `.
+String coreReasonText(String reason) => [
+      for (final part in reason.split('; '))
+        switch (part) {
+          'the address of the domain is unknown' => getLocalText.s(
+              "DNS gave no address for this name. This rule may match or may not."),
+          'the domain of the connection is unknown' => getLocalText.s(
+              "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not."),
+          'the protocol of the connection is unknown' => getLocalText.s(
+              "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not."),
+          'the client of the connection is unknown' => getLocalText.s(
+              "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not."),
+          'rcode NXDOMAIN' =>
+            getLocalText.s("DNS does not know this name (NXDOMAIN)"),
+          'rcode SERVFAIL' =>
+            getLocalText.s("The DNS server could not answer (SERVFAIL)"),
+          'rcode REFUSED' =>
+            getLocalText.s("The DNS server refused to answer (REFUSED)"),
+          _ => part,
+        },
+    ].join('\n');
 
 /// §687 — текст находки по коду ядра (SPEC 139 §6); null — код неизвестен,
 /// показывается как есть.

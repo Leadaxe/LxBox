@@ -880,6 +880,7 @@ class CcChannel {
     String target, {
     String packageName = '',
     String network = '',
+    String protocol = '',
   }) async {
     try {
       final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
@@ -887,6 +888,7 @@ class CcChannel {
         'target': target,
         'package_name': packageName,
         'network': network,
+        'protocol': protocol,
       });
       return _asMap(r ?? const {'error': 'no reply'});
     } on PlatformException catch (e) {

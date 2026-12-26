@@ -5709,6 +5709,27 @@
   "Copy key": {
     "value": "Копировать ключ"
   },
+  "DNS gave no address for this name. This rule may match or may not.": {
+    "value": "DNS не дал адреса для этого имени. Это правило может сработать, а может и нет."
+  },
+  "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Имя сайта ядро узнаёт из первых пакетов, здесь оно неизвестно. Это правило может сработать, а может и нет."
+  },
+  "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Протокол ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Вид приложения ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "DNS does not know this name (NXDOMAIN)": {
+    "value": "DNS не знает такого имени (NXDOMAIN)"
+  },
+  "The DNS server could not answer (SERVFAIL)": {
+    "value": "DNS-сервер не смог ответить (SERVFAIL)"
+  },
+  "The DNS server refused to answer (REFUSED)": {
+    "value": "DNS-сервер отказался отвечать (REFUSED)"
+  },
   "Speed Test": {
     "value": "Тест скорости"
   },

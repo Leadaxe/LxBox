@@ -267,7 +267,9 @@ internal object BgCcMethods {
             )
         }
         // Задача 822 — куда пойдёт адрес: ждёт DNS-ответа, соединения нет.
-        "ccMatchRoute" -> ensure()?.matchRoute(a.str("target"), a.str("package_name"), a.str("network"))
+        "ccMatchRoute" -> ensure()?.matchRoute(
+            a.str("target"), a.str("package_name"), a.str("network"), a.str("protocol"),
+        )
             ?: mapOf("error" to "not connected")
         // §778 — тест качества сети ядром: блокирует до итога, ход — в `lxbox/cc/network_quality`.
         "ccNetworkQualityTest" -> {

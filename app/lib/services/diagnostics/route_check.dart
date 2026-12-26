@@ -127,6 +127,12 @@ Future<RouteCheck?> findRoute(
   if (!(await BoxVpnClient().getVpnStatus()).isUp) return null;
   return routeCheckOf(
       await CcChannel.instance
-          .matchRoute(url, packageName: app, network: udp ? 'udp' : ''),
+          .matchRoute(url,
+              packageName: app,
+              network: udp ? 'udp' : '',
+              // UDP на 443 — это QUIC. Пробных пакетов у запроса нет, и без
+              // подсказки ядро не знает имени сайта: правила и наборы по домену
+              // остались бы нерешёнными.
+              protocol: udp && Uri.tryParse(url)?.port == 443 ? 'quic' : ''),
       config: config);
 }

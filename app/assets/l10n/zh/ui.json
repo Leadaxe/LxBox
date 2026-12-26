@@ -5424,6 +5424,27 @@
   "Copy key": {
     "value": "复制密钥"
   },
+  "DNS gave no address for this name. This rule may match or may not.": {
+    "value": "DNS 未给出该名称的地址。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知网站名称，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知协议，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知应用类型，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "DNS does not know this name (NXDOMAIN)": {
+    "value": "DNS 中没有该名称 (NXDOMAIN)"
+  },
+  "The DNS server could not answer (SERVFAIL)": {
+    "value": "DNS 服务器无法响应 (SERVFAIL)"
+  },
+  "The DNS server refused to answer (REFUSED)": {
+    "value": "DNS 服务器拒绝响应 (REFUSED)"
+  },
   "Speed Test": {
     "value": "测速"
   },
