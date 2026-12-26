@@ -242,7 +242,7 @@ class _ExitsToolState extends State<ExitsTool> {
           label: running
               ? getLocalText.s("Stop the check")
               : r == null
-                  ? getLocalText.s("Check")
+                  ? getLocalText.s("Check the site")
                   : getLocalText.s("Check again"),
           onPressed: running ? () => _scan?.stop() : _start,
         ),
