@@ -28,6 +28,10 @@ typedef AiChatLine = ({
   bool canFinish,
 });
 
+/// Почему разговор сейчас не сжать или не закончить: ещё нечего, помощник
+/// занят, карточка ждёт решения, уже закончен.
+enum AiCommandBlock { short, busy, answer, ended }
+
 /// AI-чат: доступ, права, своя модель и список разговоров. Живёт до смерти
 /// процесса. Всё, что касается одного разговора, относится к тому, который
 /// сейчас на экране, а действие с записью — к её разговору.
@@ -443,10 +447,12 @@ class AiChatController extends ChangeNotifier {
   /// Разговор на экране закончен.
   bool get finished => _shown?.finished ?? false;
   bool get canFinish => _shown?.canFinish ?? false;
+  AiCommandBlock? get finishBlock => _now.finishBlock;
   void finish() => _shown?.finish();
 
   /// «Сжать разговор»: доступно ли и идёт ли.
   bool get canCompress => _shown?.canCompress ?? false;
+  AiCommandBlock? get compressBlock => _now.compressBlock;
   bool get compressing => _shown?.compressing ?? false;
   Future<void> compress() => _now.compress();
   bool get canWrite => _shown?.canWrite ?? false;

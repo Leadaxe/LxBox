@@ -14,6 +14,7 @@ import '../models/direction.dart';
 import '../models/node_warning.dart';
 import '../models/node_link.dart';
 import '../models/server_list.dart';
+import '../services/parser/unreadable_node.dart';
 import '../services/builder/server_list_build.dart' show folderHasDetourLinks;
 import '../services/error_format.dart';
 import '../services/node_link_address.dart';
@@ -1262,6 +1263,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
   static String _memberTitle(FolderMember m) {
     final node = m.node;
     if (node == null) {
+      final own = unreadableName(m.nameHint, m.raw);
+      if (own.isNotEmpty) return own;
       final line = m.raw.split('\n').first.trim();
       return line.length > 40 ? '${line.substring(0, 40)}…' : line;
     }
@@ -1580,25 +1583,23 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
         _showMemberMenu(i);
       },
       // §237 — тап открывает полный Node Settings (как у одиночного сервера);
-      // битый член (ноды нет) — прежнее меню (Edit raw / Delete).
-      onTap: m.node == null
-          ? () => _showMemberMenu(i)
-          : () {
-              _dismissNewMember();
-              final idx = _index;
-              if (idx < 0) return;
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => NodeSettingsScreen(
-                    entry: widget.entry,
-                    index: idx,
-                    memberIndex: i,
-                    subController: widget.controller,
-                  ),
-                ),
-              ).then((_) => mounted ? setState(() {}) : null);
-            },
+      // у битого члена (ноды нет) экран показывает причину и исходный текст.
+      onTap: () {
+        _dismissNewMember();
+        final idx = _index;
+        if (idx < 0) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => NodeSettingsScreen(
+              entry: widget.entry,
+              index: idx,
+              memberIndex: i,
+              subController: widget.controller,
+            ),
+          ),
+        ).then((_) => mounted ? setState(() {}) : null);
+      },
       onProbeBadgeTap: () {
         final r = probe;
         if (r == null || r.message.isEmpty) return;
@@ -2083,12 +2084,14 @@ class _MemberTile extends StatelessWidget {
     final node = member.node;
     final active = member.enabled && folderEnabled;
     final muted = theme.colorScheme.onSurfaceVariant;
+    final ownName =
+        node == null ? unreadableName(member.nameHint, member.raw) : '';
     var title = node == null
-        ? getLocalText.s("Unreadable entry")
+        ? (ownName.isNotEmpty ? ownName : getLocalText.s("Unreadable entry"))
         : (node.label.isNotEmpty ? node.label : node.tag);
     if (isChainLink) title = '⚙ $title'; // §239 — авто-маркировка звена
     final warnings = node == null
-        ? const <NodeWarning>[]
+        ? unreadableMemberReasons(member)
         : recordNodeWarnings(node, member.warnings, build: buildWarnings);
     final hideProto = node != null && member.warnings.any((w) => w.isCoreRejected);
     final subtitle = node == null

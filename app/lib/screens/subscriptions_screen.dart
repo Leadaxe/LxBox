@@ -1486,8 +1486,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
                     );
                     return;
                   }
-                  final isDirectServer =
-                      entry.url.isEmpty && entry.connections.isNotEmpty;
+                  final isDirectServer = entry.list is UserServer;
                   // «Duplicate to servers» на экране подписки кладёт копию в
                   // этот список: по возврату она подсвечивается, как новая.
                   final baseline = _entryIds(widget.subController);

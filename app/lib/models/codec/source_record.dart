@@ -103,7 +103,9 @@ Map<String, dynamic> _subscriptionToRecord(SubscriptionServers s) => {
 /// узлов — первого), исходник пишется целиком. `name` (с §243 пуст) и
 /// `origin` модели не пишутся.
 Map<String, dynamic> _serverToRecord(UserServer u) {
-  final tag = _firstNodeTag(u.nodes, u.rawBody);
+  final parsedTag = _firstNodeTag(u.nodes, u.rawBody);
+  // Узла нет — имя записи остаётся, каким было.
+  final tag = parsedTag.isEmpty ? u.nameHint : parsedTag;
   return {
     'kind': kSourceKindServer,
     'id': u.id,
@@ -154,7 +156,10 @@ Map<String, dynamic> _memberToRecord(FolderMember m, String folderId) {
   if (node is AutoSelectSpec) return autoGroupMemberToRecord(m, node, folderId);
   return {
     'kind': node == null ? kNodeKindUnsupported : kSourceKindServer,
-    if (node != null && node.tag.isNotEmpty) 'tag': node.tag,
+    if (node != null && node.tag.isNotEmpty)
+      'tag': node.tag
+    else if (node == null && m.nameHint.isNotEmpty)
+      'tag': m.nameHint,
     'enabled': m.enabled,
     // Фича 478 — вердикт ядра на члене папки: рядом с `enabled`.
     if (m.warnings.isNotEmpty) 'warnings': storedWarningsToJson(m.warnings),
@@ -459,6 +464,7 @@ UserServer _serverFromRecord(
     tls: TlsPolicy.fromJson(j['tls']),
     rawBody: raw,
     dialect: dialect,
+    nameHint: tag ?? '',
     skipTailscalePresets: _skipTailscalePresetsOf(j),
     allowLocal: _bool(j['allow_local'], false),
     allowLan: _bool(j['allow_lan'], false),

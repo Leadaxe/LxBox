@@ -1,6 +1,7 @@
 // 802 — экраны AI-чата: код, разговор с карточками, настройки прав.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show Tristate;
 
 import 'package:flutter/material.dart' hide Router;
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -437,7 +438,7 @@ void main() {
     // Те же названия и порядок, что у промокода; под ними — модели группы.
     final rows = [
       for (final l in ['Low', 'Medium', 'High'])
-        tester.getTopLeft(find.text(l).last).dy, // «Low» стоит и над полем
+        tester.getTopLeft(find.text(l)).dy,
     ];
     expect(rows, [...rows]..sort());
     expect(find.text('lite-1\nlite-2'), findsOneWidget);
@@ -1403,13 +1404,13 @@ void main() {
     expect(chat.permissions.bypass, isTrue);
     // TalkBack: и что это за кнопка, и что сейчас стоит — одним узлом.
     final voice = tester.ensureSemantics();
-    for (final (tip, label) in [
-      ('Bypass permissions', 'Without questions'),
-      ('Intelligence: High', 'High'),
+    for (final (tip, on) in [
+      ('Bypass permissions', Tristate.isTrue),
+      ('Intelligence: High', Tristate.none),
     ]) {
       final d = tester.getSemantics(find.byTooltip(tip)).getSemanticsData();
-      expect([d.tooltip, d.label, d.flagsCollection.isButton],
-          [tip, label, true]);
+      expect([d.tooltip, d.flagsCollection.isToggled, d.flagsCollection.isButton],
+          [tip, on, true]);
       expect(d.hasAction(SemanticsAction.tap), isTrue);
     }
     voice.dispose();

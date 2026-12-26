@@ -85,7 +85,7 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
     super.dispose();
   }
 
-  Future<void> _show(Future<bool> Function() pick) async {
+  Future<void> _show(Future<bool> Function() pick, {bool compress = false}) async {
     if (_opening) return;
     _opening = true;
     try {
@@ -93,7 +93,10 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
       await Navigator.of(context).push(MaterialPageRoute<void>(
           settings: const RouteSettings(name: kAiChatRouteName),
           builder: (_) =>
-              AiChatScreen(chat: widget.chat, buildScreen: widget.buildScreen)));
+              AiChatScreen(
+                  chat: widget.chat,
+                  buildScreen: widget.buildScreen,
+                  compress: compress)));
     } finally {
       _opening = false;
     }
@@ -104,6 +107,16 @@ class _AiChatsScreenState extends State<AiChatsScreen> {
         builder: (ctx) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             // Недоступно, пока помощник занят или ждёт решения.
+            if (_chat.active && c.readOnly == null)
+              ListTile(
+                leading: const Icon(Icons.compress),
+                title: Text(getLocalText.s("Compress conversation")),
+                enabled: !c.busy && !c.waits,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  unawaited(_show(() => _chat.openChat(c.id), compress: true));
+                },
+              ),
             if (_chat.active && !c.finished && c.readOnly == null)
               ListTile(
                 leading: const Icon(Icons.check_circle_outline),

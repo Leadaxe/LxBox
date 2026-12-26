@@ -3727,7 +3727,7 @@ There are two ways to connect the chat:
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The two buttons over the message field show
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The level icon and the lock at the top show
 and change how smart the assistant is and whether it asks. It always asks before
 deleting data.
 
@@ -3746,9 +3746,9 @@ you have not read yet: on the menu button, at **Chats** and at the conversation.
 
 - The settings are changed by one conversation at a time, the others wait for their turn.
   **Undo all** is in the one that changed them last.
-- The buttons at the top of a conversation: **Compress conversation**, **End
-  conversation**, **Delete conversation**. The last two are also in the list, by a long
-  press.
+- Type `/` in the message field: the commands appear above it, **/compact** compresses the
+  conversation, **/end** ends it. A command is not sent to the assistant. Both are also in
+  the list, by a long press, together with **Delete conversation**.
 - **Compress conversation** helps in a long talk: the assistant remembers the main things
   and forgets the details, the whole conversation stays on the screen. With your own model
   it is one request with your key.
