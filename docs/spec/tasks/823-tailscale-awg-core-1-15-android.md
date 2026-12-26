@@ -101,3 +101,42 @@ Run named profile, backup, builder, bridge and routing checks. Install the match
   its normal log settings. Both runs passed all 20 of their 1,200-byte socket
   probes combined. The transport log showed one initial binding and no peer
   read EOF during the traced retest. Mobile handoff remains pending.
+
+## Physical rc.13 Wi-Fi acceptance
+
+- The existing side-by-side APK reported core `8d37d7d1a`. The app-scoped
+  VPN, isolated Headscale server and independent peers were used throughout
+  the Wi-Fi retest. The app retained its Tailscale state directory across
+  profile changes and tunnel restarts.
+- Ordinary Tailscale direct UDP, AWG 3.1 direct UDP, and AWG 3.1 forced DERP
+  through VLESS passed checksum-verified 16 MiB uploads and downloads. Each
+  also passed verified private HTTPS, echoed 64-, 512-, and 1,200-byte
+  datagrams, and passed separate VLESS HTTPS and UDP probes.
+- AWG 3.1 direct stayed direct in all 22 path samples during the transfer.
+  Packet headers also showed the data on the independent peer's native UDP
+  port. AWG 3.1 through VLESS stayed on DERP in all 50 path samples. The VLESS
+  relay's TCP stream to DERP carried more than 16 MiB in each direction during
+  that transfer.
+- AWG2 native direct, AWG2 native forced DERP, AWG2 forced DERP through VLESS,
+  and AWG 3.1 native forced DERP passed verified HTTPS, UDP echoes of all three
+  sizes, and the separate VLESS probes. The AWG2 native forced DERP retest also
+  passed both 16 MiB checksum transfers with all 27 path samples on DERP.
+- AWG 3.1 peer UDP through VLESS/XUDP passed all 30 echoes from 512 to 1,232
+  bytes. The phone reported a direct peer path, and the relay capture showed
+  30 data packets in both directions at the reference peer's UDP port. The
+  lab extended its IPv6 allowlist to that exact peer address and UDP port.
+- A new endpoint without an auth key blocked the protected TLS destination
+  and suppressed the private DNS fallback before approval. After approval in
+  the isolated Headscale server it reached the destination and resolved
+  MagicDNS. An in-place VPN reload preserved its identity and private reachability.
+  An invalid AWG version was rejected and the saved profile still worked.
+- Targeted ACL denial and a valid but incompatible AWG profile both blocked
+  private TLS and returned no answer from the active DNS fallback canary.
+  The independent VLESS route stayed reachable. Restoring the ACL or compatible
+  profile restored private reachability.
+- Admin expiry, an unavailable control server at startup, and an unavailable
+  dedicated DERP carrier each blocked private TLS and private DNS fallback.
+  Renewed keyless approval or restoring the unavailable component brought back
+  private TLS. The separate VLESS HTTPS probe kept passing during those checks.
+  After the app UI process was closed and reopened, the same background VPN
+  process still carried private TLS. Mobile handoff remains pending.
