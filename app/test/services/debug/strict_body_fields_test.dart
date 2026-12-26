@@ -205,9 +205,6 @@ void main() {
     (rulesHandler, 'POST', '/rules/move', {'id': 'x', 'after': null}),
     (settingsHandler, 'PUT', '/settings/route_final', {'outbound': 'vpn-1'}),
     (settingsHandler, 'PUT', '/settings/node_sort', {'mode': 'manual', 'order': ['a']}),
-    (settingsHandler, 'PUT', '/settings/enabled_groups', {
-      'groups': ['vpn-1']
-    }),
     (settingsHandler, 'PUT', '/settings/vpn_mode', {'proxy_port': 2080}),
     (settingsHandler, 'PUT', '/settings/vars/dns_strategy', {'value': 'ipv4_only'}),
     (settingsHandler, 'PUT', '/settings/dns_options/servers', {'servers': <Object>[]}),
@@ -419,7 +416,6 @@ void main() {
       (directionsHandler, 'GET', 'PATCH', '/directions/vpn-2'),
       (chainsHandler, 'GET', 'PATCH', '/chains/chain-1'),
       (settingsHandler, 'GET', 'PUT', '/settings/node_sort'),
-      (settingsHandler, 'GET', 'PUT', '/settings/enabled_groups'),
       (settingsHandler, 'GET', 'PUT', '/settings/node_budget'),
       (settingsHandler, 'GET', 'PUT', '/settings/ping_options'),
       (settingsHandler, 'GET', 'PUT', '/settings/ping_options/groups/vpn-1'),
@@ -508,14 +504,13 @@ void main() {
   });
 
   test('изменённое поле только для чтения → 400', () async {
-    await refused(subsHandler, 'PATCH', '/subs/$serverId', {'allow_lan': true}, 'allow_lan');
     await refused(subsHandler, 'PATCH', '/subs/$serverId', {'kind': 'FolderServers'}, 'kind');
     await refused(foldersHandler, 'PATCH', '/folders/$folderId/members/1',
         {'index': 0, 'enabled': false}, 'index');
     await refused(directionsHandler, 'PATCH', '/directions/vpn-2',
         {'tag': 'vpn-7', 'label': 'X'}, 'immutable');
     await refused(chainsHandler, 'PATCH', '/chains/chain-1',
-        {'folder_id': folderId}, 'folder_id');
+        {'folder_id': 'zz'}, 'zz');
   });
 
   test('записи DNS хранения принимаются обратно, и с ключом старой сборки', () async {

@@ -308,7 +308,7 @@ Future<void> _move(
           .requireSub()
           .entries
           .any((e) => e.id == to && e.list is FolderServers)) {
-    throw NotFound('folder: $to');
+    throw BadRequest('field "folder_id": no such folder "$to"');
   }
   final v = (await SettingsStorage.moveChainToFolder(chain.tag, to)).violation;
   if (v != null) {

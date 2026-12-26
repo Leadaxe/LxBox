@@ -17,7 +17,8 @@ const kStrategyFields = {
 };
 
 /// Параметры автовыбора [current] с полями [raw] поверх. Чужое поле, тип или
-/// значение — 400: чтение записи терпимо и молча взяло бы умолчание.
+/// значение — 400: чтение записи терпимо и молча взяло бы умолчание. `null` —
+/// вернуть умолчание.
 Map<String, dynamic> strategyPatch(
     Object? raw, Map<String, dynamic> current, String at) {
   if (raw is! Map) {
@@ -27,6 +28,7 @@ Map<String, dynamic> strategyPatch(
   Never bad(String key, String want) =>
       throw BadRequest('field "$at.$key" must be $want, got ${raw[key]}');
   for (final MapEntry(:key, :value) in raw.entries) {
+    if (value == null) continue;
     switch (key) {
       case 'mode':
         final modes = [for (final m in UrltestMode.values) m.wire];
@@ -52,5 +54,6 @@ Map<String, dynamic> strategyPatch(
         }
     }
   }
-  return {...current, ...raw.cast<String, dynamic>()};
+  return {...current, ...raw.cast<String, dynamic>()}
+    ..removeWhere((_, v) => v == null);
 }

@@ -97,12 +97,25 @@ void main() {
     test('обычный var (не в blocklist) — PUT проходит', () async {
       final req = DebugRequest.forTest(
         method: 'PUT',
-        path: '/settings/vars/some_custom_flag',
-        body: utf8.encode(jsonEncode({'value': 'on'})),
+        path: '/settings/vars/auto_ping_on_start',
+        body: utf8.encode(jsonEncode({'value': 'false'})),
       );
       final r = await settingsHandler(req, ctx());
       expect((r as JsonResponse).status, 200);
-      expect(await SettingsStorage.getVar('some_custom_flag', ''), 'on');
+      expect(await SettingsStorage.getVar('auto_ping_on_start', ''), 'false');
+    });
+
+    test('имя, которого никто не читает, — 400, ничего не записано', () async {
+      for (final key in ['final', 'dns.strategy', 'some_custom_flag']) {
+        final req = DebugRequest.forTest(
+          method: 'PUT',
+          path: '/settings/vars/$key',
+          body: utf8.encode(jsonEncode({'value': 'on'})),
+        );
+        await expectLater(
+            settingsHandler(req, ctx()), throwsA(isA<BadRequest>()));
+        expect(await SettingsStorage.getVar(key, 'нет'), 'нет');
+      }
     });
   });
 

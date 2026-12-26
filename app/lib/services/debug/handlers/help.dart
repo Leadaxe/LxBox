@@ -243,7 +243,9 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
-POST /warp/quick                               WARP quick start headless (the Auto tab of Get WARP): registrations
+POST /warp/quick                               (transport, SNI, address and port of a WARP over MASQUE server: PATCH
+                                                 its raw, see /folders/{id}/members/{idx})
+                                                 WARP quick start headless (the Auto tab of Get WARP): registrations
                                                   (saved accounts reused), 10 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to a NEW folder WARP (WARP 2… if taken; auto-select view).
@@ -730,7 +732,8 @@ DELETE /folders/{id}[?keep_servers=true&target=T&rebuild=true]
 POST   /folders/{id}/members[?rebuild=true]    Add members. Body: exactly one of
                                                  {"input":"<uri|WG-ini|JSON>", "name_fallback"?:"..."} (paste)
                                                  or {"url":"..."} (one-shot snapshot: fetch → static members,
-                                                 URL is not stored, no auto-update)
+                                                 URL is not stored, no auto-update). A list from a file: send its
+                                                 text as "input"
 PATCH  /folders/{id}/members/{idx}[?rebuild=true]
                                                Subset {raw,enabled,detour,tls} and the switches of a server
                                                  (allow_lan and others, as in PATCH /subs/{id}). An auto node
@@ -1018,7 +1021,8 @@ GET /diag/pprof?profile=P&query=Q            pprof snapshot via libbox PProfServ
 PUT    /settings/route_final                   body {"outbound":"..."}
 GET|PUT /settings/node_sort                    body {"mode":"defaultOrder|latencyAsc|nameAsc|manual|", "order"?:["tag",...]};
                                                  another mode → 400
-GET|PUT /settings/enabled_groups               body {"groups":["tag",...]} (config-significant, ?rebuild)
+GET /settings/enabled_groups                   Old list, not used by the build. PUT → 409: use PATCH /directions/{tag}
+                                                 {"enabled": true|false}
 GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,
                                                  system_proxy_enabled} (?rebuild); the names of the answer (proxy_auth_enabled,
                                                  proxy_username, proxy_password) are accepted too;
@@ -1112,7 +1116,11 @@ GET  /backup/export?include=storage,vpn_settings  Pure-data snapshot for restore
                                                  `storage` carries `storage_version`. `from=v0_bak` — `storage` from lxbox_settings.json.v0.bak
                                                  (the 2.23.2-form state at migration; importable by 2.23.2); 404 when there is no copy.
 POST /backup/import?merge=false&rebuild=false  Accepts the same shape export returns (body {storage?, vpn_settings?}).
-                                                 `merge=true` — append/upsert; `rebuild=true` — auto-rebuild config after restore.
+                                                 Meant for a WHOLE export. merge=false (default) replaces everything: a
+                                                 record sent with a part of its fields loses the rest (prefix, interval,
+                                                 HWID, replace…). merge=true only adds what is missing: a subscription or
+                                                 server whose id is already here stays as it is. To change one record use
+                                                 its PATCH. `rebuild=true` — auto-rebuild config after restore.
                                                  A `storage` block without `storage_version` (2.23.2 form) is migrated first:
                                                  `applied.migrated: true` + `applied.migration` {info, warnings}.
 
@@ -1436,7 +1444,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Settings (scoped writes)
     {'method': 'PUT', 'path': '/settings/route_final', 'body': '{"outbound":"..."}', 'description': 'Set route.final outbound'},
     {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"defaultOrder|latencyAsc|nameAsc|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order; another mode → 400'},
-    {'method': 'GET|PUT', 'path': '/settings/enabled_groups', 'body': '{"groups":[...]}', 'description': 'Preset selector membership (config-significant, ?rebuild)'},
+    {'method': 'GET', 'path': '/settings/enabled_groups', 'description': 'Old list, not used by the build; a Direction is turned on and off with PATCH /directions/{tag}'},
     {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,system_proxy_enabled}', 'description': 'VPN/proxy mode vpn|proxy|vpn_proxy, else 400 (config-significant, ?rebuild)'},
     {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': '{url?,timeout_ms?,concurrency?,presets?,groups?}', 'description': 'URLTest defaults; PUT replaces the whole object (groups = per-group overrides map)'},
     {'method': 'GET|PUT|DELETE', 'path': '/settings/ping_options/groups/{tag}', 'body': '{url?,timeout_ms?} (PUT, ≥1 required)', 'description': 'Per-group URLTest override; DELETE clears it'},
@@ -1474,7 +1482,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],

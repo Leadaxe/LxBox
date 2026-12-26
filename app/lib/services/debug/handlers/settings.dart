@@ -221,6 +221,13 @@ Future<DebugResponse> _putEnabledGroups(DebugRequest req, DebugContext ctx) asyn
   final body = strictBody(req, const {'groups'}, ignored: const {'ok'});
   final groups = fieldStringList(body, 'groups');
   if (groups == null) throw const BadRequest('field "groups" (string array) required');
+  // Список старой формы: сборка берёт состав из Направлений, и записанное сюда
+  // до конфига не дошло бы.
+  if ((await SettingsStorage.getDirections()).isNotEmpty) {
+    throw const Conflict('enabled_groups is not used any more: the config is '
+        'built from Directions. Turn one on or off with '
+        'PATCH /directions/{tag} {"enabled": true|false}');
+  }
   await SettingsStorage.saveEnabledGroups(groups.toSet());
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({'ok': true, 'action': 'settings-enabled-groups', 'count': groups.length, ...extras});
@@ -435,7 +442,17 @@ Future<DebugResponse> _putApp(DebugRequest req) async {
 /// У переменной шаблона с закрытым списком годны только его значения: чужое
 /// сборка отдаёт ядру как есть. Список тот же, что на экране настроек.
 Future<void> _checkListedValue(String key, String value) async {
-  final decl = (await TemplateLoader.load()).globalVar(key);
+  final template = await TemplateLoader.load();
+  final decl = template.globalVar(key);
+  // Имя, которого никто не читает, не «готово»: значение никуда не дошло бы.
+  final known = SettingsStorage.allowedVarKeys(template.vars.map((v) => v.name));
+  if (decl?.isInternal ??
+      !known.contains(key) &&
+          !(await SettingsStorage.getAllVars()).containsKey(key)) {
+    throw BadRequest('unknown setting "$key", nothing is written; the names '
+        'and present values: GET /state/vars, the DNS ones are dns_final, '
+        'dns_strategy, dns_default_domain_resolver');
+  }
   if (decl == null || decl.acceptsValue(value)) return;
   throw BadRequest(
       '$key must be one of: ${listedValuesText(decl.optionValues)}');

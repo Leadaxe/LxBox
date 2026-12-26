@@ -179,6 +179,11 @@ void main() {
     expect(next['tag'], 'Top');
     expect(next['strategy']['interval'], '5m');
     expect(next['strategy']['tolerance'], 70);
+    final reset = await call('PATCH', '/groups/Top', {
+      'strategy': {'interval': null},
+    });
+    expect(reset['strategy']['interval'], '15m');
+    expect(reset['strategy']['tolerance'], 70);
     expect(next['members'].last, {'type': 'direction', 'tag': 'europe'});
     expect(await call('GET', '/groups'), hasLength(1));
     // Detour через группу и её удаление.
@@ -291,7 +296,7 @@ void main() {
     final out = await call('PATCH', '/chains/hops', {'folder_id': null});
     expect((out as Map).containsKey('folder_id'), isFalse);
     expect(await refused('PATCH', '/chains/hops', {'folder_id': 'zz'}),
-        startsWith('404'));
+        contains('no such folder'));
   });
 
   test('правило: дерево условий, «не», период обновления набора', () async {
@@ -362,6 +367,9 @@ void main() {
     expect(await refused('PUT', '/settings/app', {'theme': 'blue'}),
         contains('system, light, dark'));
     expect(await refused('PUT', '/settings/app', {}), contains('at least one'));
+    // Список старой формы до конфига не доходит.
+    expect(await refused('PUT', '/settings/enabled_groups', {'groups': []}),
+        contains('PATCH /directions/{tag}'));
     await call('PUT', '/settings/vars/node_list_two_columns', {'value': 'false'});
     expect(SettingsStorage.nodeListTwoColumns.value, isFalse);
     await call('DELETE', '/settings/vars/node_list_two_columns');
