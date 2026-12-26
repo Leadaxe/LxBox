@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/dns_ref.dart';
@@ -15,7 +16,9 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/direction_facts.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -80,6 +83,138 @@ void main() {
     final list = (r as JsonResponse).body as List;
     expect(list, hasLength(1));
     expect((list.single as Map)['tag'], 'vpn-1');
+  });
+
+  test('выходы: без VPN из собранного конфига, с ним — из работающего; '
+      'не знаем — null, а не ноль', () async {
+    await SettingsStorage.setDirections([
+      const Direction(tag: 'vpn-1', label: 'VPN ①'),
+      const Direction(tag: 'off', label: 'Off', enabled: false),
+      const Direction(tag: 'none', label: 'None'),
+    ]);
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      SettingsStorage.configDirty = false;
+      home.dispose();
+    });
+    SettingsStorage.configDirty = false;
+    String config(int n) => jsonEncode({
+          'outbounds': [
+            {'type': 'selector', 'tag': 'vpn-1',
+             'outbounds': [for (var i = 0; i < n; i++) 's$i']},
+            {'type': 'selector', 'tag': 'none', 'outbounds': <String>[]},
+          ],
+        });
+    Future<Map<String, List<Object?>>> got() async => {
+          for (final d in ((await directionsHandler(
+                  req('GET', '/directions'), ctx())) as JsonResponse).body as List)
+            '${(d as Map)['tag']}': [
+              d['exit_count'], d['exits_from'], (d['exits'] as List?)?.length,
+              d['config_stale'],
+            ],
+        };
+
+    expect((await got())['vpn-1'], [null, '', null, null], reason: 'не собирали');
+    home.debugSetConfigRaw(config(60));
+    expect(await got(), {
+      'vpn-1': [60, 'config', 50, null],
+      'off': [null, '', null, null],
+      'none': [0, 'config', 0, null],
+    });
+    final one = asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
+    expect(one['exits'], [for (var i = 0; i < 60; i++) 's$i']);
+    SettingsStorage.configDirty = true;
+    expect((await got())['vpn-1'], [60, 'config', 50, true]);
+    SettingsStorage.configDirty = false;
+    home
+      ..debugSeedNodeState(group: 'vpn-1', activeNode: 's0')
+      ..debugSetRunningConfigRaw(config(2));
+    expect((await got())['vpn-1'], [2, 'core', 2, null]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 's0', tunnelUp: false);
+    expect((await got())['vpn-1'], [60, 'config', 50, null]);
+  });
+
+  test('ответ GET уходит обратно в PATCH и POST: сведения о работе '
+      'пропускаются и не хранятся', () async {
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      SettingsStorage.configDirty = false;
+      home.dispose();
+    });
+    final config = jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'vpn-1', 'outbounds': ['vpn-1-auto', 'nl']},
+      ],
+    });
+    home
+      ..debugSetConfigRaw(config)
+      ..debugSetCcGroups([
+        const CcGroup(
+            tag: 'vpn-1', type: 'Selector', selectable: true,
+            selected: 'vpn-1-auto', isExpand: false, items: []),
+      ]);
+    Future<List<Object?>> stored() async =>
+        (await SettingsStorage.exportRaw())['directions'] as List;
+    for (final on in [true, false]) {
+      home.debugSeedNodeState(
+          group: 'vpn-1', activeNode: 'vpn-1-auto', tunnelUp: on);
+      if (on) home.debugSetRunningConfigRaw(config);
+      SettingsStorage.configDirty = true;
+      final shown =
+          asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
+      expect({...shown.keys}.intersection(kDirectionFacts),
+          on ? kDirectionFacts : kDirectionFacts.difference({'auto_selected'}));
+      final before = jsonEncode(await stored());
+      await directionsHandler(
+          req('PATCH', '/directions/vpn-1', body: shown), ctx());
+      expect(jsonEncode(await stored()), before);
+      await directionsHandler(
+          req('POST', '/directions', body: {...shown, 'tag': 'copy-$on'}), ctx());
+      final copy = (await stored()).last as Map;
+      expect(copy['tag'], 'copy-$on');
+      expect({...copy.keys}.intersection(kDirectionFacts), isEmpty);
+    }
+  });
+
+  test('auto_selected: выбран ли автоузел; не знаем — поля нет', () async {
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    Future<List<Object?>> got() async => [
+          for (final r in [
+            ((await directionsHandler(req('GET', '/directions'), ctx()))
+                as JsonResponse).body as List,
+            [asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()))],
+          ])
+            (r.single as Map).containsKey('auto_selected')
+                ? (r.single as Map)['auto_selected']
+                : 'absent',
+        ];
+    void groups(List<String> selected) => home.debugSetCcGroups([
+          for (final s in selected)
+            CcGroup(
+                tag: 'vpn-1', type: 'Selector', selectable: true, selected: s,
+                isExpand: false, items: const []),
+        ]);
+
+    expect(await got(), ['absent', 'absent']);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl');
+    expect(await got(), ['absent', 'absent'], reason: 'групп ещё нет');
+    groups(['']);
+    expect(await got(), ['absent', 'absent']);
+    groups(['vpn-1-auto']);
+    expect(await got(), [true, true]);
+    groups(['nl']);
+    expect(await got(), [false, false]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl', tunnelUp: false);
+    expect(await got(), ['absent', 'absent'], reason: 'VPN выключен');
   });
 
   test(

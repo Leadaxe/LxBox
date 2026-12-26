@@ -460,7 +460,14 @@ other → 500; the code is the first word of error.message. App routing changes 
 
 === Directions CRUD (routing directions) ===
 
-GET    /directions                               List directions (storage shape, snake_case)
+GET    /directions                               List directions (storage shape, snake_case) + read-only facts:
+                                                 exit_count, exits (tags, up to 50; up to 1000 for one
+                                                 direction) and exits_from: core = the running core, config =
+                                                 the last built config (VPN off); null = not known: the
+                                                 direction is off or no config yet. config_stale: the settings
+                                                 are newer, POST /action/rebuild-config brings the list up to
+                                                 date. auto_selected: true = its auto node is selected now,
+                                                 false = another exit; absent = VPN off or not known yet
 GET    /directions/{tag}                         Single direction (tag = the direction's outbound tag,
                                                  e.g. vpn-1 or a custom one)
 POST   /directions[?rebuild=true]                Create. Body optional: {"label":"...","tag":"..."} plus any
@@ -1232,7 +1239,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/assistant/exit', 'body': '{direction (tag), exit}', 'description': 'Select the exit in the running core (until restart) → {direction, exit, changed}'},
     {'method': 'POST', 'path': '/assistant/connection', 'body': '{id, enabled}', 'description': 'Turn a WG/AWG/OpenVPN/OpenConnect/Tailscale connection on/off, rebuild, reload; on + tunnel down → headless start → {status, summary, changed, reload_pending?, vpn_started?, needs_consent?}. Errors: not_found 404, invalid_argument 400, vpn_off|busy|locked|source_off 409, other 500'},
     // Directions CRUD (routing directions)
-    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case)'},
+    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case) + read-only facts: exit_count, exits (tags, up to 50; up to 1000 for one direction), exits_from: core = the running core, config = the last built config (VPN off); null = not known: the direction is off or no config yet; config_stale = the settings are newer, POST /action/rebuild-config brings the list up to date; auto_selected: true = its auto node is selected now, false = another exit; absent = VPN off or not known yet'},
     {'method': 'GET', 'path': '/directions/{tag}', 'description': "Single direction (tag = the direction's outbound tag, e.g. vpn-1 or a custom one)"},
     {'method': 'POST', 'path': '/directions', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"label":"...","tag":"..."} + any PATCH field', 'description': 'Create direction. No tag → first free vpn-N; a custom tag is accepted as-is. No cap on the number of directions. Rejected tag → 409 with the machine reason: empty|reserved|duplicate|auto_twin.'},
     {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},

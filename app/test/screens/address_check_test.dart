@@ -263,6 +263,29 @@ void main() {
     expect(dnsStepAnswer(ConnectionTestTrace()), isNull);
   });
 
+  test('DNS дал адрес — этап прошёл, хотя запрос HTTPS или AAAA не удался', () {
+    TestStage q(int id, String type, {String? answer}) => TestStage(
+        id: id, kind: 'app_dns',
+        result: answer == null ? StageResult.failed : StageResult.ok,
+        attrs: [
+          (key: 'type', value: type),
+          if (answer != null) (key: 'answer', value: answer),
+        ]);
+    StageResult dns(List<TestStage> stages) {
+      final t = ConnectionTestTrace();
+      stages.forEach(t.applyStage);
+      t.applyStage(const TestStage(id: 9, kind: 'dial', result: StageResult.failed));
+      t.result = const TestResult(rootCause: 9);
+      return stepResult(t, urlCheckSteps(t)[UrlCheckStep.dns]!);
+    }
+
+    final a = q(1, 'A', answer: 'A 60 192.0.2.1');
+    expect(dns([a, q(2, 'HTTPS'), q(3, 'AAAA')]), StageResult.ok);
+    expect(dns([q(1, 'A'), q(3, 'AAAA', answer: 'AAAA 60 2001:db8::1')]),
+        StageResult.ok);
+    expect(dns([q(1, 'A'), q(2, 'HTTPS'), q(3, 'AAAA')]), StageResult.failed);
+  });
+
   test('этап с упавшей стадией не зелёный, даже если причина в другом', () {
     ConnectionTestTrace trace(StageResult dns, StageResult dial, TestResult r) {
       final t = ConnectionTestTrace();

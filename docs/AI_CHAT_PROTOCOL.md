@@ -64,7 +64,7 @@ stays agreed until the end of the conversation.
 
 | Kind | What it contains |
 |---|---|
-| `config` | App settings: servers with addresses, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent, unless it is on a public site or has more than 500 servers |
+| `config` | App settings: servers with addresses, Directions with the names of their servers, rules, subscriptions, DNS. Keys and passwords are replaced by labels, also inside links; of a subscription link only the host is sent, unless it is on a public site or has more than 500 servers |
 | `logs` | The error log, as it is. It may contain addresses of sites and servers |
 | `apps` | Installed apps: package name and title |
 | `device` | Device model, Android version, app and core version, battery optimisation state |
