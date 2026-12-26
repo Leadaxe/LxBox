@@ -36,6 +36,7 @@
 - **WireGuard:** two settings that do nothing on the new core, **Datagrams per read** and **MTU-sized send buffers**, are gone.
 - **AI chat asks about a link in your message:** send it as it is or cut it out. **Always trust** turns the question off. Links to public sites, such as GitHub and Wikipedia, are visible to the chat whole.
 - **AI chat sees every server:** whether it is on, whether it got into the config and why not. It no longer says there are no servers when the VPN is off.
+- **AI chat knows the servers of every Direction** with the VPN off too.
 - **AI chat can send all your servers whole**, if the chat server asks for them: each goes with its settings, keys are hidden. The link of a list with more than 500 servers goes open, without a password.
 - **Names and addresses of Wi-Fi networks** are no longer sent by the AI chat.
 - **Your own model works only over `https://`.** An `http://` address, also in the home network, is refused; a model saved with one is turned off.
@@ -80,6 +81,7 @@
 - **WireGuard:** убраны две настройки, которые на новом ядре ничего не делают: «Датаграмм за одно чтение» и «Буферы отправки по MTU».
 - **AI-чат спрашивает о ссылке в вашем сообщении:** отправить с ней или вырезать. «Всегда доверять» отключает вопрос. Ссылки на открытые сайты, например GitHub и Википедию, чат видит целиком.
 - **AI-чат видит все серверы:** включён ли каждый, попал ли в конфиг и почему нет. При выключенном VPN он больше не говорит, что серверов нет.
+- **AI-чат знает серверы каждого направления** и при выключенном VPN.
 - **AI-чат может отправить все ваши серверы целиком**, если их запросит сервер чата: каждый уходит со своими настройками, ключи скрыты. Ссылка списка, где больше 500 серверов, уходит открытой, без пароля.
 - **Имена и адреса сетей Wi-Fi** AI-чат больше не отправляет.
 - **Своя модель работает только по `https://`.** Адрес `http://`, в том числе в домашней сети, не принимается; сохранённая с ним модель выключается.
