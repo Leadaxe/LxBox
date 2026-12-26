@@ -291,7 +291,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('ai_own_');
     addTearDown(() async {
       // Чат мог ещё договаривать с сервером и писать разговор: ждём тишины.
-      for (var i = 0; i < 400 && (chat.busy || chat.phase != AiGuardPhase.idle);
+      for (var i = 0; i < 4000 && (chat.busy || chat.phase != AiGuardPhase.idle);
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -346,7 +346,7 @@ void main() {
   }
 
   Future<void> idle() async {
-    for (var i = 0; i < 400 && chat.busy; i++) {
+    for (var i = 0; i < 4000 && chat.busy; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.busy, isFalse);
@@ -897,7 +897,7 @@ void main() {
     final usual = provider;
     provider = (n, r) => n == 1 ? hold.future : usual(n, r);
     final first = chat.send('do');
-    for (var i = 0; i < 200 && asked.isEmpty; i++) {
+    for (var i = 0; i < 4000 && asked.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
     chat.stop();

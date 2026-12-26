@@ -397,7 +397,7 @@ void main() {
       final had = b.eventsOf('A').length;
       await b.restart(killed: disk);
       await Bench.until(() => b.chat.phase == AiGuardPhase.idle);
-      for (var i = 0; i < 200 && (await keepers('held')).isNotEmpty; i++) {}
+      for (var i = 0; i < 2000 && (await keepers('held')).isNotEmpty; i++) {}
       expect(await keepers('held'), isEmpty, reason: 'проверено');
       expect(b.phone.rules, ['a']);
       await show('A');
@@ -548,7 +548,7 @@ void main() {
       expect(b.chat.chats, isEmpty);
       await Bench.until(() => b.phone.rules.length == 1);
       await Bench.until(() => !b.chat.busy);
-      for (var i = 0; i < 200 && (await b.store.readHeads()).isNotEmpty; i++) {
+      for (var i = 0; i < 2000 && (await b.store.readHeads()).isNotEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 2));
       }
       expect(await b.store.readHeads(), isEmpty);

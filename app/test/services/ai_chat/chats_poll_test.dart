@@ -27,8 +27,7 @@ void main() {
   /// Дать прошедшему сроку сработать.
   Future<void> polled(int n) async {
     await Bench.until(() => b.polls.length >= n, 'опрос $n');
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    await b.chat.saved;
+    await b.quiet();
   }
 
   List<AiMessageEntry> messages() =>
@@ -126,8 +125,7 @@ void main() {
       b.clock = b.clock.add(after);
       b.chat.appShown(false);
       b.chat.appShown(true);
-      await Future<void>.delayed(const Duration(milliseconds: 25));
-      await b.chat.saved;
+      await b.quiet();
     }
 
     /// Закрыть приложение и открыть через [after].
@@ -224,7 +222,7 @@ void main() {
       await wait();
       expect(b.polls, hasLength(2));
       b.chat.vpnConnected();
-      await wait();
+      await polled(3);
       expect(b.polls, hasLength(3));
       b.chat.vpnConnected();
       await wait();
@@ -260,8 +258,7 @@ void main() {
       await wait();
       expect(b.polls, hasLength(1), reason: 'приложение ещё не на экране');
       await show();
-      await polled(2);
-      await wait();
+      await polled(3);
       expect(b.polls, hasLength(3));
       await wait();
       expect(b.polls, hasLength(3), reason: 'повтор один');

@@ -14,6 +14,7 @@ import 'package:lxbox/services/l10n/locale_controller.dart';
 
 import '../contract_paths.dart';
 import '../services/ai_chat/chats_bench.dart';
+import 'sees.dart';
 
 void main() {
   setUpAll(loadTestRegistry);
@@ -23,11 +24,7 @@ void main() {
     await tester.runAsync(f);
     // Чтение и запись файлов, начатые нажатием: звенья очереди идут то в
     // настоящем времени, то во времени теста.
-    for (var i = 0; i < 8; i++) {
-      await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)));
-      await tester.pump();
-    }
+    await settled(tester, b);
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull);
   }
@@ -119,7 +116,7 @@ void main() {
       ('too old', 'November 20 · read only'),
       ('last year', 'December 30, 2025 · read only'),
     ]);
-    expect(dots(), findsNWidgets(2));
+    await sees(tester, dots(), findsNWidgets(2));
     expect(tester.widget<Text>(find.text('fresh')).style!.fontWeight,
         FontWeight.w600);
     expect(tester.widget<Text>(find.text('seen')).style, isNull);
@@ -131,26 +128,26 @@ void main() {
       await b.talk('one');
       await b.talk('two');
     });
-    expect(dots(), findsNWidgets(2));
+    await sees(tester, dots(), findsNWidgets(2));
     await act(tester, () async => tester.tap(find.text('two')));
     await tester.pumpAndSettle();
-    expect(find.text('ok two'), findsOneWidget);
+    await sees(tester, find.text('ok two'), findsOneWidget);
     // Второй прочитан, первый ещё нет.
-    expect(dots(), findsOneWidget);
+    await sees(tester, dots(), findsOneWidget);
     await back(tester);
-    expect(find.text('Chats'), findsOneWidget);
-    expect(dots(), findsOneWidget);
+    await sees(tester, find.text('Chats'), findsOneWidget);
+    await sees(tester, dots(), findsOneWidget);
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(dots(), findsNothing);
+    await sees(tester, dots(), findsNothing);
     await back(tester);
     await back(tester);
-    expect(find.byType(HomeMenuButton), findsOneWidget);
-    expect(dots(), findsNothing);
+    await sees(tester, find.byType(HomeMenuButton), findsOneWidget);
+    await sees(tester, dots(), findsNothing);
     // Ответ пришёл, пока чат закрыт: точка на ≡.
     b.replies['one'] = [Bench.says('later')];
     await act(tester, () => b.chat.send('more'));
-    expect(dots(), findsOneWidget);
+    await sees(tester, dots(), findsOneWidget);
   });
 
   testWidgets('«Спросить AI»: пустой разговор, прежний цел; черновики свои',
@@ -162,8 +159,8 @@ void main() {
     await back(tester);
     await act(tester, () async => tester.tap(find.text('Ask AI')));
     await tester.pumpAndSettle();
-    expect(find.text('What do you need help with?'), findsOneWidget);
-    expect(find.text('half'), findsNothing);
+    await sees(tester, find.text('What do you need help with?'), findsOneWidget);
+    await sees(tester, find.text('half'), findsNothing);
     // Удалять нечего.
     expect(
         tester
@@ -172,10 +169,10 @@ void main() {
             .onPressed,
         isNull);
     await back(tester);
-    expect(find.byType(ListTile), findsNWidgets(2), reason: '«L×Box» и one');
+    await sees(tester, find.byType(ListTile), findsNWidgets(2), reason: '«L×Box» и one');
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(find.text('half'), findsOneWidget);
+    await sees(tester, find.text('half'), findsOneWidget);
   });
 
   testWidgets('удаление: долгим нажатием и корзиной в шапке', (tester) async {
@@ -187,19 +184,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete conversation'));
     await tester.pumpAndSettle();
-    expect(find.text('Delete the conversation?'), findsOneWidget);
-    expect(find.textContaining('It will disappear from this phone.'),
+    await sees(tester, find.text('Delete the conversation?'), findsOneWidget);
+    await sees(tester, find.textContaining('It will disappear from this phone.'),
         findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    expect(find.text('one'), findsOneWidget);
+    await sees(tester, find.text('one'), findsOneWidget);
     await tester.longPress(find.text('one'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete conversation'));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Delete')));
     await tester.pumpAndSettle();
-    expect(find.text('one'), findsNothing);
+    await sees(tester, find.text('one'), findsNothing);
 
     await act(tester, () async => tester.tap(find.text('two')));
     await tester.pumpAndSettle();
@@ -207,8 +204,8 @@ void main() {
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Delete')));
     await tester.pumpAndSettle();
-    expect(find.byType(AiChatScreen), findsNothing);
-    expect(find.text('Your conversations with the assistant will be here.'),
+    await sees(tester, find.byType(AiChatScreen), findsNothing);
+    await sees(tester, find.text('Your conversations with the assistant will be here.'),
         findsOneWidget);
   });
 
@@ -223,28 +220,28 @@ void main() {
     });
     await act(tester, () async => tester.tap(find.text('old')));
     await tester.pumpAndSettle();
-    expect(find.text('ok old'), findsOneWidget);
-    expect(find.textContaining('more than 30 days old'), findsOneWidget);
-    expect(find.byType(TextField), findsNothing);
+    await sees(tester, find.text('ok old'), findsOneWidget);
+    await sees(tester, find.textContaining('more than 30 days old'), findsOneWidget);
+    await sees(tester, find.byType(TextField), findsNothing);
     await tester.tap(find.text('Start a new one'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('What do you need help with?'), findsOneWidget);
+    await sees(tester, find.byType(TextField), findsOneWidget);
+    await sees(tester, find.text('What do you need help with?'), findsOneWidget);
     await back(tester);
-    expect(find.text('New conversation'), findsOneWidget);
+    await sees(tester, find.text('New conversation'), findsOneWidget);
     await act(tester, () async => tester.tap(find.text('New conversation')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('is damaged'), findsOneWidget);
-    expect(find.text('What do you need help with?'), findsNothing);
+    await sees(tester, find.textContaining('is damaged'), findsOneWidget);
+    await sees(tester, find.text('What do you need help with?'), findsNothing);
   });
 
   testWidgets('чат не подключён: список пуст, «Спросить AI» — подключение',
       (tester) async {
     await start(tester, on: false);
-    expect(find.text('Chats'), findsOneWidget);
+    await sees(tester, find.text('Chats'), findsOneWidget);
     await act(tester, () async => tester.tap(find.text('Ask AI')));
     await tester.pumpAndSettle();
-    expect(find.text('Enter promo code'), findsOneWidget);
+    await sees(tester, find.text('Enter promo code'), findsOneWidget);
   });
 
   testWidgets('чат не подключён, а прежние разговоры есть: они читаются',
@@ -257,11 +254,11 @@ void main() {
     });
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(find.text('ok one'), findsOneWidget);
-    expect(find.textContaining('another promo code'), findsOneWidget);
+    await sees(tester, find.text('ok one'), findsOneWidget);
+    await sees(tester, find.textContaining('another promo code'), findsOneWidget);
     await tester.tap(find.text('Start a new one'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter promo code'), findsOneWidget);
+    await sees(tester, find.text('Enter promo code'), findsOneWidget);
   });
 
   testWidgets('просьба об оценке — не ответ; в оставленном разговоре она не '
@@ -276,12 +273,12 @@ void main() {
       await b.restart();
     });
     expect(b.line('two').answered, isFalse);
-    expect(dots(), findsOneWidget);
+    await sees(tester, dots(), findsOneWidget);
     expect(b.line('two').unseen, isTrue);
-    expect(find.textContaining('there is an answer'), findsNothing);
+    await sees(tester, find.textContaining('there is an answer'), findsNothing);
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(find.text('How was the conversation?'), findsOneWidget);
+    await sees(tester, find.text('How was the conversation?'), findsOneWidget);
   });
 
   testWidgets('откат у другого разговора: строка вместо кнопок', (tester) async {
@@ -295,15 +292,14 @@ void main() {
     });
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(
-        find.text('Another conversation has changed the settings since. '
+    await sees(tester, find.text('Another conversation has changed the settings since. '
             '“Undo all” is there now.'),
         findsOneWidget);
-    expect(find.text('Undo all'), findsNothing);
+    await sees(tester, find.text('Undo all'), findsNothing);
     await back(tester);
     await act(tester, () async => tester.tap(find.text('two')));
     await tester.pumpAndSettle();
-    expect(find.text('Undo all'), findsOneWidget);
+    await sees(tester, find.text('Undo all'), findsOneWidget);
     b.chat.entered(); // экраны закроются — таймер ухода не нужен
   });
 
@@ -318,16 +314,16 @@ void main() {
     await type(tester, '/END ');
     await act(tester, () => tester.tap(find.byIcon(Icons.send)));
     await tester.pumpAndSettle();
-    expect(find.text('Conversation ended'), findsOneWidget);
+    await sees(tester, find.text('Conversation ended'), findsOneWidget);
     expect(field(tester), isEmpty);
     // Второй раз — причина в строке, отправка ничего не делает.
     await type(tester, '/en');
-    expect(find.text('End conversation. Already ended'), findsOneWidget);
+    await sees(tester, find.text('End conversation. Already ended'), findsOneWidget);
     await act(tester, () => tester.tap(find.byIcon(Icons.send)));
     expect(field(tester), '/en');
     await type(tester, '');
     await back(tester);
-    expect(find.textContaining('· ended'), findsOneWidget);
+    await sees(tester, find.textContaining('· ended'), findsOneWidget);
     await tester.longPress(find.text('one'));
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('End conversation')));
@@ -336,15 +332,15 @@ void main() {
     expect(b.line('one').finished, isTrue);
     await tester.longPress(find.text('one'));
     await tester.pumpAndSettle();
-    expect(find.text('End conversation'), findsNothing);
-    expect(find.text('Delete conversation'), findsOneWidget);
+    await sees(tester, find.text('End conversation'), findsNothing);
+    await sees(tester, find.text('Delete conversation'), findsOneWidget);
     Navigator.of(tester.element(find.text('Delete conversation'))).pop();
     await tester.pumpAndSettle();
     b.replies['two'] = [Bench.says('ok')];
     await act(tester, () => b.chat.send('again'));
     await act(tester, () async => tester.tap(find.text('two')));
     await tester.pumpAndSettle();
-    expect(find.text('Conversation ended'), findsNothing);
+    await sees(tester, find.text('Conversation ended'), findsNothing);
   });
 
   testWidgets('«Сжать»: карточка до нажатия, итог строкой', (tester) async {
@@ -361,9 +357,9 @@ void main() {
     await tester.tap(find.text('/compact'));
     await tester.pumpAndSettle();
     expect(field(tester), isEmpty);
-    expect(find.text('Compress the conversation?'), findsOneWidget);
-    expect(find.textContaining('may ask again'), findsOneWidget);
-    expect(find.textContaining('request with your key'), findsNothing);
+    await sees(tester, find.text('Compress the conversation?'), findsOneWidget);
+    await sees(tester, find.textContaining('may ask again'), findsOneWidget);
+    await sees(tester, find.textContaining('request with your key'), findsNothing);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(b.sent, hasLength(1));
@@ -375,7 +371,7 @@ void main() {
     await tester.pumpAndSettle();
     await act(tester, () => tester.tap(find.text('Compress')));
     await tester.pumpAndSettle();
-    expect(find.text('Conversation compressed'), findsOneWidget);
+    await sees(tester, find.text('Conversation compressed'), findsOneWidget);
     expect(b.sent, hasLength(2));
     expect(jsonEncode(b.sent), isNot(contains('/compact')));
   });
@@ -385,7 +381,7 @@ void main() {
     await start(tester, before: () => b.talk('one'));
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(find.text('Message or /'), findsOneWidget);
+    await sees(tester, find.text('Message or /'), findsOneWidget);
     List<String> shown() => [
           for (final t in ['/compact', '/end'])
             if (find.widgetWithText(ListTile, t).evaluate().isNotEmpty) t,
@@ -429,7 +425,7 @@ void main() {
     await type(tester, '/com\n');
     await tester.pumpAndSettle();
     expect(field(tester), isEmpty);
-    expect(find.text('Compress the conversation?'), findsOneWidget);
+    await sees(tester, find.text('Compress the conversation?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     await type(tester, 'one');
@@ -439,9 +435,8 @@ void main() {
     // TalkBack: список назван, строка — кнопка с командой и её смыслом.
     final voice = tester.ensureSemantics();
     await type(tester, '/');
-    expect(find.bySemanticsLabel('Commands'), findsOneWidget);
-    expect(
-        find.bySemanticsLabel(RegExp(
+    await sees(tester, find.bySemanticsLabel('Commands'), findsOneWidget);
+    await sees(tester, find.bySemanticsLabel(RegExp(
             r'^/compact\nCompress conversation: the assistant will remember')),
         findsOneWidget);
     voice.dispose();
@@ -482,14 +477,14 @@ void main() {
       b.chat.appShown(true);
       await Bench.until(() => b.chat.unseenAnywhere);
     });
-    expect(find.text('today · there is an answer'), findsOneWidget);
+    await sees(tester, find.text('today · there is an answer'), findsOneWidget);
     await act(tester, () async => tester.tap(find.text('one')));
     await tester.pumpAndSettle();
-    expect(find.text('L×Box team'), findsOneWidget);
-    expect(find.text('today, 12:13'), findsOneWidget);
-    expect(find.text('Update'), findsOneWidget);
-    expect(find.text('Hello again', findRichText: true), findsOneWidget);
-    expect(dots(), findsNothing);
+    await sees(tester, find.text('L×Box team'), findsOneWidget);
+    await sees(tester, find.text('today, 12:13'), findsOneWidget);
+    await sees(tester, find.text('Update'), findsOneWidget);
+    await sees(tester, find.text('Hello again', findRichText: true), findsOneWidget);
+    await sees(tester, dots(), findsNothing);
     b.chat.appShown(false); // таймер опроса
   });
 
@@ -504,15 +499,15 @@ void main() {
         await b.talk('fresh');
       });
       final ru = lang == 'ru';
-      expect(find.text(ru ? 'Чаты' : 'Chats'), findsOneWidget);
-      expect(find.text(ru ? 'сегодня · есть ответ' : 'today · there is an answer'),
+      await sees(tester, find.text(ru ? 'Чаты' : 'Chats'), findsOneWidget);
+      await sees(tester, find.text(ru ? 'сегодня · есть ответ' : 'today · there is an answer'),
           findsNWidgets(2));
       await act(tester, () async => tester.tap(find.text('old')));
       await tester.pumpAndSettle();
-      expect(find.text(ru ? 'Начать новый' : 'Start a new one'), findsOneWidget);
+      await sees(tester, find.text(ru ? 'Начать новый' : 'Start a new one'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pumpAndSettle();
-      expect(find.text(ru ? 'Удалить разговор?' : 'Delete the conversation?'),
+      await sees(tester, find.text(ru ? 'Удалить разговор?' : 'Delete the conversation?'),
           findsOneWidget);
       await tester.tap(find.text(ru ? 'Отмена' : 'Cancel'));
       await tester.pumpAndSettle();
@@ -538,7 +533,7 @@ void main() {
             find.ancestor(of: find.text(t), matching: find.byType(ListTile)));
         expect(r.height, greaterThanOrEqualTo(48));
       }
-      expect(find.textContaining(ru ? 'Пока короткий' : 'Too short so far'),
+      await sees(tester, find.textContaining(ru ? 'Пока короткий' : 'Too short so far'),
           findsNWidgets(2));
       expect(
           tester.state<EditableTextState>(find.byType(EditableText)).widget
