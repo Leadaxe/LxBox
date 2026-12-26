@@ -187,11 +187,13 @@ void main() {
   /// Дать дойти записи на диск: пока крутится индикатор, pumpAndSettle не
   /// кончается, а сколько идёт запись, зависит от машины.
   Future<void> quiet(WidgetTester tester) async {
-    for (var i = 0; i < 200; i++) {
+    for (var i = 0; i < 1000; i++) {
+      var saved = false;
+      chat.saved.whenComplete(() => saved = true);
       await act(tester,
           () => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 100)); // анимация
-      if (i >= 5 && find.byWidgetPredicate((w) => w is ProgressIndicator)
+      if (i >= 5 && saved && find.byWidgetPredicate((w) => w is ProgressIndicator)
           .evaluate().isEmpty) {
         break;
       }
@@ -1582,11 +1584,14 @@ void main() {
     const done = {'items': [{'type': 'text', 'text': 'Done'}], 'done': true};
     // Перед вопросом читаются настройки с диска.
     Future<void> press(Finder f) async {
-      await act(tester, () async {
-        await tester.tap(f);
-        await Future<void>.delayed(const Duration(milliseconds: 120));
-      });
-      await tester.pumpAndSettle();
+      await act(tester, () => tester.tap(f));
+      await quiet(tester);
+    }
+    Future<void> sent(int n) async {
+      final said = chat.entries.whereType<AiUserEntry>();
+      await soon(tester, () => said.length == n);
+      expect(said, hasLength(n));
+      await quiet(tester);
     }
 
     Future<void> type(String t) async {
@@ -1606,7 +1611,7 @@ void main() {
     replies = [done];
     await press(find.byTooltip('Send'));
     await press(find.text('Cut out'));
-    expect(chat.entries.whereType<AiUserEntry>(), hasLength(1));
+    await sent(1);
 
     // О другой ссылке спросят снова; «Всегда доверять» — последний раз.
     replies = [done];
@@ -1617,11 +1622,12 @@ void main() {
         tester.widget<TextButton>(find.widgetWithText(TextButton, 'Cut out')).onPressed,
         isNull);
     await press(find.text('Send with it'));
+    await sent(2);
     expect(chat.permissions.links, isTrue);
     replies = [done];
     await type('and ${link}3');
     await sees(tester, find.text('Your message has a link'), findsNothing);
-    expect(chat.entries.whereType<AiUserEntry>(), hasLength(3));
+    await sent(3);
   });
 
   testWidgets('галка «через сервер» — у Google, у своего адреса её нет',
