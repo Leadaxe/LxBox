@@ -138,7 +138,7 @@ class _DnsToolState extends State<DnsTool> {
         trailing: ok
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 if (a.elapsedMs case final ms?)
-                  Text('$ms ms', style: small), // l10n-exempt: unit
+                  Text(getLocalText.s("%d ms", ms), style: small),
                 Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
               ])
             : null,

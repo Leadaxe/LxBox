@@ -49,7 +49,8 @@ class ToolField extends StatelessWidget {
             errorText: error,
             errorMaxLines: 3,
             filled: true,
-            border: OutlineInputBorder(
+            // Не Outline: у него подпись встаёт на границу, а рамки здесь нет.
+            border: UnderlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide.none),
             suffixIcon: ValueListenableBuilder(

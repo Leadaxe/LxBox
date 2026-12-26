@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../config/consts.dart' show kDirectOutboundTag;
 import '../../controllers/home_controller.dart';
 import '../../services/app_info_cache.dart';
 import '../../services/diagnostics/connection_test.dart';
@@ -407,7 +408,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     showSnack(getLocalText.s("Copied to clipboard"));
   }
 
-  String _name(String tag) => _names[tag] ?? tag;
+  String _name(String tag) => tag == kDirectOutboundTag
+      ? getLocalText.s("Directly")
+      : _names[tag] ?? tag;
 
   static String _depthName(ConnectionTestDepth d) => switch (d) {
         ConnectionTestDepth.http => getLocalText.s("Full"),
@@ -557,7 +560,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           label: _running
               ? getLocalText.s("Stop")
               : trace == null
-                  ? getLocalText.s("Check")
+                  ? getLocalText.s("Check the site")
                   : getLocalText.s("Check again"),
           onPressed: _running
               ? () => setState(_stop)
@@ -728,11 +731,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   List<Widget> _step(BuildContext context, ConnectionTestTrace trace,
       UrlCheckStep step, ConnectionTestTrace part) {
-    final failed = trace.result != null &&
+    final result = stepResult(trace, part);
+    final cause = trace.result != null &&
         part.stage(trace.result!.rootCause) != null;
     final focused = _focus.any((id) => part.stage(id) != null);
-    // Упавший этап раскрыт сам; нажатие меняет.
-    final open = (failed || focused) != _openSteps.contains(step);
+    // Этап с причиной отказа раскрыт сам; нажатие меняет.
+    final open = (cause || focused) != _openSteps.contains(step);
     final ms = stepMs(part);
     final reply = step == UrlCheckStep.reply &&
             _savedAt == null &&
@@ -746,13 +750,13 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         onTap: () => setState(() =>
             _openSteps.contains(step) ? _openSteps.remove(step) : _openSteps.add(step)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (failed)
+          if (result == StageResult.failed)
             ToneText(getLocalText.s("Failed"), BlockTone.error)
           else if (_running &&
               part.stages.any((s) => s.result == StageResult.running))
             const ToolSpinner()
-          else if (ms > 0)
-            ToneText('$ms ms', BlockTone.ok), // l10n-exempt: unit
+          else if (ms > 0 && result == StageResult.ok)
+            ToneText(getLocalText.s("%d ms", ms), BlockTone.ok),
           Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
         ]),
       ),
@@ -804,7 +808,8 @@ class _UrlCheckTabState extends State<UrlCheckTab>
       case UrlCheckStep.dns:
         return first('dns')?.subject;
       case UrlCheckStep.connection:
-        return first('dial')?.subject;
+        final tag = first('dial')?.subject;
+        return tag == null ? null : _name(tag);
       case UrlCheckStep.tls:
         return Uri.tryParse(_runLink)?.host;
       case UrlCheckStep.reply:
@@ -963,6 +968,24 @@ Map<UrlCheckStep, ConnectionTestTrace> urlCheckSteps(ConnectionTestTrace t) {
   return {
     for (final step in UrlCheckStep.values) step: ?out[step],
   };
+}
+
+/// Чем кончился этап, по его верхним стадиям: `failed` — хоть одна упала, `ok` —
+/// прошёл, `skipped` — до него не дошло. Адрес открылся — неудачные попытки по
+/// дороге (второй запрос DNS, запасное соединение) отказом не считаются.
+StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
+  final r = trace.result;
+  if (r != null && part.stage(r.rootCause) != null) return StageResult.failed;
+  final passed = r != null && r.error.isEmpty && r.rootCause == 0;
+  final top = [
+    for (final s in part.stages)
+      if (s.parent == 0 || part.stage(s.parent) == null) s.result,
+  ];
+  if (!passed && top.contains(StageResult.failed)) return StageResult.failed;
+  const done = {StageResult.ok, StageResult.reused, StageResult.noAck};
+  return passed || top.any(done.contains)
+      ? StageResult.ok
+      : StageResult.skipped;
 }
 
 /// Сколько занял этап: от начала первой стадии до конца последней.

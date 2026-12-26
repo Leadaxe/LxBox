@@ -149,8 +149,7 @@ class _ExitsToolState extends State<ExitsTool> {
                 if (r.error.isNotEmpty) r.error,
               ].join(': '),
         trailing: r.opened
-            // l10n-exempt: unit
-            ? ToneText('${r.elapsedMs ?? 0} ms', BlockTone.ok)
+            ? ToneText(getLocalText.s("%d ms", r.elapsedMs ?? 0), BlockTone.ok)
             : ToneText(getLocalText.s("no"), BlockTone.error),
       );
 

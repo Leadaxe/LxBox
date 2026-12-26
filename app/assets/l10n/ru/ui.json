@@ -5287,10 +5287,13 @@
     "value": "Сайт"
   },
   "Rules may depend on the app": {
-    "value": "Правила могут зависеть от программы"
+    "value": "Правила могут зависеть от приложения"
   },
   "Headers": {
     "value": "Заголовки"
+  },
+  "Check the site": {
+    "value": "Проверить"
   },
   "Check again": {
     "value": "Проверить ещё раз"
@@ -5729,6 +5732,12 @@
   },
   "The DNS server refused to answer (REFUSED)": {
     "value": "DNS-сервер отказался отвечать (REFUSED)"
+  },
+  "%d ms": {
+    "value": "%d мс"
+  },
+  "Directly": {
+    "value": "Напрямую"
   },
   "Speed Test": {
     "value": "Тест скорости"

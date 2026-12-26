@@ -5007,6 +5007,9 @@
   "Headers": {
     "value": "请求头"
   },
+  "Check the site": {
+    "value": "检查网站"
+  },
   "Check again": {
     "value": "再次检查"
   },
@@ -5444,6 +5447,12 @@
   },
   "The DNS server refused to answer (REFUSED)": {
     "value": "DNS 服务器拒绝响应 (REFUSED)"
+  },
+  "%d ms": {
+    "value": "%d 毫秒"
+  },
+  "Directly": {
+    "value": "直连"
   },
   "Speed Test": {
     "value": "测速"
