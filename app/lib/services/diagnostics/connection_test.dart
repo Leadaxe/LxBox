@@ -390,17 +390,20 @@ String stageMark(StageResult r) => switch (r) {
     };
 
 /// Текстовая трасса для Copy: строка на стадию, затем итог и находки.
-/// Машинный текст (для issue и поддержки), не переводится.
+/// Машинный текст (для issue и поддержки), не переводится. [note] — строка под
+/// заголовком.
 String traceToText(
   ConnectionTestTrace t, {
   required String link,
   String app = '',
   required ConnectionTestDepth depth,
+  String note = '',
 }) {
   final b = StringBuffer()
     ..writeln('URL check: $link')
-    ..writeln('depth: ${depth.name}${app.isEmpty ? '' : ' · app: $app'}')
-    ..writeln();
+    ..writeln('depth: ${depth.name}${app.isEmpty ? '' : ' · app: $app'}');
+  if (note.isNotEmpty) b.writeln(note);
+  b.writeln();
   for (final row in t.rows()) {
     final s = row.stage;
     final pad = '  ' * row.depth;

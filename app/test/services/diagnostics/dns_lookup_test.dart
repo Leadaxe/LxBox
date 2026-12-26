@@ -141,44 +141,44 @@ void main() {
               DnsRecord(ip.contains(':') ? 'AAAA' : 'A', 'x.com', ip, 60),
           ]);
 
-  Future<(DnsVerdict, List<String>)> judge(List<DnsSourceAnswer> a,
+  Future<List<Object>> judge(List<DnsSourceAnswer> a,
       {bool? cert}) async {
     final r = await judgeDnsAnswers('x.com', a, probe: (_, _) async => cert);
-    return (r.verdict, [for (final s in r.signs) '${s.code} ${s.address}']);
+    return [r.verdict, for (final s in r.signs) '${s.code} ${s.address}'];
   }
 
   const sys = DnsSource.system, core = DnsSource.core, srv = DnsSource.server;
 
   test('разные ответы — не подмена', () async {
     expect(await judge([from(sys, ['1.1.1.1']), from(srv, ['1.1.1.1'])]),
-        (DnsVerdict.same, isEmpty));
+        [DnsVerdict.same]);
     for (final cert in [false, null]) {
       expect(
           await judge([from(sys, ['5.5.5.5']), from(srv, ['1.1.1.1'])],
               cert: cert),
-          (DnsVerdict.different, isEmpty));
+          [DnsVerdict.different]);
     }
     expect(await judge([from(srv, ['1.1.1.1'])]),
-        (DnsVerdict.incomplete, isEmpty));
+        [DnsVerdict.incomplete]);
   });
 
   test('ясные признаки', () async {
     expect(await judge([from(sys, ['10.10.34.35']), from(srv, ['1.1.1.1'])]),
-        (DnsVerdict.suspicious, ['private_address 10.10.34.35']));
+        [DnsVerdict.suspicious, 'private_address 10.10.34.35']);
     expect(await judge([from(sys, ['127.0.0.1']), from(srv, const [])]),
-        (DnsVerdict.suspicious, ['stub_address 127.0.0.1']));
+        [DnsVerdict.suspicious, 'stub_address 127.0.0.1']);
     expect(
         await judge([from(sys, ['5.5.5.5']), from(srv, ['1.1.1.1'])],
             cert: true),
-        (DnsVerdict.suspicious, ['wrong_certificate 5.5.5.5']));
+        [DnsVerdict.suspicious, 'wrong_certificate 5.5.5.5']);
   });
 
   test('частный адрес без подозрения: его знает и сервер или имя домашнее',
       () async {
     expect(await judge([from(sys, ['192.168.1.5']), from(srv, ['192.168.1.5'])]),
-        (DnsVerdict.same, isEmpty));
+        [DnsVerdict.same]);
     expect(await judge([from(sys, ['192.168.1.5']), from(srv, const [], nx: ['A'])]),
-        (DnsVerdict.incomplete, isEmpty));
+        [DnsVerdict.incomplete]);
   });
 
   test('FakeIP ядра — не признак и в сравнение не идёт', () async {
@@ -188,7 +188,7 @@ void main() {
           from(core, ['198.18.0.4'], fake: true),
           from(srv, ['1.1.1.1']),
         ]),
-        (DnsVerdict.same, ['fakeip 198.18.0.4']));
+        [DnsVerdict.same, 'fakeip 198.18.0.4']);
   });
 
   test('ответ ядра из стадий теста', () {

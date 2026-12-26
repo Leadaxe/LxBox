@@ -1,5 +1,5 @@
-// Задача 822 — проверка адреса: путь считается после паузы, новый расчёт
-// отменяет прежний, ошибка ядра и выключенный VPN видны словами.
+// Задача 822 — проверка адреса: до «Проверить» пути нет; глубина решает, что
+// показать; путь — тот, которым пошло соединение; выключенный VPN виден словами.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/screens/diagnostics/url_check_tab.dart';
 import 'package:lxbox/services/diagnostics/connection_test.dart';
+import 'package:lxbox/services/diagnostics/url_check_history.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../parser/engine_test_setup.dart';
@@ -22,6 +23,9 @@ void main() {
   late HomeController home;
   late List<Map> asked;
   late FutureOr<Map<String, Object?>> Function(Map args) core;
+  const stages = EventChannel(PlatformChannels.ccConnectionTest);
+  late List<Map> tests;
+  MockStreamHandlerEventSink? sink;
 
   Map<String, Object?> way(String set) => {
         'rule_index': 0, 'rule': 'rule_set=$set', 'action': 'route',
@@ -32,9 +36,17 @@ void main() {
 
   setUp(() async {
     asked = [];
+    tests = [];
+    UrlCheckHistory.instance.clear();
+    messenger.setMockStreamHandler(
+        stages, MockStreamHandler.inline(onListen: (_, s) { sink = s; }));
     core = (_) => way('video');
     messenger.setMockMethodCallHandler(methods, (c) async {
       if (c.method == 'getVpnStatus') return 'Started';
+      if (c.method == 'ccStartConnectionTest') {
+        tests.add(c.arguments as Map);
+        return true;
+      }
       if (c.method != 'ccMatchRoute') return null;
       asked.add(c.arguments as Map);
       return core(c.arguments as Map);
@@ -48,6 +60,7 @@ void main() {
   tearDown(() {
     home.dispose();
     messenger.setMockMethodCallHandler(methods, null);
+    messenger.setMockStreamHandler(stages, null);
   });
 
   Future<void> open(WidgetTester t, {double scale = 1}) async {
@@ -70,54 +83,122 @@ void main() {
 
   Finder field() => find.byType(TextField).first;
 
-  testWidgets('пауза: одна проверка на последний адрес; Enter — без паузы',
-      (t) async {
+  Future<void> pickDepth(WidgetTester t, String name) async {
+    await t.tap(find.text('Depth'));
+    await t.pumpAndSettle();
+    await t.tap(find.text(name).last);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('«Маршрут»: путь — после проверки, сайт не открывается; '
+      'новый адрес его убирает', (t) async {
     await open(t);
+    await pickDepth(t, 'Route');
     await t.enterText(field(), 'a.com');
-    await t.pump(const Duration(milliseconds: 500));
-    await t.enterText(field(), 'b.com');
-    await t.pump(const Duration(milliseconds: 500));
+    await t.pump(const Duration(seconds: 2));
     expect(asked, isEmpty);
-    await t.pump(kRoutePause);
-    await settle(t);
-    expect([for (final a in asked) a['target']], ['https://b.com/']);
-    expect(find.text('Through VPN'), findsOneWidget);
-    expect(find.textContaining('wide'), findsOneWidget);
-    await t.enterText(field(), 'c.com');
+    expect(find.text('Where it goes'), findsNothing);
     await t.testTextInput.receiveAction(TextInputAction.go);
     await settle(t);
-    expect(asked.last['target'], 'https://c.com/');
-    expect(asked, hasLength(2));
+    expect(asked.single['target'], 'https://a.com/');
+    expect(find.text('Where it goes'), findsOneWidget);
+    expect(find.text('Through VPN'), findsOneWidget);
+    expect(find.textContaining('wide'), findsOneWidget);
+    expect(find.byIcon(Icons.expand_more), findsNothing);
+    expect(tests, isEmpty);
+    expect(UrlCheckHistory.instance.items.single.trace, isNull);
+    await t.enterText(field(), 'b.com');
+    await settle(t);
+    expect(find.text('Where it goes'), findsNothing);
+    expect(asked, hasLength(1));
   });
 
-  testWidgets('ответ прежнего расчёта не показывается', (t) async {
+  testWidgets('ответ остановленной проверки не показывается', (t) async {
     final old = Completer<Map<String, Object?>>();
-    core = (a) => '${a['target']}'.contains('old') ? old.future : way('fresh');
+    core = (_) => old.future;
     await open(t);
     await t.enterText(field(), 'old.com');
     await t.testTextInput.receiveAction(TextInputAction.go);
     await settle(t);
     await t.enterText(field(), 'new.com');
-    await t.testTextInput.receiveAction(TextInputAction.go);
-    await settle(t);
     old.complete(way('stale'));
     await settle(t);
-    expect(find.text('fresh'), findsWidgets);
     expect(find.textContaining('stale'), findsNothing);
+    expect(tests, isEmpty);
   });
 
   testWidgets('ошибка вызова — её текст; -1 — по умолчанию', (t) async {
     core = (_) => {'error': 'rpc failed'};
     await open(t);
+    await pickDepth(t, 'Route');
     await t.enterText(field(), 'a.com');
     await t.testTextInput.receiveAction(TextInputAction.go);
     await settle(t);
-    expect(find.text('rpc failed'), findsOneWidget);
+    expect(find.text('rpc failed'), findsWidgets);
     core = (_) => {'rule_index': -1, 'rule': 'final', 'action': 'route', 'outbound': 'vpn-1', 'chain': ['vpn-1', 'a']};
     await t.enterText(field(), 'b.com');
     await t.testTextInput.receiveAction(TextInputAction.go);
     await settle(t);
     expect(find.text('No rule matched'), findsOneWidget);
+  });
+
+  testWidgets('«Полностью»: в блоке путь соединения, строки «Маршрут» в этапах '
+      'нет, разница — в копируемом отчёте', (t) async {
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 1600);
+    addTearDown(t.view.reset);
+    String? copied;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (c) async {
+      if (c.method == 'Clipboard.setData') {
+        copied = (c.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() =>
+        messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await open(t);
+    await t.enterText(field(), 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await settle(t);
+    expect(tests.single['link'], 'https://a.com/');
+    Map stage(int id, String kind, String subject, Map<String, String> attrs) => {
+          'event': 'stage', 'id': id, 'kind': kind, 'subject': subject,
+          'duration_ms': 5, 'result': 1,
+          'attrs': [for (final a in attrs.entries) {'key': a.key, 'value': a.value}], //
+        };
+    sink!.success([
+      stage(1, 'route', 'a.com:443', {'rule': 'final', 'action': 'route', 'outbound': 'direct-out'}),
+      stage(2, 'dial', 'direct-out', {}),
+      {
+        'event': 'result', 'http_status': 200, 'elapsed_ms': 50,
+        'findings': [
+          {'code': 'partially_reused', 'attrs': [
+            {'key': 'count', 'value': '4'}, {'key': 'kinds', 'value': 'dns'},
+          ]},
+        ],
+      }, //
+    ]);
+    // Поток мока живёт вне подставного времени теста.
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await settle(t);
+    expect(find.text('Directly, without VPN'), findsOneWidget);
+    expect(find.text('Through VPN'), findsNothing);
+    expect(find.text('No rule matched'), findsOneWidget);
+    expect(find.text('Route'), findsNothing);
+    expect(find.text('Connection'), findsOneWidget);
+    expect(find.textContaining('Some steps were reused', findRichText: true),
+        findsOneWidget);
+    for (final x in ['count=', 'kinds=']) {
+      expect(find.textContaining(x, findRichText: true), findsNothing);
+    }
+    await t.tap(find.text('Directly, without VPN'));
+    await settle(t);
+    expect(find.textContaining('a.com:443'), findsWidgets);
+    await t.tap(find.byIcon(Icons.copy));
+    await settle(t);
+    expect(copied, contains('route differs: MatchRoute route[0] rule_set=video '
+        '-> vpn-1; connection final -> direct-out'));
   });
 
   testWidgets('VPN выключен: ядро не спрашивается; 320 точек, шрифт 1.6',
@@ -129,10 +210,13 @@ void main() {
     home.debugSeedNodeState(group: 'vpn-1', activeNode: 'a', tunnelUp: false);
     await open(t, scale: 1.6);
     await t.enterText(field(), 'a.com');
-    await t.pump(kRoutePause);
+    await t.testTextInput.receiveAction(TextInputAction.go);
     await settle(t);
     expect(asked, isEmpty);
-    expect(find.text('Start VPN to see where it goes'), findsOneWidget);
+    expect(tests, isEmpty);
+    expect(find.text('Where it goes'), findsNothing);
+    await t.scrollUntilVisible(find.text('Start VPN to run a check'), 100,
+        scrollable: find.byType(Scrollable).first);
     expect(t.takeException(), isNull);
   });
 
@@ -142,6 +226,41 @@ void main() {
             'the domain of the connection is unknown; something new'),
         allOf(startsWith('The core learns the name'), endsWith('\nsomething new')));
     expect(coreReasonText('rcode NXDOMAIN'), contains('does not know'));
+  });
+
+  test('подробности замечания: известные ключи словами, счётчиков нет', () {
+    TestFinding f(String code, List<TestAttr> attrs) =>
+        TestFinding(code: code, attrs: attrs);
+    List<String> of(TestFinding x) =>
+        findingDetails(x, nameOf: (t) => t == 'n1' ? 'Server A' : t);
+    expect(of(f('partially_reused', const [
+      (key: 'count', value: '4'), (key: 'kinds', value: 'dns,wg_handshake'), //
+    ])), isEmpty);
+    expect(of(f('dependency_outside_route', const [
+      (key: 'node', value: 'n1'), (key: 'dns_server', value: 'cf'),
+      (key: 'dependents', value: 'app_dns'), //
+    ])), ['Server: Server A', 'DNS server: cf']);
+    expect(of(f('https_query_rejected', const [
+      (key: 'rule', value: 'dns[0] query_type=HTTPS => reject (HTTPS)'), //
+    ])).single, isNot(contains('dns[0]')));
+  });
+
+  test('DNS: адрес IPv4 и сервер, который ответил', () {
+    final t = ConnectionTestTrace();
+    [
+      const TestStage(id: 1, kind: 'app_dns', attrs: [
+        (key: 'type', value: 'AAAA'),
+        (key: 'answer', value: 'AAAA 60 2001:db8::1'),
+      ]),
+      const TestStage(id: 2, kind: 'app_dns', attrs: [
+        (key: 'type', value: 'A'),
+        (key: 'answer', value: 'CNAME 60 a.example.'),
+        (key: 'answer', value: 'a.example. A 60 192.0.2.1'),
+      ]),
+      const TestStage(id: 3, parent: 2, kind: 'dns', subject: 'cf'),
+    ].forEach(t.applyStage);
+    expect(dnsStepAnswer(t), '192.0.2.1 · cf');
+    expect(dnsStepAnswer(ConnectionTestTrace()), isNull);
   });
 
   test('этап с упавшей стадией не зелёный, даже если причина в другом', () {

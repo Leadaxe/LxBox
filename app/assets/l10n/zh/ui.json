@@ -4986,14 +4986,14 @@
   "Opens the site and shows its answer": {
     "value": "打开网站并显示其响应"
   },
-  "Connects to the server and sends nothing to the site": {
-    "value": "只连接服务器，不向网站发送数据"
+  "Does not open the site: only connects to the server": {
+    "value": "不打开网站：只连接服务器"
   },
-  "The rule and the server, without a connection": {
-    "value": "只看规则和服务器，不建立连接"
+  "Does not open the site: only the rule and the server": {
+    "value": "不打开网站：只查看规则和服务器"
   },
-  "Only the DNS answer": {
-    "value": "仅 DNS 响应"
+  "Does not open the site: only the DNS answer": {
+    "value": "不打开网站：只查看 DNS 响应"
   },
   "Depth": {
     "value": "深度"
@@ -5013,14 +5013,8 @@
   "Check again": {
     "value": "再次检查"
   },
-  "Start VPN to see where it goes": {
-    "value": "启动 VPN 以查看路径"
-  },
   "Finding the way…": {
     "value": "正在查找路径…"
-  },
-  "Enter a site to see where it goes": {
-    "value": "输入网站以查看路径"
   },
   "Could not find the way": {
     "value": "无法确定路径"
@@ -5051,6 +5045,15 @@
   },
   "Also in: %s": {
     "value": "也在：%s"
+  },
+  "Server name (SNI)": {
+    "value": "服务器名称（SNI）"
+  },
+  "Checked site": {
+    "value": "检查的网站"
+  },
+  "Address of the site now": {
+    "value": "网站当前地址"
   },
   "Address from DNS": {
     "value": "DNS 返回的地址"

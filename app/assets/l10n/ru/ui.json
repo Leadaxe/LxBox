@@ -5271,14 +5271,14 @@
   "Opens the site and shows its answer": {
     "value": "Открывает сайт и показывает его ответ"
   },
-  "Connects to the server and sends nothing to the site": {
-    "value": "Соединяется с сервером, сайту ничего не шлёт"
+  "Does not open the site: only connects to the server": {
+    "value": "Сайт не открывается: только соединение с сервером"
   },
-  "The rule and the server, without a connection": {
-    "value": "Правило и сервер, без соединения"
+  "Does not open the site: only the rule and the server": {
+    "value": "Сайт не открывается: только правило и сервер"
   },
-  "Only the DNS answer": {
-    "value": "Только ответ DNS"
+  "Does not open the site: only the DNS answer": {
+    "value": "Сайт не открывается: только ответ DNS"
   },
   "Depth": {
     "value": "Глубина"
@@ -5298,14 +5298,8 @@
   "Check again": {
     "value": "Проверить ещё раз"
   },
-  "Start VPN to see where it goes": {
-    "value": "Запустите VPN, чтобы увидеть путь"
-  },
   "Finding the way…": {
     "value": "Ищем путь…"
-  },
-  "Enter a site to see where it goes": {
-    "value": "Введите сайт, чтобы увидеть путь"
   },
   "Could not find the way": {
     "value": "Путь узнать не удалось"
@@ -5336,6 +5330,15 @@
   },
   "Also in: %s": {
     "value": "Есть и в наборах: %s"
+  },
+  "Server name (SNI)": {
+    "value": "Имя сервера (SNI)"
+  },
+  "Checked site": {
+    "value": "Проверяемый сайт"
+  },
+  "Address of the site now": {
+    "value": "Адрес сайта сейчас"
   },
   "Address from DNS": {
     "value": "Адрес от DNS"
