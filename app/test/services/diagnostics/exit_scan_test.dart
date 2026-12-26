@@ -4,10 +4,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lxbox/models/config_node.dart';
 import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/exit_scan.dart';
-import 'package:lxbox/services/diagnostics/route_check.dart';
 import 'package:lxbox/services/diagnostics/tool_runs.dart';
 
 void main() {
@@ -123,70 +121,6 @@ void main() {
     final r = ExitCheckResult.ofTrace(
         'x', trace([], const TestResult(httpStatus: 403, elapsedMs: 7)));
     expect([r.outcome, r.httpStatus, r.elapsedMs], ['ok', 403, 7]);
-  });
-
-  final config = ParsedConfig.parse('{"outbounds":['
-      '{"type":"selector","tag":"main","outbounds":["auto"]},'
-      '{"type":"urltest","tag":"auto","outbounds":["de"]},'
-      '{"type":"vless","tag":"de","detour":"fi"},'
-      '{"type":"trojan","tag":"fi"}]}');
-
-  test('маршрут: правило, группы, сервер и его цепочка', () {
-    final r = routeCheckOfTrace(
-        trace([
-          stage(1, 'app_dns', a: {'type': 'A', 'answer': 'A 60 192.0.2.1', 'dns_rule': 'final'}),
-          stage(2, 'dns', parent: 1, subject: 'cf'),
-          stage(3, 'route', a: {
-            'rule': 'route[3] rule_set=yt',
-            'action': 'route(main)',
-            'outbound': 'main',
-            'outbound_type': 'selector',
-          }),
-          stage(4, 'group', subject: 'main', a: {'selected': 'auto'}),
-          stage(5, 'group', subject: 'auto', a: {'selected': 'de'}),
-        ]),
-        host: 'x.com',
-        config: config);
-    expect([r.dnsServer, r.dnsRule, r.addresses], ['cf', 'final', ['192.0.2.1']]);
-    expect([r.ruleIndex, r.ruleText, r.action, r.isFinal],
-        [3, 'rule_set=yt', 'route', false]);
-    expect([r.direction, r.exit, r.direct, r.blocked, r.error],
-        ['main', 'de', false, false, '']);
-    expect([for (final h in r.path) '${h.tag}:${h.type}'],
-        ['main:selector', 'auto:urltest', 'de:vless', 'fi:trojan']);
-  });
-
-  test('маршрут: final напрямую и отказ правила', () {
-    final d = routeCheckOfTrace(
-        trace([stage(1, 'route', a: {'rule': 'final', 'action': 'route', 'outbound': 'direct-out', 'outbound_type': 'direct'})]),
-        host: 'x.com', config: config);
-    expect([d.isFinal, d.ruleIndex, d.direct, d.exit], [true, null, true, '']);
-    final b = routeCheckOfTrace(
-        trace([stage(1, 'route', r: StageResult.failed, error: 'rejected', a: {'rule': 'route[0] x', 'action': 'reject'})]),
-        host: 'x.com', config: config);
-    expect([b.blocked, b.action, b.path, b.error], [true, 'reject', isEmpty, '']);
-  });
-
-  test('MatchRoute: правило, цепочка, что решить не удалось; -1 — final', () {
-    final r = routeCheckOfMatch({
-      'rule_index': 0, 'rule': 'rule_set=yt', 'action': 'route',
-      'outbound': 'main', 'chain': ['main', 'auto', 'de'],
-      'addresses': ['192.0.2.1'], 'dns_server': 'cf', 'dns_rule': 'final',
-      'not_evaluated': [
-        {'rule_index': 0, 'rule': 'ip_cidr=10.0.0.0/8', 'reason': 'no address'},
-      ],
-    }, config: config);
-    expect([r.ruleIndex, r.isFinal, r.direction, r.exit], [0, false, 'main', 'de']);
-    expect([for (final h in r.path) h.tag], ['main', 'auto', 'de', 'fi']);
-    expect(r.findings, ['rule_not_evaluated: ip_cidr=10.0.0.0/8: no address']);
-    final f = routeCheckOfMatch({
-      'rule_index': -1, 'rule': 'final', 'action': 'route',
-      'outbound': 'direct-out', 'chain': ['direct-out'],
-    }, config: config);
-    expect([f.ruleIndex, f.isFinal, f.direct, f.error], [null, true, true, '']);
-    final bad = routeCheckOfMatch(
-        {'rule_index': -1, 'rule': '', 'error': 'invalid target'}, config: config);
-    expect(bad.error, 'invalid target');
   });
 
   test('напрямую без ядра: код ответа и шаг отказа', () async {

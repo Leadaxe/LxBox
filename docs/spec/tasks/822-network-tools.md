@@ -27,7 +27,7 @@ routes are in [`debug-api-reference.md`](../../api/debug-api-reference.md).
 | Rule sets | `POST /diagnostics/rule-sets` | the core reads the file (`inspectRuleSet`), the app compares the address |
 | DNS | `POST /diagnostics/dns` | three answers side by side: the network's DNS past the VPN, the core, a chosen server |
 | WHOIS | `POST /diagnostics/whois` | RDAP of the registry named by IANA; no RDAP — WHOIS, port 43 |
-| Route | `POST /diagnostics/route` | the core's connection test, depth "route"; the site is not opened |
+| Route | `POST /diagnostics/route` | the core's `MatchRoute`; the site is not opened |
 | Exits | `POST /diagnostics/exits` | the core's connection test through the tag of each server |
 
 - **Clock.** With a wrong clock no certificate is valid, and that is when the
@@ -52,14 +52,13 @@ routes are in [`debug-api-reference.md`](../../api/debug-api-reference.md).
   return what is ready. Checks go through server tags, so no group changes its
   choice.
 - **VPN off.** Time, keys, rule sets and WHOIS work in full; DNS lacks the core's
-  answer; the route shows only DNS; exits check only the direct way.
-- **`MatchRoute`** (core SPEC 139 §3.7) names the rule and the chain at once, for
-  the address DNS gave, as for an app behind TUN. The route comes from it when the
-  core knows the call; otherwise from the connection test. Rules it could not
-  decide are shown with the reason. Rule sets are still compared by file: only the
-  file tells a name from an address and shows other conditions of a set. The core
-  answers for a set that is too large to read in full. The Kotlin side waits for a
-  core AAR that has the call.
+  answer; the route is unknown; exits check only the direct way.
+- **Route** comes from the core's `MatchRoute` (SPEC 139 §3.7), with the inbound and
+  the package of real traffic; DNS is asked as an app behind TUN does, otherwise
+  rules by IP cannot be decided. A rule the core could not decide is named with the
+  reason; a failed call shows its text. Rule sets are still compared by file: only
+  the file tells a name from an address and shows other conditions of a set. The
+  core answers for a set that is too large to read in full.
 
 ### Screens
 
@@ -105,7 +104,3 @@ off, a new key through the real path of a chat message.
 Not checked on the emulator: the network's DNS past the VPN (`SystemDnsProbe.kt`),
 rule sets and exits on a running core.
 
-## Unresolved / follow-up
-
-- `ccMatchRoute` in Kotlin: the pinned AAR (3b497e6ce) is built before the call was
-  added (b6297c69c).

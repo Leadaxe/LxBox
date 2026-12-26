@@ -5022,6 +5022,9 @@
   "Could not find the way": {
     "value": "无法确定路径"
   },
+  "Where it goes": {
+    "value": "去向"
+  },
   "Blocked": {
     "value": "已拦截"
   },
@@ -5037,23 +5040,32 @@
   "No rule matched": {
     "value": "没有匹配的规则"
   },
+  "Rule set": {
+    "value": "规则集"
+  },
+  "The rule matched without a set. It is also in: %s": {
+    "value": "规则并非因规则集匹配。该地址也在：%s"
+  },
+  "Also in: %s": {
+    "value": "也在：%s"
+  },
   "Address from DNS": {
     "value": "DNS 返回的地址"
-  },
-  "%s answered in %d ms": {
-    "value": "%s 在 %d 毫秒内响应"
   },
   "%s answered": {
     "value": "%s 已响应"
   },
-  "Where it goes": {
-    "value": "去向"
+  "Cannot be checked: %s": {
+    "value": "无法检查：%s"
   },
   "Connection": {
     "value": "连接"
   },
   "Opens · %d ms": {
     "value": "可以打开 · %d 毫秒"
+  },
+  "Address check": {
+    "value": "地址检查"
   },
   "A private key is 32 bytes in base64, 44 characters.": {
     "value": "私钥为 32 字节的 base64，共 44 个字符。"
@@ -5304,9 +5316,6 @@
   "Keys and time": {
     "value": "密钥与时间"
   },
-  "Address check": {
-    "value": "地址检查"
-  },
   "Where a site or an app goes and whether it opens": {
     "value": "网站或应用走向何处，能否打开"
   },
@@ -5409,8 +5418,11 @@
   "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
     "value": "时间取自 time.cloudflare.com、time.google.com 和 pool.ntp.org；若均无响应，则取自 Cloudflare、Google 和 Yandex 的网站。"
   },
-  "Rule not checked": {
-    "value": "规则未检查"
+  "new, made in this chat": {
+    "value": "新密钥，在此对话中创建"
+  },
+  "Copy key": {
+    "value": "复制密钥"
   },
   "Speed Test": {
     "value": "测速"
@@ -9191,12 +9203,6 @@
   "local proxy": {
     "value": "本地代理"
   },
-  "new, made in this chat": {
-    "value": "新密钥，在此对话中创建"
-  },
-  "Copy key": {
-    "value": "复制密钥"
-  },
   "saved in the app": {
     "value": "保存在应用中"
   },
@@ -9365,17 +9371,29 @@
   "ended": {
     "value": "已结束"
   },
-  "Without questions": {
-    "value": "不询问"
-  },
-  "Asks first": {
-    "value": "先询问"
-  },
   "Compress conversation": {
     "value": "压缩对话"
   },
   "Compress the conversation?": {
     "value": "压缩此对话？"
+  },
+  "Message or /": {
+    "value": "消息或 /"
+  },
+  "Commands": {
+    "value": "命令"
+  },
+  "Compress conversation: the assistant will remember the main things": {
+    "value": "压缩对话：助手会记住要点"
+  },
+  "Too short so far": {
+    "value": "目前还太短"
+  },
+  "The assistant is busy": {
+    "value": "助手正忙"
+  },
+  "Already ended": {
+    "value": "已结束"
   },
   "Compress": {
     "value": "压缩"

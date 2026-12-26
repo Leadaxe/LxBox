@@ -6,14 +6,10 @@ import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
 import '../selector_info.dart';
 import '../subscription/user_agent.dart';
-import 'connection_test.dart';
 import 'dns_lookup.dart';
 import 'exit_scan.dart';
-import 'match_route.dart';
 import 'net_target.dart';
-import 'route_check.dart';
 import 'rule_set_search.dart';
-import 'system_dns.dart';
 
 /// Задача 822 — инструменты на работающем приложении: одно и то же для экрана
 /// «Диагностика» и для Debug API.
@@ -30,6 +26,14 @@ Map<String, dynamic> toolsConfig(String raw) {
   }
 }
 
+/// Теги наборов конфига, где лежит [target]; `null` — ядро не ответило.
+Future<Set<String>?> _setsByCore(NetTarget target) async {
+  final m = await CcChannel.instance.matchRoute(target.value);
+  return '${m['rule'] ?? ''}'.isEmpty
+      ? null
+      : {for (final t in m['rule_sets'] as List? ?? const []) '$t'};
+}
+
 /// В каких наборах лежит [target]. Сверяются файлы: только они говорят, имя
 /// совпало или адрес и нет ли у набора других условий; `MatchRoute` ядра
 /// отвечает за набор, который целиком не прочесть.
@@ -40,55 +44,7 @@ Future<RuleSetSearchResult> findRuleSets(
     target,
     await collectRuleSets(config: config),
     resolve: (d) => resolveRealAddresses(d, fakeIpRanges(config)),
-    askCore: up ? MatchRoute.ruleSets : null,
-  );
-}
-
-/// `ok | failed | timeout | busy | vpn_off` и маршрут. [takeOver] — прервать
-/// идущий тест: на экране новый расчёт отменяет прежний.
-Future<({String outcome, RouteCheck route})> findRoute(
-  String url,
-  NetTarget target, {
-  String app = '',
-  bool udp = false,
-  bool takeOver = false,
-  required ParsedConfig config,
-}) async {
-  if (!await toolsVpnUp()) {
-    // Без ядра виден только ответ DNS сети.
-    final dns = target.isIp
-        ? null
-        : await askSystemDns(target.value, const ['A', 'AAAA']);
-    return (
-      outcome: 'vpn_off',
-      route: RouteCheck(
-        dnsServer: dns?.server,
-        addresses: dns?.addresses.toList() ?? [target.value],
-        dnsError: dns?.error ?? '',
-      ),
-    );
-  }
-  if (await MatchRoute.route(url, app: app, udp: udp, config: config)
-      case final got?) {
-    return (outcome: got.error.isEmpty ? 'ok' : 'failed', route: got);
-  }
-  final cc = CcChannel.instance;
-  if (cc.connectionTestBusy && !takeOver) {
-    return (outcome: 'busy', route: const RouteCheck());
-  }
-  final trace = await cc.connectionTestByRules(
-      link: url,
-      packageName: app,
-      depth: ConnectionTestDepth.route,
-      network: udp ? 'udp' : '');
-  final got = routeCheckOfTrace(trace, host: target.value, config: config);
-  return (
-    outcome: switch (got.error) {
-      '' => 'ok',
-      'timeout' || 'busy' => got.error,
-      _ => 'failed',
-    },
-    route: got,
+    askCore: up ? _setsByCore : null,
   );
 }
 

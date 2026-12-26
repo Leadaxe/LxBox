@@ -67,6 +67,7 @@ import '../services/parser/source_classify.dart';
 import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
 import '../services/parser/bare_proxy_url.dart';
+import '../services/parser/unreadable_node.dart' show unreadableName;
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
@@ -3695,7 +3696,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // иначе прежнее.
     final name = nameHint ??
         nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
-        (list.nodes.isEmpty ? '' : list.nodes.first.tag);
+        (list.nodes.isEmpty ? list.nameHint : list.nodes.first.tag);
     nodes.first.applyRecordName(name);
     final refused = await _nameTaken(list, nodes.first,
         except: (l, _) => l.id == list.id);

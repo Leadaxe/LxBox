@@ -20,7 +20,9 @@ import io.nekohasekai.libbox.TaildropInboxSubscription
 import io.nekohasekai.libbox.TailscaleEndpointStatus
 import io.nekohasekai.libbox.TailscalePeer
 import io.nekohasekai.libbox.newCommandClient
+import io.nekohasekai.libbox.MatchRouteRequest
 import io.nekohasekai.libbox.newConnectionTestRequest
+import io.nekohasekai.libbox.newMatchRouteRequest
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -93,6 +95,10 @@ internal fun coreClient(
 /// Запрос теста соединения; nullable — как у [coreClient], только по объявлению.
 internal fun connectionTestRequest(): ConnectionTestRequest =
     newConnectionTestRequest() ?: error("core returned no connection test request")
+
+/// Запрос «какое правило сработает»; nullable — тоже только по объявлению.
+internal fun matchRouteRequest(): MatchRouteRequest =
+    newMatchRouteRequest() ?: error("core returned no match route request")
 
 /// Старт конфига без подмен: значение по умолчанию прежнего биндинга.
 internal val NO_OVERRIDES: OverrideOptions

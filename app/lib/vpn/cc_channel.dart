@@ -873,14 +873,13 @@ class CcChannel {
     return trace;
   }
 
-  /// Задача 822 — какое правило работающее ядро применит к [target]; соединения
-  /// нет. Поля ответа — `MatchRouteResponse` ядра в snake_case. `null` — ядро
-  /// или мост этого вызова не знает.
-  Future<Map<String, dynamic>?> matchRoute(
+  /// Задача 822 — какое правило работающее ядро применит к [target] (домен, IP,
+  /// `хост:порт`, URL); соединения нет. Поля — `MatchRouteResponse` ядра в
+  /// snake_case; сбой вызова — один `error`.
+  Future<Map<String, dynamic>> matchRoute(
     String target, {
     String packageName = '',
     String network = '',
-    bool appDns = false,
   }) async {
     try {
       final r = await _methods.invokeMethod<Map<dynamic, dynamic>>(
@@ -888,14 +887,12 @@ class CcChannel {
         'target': target,
         'package_name': packageName,
         'network': network,
-        'app_dns': appDns,
       });
-      final m = r == null ? null : _asMap(r);
-      return m == null || m['unsupported'] == true ? null : m;
-    } on MissingPluginException {
-      return null;
+      return _asMap(r ?? const {'error': 'no reply'});
     } on PlatformException catch (e) {
-      return {'error': e.message ?? e.code, 'rule_index': -1};
+      return {'error': e.message ?? e.code};
+    } on MissingPluginException {
+      return const {'error': 'not connected'};
     }
   }
 

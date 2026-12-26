@@ -102,7 +102,8 @@ Future<RuleSetSearchResult> searchRuleSets(
   Future<(bool known, NetTarget? hit)> byCore(RuleSetSource s) async {
     final tag = s.liveTag;
     if (askCore == null || tag == null) return (false, null);
-    for (final t in targets) {
+    // Домен ядро сверяет вместе с его адресами: сначала сами адреса.
+    for (final t in targets.reversed) {
       if (!live.containsKey(t.value)) live[t.value] = await askCore(t);
       final tags = live[t.value];
       if (tags == null) return (false, null);
@@ -220,7 +221,7 @@ Future<List<RuleSetSource>> collectRuleSets({
 
   final byPath = {
     for (final s in byFile.values)
-      if (s.path case final path?) path: s,
+      ?s.path: s,
   };
   final out = [...byFile.values];
   final route = config['route'];

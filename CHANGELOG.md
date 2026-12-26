@@ -10,6 +10,14 @@
 
 ### Added
 
+- **Diagnostics → Address check: where a site goes, before it is opened.** Type a
+  site or an address with the VPN on, and you see which rule takes it, because of
+  which rule set, which other sets hold it, and through which Direction and server
+  it goes. The former *URL Check* is on the same tab, below. (RU: Диагностика →
+  «Проверка адреса»: куда пойдёт сайт, ещё до того как его открыть. Введите сайт или
+  адрес при включённом VPN, и видно, какое правило сработает, из-за какого набора
+  правил, в каких ещё наборах он есть, через какое направление и сервер пойдёт.
+  Прежняя «Проверка URL» — на той же вкладке, ниже.)
 - **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
   longer erases the previous; answers come to their own conversation, with an orange
   dot at what you have not read. The settings are changed by one conversation at a
@@ -19,12 +27,13 @@
   непрочитанного стоит оранжевая точка. Настройки меняет один разговор за раз, «Откатить
   всё» есть у того, который менял их последним. Нынешний разговор станет первым в
   списке.)
-- **AI chat: end and compress a conversation.** *End conversation* says the task is
-  solved; write again to reopen it. *Compress conversation* makes the assistant keep the
-  main things of a long talk, the whole of it stays on the screen. (RU: AI-чат: разговор
-  можно закончить и сжать. «Закончить разговор» говорит, что задача решена; напишите
-  снова, и он откроется. «Сжать разговор» оставляет AI-помощи главное из длинной беседы, на
-  экране она остаётся целиком.)
+- **AI chat: end and compress a conversation.** Type `/` in the message
+  field: */end* says the task is solved, write again to reopen the conversation;
+  */compact* makes the assistant keep the main things of a long talk, the whole of it stays
+  on the screen. Both are also in *Chats* by a long press. (RU: AI-чат: разговор можно
+  закончить и сжать. Наберите `/` в поле сообщения: `/end` говорит, что задача решена,
+  напишите снова, и разговор откроется; `/compact` оставляет AI-помощи главное из длинной
+  беседы, на экране она остаётся целиком. То же есть в «Чатах» по долгому нажатию.)
 - **The L×Box chat: news and messages to us.** The first line in *Chats*, also without
   the AI chat. The news that used to open over the whole screen come here with an orange
   dot. Press *Write*, agree, and write: a person answers. This turns usage statistics on;
@@ -93,10 +102,6 @@
   Список, не скачанный без связи, — предупреждение: приложение попробует снова.
   Красным осталось то, что вы заметите и сами.)
 
-- **AI chat: the level and the lock stand over the message field,** with words next to
-  the icons. (RU: AI-чат: уровень и замок теперь над полем сообщения, со словами рядом со
-  значками.)
-
 - **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
   without a field for words. (RU: AI-чат: оценка разговора одним нажатием.
   «Хорошо» или «Плохо» отправляется сразу, без поля для слов.)
@@ -161,6 +166,14 @@
 
 ### Fixed
 
+- **A saved server the app can no longer read says why.** Its row in Servers and
+  in a folder shows the reason, and its screen opens with the name, the reason
+  and the original text to edit or delete; it used to load forever. The name of
+  such a server is no longer lost when the settings are saved. (RU: Сохранённый
+  сервер, который приложение больше не читает, говорит почему. Причина стоит в
+  строке на Servers и в папке, а экран открывается с именем, причиной и исходным
+  текстом: его можно исправить или удалить. Раньше экран загружался бесконечно.
+  Имя такого сервера больше не теряется при сохранении настроек.)
 - **С крупным шрифтом телефона вторая строка сервера не обрезается**: протокол и задержка на главном экране читаются, строка становится выше. EN: with a large phone font the second line of a server on the home screen is no longer cut off.
 - **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
   after mobile data.** The connection could be lost for 15–18 seconds. (RU:

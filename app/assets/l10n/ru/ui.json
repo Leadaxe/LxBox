@@ -5307,6 +5307,9 @@
   "Could not find the way": {
     "value": "Путь узнать не удалось"
   },
+  "Where it goes": {
+    "value": "Куда пойдёт"
+  },
   "Blocked": {
     "value": "Заблокировано"
   },
@@ -5322,23 +5325,32 @@
   "No rule matched": {
     "value": "Ни одно правило не совпало"
   },
+  "Rule set": {
+    "value": "Набор правил"
+  },
+  "The rule matched without a set. It is also in: %s": {
+    "value": "Правило сработало не из-за набора. Адрес есть в наборах: %s"
+  },
+  "Also in: %s": {
+    "value": "Есть и в наборах: %s"
+  },
   "Address from DNS": {
     "value": "Адрес от DNS"
-  },
-  "%s answered in %d ms": {
-    "value": "Ответил %s за %d мс"
   },
   "%s answered": {
     "value": "Ответил %s"
   },
-  "Where it goes": {
-    "value": "Куда пойдёт"
+  "Cannot be checked: %s": {
+    "value": "Не проверить: %s"
   },
   "Connection": {
     "value": "Соединение"
   },
   "Opens · %d ms": {
     "value": "Открывается · %d мс"
+  },
+  "Address check": {
+    "value": "Проверка адреса"
   },
   "A private key is 32 bytes in base64, 44 characters.": {
     "value": "Закрытый ключ — 32 байта в base64, 44 знака."
@@ -5589,9 +5601,6 @@
   "Keys and time": {
     "value": "Ключи и время"
   },
-  "Address check": {
-    "value": "Проверка адреса"
-  },
   "Where a site or an app goes and whether it opens": {
     "value": "Куда пойдёт сайт или программа и открывается ли"
   },
@@ -5694,8 +5703,11 @@
   "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
     "value": "Время спрашивается у time.cloudflare.com, time.google.com и pool.ntp.org, а если они молчат — у сайтов Cloudflare, Google и Яндекса."
   },
-  "Rule not checked": {
-    "value": "Правило не проверено"
+  "new, made in this chat": {
+    "value": "новый, создан в этом разговоре"
+  },
+  "Copy key": {
+    "value": "Копировать ключ"
   },
   "Speed Test": {
     "value": "Тест скорости"
@@ -9545,12 +9557,6 @@
   "local proxy": {
     "value": "локальный прокси"
   },
-  "new, made in this chat": {
-    "value": "новый, создан в этом разговоре"
-  },
-  "Copy key": {
-    "value": "Копировать ключ"
-  },
   "saved in the app": {
     "value": "сохранён в приложении"
   },
@@ -9719,17 +9725,29 @@
   "ended": {
     "value": "закончен"
   },
-  "Without questions": {
-    "value": "Без вопросов"
-  },
-  "Asks first": {
-    "value": "Спрашивает"
-  },
   "Compress conversation": {
     "value": "Сжать разговор"
   },
   "Compress the conversation?": {
     "value": "Сжать разговор?"
+  },
+  "Message or /": {
+    "value": "Сообщение или /"
+  },
+  "Commands": {
+    "value": "Команды"
+  },
+  "Compress conversation: the assistant will remember the main things": {
+    "value": "Сжать разговор: AI-помощь запомнит главное"
+  },
+  "Too short so far": {
+    "value": "Пока короткий"
+  },
+  "The assistant is busy": {
+    "value": "AI-помощь занята"
+  },
+  "Already ended": {
+    "value": "Уже закончен"
   },
   "Compress": {
     "value": "Сжать"

@@ -114,22 +114,8 @@ void main() {
     }
   });
 
-  test('VPN выключен: маршрут — только DNS сети, обход — только напрямую',
-      () async {
-    native = {
-      'getVpnStatus': (_) => 'Stopped',
-      'systemDnsQuery': (a) => {
-            'server': '192.168.1.1',
-            'addresses': [if (a['type'] == 1) '192.0.2.1'],
-          },
-    };
-    final route = await call('POST', 'route', body: {'url': 'x.com'});
-    expect([route['outcome'], route['rule'], route['route'], route['path']],
-        ['vpn_off', null, null, isEmpty]);
-    expect(route['dns'], {
-      'server': '192.168.1.1', 'rule': null,
-      'addresses': ['192.0.2.1'], 'error': '', //
-    });
+  test('VPN выключен: обход — только напрямую', () async {
+    native = {'getVpnStatus': (_) => 'Stopped'};
     // Подставной HttpClient биндинга отвечает 400 — сайт «достигнут».
     final exits = await call('POST', 'exits', body: {'url': 'x.com'});
     expect([exits['outcome'], exits['complete'], exits['results']],
@@ -211,7 +197,6 @@ void main() {
       ('dns', {'name': 'x.com', 'types': ['ANY']}),
       ('dns', {'name': 'x.com', 'server': 'dns'}),
       ('whois', {'target': 'a b'}),
-      ('route', {'url': 'x.com', 'source_ip': '1.1.1.1'}),
       ('exits', {'url': 'x.com', 'limit': 101}),
     ]) {
       await expectLater(call('POST', path, body: body),

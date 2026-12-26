@@ -1,5 +1,4 @@
 import '../../../controllers/home_controller.dart';
-import '../../../models/config_node.dart';
 import '../../diagnostics/connection_test.dart';
 import '../../diagnostics/dns_lookup.dart';
 import '../../diagnostics/dns_message.dart' show kDnsTypes;
@@ -15,7 +14,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '_body.dart';
-import '_shared.dart' show fieldBool, fieldString;
+import '_shared.dart' show fieldString;
 
 /// Задача 822 — инструменты сети и ключей. Все только читают: ни выбор
 /// серверов, ни настройки не меняются. Имена полей — общие с лаунчером.
@@ -239,53 +238,6 @@ Future<Map<String, Object?>> netToolWhois(
       'country': r.country,
     },
     'error': r.error,
-  };
-}
-
-Future<Map<String, Object?>> netToolRoute(
-    DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'url', 'app', 'udp'});
-  final url = _url(body);
-  final app = _text(body, 'app');
-  final udp = fieldBool(body, 'udp') ?? false;
-  final target = NetTarget.parse(url) ??
-      (throw const BadRequest('body must contain a valid "url"'));
-  final (:outcome, route: r) = await findRoute(url, target,
-      app: app,
-      udp: udp,
-      config: ctx.home?.state.activeModel ?? const ParsedConfig.empty());
-  final known = outcome == 'ok';
-  return {
-    'outcome': outcome,
-    'dns': {
-      'server': r.dnsServer,
-      'rule': r.dnsRule,
-      'addresses':
-          r.addresses.isEmpty && target.isIp ? [target.value] : r.addresses,
-      'error': r.dnsError,
-    },
-    'rule': known
-        ? {
-            'index': r.ruleIndex,
-            'text': r.ruleText,
-            'action': r.action,
-            'final': r.isFinal,
-          }
-        : null,
-    'route': known
-        ? {
-            'direction': r.direction,
-            'exit': r.exit,
-            'direct': r.direct,
-            'blocked': r.blocked,
-          }
-        : null,
-    'path': [
-      for (final h in r.path) {'tag': h.tag, 'type': h.type},
-    ],
-    'findings': r.findings,
-    'error': r.error,
-    'advice': outcome == 'vpn_off' ? 'Turn the VPN on: the core decides.' : '',
   };
 }
 

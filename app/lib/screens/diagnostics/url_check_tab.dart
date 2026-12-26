@@ -8,9 +8,7 @@ import '../../services/app_info_cache.dart';
 import '../../services/diagnostics/connection_test.dart';
 import '../../services/diagnostics/diagnostic_check.dart';
 import '../../services/diagnostics/http_reply.dart';
-import '../../services/diagnostics/net_target.dart';
 import '../../services/diagnostics/route_check.dart';
-import '../../services/diagnostics/tool_runs.dart';
 import '../../services/diagnostics/url_check_history.dart';
 import '../../services/format_utils.dart' show formatBytes;
 import '../../services/l10n/locale_controller.dart';
@@ -76,7 +74,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   DateTime? _savedAt;
 
   /// Куда пойдёт адрес; `null` — ещё не посчитано.
-  ({String outcome, RouteCheck route})? _route;
+  RouteCheck? _route;
   bool _routing = false;
   Timer? _routeTimer;
 
@@ -118,7 +116,6 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   void dispose() {
     widget.homeController.removeListener(_onHome);
     _routeTimer?.cancel();
-    if (_routing) unawaited(_cc.stopConnectionTest());
     _stop();
     _urlCtrl.dispose();
     _headersCtrl.dispose();
@@ -163,14 +160,11 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   Future<void> _countRoute() async {
     final link = normalizeCheckUrl(_urlCtrl.text);
-    final target = link == null ? null : NetTarget.parse(link);
-    if (link == null || target == null || _running || !mounted) return;
+    if (link == null || _running || !mounted) return;
     final run = ++_routeRun;
     setState(() => _routing = true);
-    final r = await findRoute(link, target,
-        app: _packageName,
-        takeOver: true,
-        config: widget.homeController.state.activeModel);
+    final r = await findRoute(link,
+        app: _packageName, config: widget.homeController.state.activeModel);
     if (!mounted || run != _routeRun) return;
     setState(() {
       _routing = false;
@@ -592,7 +586,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   /// Блок «Куда пойдёт»: считается сам, сайт не открывается.
   List<Widget> _whereItGoes() {
-    final got = _route;
+    final r = _route;
     final List<Widget> rows;
     if (!_tunnelUp) {
       rows = [
@@ -604,22 +598,34 @@ class _UrlCheckTabState extends State<UrlCheckTab>
             title: getLocalText.s("Finding the way…"),
             trailing: const ToolSpinner()),
       ];
-    } else if (got == null) {
+    } else if (r == null) {
       rows = [
         BlockRow(title: getLocalText.s("Enter a site to see where it goes")),
       ];
-    } else if (got.outcome != 'ok') {
-      rows = [
-        BlockRow(
-          title: getLocalText.s("Could not find the way"),
-          subtitle: got.route.dnsError.isNotEmpty
-              ? got.route.dnsError
-              : got.route.error,
-        ),
-      ];
     } else {
-      final r = got.route;
       rows = [
+        if (r.error.isNotEmpty)
+          BlockRow(
+            title: getLocalText.s("Could not find the way"),
+            subtitle: r.error,
+            titleColor: blockToneColor(context, BlockTone.error),
+          ),
+        if (r.hasRule) ..._way(r),
+      ];
+    }
+    return [
+      BlockTitle(getLocalText.s("Where it goes")),
+      Block(children: rows),
+    ];
+  }
+
+  List<Widget> _way(RouteCheck r) {
+    final others = [
+      for (final s in r.ruleSets)
+        if (s != r.ruleSet) s,
+    ];
+    return [
+      if (r.error.isEmpty)
         BlockRow(
           title: r.blocked
               ? getLocalText.s("Blocked")
@@ -629,18 +635,29 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           subtitle: r.path.isEmpty || r.direct
               ? null
               : [for (final h in r.path) _name(h.tag)].join(' → '),
-          titleColor: r.blocked
-              ? blockToneColor(context, BlockTone.error)
-              : null,
+          titleColor:
+              r.blocked ? blockToneColor(context, BlockTone.error) : null,
         ),
+      BlockValueRow(
+        title: getLocalText.s("Rule"),
+        value: r.isFinal
+            ? getLocalText.s("By default")
+            : RuleNameResolver.I.resolve(r.ruleText!),
+        subtitle: r.isFinal ? getLocalText.s("No rule matched") : r.ruleText,
+      ),
+      if (r.ruleSet != null || others.isNotEmpty)
         BlockValueRow(
-          title: getLocalText.s("Rule"),
-          value: r.isFinal
-              ? getLocalText.s("By default")
-              : RuleNameResolver.I.resolve(r.ruleText ?? ''),
-          subtitle:
-              r.isFinal ? getLocalText.s("No rule matched") : r.ruleText,
+          title: getLocalText.s("Rule set"),
+          value: r.ruleSet ?? '—',
+          subtitle: others.isEmpty
+              ? null
+              : r.ruleSet == null
+                  ? getLocalText.s(
+                      "The rule matched without a set. It is also in: %s",
+                      others.join(', '))
+                  : getLocalText.s("Also in: %s", others.join(', ')),
         ),
+      if (r.addresses.isNotEmpty || r.dnsError.isNotEmpty)
         BlockValueRow(
           title: getLocalText.s("Address from DNS"),
           value: r.addresses.firstOrNull ?? '—',
@@ -648,23 +665,14 @@ class _UrlCheckTabState extends State<UrlCheckTab>
               ? r.dnsError
               : r.dnsServer == null
                   ? null
-                  : r.dnsMs > 0
-                      ? getLocalText.s(
-                          "%s answered in %d ms", r.dnsServer!, r.dnsMs)
-                      : getLocalText.s("%s answered", r.dnsServer!),
+                  : getLocalText.s("%s answered", r.dnsServer!),
         ),
-        for (final code in r.findings)
-          if (code.startsWith(kNotEvaluated))
-            BlockRow(
-                title: getLocalText.s("Rule not checked"),
-                subtitle: code.substring(kNotEvaluated.length))
-          else if (findingText(code) case final text?)
-            BlockRow(title: text),
-      ];
-    }
-    return [
-      BlockTitle(getLocalText.s("Where it goes")),
-      Block(children: rows),
+      for (final x in r.notEvaluated)
+        BlockRow(
+          title: getLocalText.s(
+              "Cannot be checked: %s", RuleNameResolver.I.resolve(x.rule)),
+          subtitle: x.reason,
+        ),
     ];
   }
 
@@ -775,33 +783,32 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   /// Главное об этапе одной строкой.
   String? _stepAbout(
       UrlCheckStep step, ConnectionTestTrace trace, ConnectionTestTrace part) {
-    final r = trace.result;
+    TestStage? first(String kind) =>
+        part.stages.where((s) => s.kind == kind).firstOrNull;
     switch (step) {
       case UrlCheckStep.route:
-        if (_runLink.isEmpty) return null;
-        final route = routeCheckOfTrace(trace,
-            host: Uri.parse(_runLink).host,
-            config: widget.homeController.state.activeModel);
-        if (route.blocked) return getLocalText.s("Blocked");
+        final route = first('route');
+        if (route == null) return null;
+        final rule = route
+            .attr('rule')
+            .replaceFirst(RegExp(r'^route\[\d+\]\s*'), '');
         return [
-          route.isFinal
+          rule == 'final'
               ? getLocalText.s("By default")
-              : RuleNameResolver.I.resolve(route.ruleText ?? ''),
-          for (final h in route.path) _name(h.tag),
+              : RuleNameResolver.I.resolve(rule),
+          if (route.attr('outbound').isNotEmpty) _name(route.attr('outbound')),
+          for (final g in part.stages)
+            if (g.kind == 'group' && g.attr('selected').isNotEmpty)
+              _name(g.attr('selected')),
         ].join(' → ');
       case UrlCheckStep.dns:
-        final route = routeCheckOfTrace(trace,
-            host: Uri.parse(_runLink).host,
-            config: widget.homeController.state.activeModel);
-        return [?route.addresses.firstOrNull, ?route.dnsServer].join(' · ');
+        return first('dns')?.subject;
       case UrlCheckStep.connection:
-        return part.stages
-            .where((s) => s.kind == 'dial')
-            .firstOrNull
-            ?.subject;
+        return first('dial')?.subject;
       case UrlCheckStep.tls:
         return Uri.tryParse(_runLink)?.host;
       case UrlCheckStep.reply:
+        final r = trace.result;
         return r == null || r.httpStatus == 0
             ? null
             : '${r.httpStatus} · ${formatBytes(r.bodyBytes, spaced: true)}';

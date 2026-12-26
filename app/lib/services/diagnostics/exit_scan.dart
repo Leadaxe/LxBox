@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'connection_test.dart';
-import 'route_check.dart' show failedStageOf;
 
 /// Задача 822 — через какой сервер открывается сайт: напрямую и по серверам.
 /// Соединение идёт через тег сервера, выбор в группах не трогается.
@@ -65,6 +64,32 @@ class ExitCheckResult {
         error: error,
         elapsedMs: r?.elapsedMs);
   }
+}
+
+/// Класс упавшей стадии — как у проверки адреса (`AssistantLogic.failedStage`):
+/// `dns | route | tunnel | connect | tls | http`.
+String failedStageOf(ConnectionTestTrace trace) {
+  const dns = {'app_dns', 'lookup', 'dns', 'dns_member', 'dns_rules'};
+  final root = trace.rootStage;
+  if (root == null) return '';
+  // Соединение к DNS-серверу упало — это DNS, а не выход.
+  TestStage? cur = root;
+  for (var i = 0; cur != null && i < 64; i++) {
+    if (dns.contains(cur.kind)) return 'dns';
+    cur = cur.parent == 0 || cur.parent == cur.id
+        ? null
+        : trace.stage(cur.parent);
+  }
+  return switch (root.kind) {
+    'route' || 'group' => 'route',
+    'detour' || 'chain' || 'node' || 'wake' || 'wg_handshake' || 'auth' ||
+    'quic' || 'masque' || 'transport' || 'transport_response' || 'xhttp' ||
+    'reality' || 'tls' || 'proxy_header' =>
+      'tunnel',
+    'target_tls' => 'tls',
+    'first_byte' || 'http' => 'http',
+    _ => 'connect',
+  };
 }
 
 typedef ExitCheck = Future<ExitCheckResult> Function(String exit);

@@ -10,7 +10,7 @@
 
 ## What it does
 
-Answers "this site does not open with the VPN on": the URL Check tab in
+Answers "this site does not open with the VPN on": the Address check tab (URL Check before) in
 Diagnostics runs the core's connection test for one address — the stage tree
 (DNS, route, connect, TLS, HTTP) with the stage where it broke — and, at the
 Full depth, the server's reply to the test's own request as is: status,
@@ -83,3 +83,4 @@ test result — status, headers and body of the reply (since core
 | 2 | [688](../../../tasks/688-url-check-stage-details.md) | Released | Stage details |
 | 3 | [765](../../../tasks/765-url-check-history.md) | Done | History of checks until app restart |
 | 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Reply block (status, headers, body); URL combo box with ready checks; the reply from the core test instead of an own request |
+| 5 | [822](../../../tasks/822-network-tools.md) | In progress | The tab is named Address check; "Where it goes" before the check; the result by steps |
