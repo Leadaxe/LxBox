@@ -2444,6 +2444,8 @@ installed from: GitHub, Google Play or F-Droid. The Later button closes the
 message until the next launch; Ignore closes it for this version for good.
 Below the switch are the time of the last check (Last check) and the Check
 now button: it checks at once, regardless of the switch and the interval.
+A long press on the version on the About screen copies it together with where
+the app was installed from: put this line in a bug report.
 
 The default is set by the Check for updates? question on first launch:
 Enable turns the check on, Skip turns it off. If you close the question with

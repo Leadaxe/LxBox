@@ -60,6 +60,9 @@
   under it**, not fewer than 4: more servers are visible on a short screen. (RU: Шапка
   главного экрана уезжает вместе со списком серверов, когда под ней помещается меньше 5
   строк, а не меньше 4: на коротком экране видно больше серверов.)
+- **A long press on the version on the About screen copies it** together with where the
+  app was installed from. (RU: Долгое нажатие на версию на экране «О приложении» копирует
+  её вместе с тем, откуда установлено приложение.)
 
 ## [2.27.2] — 2026-12-26
 
