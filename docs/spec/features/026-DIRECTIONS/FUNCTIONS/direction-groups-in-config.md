@@ -71,7 +71,8 @@ without nodes for a home-screen snackbar.
 - An empty membership (the filter matched nothing, or the inversion excluded all) → members
   `[block, direct-out]`, `default: block`, the warning "node filter matched no nodes —
   traffic is blocked (default)"; with `Include direct-out` on and no nodes the warning says
-  "traffic goes direct (no VPN hop)". An invalid regex → all nodes. An empty filter with
+  "traffic goes direct (no VPN hop)". An invalid regex → all nodes, with a
+  warning in the build report (the editor and the API do not save one). An empty filter with
   zero nodes (no subscription) is not a warning.
 - `default` is the first member matching the Default regex; a non-member or no match — the
   key is absent and the core takes the first option; with the twin emitted and no explicit

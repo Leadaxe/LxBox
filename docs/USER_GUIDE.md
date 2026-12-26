@@ -475,6 +475,13 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
+A server taken out with **Move out of folder**, or left after the folder is
+deleted with **Keep servers**, goes on using the detour it had in the folder: its
+own, or the common one of the folder. A server moved to another folder uses the
+detour of the new folder; if that folder has none, the former one stays with the
+server. Before 2.27.3 the common detour was lost and the server went directly:
+open the servers you took out earlier and check **Detour** in their settings.
+
 Every server has its own name, in all folders and outside them, even when it
 is off. If you save a server under a taken name, a window shows who has it and
 offers a free one, such as `NL #2`. A server you add, paste, move or bring in
@@ -3697,9 +3704,10 @@ right after, `(?=.*Premium)` — somewhere later in the name.
 - The filter matches anywhere in the name: `DE` finds both "DE-1" and
   "Nord-DE". `^` and `$` anchor the start and the end.
 - An empty field means no filter: all servers enter the direction.
-- The field flags a broken pattern with the message "Invalid regex". The config
-  build ignores such a direction filter, and the direction gets all servers,
-  not zero.
+- The field flags a broken pattern with the message "Invalid regex", and a
+  direction with it is not saved. One saved before 2.27.3 or imported from a file
+  still chooses nothing: the direction gets all servers, not zero, and the build
+  report names it.
 - If the filter finds no servers, the app shows the warning "Direction "…"
   matched no nodes": a direction without servers cannot carry traffic.
 - The filter does not hide auto nodes and service rows. Auto-selection nodes

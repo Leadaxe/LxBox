@@ -64,6 +64,10 @@ the folder record in the single source list.
   to the deleted servers go as on any server deletion.
 - **Move out of folder** — the member becomes a standalone server right
   after the folder; an auto-select group has no such item.
+- **The detour goes with the server.** Moved out or kept, a server uses the
+  detour it had in the folder: its own or the common one, with the same mode;
+  a switched-off one stays off. In another folder the detour of that folder
+  works; without one, the former common detour becomes the server's own.
 - **Tap and long press on a member.** A tap opens the node card (an auto
   node too: its Settings is the group form). The long-press menu: Move to
   folder…, Move out of folder, Delete; "Edit…" (the raw text dialog) only
