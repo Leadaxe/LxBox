@@ -1,0 +1,217 @@
+# Handshake detour: WARP exits in the country of another server
+
+English · [Русский](handshake-detour.ru.md)
+
+Cloudflare WARP gives you an exit in the country the tunnel is opened from. Open it at
+home, and websites see your country. Handshake detour opens the tunnel through another
+server of yours and then sends the traffic directly. Websites see the country of that
+server, and no traffic goes through it. Such a server is called a jump server.
+
+The setting is in L×Box 2.27.0 and newer. It takes an IPv6 address of the WARP server
+since 2.27.1.
+
+- [How to turn it on](#how-to-turn-it-on)
+- [How it differs from a regular detour](#how-it-differs-from-a-regular-detour)
+- [What happens when the tunnel opens](#what-happens-when-the-tunnel-opens)
+- [Why the country stays](#why-the-country-stays)
+- [What it needs](#what-it-needs)
+- [What it costs](#what-it-costs)
+- [Who sees what](#who-sees-what)
+- [How to check it](#how-to-check-it)
+- [If WARP does not connect](#if-warp-does-not-connect)
+- [Questions and answers](#questions-and-answers)
+
+## How to turn it on
+
+1. Open a WARP server over MASQUE, the **Node** tab, the **Detour** section.
+2. Tap **Handshake detour** and pick a jump server. The line below then says "WARP opens
+   through …, then traffic goes directly".
+3. Reconnect the VPN: the tunnel opens again, now through the jump server.
+
+Subscription nodes are not in the list. Copy one first: long press the node →
+**Duplicate to servers**.
+
+In 2.27.2 and newer the AI chat can do the same. Ask it: "Open WARP through the server …".
+
+## How it differs from a regular detour
+
+A regular **Detour server** gives WARP the country of another server too, but sends all
+the traffic through it. Handshake detour uses the jump server only while the tunnel opens.
+
+| | Detour server | Handshake detour |
+|---|---|---|
+| Exit country | the country of the other server | the country of the jump server |
+| Path of the traffic | you → other server → Cloudflare → website | you → Cloudflare → website |
+| Speed and traffic limit of the other server | apply all the time | matter only while the tunnel opens |
+| The other server goes down | the connection is lost | the tunnel works until it has to open again |
+| Cloudflare and your address | does not see it | sees it |
+| UDP in your network | not needed if the other server works over TCP | needed |
+
+Choose Detour server if your network does not let UDP through or if Cloudflare must not
+see your address. Otherwise, when all you need is the country, Handshake detour is enough.
+
+The two settings do not work together on one server.
+
+## What happens when the tunnel opens
+
+An example: you are in one country, the jump server is in Germany.
+
+1. L×Box opens a temporary tunnel to WARP through the jump server. It runs over HTTP/2,
+   that is, over TCP.
+2. Inside the temporary tunnel L×Box opens the main one, over HTTP/3. Cloudflare sees it
+   opened from Germany and gives a German exit.
+3. L×Box starts to send the packets of the main tunnel directly, from your address.
+4. A test DNS query goes through the main tunnel. If the answer comes directly, the move
+   has worked.
+5. The temporary tunnel closes, and the VPN starts to carry your traffic.
+
+This happens at every opening: when you turn the VPN on, after a break, after a change of
+network and when the tunnel wakes up after being idle.
+
+## Why the country stays
+
+The main tunnel is one connection of QUIC, the protocol under HTTP/3. A QUIC connection is
+not tied to an address: the phone moves from Wi-Fi to mobile data, the address changes,
+and the connection goes on. When the server sees a new address, it sends a check there.
+Until the answer comes, it sends only a small amount of data to that address.
+
+To Cloudflare, step 3 looks like such a change of address. WARP checks the new address and
+goes on with the connection, and it does not reconsider the exit country.
+
+The QUIC standard describes only the check of the address. Keeping the country is the
+behavior of Cloudflare itself. We measured it from one home line: with jump servers in
+seven countries the exit was in the right country and did not change over 30 minutes.
+Cloudflare does not promise this and may change it. Then WARP would stop opening through a
+jump server or would exit in your country. L×Box does not verify the country itself;
+[checking it](#how-to-check-it) takes a minute.
+
+## What it needs
+
+| Condition | What is needed |
+|---|---|
+| Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this setting |
+| HTTP version | HTTP/3. With this setting the tunnel never falls back to HTTP/2 |
+| Your network | Lets UDP through to Cloudflare |
+| Address of the WARP server | IPv4 or IPv6. For IPv6, your network, the jump server and the settings of the WARP server itself all need it |
+| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Direct and Block |
+
+Three things are needed from the jump server:
+
+- It carries TCP. UDP is not required, so an HTTP or SOCKS proxy will do.
+- It exits in the country you want. Cloudflare looks at the exit address, not at the name
+  or the flag of the server.
+- It is available every time the tunnel opens and does not itself go out through the same
+  WARP.
+
+If you pick a group or a Direction, the tunnel opens through the server selected in it at
+that moment. To keep the country the same, build the group from servers of one country.
+
+## What it costs
+
+The tunnel takes longer to open. Measured with the core of L×Box on a home line:
+
+| Case | With Handshake detour | Without it |
+|---|---|---|
+| ordinary line, jump server in Europe | 1 s | 0.3 s |
+| ordinary line, jump server in the USA | 2–3 s | 0.3 s |
+| the line does not pass large packets: PPPoE, part of mobile networks, another VPN | 3 s, 10 s at worst | 0.3 s |
+
+On a line of the last kind, only the first opening after a change of network is this long,
+and after that no more than one an hour: L×Box remembers such a line. With an IPv6 address
+of the server, 5 to 25 openings out of 100 succeed on the second try, which adds 2.4 s.
+
+Speed depends on how far the jump server is, although no traffic goes through it. Inside
+Cloudflare the data still travels to the exit country:
+
+| Download of 10 MB | Time |
+|---|---|
+| without Handshake detour | 1.5–1.8 s |
+| jump server in Europe | 1.7–2.0 s |
+| jump server in the USA | 3.7–4.3 s |
+
+## Who sees what
+
+| Who | What they see |
+|---|---|
+| Websites | an address of Cloudflare in the country of the jump server |
+| Cloudflare | the address of the jump server while the tunnel opens, yours after that |
+| The owner of the jump server | that you opened a connection to Cloudflare through it. Not the websites and not the contents |
+| Your provider | a connection to the jump server while the tunnel opens, then a flow of UDP to Cloudflare |
+
+Handshake detour changes the exit country. It does not hide you from Cloudflare.
+
+## How to check it
+
+The exit country:
+
+1. Turn the VPN on and select the WARP server.
+2. Open `https://www.cloudflare.com/cdn-cgi/trace` in a browser.
+3. Find the lines `warp=on` and `loc=`. `loc` holds the code of the exit country, for
+   example `DE`.
+
+If your rules send the browser past WARP, there is no `warp=on` line.
+
+The server the tunnel was opened through: long press the server on Home → **View details**
+→ the **Tunnel** section. It shows the state, the HTTP version and the jump server, and the
+reason if the tunnel did not open.
+
+Whether the traffic goes past the jump server: if the server is yours, stop it on its own
+side while the tunnel is open. WARP goes on working until the next opening. Do not turn
+the jump server off in L×Box itself: WARP leaves the VPN together with it.
+
+## If WARP does not connect
+
+Without the jump server WARP does not open at all. It never goes directly instead, because
+you would then exit in your own country without noticing. L×Box tries again by itself:
+after a second, then less often, down to once a minute.
+
+The reason is shown in the **Tunnel** section and in the core log:
+
+| Text | What happened | What to do |
+|---|---|---|
+| `handshake detour …: the temporary tunnel did not open in time` | the jump server is silent | check it or pick another one |
+| `handshake detour …: the server that answered is not WARP` | the jump server did not lead to WARP: it goes by the site name and not by the address, or this address of WARP does not answer over HTTP/2 | pick another jump server or another address of WARP |
+| `…the server address is IPv6, the jump server has to support IPv6` | the jump server has no IPv6 | use an IPv4 address of WARP or another jump server |
+| `handshake through …` | the temporary tunnel opened, the main one inside it did not | wait for the next try, then change the jump server |
+| `move to the direct line: no answer; UDP to the server may be blocked` | your network does not let UDP through to Cloudflare | change the network or set a regular Detour server |
+
+If the line under Handshake detour says that the server is not available, WARP was left out
+of the VPN: the jump server is deleted, turned off or may go out directly. Pick another one
+or **None**.
+
+## Questions and answers
+
+### Will a plain HTTP proxy do
+
+Yes. One TCP connection goes through the jump server, so HTTP, HTTPS and SOCKS proxies all
+work. A slow proxy with a small traffic limit is fine too, as long as it answers at every
+opening.
+
+### Is UDP needed
+
+Not on the jump server, but yes in your network. Once open, the tunnel runs from you to
+Cloudflare over HTTP/3, and that is UDP.
+
+### How much traffic does the jump server spend
+
+Only the exchange at the opening: the temporary tunnel, the handshake of the main one and a
+few test packets. A gigabyte downloaded through WARP does not reach the jump server. The
+spending grows only if the tunnel often has to open again.
+
+### Can the jump server be turned off after connecting
+
+On its own side, yes, until the next opening. The tunnel opens again after a break, a
+change of network and an idle period, so for everyday use keep the jump server on.
+
+### Why does a website see the wrong country
+
+Look at `loc` on the [check](#how-to-check-it) page. If it is not the country of the jump
+server, there are two possible reasons: the jump server does not exit where its name says,
+or the tunnel was opened before you set the option. In the second case reconnect the VPN.
+If `loc` is right and the website shows another country, the website uses its own database
+of addresses.
+
+---
+
+Details for developers:
+[the description in the core documents](https://github.com/Leadaxe/sing-box-lx/blob/lx-1.15/docs-lx/protocols-transports.md).
