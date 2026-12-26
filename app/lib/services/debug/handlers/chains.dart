@@ -1,12 +1,16 @@
+import 'dart:convert' show jsonEncode;
+
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/node_link.dart';
 import '../../../models/server_list.dart';
 import '../../../models/source_chain.dart';
+import '../../../models/source_dialect.dart';
 import '../../chains/chain_form_validation.dart';
 import '../../chains/chain_hop_candidate.dart';
 import '../../chains/chain_hop_targets.dart';
+import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../builder/node_link_pool.dart';
 import '../../main_direction_guard.dart';
 import '../../probe/chain_layer_probe.dart';
@@ -238,6 +242,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   // позиций меньше двух. Запретить пустую здесь значило бы сделать
   // `POST /chains` без тела невозможным.
   if (chain.hops.isNotEmpty) await _requireValid(chain, ctx, isNew: true);
+  await _requireRewriteAccepted(chain, ctx);
   await _requireMainDirectionKept(chain, null, existing, ctx);
 
   final SourceChain created;
@@ -279,6 +284,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   if (next.hops.isNotEmpty && !onlyOff) {
     await _requireValid(next, ctx, originalTag: tag);
   }
+  if (body.containsKey('rewrite')) await _requireRewriteAccepted(next, ctx);
   await _requireMainDirectionKept(next, tag, chains, ctx);
   await _move(chain, body, ctx);
   final SourceChain saved;
@@ -372,6 +378,41 @@ Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) as
     'chains_touched': healed.touched,
     ...extras,
   });
+}
+
+/// `rewrite` правит тело узла на позициях со второй, и негодное поле ядро
+/// отвергает всем конфигом: VPN не включился бы. Тело с патчем проверяет ядро;
+/// нет собранного конфига или ядра — сохраняется, как раньше.
+Future<void> _requireRewriteAccepted(SourceChain c, DebugContext ctx) async {
+  if (c.rewrite.isEmpty) return;
+  final config = ctx.home?.state.configModel ?? const ParsedConfig.empty();
+  for (final MapEntry(key: type, value: patch) in c.rewrite.entries) {
+    // Образец тела этого типа — любой узел собранного конфига.
+    final body = config.byTag.values
+        .map((n) => n.raw)
+        .where((r) => r['type'] == type)
+        .firstOrNull;
+    if (body == null || patch is! Map) continue;
+    final next = _merged(body, patch) as Map
+      ..remove('detour');
+    final why = await coreRejectionOf(jsonEncode(next), SourceDialect.singbox);
+    if (why != null) {
+      throw BadRequest('field "rewrite": the core does not take "$type" with '
+          'this change: $why');
+    }
+  }
+}
+
+/// RFC 7396: `null` удаляет ключ, объект сливается, прочее заменяется.
+Object? _merged(Object? to, Object? patch) {
+  if (patch is! Map) return patch;
+  final out = <String, dynamic>{
+    if (to is Map) ...to.cast<String, dynamic>(),
+  };
+  for (final MapEntry(:key, :value) in patch.entries) {
+    value == null ? out.remove(key) : out['$key'] = _merged(out[key], value);
+  }
+  return out;
 }
 
 /// §393 L4 — тот же рубеж, что запирает «сохранить» в форме.

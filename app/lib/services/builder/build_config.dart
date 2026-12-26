@@ -2411,6 +2411,16 @@ List<Map<String, dynamic>> _buildDirectionGroups({
     // include_direct это direct-out (юзер сам включил опцию — трафик идёт
     // мимо VPN, врать «blocked» нельзя). Пустой фильтр с 0 нод (нет
     // подписки) НЕ варним — это не вина фильтра.
+    for (final (name, filter) in [
+      ('node', c.nodeFilter),
+      ('default server', c.defaultFilter),
+    ]) {
+      if (filter.isEmpty || tryCompileRegex(filter) != null) continue;
+      emitWarnings.add(
+          'Direction "${c.displayLabel}" (${c.tag}): the $name filter is not '
+          'a valid regex and is ignored'
+          '${name == 'node' ? ', so every server is in it' : ''}. Correct it.');
+    }
     if (nodes.isEmpty &&
         filteredCounts[i] == 0 && // §393 C4 — не винить фильтр за вычет T9
         c.nodeFilter.isNotEmpty &&

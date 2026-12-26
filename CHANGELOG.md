@@ -8,6 +8,25 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A server moved out of a folder keeps its detour.** When the folder had a common
+  detour, the server used to go directly after the move, without a word. The same when
+  a folder is deleted with its servers kept, and when a server moves to a folder
+  without a detour. (RU: Сервер, вынесенный из папки, сохраняет detour. Если detour был
+  общим у папки, после выноса сервер молча шёл напрямую. То же при удалении папки с
+  сохранением серверов и при переносе в папку без detour.)
+- **A Direction with an invalid filter is no longer saved.** Such a filter chose
+  nothing, and every server got into the Direction. One saved earlier or imported is
+  named in the report of the build. (RU: Направление с негодным фильтром больше не
+  сохраняется. Такой фильтр ничего не отбирал, и в направление попадали все серверы.
+  Сохранённый раньше или импортированный назван в отчёте сборки.)
+- **WARP: a new WARP+ license key is applied** when another one was used before, and
+  the app says if Cloudflare did not accept it. Fields of WARP over MASQUE left empty
+  no longer take the values of the previous server. (RU: WARP: новый ключ лицензии
+  WARP+ применяется, если раньше был другой, и приложение говорит, когда Cloudflare его
+  не принял. Пустые поля WARP по MASQUE больше не берут значения прошлого сервера.)
+
 ### Changed
 
 - **The AI chat and the Debug API say at once that a Direction has no servers.** The

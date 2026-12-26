@@ -1272,6 +1272,9 @@
   "Added WARP node": {
     "value": "Узел WARP добавлен"
   },
+  "Added WARP node without WARP+: Cloudflare did not accept the license key": {
+    "value": "Узел WARP добавлен без WARP+: Cloudflare не принял ключ лицензии"
+  },
   "Added WARP+ node": {
     "value": "Узел WARP+ добавлен"
   },

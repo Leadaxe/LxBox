@@ -1071,6 +1071,9 @@
   "Added WARP node": {
     "value": "已添加 WARP 节点"
   },
+  "Added WARP node without WARP+: Cloudflare did not accept the license key": {
+    "value": "已添加 WARP 节点，但没有 WARP+：Cloudflare 未接受许可证密钥"
+  },
   "Added WARP+ node": {
     "value": "已添加 WARP+ 节点"
   },

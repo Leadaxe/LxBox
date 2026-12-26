@@ -8,8 +8,10 @@ import 'tag_resolver.dart';
 /// Поля [directionFacts]: правкой не меняются.
 const kDirectionFacts = {
   'exit_count', 'exits_from', 'exits', 'config_stale', 'auto_selected',
-  'servers_match', 'warning',
 };
+
+/// Поля [directionMatch]: есть только в ответе на запись.
+const kDirectionMatch = {'servers_match', 'warning'};
 
 /// Сколько серверов подходит Направлению [d] по нынешним настройкам — до
 /// сборки, тем же расчётом, что счётчик на его экране. Ни одного — `warning` с

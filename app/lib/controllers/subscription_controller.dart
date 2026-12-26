@@ -52,6 +52,7 @@ import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
 import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../services/builder/build_config.dart';
+import '../services/builder/server_list_build.dart' show FolderDetourPlan;
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;
@@ -788,10 +789,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       WarpAccount? account =
           (reuse && !forceNew) ? await SettingsStorage.getWarpAccount() : null;
 
-      // Если есть кеш, но юзер ввёл новый license, а аккаунт ещё free —
-      // регистрируем заново, чтобы привязать (PATCH к чужой сессии хрупок).
+      // Если есть кеш, но юзер ввёл новый license (аккаунт ещё free или
+      // привязан к другому) — регистрируем заново, чтобы привязать (PATCH к
+      // чужой сессии хрупок).
       final wantsLicense = licenseKey != null && licenseKey.trim().isNotEmpty;
-      if (account != null && wantsLicense && !account.warpPlus) {
+      if (account != null &&
+          wantsLicense &&
+          (!account.warpPlus || account.license != licenseKey.trim())) {
         account = null;
       }
 

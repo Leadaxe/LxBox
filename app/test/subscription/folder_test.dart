@@ -499,6 +499,56 @@ void main() {
       expect(back.detourPolicy.overrideDetour, const NodeLink(tag: 'Jump2'));
     });
 
+    test('вынос и перенос: сервер идёт через тот же detour, что в папке',
+        () async {
+      const jump = NodeLink(tag: 'Jump');
+      Future<SubscriptionController> withFolder(DetourPolicy policy) async {
+        SettingsStorage.resetCacheForTesting();
+        final c = await makeController();
+        await c.addFolder('F');
+        await c.addMembersToFolder(c.entries.length - 1, '$uriA\n$uriB');
+        await c.replaceList(
+            c.entries.length - 1,
+            (c.entries.last.list as FolderServers)
+                .copyWith(detourPolicy: policy));
+        return c;
+      }
+
+      final use = DetourPolicy.defaults.copyWith(overrideDetour: jump);
+      final c = await withFolder(use);
+      final f = c.entries.length - 1;
+      await c.setMemberDetour(f, 1, const NodeLink(tag: 'Own'));
+      // Вынос члена с личным detour и без него.
+      await c.ungroupMemberAt(f, 1);
+      await c.ungroupMemberAt(f, 0);
+      final out = [
+        for (final e in c.entries.skip(f + 1)) e.detourPolicy.overrideDetour.tag,
+      ];
+      expect(out, ['Jump', 'Own']);
+
+      // Перенос: у новой папки своего detour нет — едет личным, есть — её.
+      final two = await withFolder(use);
+      final from = two.entries.length - 1;
+      await two.addFolder('G');
+      await two.moveMemberToFolder(from, 0, from + 1);
+      expect(
+          (two.entries.last.list as FolderServers).members.single.detour, jump);
+      await two.replaceList(
+          from + 1,
+          (two.entries.last.list as FolderServers).copyWith(
+              detourPolicy: DetourPolicy.defaults
+                  .copyWith(overrideDetour: const NodeLink(tag: 'G'))));
+      await two.moveMemberToFolder(from, 0, from + 1);
+      expect(
+          (two.entries.last.list as FolderServers).members.last.detour.isEmpty,
+          isTrue);
+
+      // Выключенный detour папки остаётся выключенным.
+      final off = await withFolder(use.copyWith(useDetourServers: false));
+      await off.deleteFolderAt(off.entries.length - 1, keepServers: true);
+      expect(off.entries.last.detourPolicy.useDetourServers, isFalse);
+    });
+
     test('§578/§656 setNodeRecordFlag: одиночный и член папки, персист и пометка',
         () async {
       final c = await makeController();

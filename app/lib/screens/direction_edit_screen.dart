@@ -6,6 +6,7 @@ import 'home/filter_widgets.dart' show NegateToggle;
 import 'node_filter_picker_screen.dart';
 import '../models/source_replace.dart';
 import '../services/l10n/locale_controller.dart';
+import '../services/safe_regex.dart';
 import '../widgets/safe_bottom.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
@@ -377,6 +378,15 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   }
 
   void _save() {
+    // Негодный фильтр отбора не делает: в Направление попали бы все серверы.
+    for (final c in [_nodeFilterCtrl, _defaultFilterCtrl]) {
+      final text = c.text.trim();
+      if (text.isNotEmpty && tryCompileRegex(text) == null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(getLocalText.s("Invalid regex: %s", text))));
+        return;
+      }
+    }
     Navigator.pop(context, DirectionEditResult.saved(_snapshot()));
   }
 

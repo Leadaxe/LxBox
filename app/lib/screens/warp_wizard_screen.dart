@@ -469,7 +469,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
       if (!mounted) return;
       showSnack(account.warpPlus
           ? getLocalText.s("Added WARP+ node")
-          : getLocalText.s("Added WARP node"));
+          : _license.text.trim().isEmpty
+              ? getLocalText.s("Added WARP node")
+              : getLocalText.s(
+                  "Added WARP node without WARP+: Cloudflare did not accept the license key"));
       Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -482,9 +485,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     final ip = _masqueIp.text.trim();
     final account = await widget.subController.addMasque(
       vhttp: _masqueNetwork,
-      sni: sni.isEmpty ? null : sni,
-      idleTimeout: _durationOrNull(_masqueIdle.text, 'm'),
-      keepAlive: _durationOrNull(_masqueKeepAlive.text, 's'),
+      // Пустое поле — «не задано», а не «как в прошлый раз».
+      sni: sni,
+      idleTimeout: _durationOrNull(_masqueIdle.text, 'm') ?? '',
+      keepAlive: _durationOrNull(_masqueKeepAlive.text, 's') ?? '',
       // §305 — ручной override endpoint. Пусто → сервер из регистрации.
       server: ip.isEmpty ? null : ip,
       port: int.tryParse(_masquePort.text.trim()),
