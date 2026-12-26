@@ -21,6 +21,7 @@ import 'package:lxbox/services/debug/handlers/settings.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../../parser/engine_test_setup.dart';
@@ -292,6 +293,30 @@ void main() {
     // Подходят двое или никто — имя как назвали, решает ядро.
     expect(tagIgnoringSpaces(tags, 'x   y'), 'x   y');
     expect(tagIgnoringSpaces(tags, 'none'), 'none');
+  });
+
+  test('прежний выбор забывает только новое Направление, не правка', () async {
+    PendingGroupPicks.resetForTesting();
+    Future<void> edits(String tag) async {
+      for (final body in [
+        {'label': 'Renamed'},
+        {'enabled': false},
+        {'enabled': true},
+        {'node_filter': 'de'},
+      ]) {
+        await call('PATCH', '/directions/$tag', body);
+      }
+    }
+
+    await edits('europe');
+    expect(await PendingGroupPicks.read(), isEmpty);
+    await call('DELETE', '/directions/europe');
+    await call('POST', '/directions', {'tag': 'europe', 'label': 'Europe'});
+    expect(await PendingGroupPicks.read(), {'europe': ''});
+    // Сборка прошла, человек выбрал сервер сам: правка пару не возвращает.
+    await PendingGroupPicks.forget('europe');
+    await edits('europe');
+    expect(await PendingGroupPicks.read(), isEmpty);
   });
 
   test('Направление без подходящих серверов: причина в ответе', () async {
