@@ -16,7 +16,7 @@ import '../../models/custom_rule.dart'
         kRuleKeyDomainSuffix,
         kRuleKeyPackageNameRegex,
         kRuleKeyWifiBssid;
-import 'punycode.dart';
+import '../../services/punycode.dart';
 import '../../services/cidr_text.dart';
 
 /// Split по `\n` и `,` — оба разделителя поддерживаются, чтобы юзер мог

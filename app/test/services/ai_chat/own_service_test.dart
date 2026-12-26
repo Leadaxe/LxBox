@@ -110,7 +110,7 @@ void main() {
       final paths = <String>[];
       final caller = AiModelCaller(
           retryDelays: const [],
-          findPath: (u) async {
+          findPath: (u, _) async {
             paths.add(u);
             return const AiModelPath(AiPathKind.exit, exit: 'NL');
           });
@@ -169,13 +169,13 @@ void main() {
       ('https://a.example/v1/chat/completions/', 'https://a.example/v1'),
       ('https://a.example/v1/models', 'https://a.example/v1'),
       ('a.example', 'https://a.example'),
-      ('http://192.168.1.5:11434/v1', 'http://192.168.1.5:11434/v1'),
+      ('http://192.168.1.5:11434/v1', null),
       ('https://a.example/v1?key=x#y', 'https://a.example/v1'),
       ('', null),
       ('ftp://a.example', null),
       ('abc def', null),
       ('abcdef', null),
-      ('http://ollama/v1', 'http://ollama/v1'),
+      ('HTTP://ollama/v1', null),
       ('localhost:11434/v1', 'https://localhost:11434/v1'),
       ('https://user:pass@a.example', null),
       ('https://', null),
@@ -227,6 +227,29 @@ void main() {
       expect(back.provider.groups, {AiLevel.low: ['mine']});
       expect(back.provider.baseUrl, _google.baseUrl);
       expect(back.provider.preset.same(_google), isTrue);
+    });
+
+    test('сохранённый http:// — выключен, введённое остаётся', () {
+      Map<String, Object?> file(bool ownOnly) => {
+            'token': 't',
+            'active': true,
+            'own_only': ownOnly,
+            'own_model': {
+              'provider': 'custom',
+              'url': 'http://192.168.1.5:11434/v1',
+              'models': {
+                'low': ['m'],
+              },
+              'key': 'k',
+              'on': true,
+            },
+          };
+      final s = AiChatDeviceState.fromJson(file(true));
+      expect([s.own, s.active, s.ownDraft!.key, s.ownDraft!.on],
+          [null, false, 'k', false]);
+      expect(s.ownDraft!.provider.baseUrl, 'http://192.168.1.5:11434/v1');
+      // С промокодом чат остаётся.
+      expect(AiChatDeviceState.fromJson(file(false)).active, isTrue);
     });
 
     test('запись прежней версии читается как была', () {

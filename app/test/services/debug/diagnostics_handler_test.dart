@@ -88,6 +88,48 @@ void main() {
     expect(jsonEncode(r['stages']), contains('"answer":["1.1.1.1","1.0.0.1"]'));
   });
 
+  test('route: ответ ядра готовыми полями; источник — программа', () async {
+    answers['ccMatchRoute'] = {
+      'rule_index': 3, 'rule': 'rule_set=yt', 'action': 'route',
+      'outbound': 'vpn-1', 'chain': ['vpn-1', 'nl'],
+      'rule_set': 'yt', 'rule_sets': ['yt', 'wide'],
+      'addresses': ['192.0.2.1'], 'dns_server': 'cf', 'dns_rule': 'final',
+      'not_evaluated': [{'rule_index': 1, 'rule': 'protocol=quic', 'reason': 'unknown'}],
+    };
+    final r = await call('POST', '/diagnostics/route',
+        body: {'url': 'yt.com', 'app': 'org.x', 'udp': true});
+    expect(made('ccMatchRoute').arguments,
+        {'target': 'https://yt.com/', 'package_name': 'org.x', 'network': 'udp', 'protocol': 'quic'});
+    for (final (body, protocol) in [
+      ({'url': 'yt.com'}, ''),
+      ({'url': 'yt.com:3478', 'udp': true}, ''),
+    ]) {
+      await call('POST', '/diagnostics/route', body: body);
+      expect((made('ccMatchRoute').arguments as Map)['protocol'], protocol);
+    }
+    expect(r, {
+      'outcome': 'ok',
+      'dns': {'server': 'cf', 'rule': 'final', 'addresses': ['192.0.2.1'], 'error': ''},
+      'rule': {'index': 3, 'text': 'rule_set=yt', 'action': 'route', 'final': false},
+      'route': {'direction': 'vpn-1', 'exit': 'nl', 'direct': false, 'blocked': false},
+      'path': [{'tag': 'vpn-1', 'type': ''}, {'tag': 'nl', 'type': ''}],
+      'rule_set': 'yt', 'rule_sets': ['yt', 'wide'],
+      'findings': ['rule_not_evaluated: unknown: protocol=quic'],
+      'error': '', 'advice': '',
+    });
+  });
+
+  test('route: VPN выключен — не ошибка; сбой ядра — текстом', () async {
+    answers['ccMatchRoute'] = {'error': 'rpc failed'};
+    final bad = await call('POST', '/diagnostics/route', body: {'url': 'x.com'});
+    expect([bad['outcome'], bad['rule'], bad['error']], ['failed', null, 'rpc failed']);
+    answers['getVpnStatus'] = 'Stopped';
+    calls.clear();
+    final off = await call('POST', '/diagnostics/route', body: {'url': 'x.com'});
+    expect([off['outcome'], off['route'], off['path']], ['vpn_off', null, isEmpty]);
+    expect([for (final c in calls) c.method], isNot(contains('ccMatchRoute')));
+  });
+
   test('url-check: неверные параметры — 400', () async {
     for (final body in [
       {'url': ''},

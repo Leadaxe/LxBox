@@ -42,11 +42,18 @@ class HeadlessEngine(context: Context) {
             BackgroundUpdate.attach(ctx, channel, window = false) { if (!destroyed) onDone() }
             // Канал VPN окна (`VpnPlugin`) движку прохода не нужен и вреден:
             // плагин один на процесс и выдал бы себя `:bg` за окно. Проходу
-            // из него нужен только каталог конфига.
+            // из него нужны каталог конфига, версия ядра и состав наборов правил.
             MethodChannel(e.dartExecutor.binaryMessenger, VPN_METHODS_CHANNEL)
                 .setMethodCallHandler { call, result ->
                     when (call.method) {
                         "getFilesDir" -> result.success(ctx.filesDir.path)
+                        // Версия ядра — сборке конфига: от неё зависит форма
+                        // узлов (WARP MASQUE на ядре 1.15).
+                        // Состав набора правил — ей же: по нему DNS-правило
+                        // из одних IP-адресов не попадает в конфиг (692).
+                        "getCoreVersion", "inspectRuleSet" -> BgClient.forward(
+                            ctx, call.method, call.arguments, result, long = true,
+                        )
                         // Статистика: те же ответы, что у окна, — тело
                         // сводки прохода равно тому, что показывает окно.
                         "getUsageDeviceFacts" -> result.success(

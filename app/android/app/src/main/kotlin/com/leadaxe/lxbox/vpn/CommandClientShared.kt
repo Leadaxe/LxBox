@@ -20,7 +20,9 @@ import io.nekohasekai.libbox.TaildropInboxSubscription
 import io.nekohasekai.libbox.TailscaleEndpointStatus
 import io.nekohasekai.libbox.TailscalePeer
 import io.nekohasekai.libbox.newCommandClient
+import io.nekohasekai.libbox.MatchRouteRequest
 import io.nekohasekai.libbox.newConnectionTestRequest
+import io.nekohasekai.libbox.newMatchRouteRequest
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -93,6 +95,10 @@ internal fun coreClient(
 /// Запрос теста соединения; nullable — как у [coreClient], только по объявлению.
 internal fun connectionTestRequest(): ConnectionTestRequest =
     newConnectionTestRequest() ?: error("core returned no connection test request")
+
+/// Запрос «какое правило сработает»; nullable — тоже только по объявлению.
+internal fun matchRouteRequest(): MatchRouteRequest =
+    newMatchRouteRequest() ?: error("core returned no match route request")
 
 /// Старт конфига без подмен: значение по умолчанию прежнего биндинга.
 internal val NO_OVERRIDES: OverrideOptions
@@ -213,6 +219,16 @@ internal fun tailscalePeerMap(p: TailscalePeer): Map<String, Any> {
         "can_receive_files" to p.canReceiveFiles,
     )
 }
+
+/// С 1.15.0-lx.1-rc.12 подписка на входящие узла с `disable_taildrop` кончается
+/// этой ошибкой (`adapter.ErrTaildropDisabled`); раньше ядро отдавало пустой список.
+internal fun isTaildropDisabledError(message: String): Boolean =
+    message.contains("Taildrop is disabled on this node")
+
+/// Пустой снимок входящих [tag] — то, что ядро отдавало у выключенного Taildrop.
+internal fun emptyTaildropInboxMap(tag: String): Map<String, Any> = mapOf(
+    "tag" to tag, "files" to emptyList<Any>(), "receiving" to emptyList<Any>(),
+)
 
 internal fun taildropInboxMap(inbox: TaildropInbox, tag: String): Map<String, Any> {
     return mapOf(
@@ -350,7 +366,10 @@ internal fun taildropInboxOnceCall(tag: String, timeoutMs: Long): Map<String, An
             }
 
             override fun onError(message: String) {
-                runCatching { latch.countDown() }
+                runCatching {
+                    if (isTaildropDisabledError(message)) out.set(emptyTaildropInboxMap(tag))
+                    latch.countDown()
+                }
             }
         })
         latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)

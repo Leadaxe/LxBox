@@ -62,6 +62,15 @@ each file; empty files are listed in the message.
 - A parse error of a single input opens a sheet with the rejection reason.
 - A subscription by URL is added **even if the first request failed**: the entry
   stays with an error status and is retried in the usual order.
+- A subscription that has never loaded, whose address has a port or a username
+  and neither a path nor parameters other than a single `sni`, gets “Is this a proxy, not a
+  subscription?” and “Add as HTTPS proxy” in its row (“Add as HTTP proxy” for
+  `http://`). After confirmation the entry is replaced with a server in the
+  same place. Certificate verification is on; a switch in the dialog turns it
+  off.
+- Two or more pasted lines, each of them such a proxy address, become servers
+  right away, as one entry. Mixed with other lines, every `http(s)` line is a
+  subscription.
 - The same URL can be added twice — there is no entry dedup.
 - Tag prefix from the name's emoji ([647](../../../tasks/647-subscription-emoji-tag-prefix.md)):
   when a subscription gets a non-empty name for the first time (from

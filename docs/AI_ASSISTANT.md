@@ -68,8 +68,8 @@ Say it as you would to a person:
 - “The Example Chat app can't connect — check it.”
 - “Is my VPN working? What is my IP now?”
 
-The assistant runs the address check — the same URL Check as in
-Diagnostics → URL Check. The core walks the request through its stages and
+The assistant runs the address check — the same as in
+Diagnostics → Address check. The core walks the request through its stages and
 reports where it stopped. If you name an app, the check follows the rules
 that apply to that app.
 

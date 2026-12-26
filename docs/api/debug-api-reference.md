@@ -138,6 +138,7 @@ auth), а не факт, что за границей всё открыто.
 | `GET /ping` | `{pong,server,uptime_seconds}` — **без auth** |
 | `GET /help` | `?format=text\|json` — самодокументируемая карта всей поверхности API. **Без auth** (второй no-auth endpoint). `json` — для auto-tooling, `text` (default) — human-readable cheatsheet. |
 | `GET /state` | full HomeState: tunnel/busy/config_length/**running_config_length** (null = снапшота ядра нет; вместе с `config_length` показывает расхождение running↔saved)/active_in_group/selected_group/last_delay/ping_busy/traffic/… `last_start_error` + `last_start_error_at` (ISO-8601 / null): last VPN start/stop failure reason; after a core-reject guard run — the error the run ended with (a `checkConfig` rejection, "Couldn't rebuild the config after the core rejected it", the last core rejection on Stop at the round limit), not the first start's; cleared only by a successful start; in-memory (empty after process restart). В отличие от `last_error` не затирается UI-consume (`clearError`) — живёт до следующего успешного старта. |
+| `GET /state` (поля `nodes_count`, `servers_in_settings`) | `nodes_count` — узлы выбранного Направления в работающем ядре; VPN выключен — `null` (раньше `0`). `servers_in_settings` — все серверы в настройках, VPN включён или нет |
 | `GET /state` (поле `group_selected`) | `тег группы → выбранный узел` для **каждой** selector/urltest-группы (Направления и их `-auto`-двойники) из дерева групп ядра; `active_in_group` — то же, но только для `selected_group`. Пустой объект — туннель down или дерево групп ещё не пришло; группа без выбора не попадает. |
 | `GET /state` (поле `tailscale`) | узлы Tailscale: `тег → {backend_state, devices}` (состояние узла из `SubscribeTailscaleStatus` и число устройств сети). Имён устройств, адресов, имени сети, владельцев и ссылки входа нет (раздел 9 спеки 581). Пусто — VPN выключен или подписка не поднята (нет узла NETWORKS и не открыта вкладка Network). |
 | `GET /state` (поле `endpoint_states`) | карта `тег → состояние` WG/AWG-endpoint'ов: `never_built` / `building` / `up` / `asleep` / `torn_down` / `down`. Снимается unary-pull'ом `GetOutbounds` на heartbeat-тике (5 с) — единственный путь, где ядро эти поля заполняет (поток `SubscribeOutbounds` и дерево групп их не несут). Пусто = туннель down, ядро не отдало, либо endpoint'ов в конфиге нет. |
@@ -852,7 +853,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 
 **Quirks:**
 - `url`, `update_interval_hours`, `on_update_action`, `import_rules_enabled`, `identity` есть только у подписки: для сервера и папки → 400.
-- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет.
+- Без `reveal` ответ несёт маску `url`. Присланная обратно, она адрес не меняет. Ссылка на открытый сайт (GitHub, Wikipedia, `t.me`…) видна целиком, скрыты только пароль и ключ в параметрах.
 - `replace_detour_chain` и `detour_only_missing` — bool, вместе один режим: как `override_detour` сочетается с detour, который у узла уже есть. `replace_detour_chain: true` — заменяет его; `detour_only_missing: true` — такой узел идёт своим путём, без `override_detour`; оба `false` (умолчание) — телефон → `override_detour` → имеющийся detour → узел. Включённый флаг снимает другой, оба `true` — 400. Личный detour члена папки уступает только замене. В ответах `/subs` и `/folders` оба лежат в `detour_policy`. Config-significant → `?rebuild=true`, чтобы применить.
 - `POST /subs/{id}/refresh` на UserServer → 409 `conflict` (нечего фетчить).
 - `POST /subs` с `?rebuild=true` **не ждёт fetch'а** — fetch асинхронный, rebuild'ит с текущими nodes (которых ещё нет → config без этих outbound'ов). Делай последовательно: `POST /subs` → `POST /subs/{id}/refresh?wait=true` → `POST /action/rebuild-config`.
@@ -922,12 +923,22 @@ storage-JSON Направления (`Direction.toJson()`, snake_case), вклю
 
 | Endpoint | Метод | Body |
 |---|---|---|
-| `/directions` | GET | — |
+| `/directions` | GET | — ; в ответе ещё поля только для чтения, см. ниже |
 | `/directions/{tag}` | GET | tag = тег Направления (`vpn-1` или произвольный) |
 | `/directions` | POST | опц. `{"label":"...","tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `vpn-N`, 201 |
 | `/directions/{tag}` | PATCH | subset: `label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour` |
 | `/directions/{tag}` | DELETE | опц. `?target=` — цель замены (по умолчанию `vpn-1`) |
 | `/directions/reorder` | POST | `{"order":["vpn-1",...]}` — ровно текущие теги; ссылка `include` вниз → 409 |
+
+Только для чтения в `GET`:
+- `exit_count`, `exits` — сколько у Направления выходов и их теги (в списке до
+  50, у одного Направления до 1000); `exits_from` — откуда: `core` — работающее
+  ядро, `config` — последний собранный конфиг, когда VPN выключен. `null` —
+  неизвестно: Направление выключено или конфига ещё нет. `config_stale: true` —
+  настройки новее; список обновит `POST /action/rebuild-config`, а при
+  включённом VPN — ещё и его перезапуск.
+- `auto_selected` — `true`: выбран автоузел Направления, `false`: другой выход;
+  поля нет — VPN выключен или выбор ещё не известен.
 
 Все write'ы принимают `?rebuild=true` (порядок Направлений = порядок эмита в
 конфиге, так что reorder тоже config-significant).
@@ -2016,17 +2027,51 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 |---|---|---|
 | `GET /diagnostics/targets` | — | готовые адреса: `url_checks`, `stun_servers`, `network_quality_configs`, `speed_test_servers`, `speed_test_streams`, `path_mtu_target` |
 | `POST /diagnostics/url-check` | `{url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}` | `{ok, failed_at, findings, stages, reply}` — как адрес проходит через работающее ядро |
+| `POST /diagnostics/route` | `{url, app?, udp?}` | куда пойдёт адрес, сайт не открывается: `{outcome, dns, rule, route, path, rule_set, rule_sets, findings}`. `rule_set` — набор, из-за которого сработало правило, `rule_sets` — все наборы, где лежит адрес; `rule.final` — ни одно правило не сработало. `rule.index` — место в конфиге ядра, а не в `GET /rules`. `findings`: `rule_not_evaluated: <причина>: <правило>`. Без VPN — `outcome: vpn_off` |
 | `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
 | `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
 | `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
+| `GET /diagnostics/time?server=` | — | часы телефона и точное время: `{offset_ms, precision_ms, source, within_limit, advice}` |
+| `POST /diagnostics/keys` | `{kind: wireguard\|uuid, private_key?}` | `{private_key, public_key}`, `{public_key}` или `{uuid}`; нигде не сохраняется |
+| `POST /diagnostics/rule-sets` | `{target}` | наборы правил, где лежит домен или IP: `{matches, checked, not_checked, dns_error}` |
+| `POST /diagnostics/dns` | `{name, types?, server?, system?}` | ответы сети телефона, ядра и выбранного сервера: `{answers, verdict, signs}` |
+| `POST /diagnostics/whois` | `{target}` | владелец, регистратор, даты; для IP — владелец, сеть, страна |
+| `POST /diagnostics/exits` | `{url, direction?, exits?, limit?, wait?, direct?}` | через какой сервер адрес открывается: `{direct, results, summary, not_checked, complete}` |
 
 - `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
   выход, без соединения, `dns` — какой сервер ответил и что.
+- `/diagnostics/route` — когда нужны правило, набор, сервер и адрес от DNS: ответ
+  готовый, сайт не открывается. `url-check` с `depth: route` — когда нужны этапы
+  теста соединения.
 - `udp` — маршрут для UDP (звонки, игры), только `route` и `dns`; `url` может
   быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
 - `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —
   узел или группа вместо правил (только `full`).
-- Без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
+- Время, ключи, наборы, DNS, WHOIS, маршрут и обход серверов без VPN отвечают
+  200: чего без ядра нет, названо в `outcome: vpn_off`.
+- `offset_ms` — часы телефона минус точное время: минус — отстают. Предел —
+  30 с (`limit_ms`). Время спрашивается у `time.cloudflare.com`,
+  `time.google.com`, `pool.ntp.org`, без ответа — у сайтов Cloudflare, Google и
+  Яндекса.
+- Наборы: `matched_by` — совпал сам домен или его адрес (`ip`); `conditional` —
+  у правила набора есть и другие условия (порт, программа, сеть). Причины
+  `not_checked`: `not_downloaded`, `unreadable`, `too_large`.
+- DNS: `verdict` — `same`, `different` (у больших сайтов обычно), `suspicious`
+  (причина в `signs`: `private_address`, `stub_address`, `wrong_certificate`),
+  `incomplete`. `intercepted` — запрос на порт 53 при включённом VPN: ответить
+  могло ядро. Имя получают все три источника, выбранный сервер по умолчанию —
+  Cloudflare.
+- При включённом VPN мимо него ничего не идёт, пока не попросить: сеть телефона в
+  `dns` — `system: true`, прямая попытка в `exits` — `direct: true`; тогда имя сайта
+  увидит оператор. Не спрошенное — объект с `outcome: not_asked` и пустыми полями. При
+  выключенном VPN оба включены.
+- WHOIS: домен или IP уходит реестру его зоны (`server`).
+- Обход: по умолчанию 20 серверов выбранной группы, 25 с, по 3 разом, несколько
+  килобайт на сервер. Выбор серверов не меняется; `ok` — сайт ответил по HTTP,
+  код — в `http_status`. Коды 403, 407, 429, 451 (сайт отказал) и 5xx (ошибка сайта) в
+  `summary` — `refused`, остальные ответы — `opened`: 401 и 404 значат, что сайт
+  достигнут; `failed` — HTTP-ответа нет.
+- Остальные без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
   первый, — 409 (`url-check`, `speed-test`).
 
 ## Соединения, сборка, справочник настроек
@@ -2087,20 +2132,19 @@ curl -s -H "$HDR" "$BASE/diag/applog?prev=true" | jq
 ## Nudges feed — `/nudges/*`
 
 Лента nudges: показ сообщений из `nudges.json` по очереди, с
-гейтами по версии, времени активности и отложенному показу.
+гейтами по версии и времени активности. Сообщения приходят в чат «L×Box».
 
 | Endpoint | Метод | Что |
 |---|---|---|
-| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`baseline`/`snooze`/`active`) + `app_version` + `total_active_seconds` |
-| `/nudges/reset` | POST | стереть `read`/`baseline`/`snooze`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
-| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → немедленный полноэкранный показ, **все гейты обходятся** |
+| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`arrived`/`baseline`/`active`) + `app_version` + `total_active_seconds` |
+| `/nudges/reset` | POST | стереть `read`/`arrived`/`baseline`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
+| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → сразу открывается чат «L×Box» с ним, **все гейты обходятся** |
 
 Параметры `/nudges/preview`:
 
 | Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `dry` | `true` | кнопки работают, но `markRead`/`snooze` **не** сохраняются; `?dry=false` — сохраняются |
-| `snooze_hours` | `10` | `snooze_active_hours` синтетической ленты |
+| `dry` | `true` | прочитанным **не** отмечается; `?dry=false` — отмечается |
 
 ⚠ `/nudges/preview` требует живого UI-процесса — иначе `409`.
 

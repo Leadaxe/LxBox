@@ -455,6 +455,84 @@ VerdictApply revertVerdict(ServerList list, NodeSpec node) {
   }
 }
 
+/// Отказ ядра, которым дефект 2.27.0 выключал рабочие серверы WARP по MASQUE:
+/// конфиг, собранный без окна, нёс старый тип узла.
+final _masqueTypeReject = RegExp(r'unknown outbound type: masque(?![\w-])');
+
+bool isMasqueTypeReject(String reason) => _masqueTypeReject.hasMatch(reason);
+
+/// Включить узлы источника [list], выключенные этим дефектом
+/// ([isMasqueTypeReject]). Тип узла не важен: ядро назвало позицию в конфиге,
+/// и по пересобранному конфигу она могла указать на чужой узел — у него эта
+/// причина ложная всегда. Выключенный человеком вердикта не имеет (ручное
+/// включение его стирает) и сюда не попадает. [refs] — включённые узлы.
+({ServerList list, List<CoreRejectNodeRef> refs}) restoreMasqueRejectsIn(
+    ServerList list) {
+  final refs = <CoreRejectNodeRef>[];
+  // Вердикт дефекта среди [ws]; ключ узла — его же, у старой записи [key].
+  bool hit(List<StoredWarning> ws, String? Function() key) {
+    for (final w in ws) {
+      if (!w.isCoreRejected || !isMasqueTypeReject(w.reason)) continue;
+      final k = key();
+      final ref = w.coreRejectRef ??
+          (k == null ? null : CoreRejectNodeRef(sourceId: list.id, nodeKey: k));
+      if (ref != null) refs.add(ref);
+      return true;
+    }
+    return false;
+  }
+
+  switch (list) {
+    case SubscriptionServers():
+      // По хранимым картам: узлы подписки могут быть ещё не загружены.
+      final ids = {
+        for (final e in list.nodeWarnings.entries)
+          if (list.disabledHashes.containsKey(e.key) &&
+              hit(e.value, () => e.key))
+            e.key,
+      };
+      if (ids.isEmpty) return (list: list, refs: refs);
+      var next = list.copyWith(
+          disabledHashes: Map<String, DateTime>.from(list.disabledHashes)
+            ..removeWhere((k, _) => ids.contains(k)));
+      for (final id in ids) {
+        next = clearSubscriptionVerdict(next, id);
+      }
+      for (final e in sourceNodeIdentities(list.nodes).entries) {
+        if (ids.contains(e.value)) unstampCoreRejected(e.key);
+      }
+      return (list: next, refs: refs);
+    case FolderServers():
+      final members = [...list.members];
+      var changed = false;
+      for (var i = 0; i < members.length; i++) {
+        final m = members[i];
+        final n = m.node;
+        if (m.enabled ||
+            !hit(m.warnings, () => n == null ? null : nodeKeyFor(list, n))) {
+          continue;
+        }
+        members[i] = m.copyWith(enabled: true, warnings: dropVerdict(m.warnings));
+        if (n != null) unstampCoreRejected(n);
+        changed = true;
+      }
+      return (
+        list: changed ? list.copyWith(members: members) : list,
+        refs: refs
+      );
+    case UserServer():
+      if (list.enabled ||
+          !hit(list.warnings, () => list.nodes.firstOrNull?.tag)) {
+        return (list: list, refs: refs);
+      }
+      list.nodes.forEach(unstampCoreRejected);
+      return (
+        list: list.copyWith(enabled: true, warnings: dropVerdict(list.warnings)),
+        refs: refs
+      );
+  }
+}
+
 /// GC оверлея `warnings` вместе с `disabledHashes` (спека 478 §3b).
 Map<String, List<StoredWarning>> gcNodeWarnings(
   Map<String, List<StoredWarning>> warnings,

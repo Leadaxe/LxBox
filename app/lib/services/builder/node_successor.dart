@@ -16,8 +16,13 @@ import '../core_duration.dart';
 /// Узел, не попавший в конфиг.
 typedef SuccessorDrop = ({String tag, RegistryWarning warning});
 
-/// Итог перевода: теги новых узлов и снятые узлы.
-typedef SuccessorReport = ({List<String> moved, List<SuccessorDrop> dropped});
+/// Итог перевода: теги новых узлов, снятые узлы и поля, без которых узлы
+/// переведены (`params.path`; сам узел в конфиге).
+typedef SuccessorReport = ({
+  List<String> moved,
+  List<SuccessorDrop> dropped,
+  List<SuccessorDrop> lost,
+});
 
 /// Переводит узлы `outbounds[]` в новую форму под ядро [coreVersion]:
 /// переведённые дописываются в `endpoints[]`, прочие остаются на местах.
@@ -29,7 +34,8 @@ SuccessorReport promoteNodes(
 }) {
   final moved = <String>[];
   final dropped = <SuccessorDrop>[];
-  final report = (moved: moved, dropped: dropped);
+  final lost = <SuccessorDrop>[];
+  final report = (moved: moved, dropped: dropped, lost: lost);
   final outbounds = config['outbounds'];
   if (outbounds is! List || !ContractRegistry.I.isLoaded) return report;
 
@@ -67,6 +73,17 @@ SuccessorReport promoteNodes(
     group.add(old);
     added.add(body);
     moved.add(tag);
+    for (final l in res.lost) {
+      lost.add((
+        tag: tag,
+        warning: RegistryWarning(
+          code: l.code,
+          path: l.path,
+          params: {'path': l.path},
+          ownerTag: tag,
+        ),
+      ));
+    }
   }
   if (sources.isEmpty) return report;
 

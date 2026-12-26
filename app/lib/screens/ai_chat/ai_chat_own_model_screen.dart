@@ -14,6 +14,7 @@ import '../../widgets/app_bottom_sheet.dart';
 import '../../widgets/dpad_radio_group.dart';
 import '../../widgets/safe_bottom.dart';
 import '../../widgets/ui_helpers.dart';
+import 'ai_chat_ask_server.dart';
 import 'ai_chat_code_view.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_path_text.dart';
@@ -102,6 +103,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
   late String _keyPlace = _service.place;
 
   late final AiLevel _level = _draft?.level ?? AiLevel.low;
+  late bool _via = _draft?.viaServer ?? false;
+
+  /// «Не сейчас» под итогом проверки.
+  bool _viaDeclined = false;
   late final AppLifecycleListener _lifecycle;
   bool _showKey = false;
   bool _touched = false;
@@ -139,7 +144,8 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         key: p.place == _keyPlace || _keyWaits
             ? AiOwnModel.cleanKey(_key.text)
             : '',
-        level: _level);
+        level: _level,
+        viaServer: _via);
   }
 
   @override
@@ -201,6 +207,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         change();
         _touched = true;
         _failed = null;
+        _askAnyway = false;
         _check.clear(); // прошлый итог не о том, что введено теперь
       });
 
@@ -237,6 +244,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
       _service = m?.provider ?? p;
       _url.text = _service.baseUrl;
       _key.text = m?.key ?? '';
+      _via = m?.viaServer ?? false;
       _keyPlace = _service.place;
       _modelsOpen = _service.custom;
       _list = null;
@@ -330,21 +338,23 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         _ => false,
       };
 
-  void _runCheck() {
+  Future<void> _runCheck() async {
     _settle();
     final own = _own;
     if (!own.complete) return;
     setState(() {
       _failed = null;
+      _viaDeclined = false;
       _modelsOpen = true; // итог — у каждой модели
     });
-    unawaited(_check.run(
+    await _check.run(
         names: {
           for (final l in own.provider.levels) ...own.provider.modelsOf(l),
         }.toList(),
         askModel: (name) => widget.chat.probeOwn(own, name),
         enough: _enough,
-        modelUrl: own.provider.baseUrl));
+        modelUrl: own.provider.baseUrl,
+        serverAsks: own.serverAsks);
   }
 
   /// Сервис на экране — тот, что подключён.
@@ -373,7 +383,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         title: getLocalText.s("Delete the key?"),
         message: chat.hasPromo
             ? getLocalText.s("The chat will go on with the promo code, the conversation stays.")
-            : getLocalText.s("Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days."));
+            : getLocalText.s("Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days."));
     if (ok != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
@@ -391,9 +401,30 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         content: Text(getLocalText.s("No connection to the chat server. The AI chat stays on."))));
   }
 
+  /// Connect нажали, а какая-то модель проверку не прошла: они названы, и
+  /// решает человек.
+  bool _askAnyway = false;
+
+  List<String> get _names => {
+        for (final l in _service.levels) ..._service.modelsOf(l),
+      }.toList();
+
+  List<String> get _refused => [
+        for (final n in _names)
+          if (_check.models[n] case final r? when !AiLinkCheck.fits(r)) n,
+      ];
+
   Future<void> _connect() async {
     _settle();
     if (!_own.complete) return;
+    if (!_askAnyway) {
+      if (_names.any((n) => !_check.models.containsKey(n))) await _runCheck();
+      if (!mounted) return;
+      if (_refused.isNotEmpty) {
+        setState(() => _askAnyway = true);
+        return _showEnd();
+      }
+    }
     setState(() {
       _connecting = true;
       _failed = null;
@@ -466,15 +497,15 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API address (URL)"),
               border: const OutlineInputBorder(),
               helperText: getLocalText.s("Protocol: OpenAI-compatible"),
-              errorText: _badUrl
+              errorText: aiIsPlainHttp(_url.text) && _service.custom
+                  ? getLocalText.s("Only https:// addresses work: over http:// the key and the conversation go unencrypted")
+                  : _badUrl
                   ? getLocalText.s("Enter an address like %s", 'https://example.com/v1')
                   : null,
-              errorMaxLines: 2,
+              errorMaxLines: 3,
             ),
             onChanged: (_) => _edited(() {}),
           ),
-          if (Uri.tryParse(own.provider.baseUrl)?.isScheme('http') ?? false)
-            _warning(cs, getLocalText.s("An http:// address: the key goes unencrypted")),
           if (_service.custom)
             _warning(cs, getLocalText.s("The owner of this address sees your key and the conversation")),
           const SizedBox(height: 16),
@@ -490,10 +521,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API key"),
               border: const OutlineInputBorder(),
               // Свой адрес: «ключ остаётся на устройстве» было бы неправдой.
-              helperText: _service.custom
+              helperText: !own.canViaServer
                   ? getLocalText.s("The key does not go to our server. The conversation is kept there for 30 days.")
-                  : getLocalText.s("The key stays on this device. The conversation is kept on our server for 30 days."),
-              helperMaxLines: 3,
+                  : getLocalText.s("The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days."),
+              helperMaxLines: 5,
               suffixIcon: IconButton(
                 tooltip: _showKey
                     ? getLocalText.s("Hide")
@@ -522,16 +553,12 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: TextButton(
-                  onPressed: _busy
-                      ? null
-                      : () {
-                          _edited(() => _service = _service.preset);
-                          _keep();
-                        },
+                  onPressed: _busy ? null : _restore,
                   child: Text(getLocalText.s("Restore defaults")),
                 ),
               ),
           ],
+          if (own.canViaServer) _viaServer(small),
           if (!widget.chat.active) ...[
             const SizedBox(height: 8),
             const AiChatTerms(),
@@ -548,6 +575,10 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                           : getLocalText.s("Add at least one model to Low."),
                   style: small),
             ),
+          if (_askAnyway && _refused.isNotEmpty) ...[
+            _refusedBlock(theme),
+            ?_serverQuestion(own),
+          ],
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -561,7 +592,11 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                 FilledButton(
                   onPressed: ready && !_busy ? _connect : null,
                   child:
-                      _connecting ? spinner : Text(getLocalText.s("Connect")),
+                      _connecting
+                          ? spinner
+                          : Text(_askAnyway
+                              ? getLocalText.s("Connect anyway")
+                              : getLocalText.s("Connect")),
                 ),
               if (_hasSavedKey)
                 TextButton(
@@ -588,10 +623,53 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
             // Отказ одной модели уже назван у неё.
             failure: (r) => _enough(r) ? _reason(r.reply) : '',
           ),
+          if (!_askAnyway) ?_serverQuestion(own),
         ]),
       ),
     );
   }
+
+  /// Ни одна модель не подошла, и сервис отказал по стране.
+  bool get _askServer =>
+      !AiLinkCheck.fits(_check.model) &&
+      _check.models.values.any((r) => r.askServer);
+
+  /// Вопрос о сервере — под причиной отказа: итогом проверки или списком
+  /// неподошедших моделей. `null` — спрашивать не о чем.
+  Widget? _serverQuestion(AiOwnModel own) {
+    if (_check.running || _viaDeclined || !_askServer) return null;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: 30, top: 12, bottom: 16),
+      child: AiAskServer(
+        name: own.serverService?.name ?? '',
+        onYes: _busy
+            ? null
+            : () {
+                final connect = _askAnyway;
+                _setVia(true);
+                unawaited(connect ? _connect() : _runCheck());
+              },
+        onNo: () => setState(() => _viaDeclined = true),
+      ),
+    );
+  }
+
+  void _setVia(bool v) {
+    _edited(() => _via = v);
+    _keep();
+  }
+
+  Widget _viaServer(TextStyle? small) => CheckboxListTile(
+        value: _via,
+        onChanged: _busy ? null : (v) => _setVia(v ?? false),
+        controlAffinity: ListTileControlAffinity.leading,
+        contentPadding: EdgeInsets.zero,
+        title: Text(getLocalText.s("Go through the L×Box server")),
+        subtitle: Text(
+            getLocalText.s(
+                "Turn on if the service does not answer from your country. The key passes through the server."),
+            style: small),
+      );
 
   Widget _warning(ColorScheme cs, String text) => Padding(
         padding: const EdgeInsets.only(top: 12),
@@ -601,6 +679,49 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
           Expanded(child: Text(text)),
         ]),
       );
+
+  /// Не прошедшие проверку модели с причиной; у одной причины — одна строка.
+  Widget _refusedBlock(ThemeData theme) {
+    final cs = theme.colorScheme;
+    final why = <String, List<String>>{};
+    for (final n in _refused) {
+      final r = _check.models[n]!;
+      final reason = r.lostPath != null
+          ? getLocalText.s("No connection to the service")
+          : r.reply.check != null
+              ? getLocalText.s("Cannot call functions")
+              : _reason(r.reply).split('\n').last;
+      (why[reason] ??= []).add(n);
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.warning_amber_rounded, size: 20, color: cs.error),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(getLocalText.s("Did not pass the check:")),
+            for (final e in why.entries)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text('${e.value.join(', ')} — ${e.key}'),
+              ),
+            if (!_service.custom && !_service.sameModels(_service.preset))
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: _busy ? null : _restore,
+                child: Text(getLocalText.s("Restore defaults")),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  void _restore() {
+    _edited(() => _service = _service.preset);
+    _keep();
+  }
 
   Widget _howToGetKey(ThemeData theme, TextStyle? small) => Theme(
         data: theme.copyWith(dividerColor: Colors.transparent),
@@ -667,7 +788,9 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                   ? getLocalText.plural("The service sent a list: %d models", list.models.length)
                   : list.refused
                       ? getLocalText.s("The service did not accept the key.")
-                      : getLocalText.s("The service did not send a list of models. Type the names by hand")),
+                      : _service.custom
+                          ? getLocalText.s("The service did not send a list of models. Type the names by hand")
+                          : getLocalText.s("The service did not send a list of models. The ones below are already chosen.")),
         ),
       ]),
     );
@@ -840,8 +963,16 @@ class _ModelFieldState extends State<_ModelField> {
   void initState() {
     super.initState();
     _focus.addListener(() {
-      // Списка нет — набранное и есть имя; есть — это мог быть поиск.
-      if (!_focus.hasFocus && widget.options.isEmpty) _add(_text.text);
+      if (_focus.hasFocus) return;
+      // Списка нет или имя в нём есть — набрана модель. Иначе это был поиск:
+      // оставшись в поле, он выглядит добавленной моделью.
+      final typed = _text.text.trim();
+      if (widget.options.isEmpty ||
+          widget.options.any((o) => o.name == typed)) {
+        _add(typed);
+      } else if (!_bad) {
+        _text.clear();
+      }
     });
   }
 
@@ -901,7 +1032,11 @@ class _ModelFieldState extends State<_ModelField> {
                 suffixIcon: widget.options.isEmpty
                     ? null
                     : const Icon(Icons.arrow_drop_down),
-                labelText: getLocalText.s("Choose or type"),
+                // Крупный шрифт на узком экране: уменьшить, а не обрезать.
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(getLocalText.s("Choose or type")),
+                ),
                 errorText: _bad
                     ? getLocalText.s("Only letters, digits and _ . : / @ ~ + -, up to 120 characters.")
                     : null,

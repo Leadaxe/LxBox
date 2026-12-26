@@ -77,10 +77,10 @@ void main() {
           ok: true, url: 'server', took: Duration(milliseconds: 400));
       paths = {};
       asked = 0;
-      answer = (reply: good, took: const Duration(seconds: 1), lostPath: null);
+      answer = (reply: good, took: const Duration(seconds: 1), lostPath: null, askServer: false);
       check = AiLinkCheck(
         probeServer: () async => server,
-        findPath: (url) => (paths[url] = Completer()).future,
+        findPath: (url, _) => (paths[url] = Completer()).future,
       );
       addTearDown(check.dispose);
     });
@@ -133,7 +133,7 @@ void main() {
           askModel: (n) async {
             expect(check.asking, n);
             order.add(n);
-            return (reply: replies[n]!, took: null, lostPath: null);
+            return (reply: replies[n]!, took: null, lostPath: null, askServer: false);
           },
           enough: (p) => p.reply.error['model_status'] == 401,
           modelUrl: 'x');
@@ -149,6 +149,7 @@ void main() {
             errorCode: 'own_model_failed', error: {'model_status': 0}),
         took: null,
         lostPath: Future.value(viaUs),
+        askServer: false,
       );
       await run();
       await pumpEventQueue();
@@ -161,6 +162,7 @@ void main() {
             errorCode: 'own_model_key', error: {'model_status': 401}),
         took: const Duration(milliseconds: 300),
         lostPath: null,
+        askServer: false,
       );
       await run();
       paths['google']!.complete(viaDirect);

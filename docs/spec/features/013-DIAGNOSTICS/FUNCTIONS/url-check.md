@@ -10,7 +10,7 @@
 
 ## What it does
 
-Answers "this site does not open with the VPN on": the URL Check tab in
+Answers "this site does not open with the VPN on": the Address check tab (URL Check before) in
 Diagnostics runs the core's connection test for one address — the stage tree
 (DNS, route, connect, TLS, HTTP) with the stage where it broke — and, at the
 Full depth, the server's reply to the test's own request as is: status,
@@ -24,7 +24,7 @@ stage tree; the reply block tells them apart.
 |---------|-------|
 | URL | combo box: free input (`example.com` becomes `https://example.com`); ▾ lists the ready checks by name (Cloudflare trace, Cloudflare trace (hostname), IP & location, IP info, IP & provider (ip.wtf)) and, below a divider, recent addresses |
 | App | "Any app" or one app: the core test runs as that app's traffic |
-| Depth | Full / Connect / Route / DNS |
+| Depth | Full / Connection only / Route / DNS |
 | From scratch | bypass the DNS cache and open new connections |
 
 The reply is the one the core test itself got: `GET`, redirects not followed,
@@ -83,3 +83,4 @@ test result — status, headers and body of the reply (since core
 | 2 | [688](../../../tasks/688-url-check-stage-details.md) | Released | Stage details |
 | 3 | [765](../../../tasks/765-url-check-history.md) | Done | History of checks until app restart |
 | 4 | [769](../../../tasks/769-diagnostics-reply-headers-combobox.md) | Done | Reply block (status, headers, body); URL combo box with ready checks; the reply from the core test instead of an own request |
+| 5 | [822](../../../tasks/822-network-tools.md) | In progress | The tab is named Address check; "Where it goes" after "Check the site", the way of the real connection; the result by steps; the Route depth does not open the site |

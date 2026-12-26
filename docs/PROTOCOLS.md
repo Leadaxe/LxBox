@@ -936,6 +936,13 @@ inside subscription bodies would turn into junk nodes. The scheme is the TLS
 discriminator: `proxy-https://` → `tls.enabled=true`. The default ports are **80**
 and **443** respectively.
 
+Inside a subscription body, a file or a list added to a folder, a bare
+`http://` / `https://` line is read as a proxy when it has an explicit port or a
+username, no path and no query parameters other than a single `sni` (`https` only).
+With a path or other parameters it is another protocol (TrustTunnel, naive) or a web
+page and does not become a proxy. Two or more lines pasted at once become servers
+right away when every line is such a proxy; a single one is tried as a subscription first.
+
 ### Parsed Parameters
 
 | Parameter | Source | Description |
@@ -1057,7 +1064,7 @@ One link is one node. A blob holding several `[Interface]` blocks is not an erro
 
 - WireGuard is placed in the `endpoints` array in the sing-box config, not `outbounds`.
 - The `address` field is split by comma into an array of CIDR strings.
-- `allowed_ips` defaults to `0.0.0.0/0, ::/0` (route all traffic).
+- `allowed_ips` defaults to `0.0.0.0/0, ::/0` (route all traffic). The key is deprecated in core 1.15: with one peer and exactly these two networks the build does not write it for a core since `v1.15.0-lx.1-rc.12` (the first peer then gets all addresses); the stored node, the link and the `.conf` keep it.
 - `persistent_keepalive_interval` is only set when `keepalive` is present.
 
 ### Reference
@@ -1300,6 +1307,10 @@ The INI config is converted to a `wireguard://` URI internally using `wireGuardC
 2. Parse `[Peer]`: `PublicKey`, `Endpoint` (host:port), `PresharedKey`, `PersistentKeepalive` (`N` or the AWG 3.x range `N-M`, passed through as text), `Reserved`/`ClientId` (WARP client_id, §126)
 3. Construct: `wireguard://host:port?publickey=...&privatekey=...&address=...&...#WireGuard`
 4. The resulting URI is then parsed by the standard WireGuard parser (see section 8).
+
+Repeated `Address`, `AllowedIPs` and `DNS` lines inside one section add up into
+one list in file order, without repeating a value; for any other key the last
+line wins.
 
 ### Required Fields
 
@@ -1544,7 +1555,9 @@ the same. The table is `body.successor` of `masque` in the registry.
 | `vhttp: auto` or no key | neither key: HTTP/3 with a fallback to HTTP/2 |
 | `ip`, `ipv6` | `address`, always with a mask |
 | `profile: standard` | no `profile`, `tls.enabled: true` |
-| `uri` | `headers.Host` and `path` |
+| `uri` | `headers.Host` and `path`, the query included |
+| `sni`, `skip_cert_verify` | `tls.server_name`, `tls.insecure`; with both names set the `tls` one decides |
+| `tls` fields the new client has | unchanged; `max_version` only with `vhttp: h2`, certificates only with `profile: standard` |
 | `idle_timeout` | `lx.masque.idle_timeout` of the config, one for all nodes |
 | `detour` and other dial fields | unchanged |
 
@@ -1552,8 +1565,11 @@ The shared timeout is the setting **MASQUE idle timeout**. With Off it is the
 longest timeout of the nodes; if a node has none, or `0`, it is not written and
 the tunnels stay up.
 
-A node the new form cannot express (a single network in `network_list`, a
-negative `keep_alive_period`, no address, an unknown key) is left out of the
+A setting with no counterpart (a single network in `network_list`, a negative
+`keep_alive_period`, `private_key` with `profile: standard`, `tls.max_version`
+outside HTTP/2) is left out with the warning `masque_field_not_carried`, and the
+node stays in the config. A node the new form cannot express (no address, a
+request address that is not https, a key core 1.14 did not know) is left out of the
 config with the warning `masque_core_unsupported`; the rest of the config works.
 
 The core brings these tunnels up at its start; a connection made before that,

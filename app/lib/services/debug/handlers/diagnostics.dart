@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import '../../../models/config_node.dart';
 import '../../../vpn/box_vpn_client.dart';
 import '../../../vpn/cc_channel.dart';
 import '../../diagnostics/connection_test.dart';
 import '../../diagnostics/diagnostic_check.dart';
 import '../../diagnostics/http_reply.dart';
 import '../../diagnostics/path_mtu.dart' show kPathMtuDefaultTarget;
+import '../../diagnostics/route_check.dart';
 import '../../diagnostics/speed_tester.dart';
 import '../../diagnostics/stun_test.dart';
 import '../../subscription/user_agent.dart';
@@ -16,6 +18,7 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart' show fieldBool, fieldString;
+import 'net_tools.dart';
 
 /// Замеры дольше обычного запроса.
 const Map<String, Duration> kDiagnosticsRequestTimeouts = {
@@ -23,6 +26,12 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
   '/diagnostics/stun': Duration(seconds: 45),
   '/diagnostics/network-quality': Duration(seconds: 60),
   '/diagnostics/speed-test': Duration(seconds: 150),
+  '/diagnostics/route': Duration(seconds: 35),
+  '/diagnostics/time': Duration(seconds: 60),
+  '/diagnostics/rule-sets': Duration(seconds: 150),
+  '/diagnostics/dns': Duration(seconds: 45),
+  '/diagnostics/whois': Duration(seconds: 90),
+  '/diagnostics/exits': Duration(seconds: 75),
 };
 
 /// `/diagnostics/*` — раздел Diagnostics приложения целиком: те же тесты с теми
@@ -31,13 +40,24 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
 /// Провал самой проверки — не ошибка запроса: 200 и `error` в ответе.
 Future<DebugResponse> diagnosticsHandler(
     DebugRequest req, DebugContext ctx) async {
-  final method = req.path == '/diagnostics/targets' ? 'GET' : 'POST';
-  final run = switch (req.path) {
+  final method =
+      const {'/diagnostics/targets', '/diagnostics/time'}.contains(req.path)
+          ? 'GET'
+          : 'POST';
+  final Future<Map<String, Object?>> Function(DebugRequest) run =
+      switch (req.path) {
     '/diagnostics/targets' => _targets,
     '/diagnostics/url-check' => _urlCheck,
     '/diagnostics/stun' => _stun,
     '/diagnostics/network-quality' => _networkQuality,
     '/diagnostics/speed-test' => _speedTest,
+    '/diagnostics/route' => (r) => _route(r, ctx),
+    '/diagnostics/time' => (r) => netToolTime(r, ctx),
+    '/diagnostics/keys' => (r) => netToolKeys(r, ctx),
+    '/diagnostics/rule-sets' => (r) => netToolRuleSets(r, ctx),
+    '/diagnostics/dns' => (r) => netToolDns(r, ctx),
+    '/diagnostics/whois' => (r) => netToolWhois(r, ctx),
+    '/diagnostics/exits' => (r) => netToolExits(r, ctx),
     _ => throw NotFound('diagnostics: ${req.path}'),
   };
   if (req.method != method) {
@@ -172,6 +192,61 @@ Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
         if (reply.truncated) 'truncated': true,
         if (maxBytes > 0 && !reply.binary) 'body': reply.body,
       },
+  };
+}
+
+/// Задача 822 — куда пойдёт адрес, готовым ответом. Имена полей — общие с
+/// лаунчером.
+Future<Map<String, Object?>> _route(DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'url', 'app', 'udp'});
+  final url = normalizeCheckUrl(_text(body, 'url'));
+  if (url == null) throw const BadRequest('body must contain a valid "url"');
+  final got = await findRoute(url,
+      app: _text(body, 'app'),
+      udp: fieldBool(body, 'udp') ?? false,
+      config: ctx.home?.state.activeModel ?? const ParsedConfig.empty());
+  final r = got ?? const RouteCheck();
+  return {
+    'outcome': got == null
+        ? 'vpn_off'
+        : r.error.isEmpty
+            ? 'ok'
+            : 'failed',
+    'dns': {
+      'server': r.dnsServer,
+      'rule': r.dnsRule,
+      'addresses': r.addresses,
+      'error': r.dnsError,
+    },
+    'rule': r.hasRule
+        ? {
+            'index': r.ruleIndex,
+            'text': r.ruleText,
+            'action': r.action,
+            'final': r.isFinal,
+          }
+        : null,
+    'route': r.hasRule
+        ? {
+            'direction': r.direction,
+            'exit': r.exit,
+            'direct': r.direct,
+            'blocked': r.blocked,
+          }
+        : null,
+    'path': [
+      for (final h in r.path) {'tag': h.tag, 'type': h.type},
+    ],
+    'rule_set': r.ruleSet,
+    'rule_sets': r.ruleSets,
+    'findings': [
+      for (final x in r.notEvaluated)
+        // Причина раньше: имя сети Wi-Fi в тексте правила чат прячет до конца
+        // строки.
+        'rule_not_evaluated: ${x.reason}: ${x.rule}',
+    ],
+    'error': r.error,
+    'advice': got == null ? 'Turn the VPN on: the core decides.' : '',
   };
 }
 

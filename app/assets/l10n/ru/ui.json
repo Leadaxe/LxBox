@@ -26,6 +26,12 @@
   "Opens L×Box with these rules to review": {
     "value": "Откроет L×Box с этими правилами для просмотра"
   },
+  "This list has only IP addresses; they do not suit DNS.": {
+    "value": "В этом списке только IP-адреса, для DNS они не подходят."
+  },
+  "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
+    "value": "В этом списке только IP-адреса, для DNS они не подходят. Добавьте его в правила маршрутизации."
+  },
   "Too long for a link (%1$d of %2$d characters) — save a file instead": {
     "value": "Слишком длинно для ссылки (%1$d из %2$d знаков) — сохраните файл"
   },
@@ -2565,14 +2571,20 @@
   "Needs an IPv4 server address": {
     "value": "Нужен адрес сервера IPv4"
   },
+  "With an IPv6 server address, this server also needs its own IPv6 address": {
+    "value": "С адресом сервера IPv6 этому серверу нужен и собственный адрес IPv6"
+  },
+  "The WARP address is IPv6, so the jump server has to support IPv6 too": {
+    "value": "Адрес WARP — IPv6, поэтому IPv6 нужен и jump-серверу"
+  },
+  "WARP stopped answering when the tunnel moved from the jump server to the direct line": {
+    "value": "WARP перестал отвечать, когда туннель перешёл с jump-сервера на прямую линию"
+  },
+  "No IP address found for the name of the WARP server": {
+    "value": "Для имени сервера WARP не нашлось IP-адреса"
+  },
   "Works only with Cloudflare WARP": {
     "value": "Работает только с Cloudflare WARP"
-  },
-  "This server address does not work with a handshake detour. Use %s.": {
-    "value": "Этот адрес сервера не работает с detour рукопожатия. Нужен %s."
-  },
-  "Fix": {
-    "value": "Исправить"
   },
   "Has a handshake detour": {
     "value": "Задан detour рукопожатия"
@@ -3192,12 +3204,6 @@
   "Goroutines": {
     "value": "Горутины"
   },
-  "Got it": {
-    "value": "Прочитал"
-  },
-  "Got it (%d)": {
-    "value": "Прочитал (%d)"
-  },
   "Granted — real SSID/BSSID accessible": {
     "value": "Выдано — доступны настоящие SSID/BSSID"
   },
@@ -3729,6 +3735,9 @@
   },
   "Modified by import rules": {
     "value": "Изменено правилами импорта"
+  },
+  "more": {
+    "value": "ещё"
   },
   "More": {
     "value": "Ещё"
@@ -5259,6 +5268,564 @@
   "Source: local file": {
     "value": "Источник: локальный файл"
   },
+  "Opens the site and shows its answer": {
+    "value": "Открывает сайт и показывает его ответ"
+  },
+  "Depth": {
+    "value": "Глубина"
+  },
+  "Site": {
+    "value": "Сайт"
+  },
+  "Rules may depend on the app": {
+    "value": "Правила могут зависеть от приложения"
+  },
+  "Headers": {
+    "value": "Заголовки"
+  },
+  "Check the site": {
+    "value": "Проверить"
+  },
+  "Check again": {
+    "value": "Проверить ещё раз"
+  },
+  "Stop the check": {
+    "value": "Остановить"
+  },
+  "Finding the way…": {
+    "value": "Ищем путь…"
+  },
+  "Could not find the way": {
+    "value": "Путь узнать не удалось"
+  },
+  "Where it goes": {
+    "value": "Куда пойдёт"
+  },
+  "Blocked": {
+    "value": "Заблокировано"
+  },
+  "Directly, without VPN": {
+    "value": "Напрямую, без VPN"
+  },
+  "Through VPN": {
+    "value": "Через VPN"
+  },
+  "By default": {
+    "value": "По умолчанию"
+  },
+  "No rule matched": {
+    "value": "Ни одно правило не совпало"
+  },
+  "Rule set": {
+    "value": "Набор правил"
+  },
+  "The rule matched without a set. It is also in: %s": {
+    "value": "Правило сработало не из-за набора. Адрес есть в наборах: %s"
+  },
+  "Also in: %s": {
+    "value": "Есть и в наборах: %s"
+  },
+  "Does not open the site: only connects to the server": {
+    "value": "Сайт не открывается: только соединение с сервером"
+  },
+  "Does not open the site: only the rule and the server": {
+    "value": "Сайт не открывается: только правило и сервер"
+  },
+  "Does not open the site: only the DNS answer": {
+    "value": "Сайт не открывается: только ответ DNS"
+  },
+  "Server name (SNI)": {
+    "value": "Имя сервера (SNI)"
+  },
+  "Checked site": {
+    "value": "Проверяемый сайт"
+  },
+  "Address of the site now": {
+    "value": "Адрес сайта сейчас"
+  },
+  "DNS gave no address for this name. This rule may match or may not.": {
+    "value": "DNS не дал адреса для этого имени. Это правило может сработать, а может и нет."
+  },
+  "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Имя сайта ядро узнаёт из первых пакетов, здесь оно неизвестно. Это правило может сработать, а может и нет."
+  },
+  "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Протокол ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "Вид приложения ядро узнаёт из первых пакетов, здесь он неизвестен. Это правило может сработать, а может и нет."
+  },
+  "DNS does not know this name (NXDOMAIN)": {
+    "value": "DNS не знает такого имени (NXDOMAIN)"
+  },
+  "The DNS server could not answer (SERVFAIL)": {
+    "value": "DNS-сервер не смог ответить (SERVFAIL)"
+  },
+  "The DNS server refused to answer (REFUSED)": {
+    "value": "DNS-сервер отказался отвечать (REFUSED)"
+  },
+  "%d ms": {
+    "value": "%d мс"
+  },
+  "Directly": {
+    "value": "Напрямую"
+  },
+  "Address from DNS": {
+    "value": "Адрес от DNS"
+  },
+  "The site refused: %d": {
+    "value": "Сайт отказал: %d"
+  },
+  "Site error: %d": {
+    "value": "Ошибка сайта: %d"
+  },
+  "Which server": {
+    "value": "Через какой сервер"
+  },
+  "the server is not ready yet": {
+    "value": "сервер ещё не готов"
+  },
+  "the server did not wake up": {
+    "value": "сервер не проснулся"
+  },
+  "Stopped, checked %d of %d": {
+    "value": "Остановлено, проверено %d из %d"
+  },
+  "Rule without a name": {
+    "value": "Правило без имени"
+  },
+  "Failed at the step “%s”": {
+    "value": "Сбой на этапе «%s»"
+  },
+  "Opens · HTTP %d · %d ms": {
+    "value": "Открывается · HTTP %d · %d мс"
+  },
+  "under 1 ms": {
+    "value": "меньше 1 мс"
+  },
+  "from cache": {
+    "value": "из кэша"
+  },
+  "the certificate did not pass the check": {
+    "value": "сертификат не прошёл проверку"
+  },
+  "connection refused": {
+    "value": "в соединении отказано"
+  },
+  "the connection was reset": {
+    "value": "соединение сброшено"
+  },
+  "no answer in time": {
+    "value": "нет ответа вовремя"
+  },
+  "the network is unavailable": {
+    "value": "сеть недоступна"
+  },
+  "the name was not found": {
+    "value": "имя не найдено"
+  },
+  "the connection was closed": {
+    "value": "соединение закрыто"
+  },
+  "Blocked by a rule": {
+    "value": "Заблокировано правилом"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "Заблокировано правилом «%s»"
+  },
+  "%s B": {
+    "value": "%s Б"
+  },
+  "%s KB": {
+    "value": "%s КБ"
+  },
+  "%s MB": {
+    "value": "%s МБ"
+  },
+  "%s answered": {
+    "value": "Ответил %s"
+  },
+  "Cannot be checked: %s": {
+    "value": "Не проверить: %s"
+  },
+  "Connection": {
+    "value": "Соединение"
+  },
+  "Address check": {
+    "value": "Проверка адреса"
+  },
+  "A private key is 32 bytes in base64, 44 characters.": {
+    "value": "Закрытый ключ — 32 байта в base64, 44 знака."
+  },
+  "New pair": {
+    "value": "Новая пара"
+  },
+  "Private key": {
+    "value": "Закрытый ключ"
+  },
+  "Public key": {
+    "value": "Открытый ключ"
+  },
+  "The phone makes the keys and saves them nowhere: copy them before you leave.": {
+    "value": "Ключи создаёт телефон и нигде не сохраняет: скопируйте их, прежде чем уйти."
+  },
+  "Public key from a private one": {
+    "value": "Открытый ключ по закрытому"
+  },
+  "New identifier": {
+    "value": "Новый идентификатор"
+  },
+  "New UUID": {
+    "value": "Новый UUID"
+  },
+  "It serves as the key of a VLESS, VMess or TUIC server. It is saved nowhere.": {
+    "value": "Служит ключом сервера VLESS, VMess или TUIC. Нигде не сохраняется."
+  },
+  "The name was not found": {
+    "value": "Имя не найдено"
+  },
+  "No way out": {
+    "value": "Нет выхода"
+  },
+  "The server did not answer": {
+    "value": "Сервер не ответил"
+  },
+  "No connection": {
+    "value": "Нет соединения"
+  },
+  "The site broke off TLS": {
+    "value": "Сайт оборвал TLS"
+  },
+  "The site sent no answer": {
+    "value": "Сайт не прислал ответ"
+  },
+  "No answer in time": {
+    "value": "Нет ответа в срок"
+  },
+  "Answer %d": {
+    "value": "Ответ %d"
+  },
+  "no": {
+    "value": "нет"
+  },
+  "Up to %d: the selected one, then the fastest": {
+    "value": "До %d: выбранный, затем самые быстрые"
+  },
+  "Start VPN to try the servers": {
+    "value": "Запустите VPN, чтобы проверить серверы"
+  },
+  "Opens through %d of %d": {
+    "value": "Открывается через %d из %d"
+  },
+  "Does not open through any server": {
+    "value": "Не открывается ни через один сервер"
+  },
+  "Opens through %d of %d, refused: %d": {
+    "value": "Открывается через %d из %d, отказов: %d"
+  },
+  "Does not open through any server, refused: %d": {
+    "value": "Не открывается ни через один сервер, отказов: %d"
+  },
+  "Result": {
+    "value": "Итог"
+  },
+  "Checked %d of %d": {
+    "value": "Проверено %d из %d"
+  },
+  "Directly, without a server": {
+    "value": "Напрямую, без сервера"
+  },
+  "Servers not checked: %d.": {
+    "value": "Не проверено серверов: %d."
+  },
+  "The selected server does not change. A check takes a few kilobytes per server.": {
+    "value": "Выбранный сервер не меняется. Проверка тратит несколько килобайт на сервер."
+  },
+  "Enter a site or an IP address": {
+    "value": "Введите сайт или IP-адрес"
+  },
+  "blocked": {
+    "value": "блокировка"
+  },
+  "rule is off": {
+    "value": "правило выключено"
+  },
+  "By the address %s": {
+    "value": "По адресу %s"
+  },
+  "The address is in the set": {
+    "value": "Адрес есть в наборе"
+  },
+  "The name is in the set": {
+    "value": "Имя есть в наборе"
+  },
+  "The set also asks for something else: a port, an app or a network": {
+    "value": "У набора есть и другие условия: порт, приложение или сеть"
+  },
+  "No rule uses it": {
+    "value": "Ни одно правило его не использует"
+  },
+  "Partly": {
+    "value": "Частично"
+  },
+  "In the set": {
+    "value": "Есть"
+  },
+  "The file cannot be read": {
+    "value": "Файл не читается"
+  },
+  "Too large, not checked in full": {
+    "value": "Слишком большой, проверен не целиком"
+  },
+  "Site or IP": {
+    "value": "Сайт или IP"
+  },
+  "Searching…": {
+    "value": "Ищем…"
+  },
+  "In none of the sets": {
+    "value": "Ни в одном наборе"
+  },
+  "Found in sets: %d": {
+    "value": "Найден в наборах: %d"
+  },
+  "Sets checked: %d.": {
+    "value": "Проверено наборов: %d."
+  },
+  "DNS did not answer: only the name was checked, not its addresses.": {
+    "value": "DNS не ответил: проверено только имя, без адресов."
+  },
+  "Not checked": {
+    "value": "Не проверены"
+  },
+  "https://…, tls://host, an IP or IP:port": {
+    "value": "https://…, tls://хост, IP или IP:порт"
+  },
+  "Phone network, without VPN": {
+    "value": "Сеть телефона, без VPN"
+  },
+  "What apps get": {
+    "value": "Что получают приложения"
+  },
+  "Chosen server": {
+    "value": "Выбранный сервер"
+  },
+  "%s is an address of a private network, a site cannot be there": {
+    "value": "%s — адрес частной сети, сайта там быть не может"
+  },
+  "%s is a stub, a site cannot be there": {
+    "value": "%s — заглушка, сайта там быть не может"
+  },
+  "%s answers with a certificate of another site": {
+    "value": "%s отвечает с сертификатом другого сайта"
+  },
+  "%s is given to apps by the core (FakeIP), this is not tampering": {
+    "value": "%s выдаёт приложениям ядро (FakeIP), это не подмена"
+  },
+  "The answers are the same": {
+    "value": "Ответы одинаковые"
+  },
+  "The answers differ": {
+    "value": "Ответы разные"
+  },
+  "Looks like tampering": {
+    "value": "Похоже на подмену"
+  },
+  "Nothing to compare": {
+    "value": "Сравнить не с чем"
+  },
+  "Start VPN to see it": {
+    "value": "Запустите VPN, чтобы увидеть ответ"
+  },
+  "The core answers only for A, AAAA and HTTPS": {
+    "value": "Ядро отвечает только за A, AAAA и HTTPS"
+  },
+  "No answer": {
+    "value": "Нет ответа"
+  },
+  "No records: %s": {
+    "value": "Записей нет: %s"
+  },
+  "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
+    "value": "При включённом VPN запросы на порт 53 перехватывает ядро: ответ мог дать не сервер, а оно."
+  },
+  "No data from the registry": {
+    "value": "Реестр не дал данных"
+  },
+  "This server takes only HTTP/2. Try its name with tls://": {
+    "value": "Этот сервер принимает только HTTP/2. Попробуйте его имя с tls://"
+  },
+  "This zone has no server that answers about names": {
+    "value": "У этой зоны нет сервера, который отвечает об именах"
+  },
+  "%s answered in a form the app does not know": {
+    "value": "%s ответил в виде, которого приложение не знает"
+  },
+  "Not registered: nobody owns it": {
+    "value": "Не зарегистрирован, владельца нет"
+  },
+  "The registry does not name it": {
+    "value": "Реестр его не называет"
+  },
+  "Registrar": {
+    "value": "Регистратор"
+  },
+  "Created": {
+    "value": "Создан"
+  },
+  "Updated": {
+    "value": "Обновлён"
+  },
+  "Expires": {
+    "value": "Истекает"
+  },
+  "Name servers": {
+    "value": "Серверы имён"
+  },
+  "Range": {
+    "value": "Диапазон"
+  },
+  "Country": {
+    "value": "Страна"
+  },
+  "DNS server to compare with": {
+    "value": "DNS-сервер для сравнения"
+  },
+  "Asking…": {
+    "value": "Спрашиваем…"
+  },
+  "Look up": {
+    "value": "Узнать"
+  },
+  "Usual for large sites: their addresses change. This is not a sign of tampering.": {
+    "value": "У больших сайтов это обычно: адреса меняются. Подмены это не означает."
+  },
+  "Asking DNS…": {
+    "value": "Спрашиваем DNS…"
+  },
+  "Who owns it": {
+    "value": "Кому принадлежит"
+  },
+  "Asking the registry…": {
+    "value": "Спрашиваем реестр…"
+  },
+  "Answered by %s.": {
+    "value": "Ответил %s."
+  },
+  "The request goes past the VPN too: your operator will see the name of the site": {
+    "value": "Запрос уйдёт и мимо VPN: имя сайта увидит ваш оператор"
+  },
+  "Keys and time": {
+    "value": "Ключи и время"
+  },
+  "Where a site or an app goes and whether it opens": {
+    "value": "Куда пойдёт сайт или приложение и открывается ли"
+  },
+  "Which server opens it": {
+    "value": "Через какой сервер открывается"
+  },
+  "Tries the site through your servers": {
+    "value": "Пробует сайт через ваши серверы"
+  },
+  "Which rule set holds it": {
+    "value": "В каком наборе правил"
+  },
+  "Looks for the site in the downloaded lists": {
+    "value": "Ищет сайт в скачанных списках"
+  },
+  "DNS and WHOIS": {
+    "value": "DNS и WHOIS"
+  },
+  "DNS records and who owns the site": {
+    "value": "Записи DNS и кому принадлежит сайт"
+  },
+  "Latency and response under load": {
+    "value": "Задержка и отклик под нагрузкой"
+  },
+  "Download and upload": {
+    "value": "Загрузка и отдача"
+  },
+  "NAT and UDP": {
+    "value": "NAT и UDP"
+  },
+  "STUN check: external address and NAT type": {
+    "value": "Проверка STUN: внешний адрес и тип NAT"
+  },
+  "Packet size": {
+    "value": "Размер пакета"
+  },
+  "Path MTU: the largest packet that gets through whole": {
+    "value": "Path MTU: какой пакет проходит целиком"
+  },
+  "Exact time": {
+    "value": "Точное время"
+  },
+  "How far the phone clock is off": {
+    "value": "Насколько часы телефона спешат или отстают"
+  },
+  "WireGuard keys": {
+    "value": "Ключи WireGuard"
+  },
+  "A new pair of keys": {
+    "value": "Новая пара ключей"
+  },
+  "A new identifier": {
+    "value": "Новый идентификатор"
+  },
+  "under a second": {
+    "value": "меньше секунды"
+  },
+  "%d s": {
+    "value": "%d с"
+  },
+  "%d min %d s": {
+    "value": "%d мин %d с"
+  },
+  "%d h %d min": {
+    "value": "%d ч %d мин"
+  },
+  "behind by %s": {
+    "value": "отстают на %s"
+  },
+  "ahead by %s": {
+    "value": "спешат на %s"
+  },
+  "Asking for the exact time…": {
+    "value": "Узнаём точное время…"
+  },
+  "Could not get the exact time": {
+    "value": "Точное время узнать не удалось"
+  },
+  "The clock is wrong": {
+    "value": "Часы идут неверно"
+  },
+  "The clock is right": {
+    "value": "Часы идут верно"
+  },
+  "On the phone": {
+    "value": "На телефоне"
+  },
+  "From the site %s, accurate to a second": {
+    "value": "С сайта %s, точность до секунды"
+  },
+  "From %s": {
+    "value": "По %s"
+  },
+  "Difference": {
+    "value": "Разница"
+  },
+  "Some servers will not connect: Shadowsocks 2022 allows 30 s. Turn on automatic date and time in Android Settings → System → Date & time.": {
+    "value": "Часть серверов не подключится: Shadowsocks 2022 допускает 30 с. Включите автоматические дату и время: Настройки Android → Система → Дата и время."
+  },
+  "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
+    "value": "Время спрашивается у time.cloudflare.com, time.google.com и pool.ntp.org, а если они молчат — у сайтов Cloudflare, Google и Яндекса."
+  },
+  "new, made in this chat": {
+    "value": "новый, создан в этом разговоре"
+  },
+  "Copy key": {
+    "value": "Копировать ключ"
+  },
   "Speed Test": {
     "value": "Тест скорости"
   },
@@ -6015,8 +6582,8 @@
   "WireGuard config: saved as is. The tag is stored separately.": {
     "value": "Конфиг WireGuard: сохраняется как есть. Тег хранится отдельно."
   },
-  "Works only with rule-sets that contain domains. An IP-only rule-set here stops the VPN from starting.": {
-    "value": "Работает только с rule-set, в которых есть домены. Rule-set из одних IP здесь не даёт VPN запуститься."
+  "Works only with rule-sets that contain domains.": {
+    "value": "Работает только с rule-set, в которых есть домены."
   },
   "Workspace name": {
     "value": "Имя рабочего пространства"
@@ -6987,12 +7554,6 @@
   "Too many checks running, try again": {
     "value": "Слишком много проверок сразу, повторите позже"
   },
-  "Failed at %s: %s": {
-    "value": "Сбой на %s: %s"
-  },
-  "HTTP %d · %d ms": {
-    "value": "HTTP %d · %d мс"
-  },
   "Completed · %d ms": {
     "value": "Готово · %d мс"
   },
@@ -7055,9 +7616,6 @@
   },
   "Some steps were reused: this does not prove the path comes up from scratch": {
     "value": "Часть шагов взята готовой: это не доказывает, что путь поднимается с нуля"
-  },
-  "URL Check": {
-    "value": "Проверка URL"
   },
   "URL check and speed test": {
     "value": "Проверка URL и скорости"
@@ -7434,12 +7992,6 @@
   },
   "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
     "value": "Ядро: lx.wg.idle.build_max. Сверх лимита разбирается эндпоинт, простаивающий дольше всех."
-  },
-  "Core: lx.wg.buffers.read_datagram_count. No effect on core 1.15.": {
-    "value": "Ядро: lx.wg.buffers.read_datagram_count. На ядре 1.15 не действует."
-  },
-  "Core: lx.wg.buffers.send_by_mtu. On writes send_by_mtu: true; Off leaves the core's default, its shared buffer.": {
-    "value": "Ядро: lx.wg.buffers.send_by_mtu. Вкл. пишет send_by_mtu: true; выкл. оставляет умолчание ядра — общий буфер."
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "Ядро: lx.wg.connected_socket. Сокет туннеля подключается к серверу; неудачная отправка или смена маршрута его отключает, а сервер, сменивший адрес, слышен только после следующего повтора рукопожатия."
@@ -8268,8 +8820,11 @@
   "DNS server \"%1$s\" was left out: its detour \"%2$s\" is a node of \"%3$s\", not your server. The server may have been renamed.": {
     "value": "DNS-сервер «%1$s» не вошёл в конфиг: его detour «%2$s» — узел из «%3$s», а не ваш сервер. Возможно, сервер переименован."
   },
-  "Connect sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
-    "value": "«Подключить» не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  "A connection alone sends no data, so rules by domain are not matched. Use Full to see the route of a domain rule.": {
+    "value": "Одно соединение не отправляет данных, поэтому правила по домену не срабатывают. Чтобы увидеть маршрут правила по домену, выберите «Полностью»."
+  },
+  "Connection only": {
+    "value": "Только соединение"
   },
   "Nodes of this folder…": {
     "value": "Узлы этой папки…"
@@ -8915,8 +9470,8 @@
   "Decline": {
     "value": "Отклонить"
   },
-  "Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and the secret part of subscription links are cut out of the settings. What it does without asking is set in the chat settings.": {
-    "value": "Опишите проблему или что хотите настроить. AI-помощь сама читает настройки и журнал приложения и вносит изменения. Ключи, пароли и секретная часть ссылок на подписки из настроек вырезаются. Что она делает без вопросов, задаётся в настройках чата."
+  "Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and the secret part of subscription links are cut out of the settings; a list of more than 500 servers goes with an open link. What it does without asking is set in the chat settings.": {
+    "value": "Опишите проблему или что хотите настроить. AI-помощь сама читает настройки и журнал приложения и вносит изменения. Ключи, пароли и секретная часть ссылок на подписки из настроек вырезаются; у списков больше 500 серверов ссылка уходит открытой. Что она делает без вопросов, задаётся в настройках чата."
   },
   "Device": {
     "value": "Устройство"
@@ -8954,8 +9509,8 @@
   "Names and package names.": {
     "value": "Названия и имена пакетов."
   },
-  "Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS.": {
-    "value": "Тип сети, имя Wi-Fi, включён ли VPN, IPv4 и IPv6, адреса в локальной сети, DNS."
+  "Network type, VPN on or off, IPv4 and IPv6, addresses in the local network, DNS. Wi-Fi names are hidden.": {
+    "value": "Тип сети, включён ли VPN, IPv4 и IPv6, адреса в локальной сети, DNS. Имена Wi-Fi скрыты."
   },
   "New conversation": {
     "value": "Новый разговор"
@@ -8999,14 +9554,14 @@
   "Sent: %s": {
     "value": "Отправлено: %s"
   },
-  "Servers with addresses, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out.": {
-    "value": "Серверы с адресами, правила, подписки. Ключи, пароли и секретная часть ссылок на подписки вырезаются."
+  "Servers with addresses, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out; a list of more than 500 servers goes with an open link.": {
+    "value": "Серверы с адресами, правила, подписки. Ключи, пароли и секретная часть ссылок на подписки вырезаются; у списков больше 500 серверов ссылка уходит открытой."
   },
   "Servers, rules, Directions, DNS, settings and VPN restart.": {
     "value": "Серверы, правила, направления, DNS, настройки и перезапуск VPN."
   },
-  "Servers, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out.": {
-    "value": "Серверы, правила, подписки. Ключи, пароли и секретная часть ссылок на подписки вырезаются."
+  "Servers, rules, subscriptions. Keys, passwords and the secret part of subscription links are cut out; a list of more than 500 servers goes with an open link.": {
+    "value": "Серверы, правила, подписки. Ключи, пароли и секретная часть ссылок на подписки вырезаются; у списков больше 500 серверов ссылка уходит открытой."
   },
   "The answer and your question will be sent to the L×Box developer.": {
     "value": "Ответ и ваш вопрос уйдут разработчику L×Box."
@@ -9032,8 +9587,8 @@
   "The assistant reads your settings and makes the changes itself. It asks before deleting data.": {
     "value": "AI-помощь сама читает настройки и вносит изменения. Перед удалением данных спросит."
   },
-  "The conversation is removed from this device, the code can be used again.": {
-    "value": "Разговор удаляется с этого устройства, код можно ввести снова."
+  "All conversations are removed from this device, the code can be used again.": {
+    "value": "Все разговоры удаляются с этого устройства, код можно ввести снова."
   },
   "The report was not sent. Try again later.": {
     "value": "Жалоба не отправлена. Попробуйте позже."
@@ -9064,6 +9619,42 @@
   },
   "What do you need help with?": {
     "value": "С чем нужна помощь?"
+  },
+  "Folder “%2$s”. %1$d servers from it become standalone.": {
+    "value": {
+      "one": "Папка «%2$s». %1$d сервер из неё станет одиночным",
+      "few": "Папка «%2$s». %1$d сервера из неё станут одиночными",
+      "many": "Папка «%2$s». %1$d серверов из неё станут одиночными",
+      "other": "Папка «%2$s». %1$d сервера из неё станут одиночными"
+    }
+  },
+  "Folder “%2$s” and %1$d servers in it": {
+    "value": {
+      "one": "Папка «%2$s» и %1$d сервер в ней",
+      "few": "Папка «%2$s» и %1$d сервера в ней",
+      "many": "Папка «%2$s» и %1$d серверов в ней",
+      "other": "Папка «%2$s» и %1$d сервера в ней"
+    }
+  },
+  "Subscription “%2$s” and its %1$d servers": {
+    "value": {
+      "one": "Подписка «%2$s» и %1$d её сервер",
+      "few": "Подписка «%2$s» и %1$d её сервера",
+      "many": "Подписка «%2$s» и %1$d её серверов",
+      "other": "Подписка «%2$s» и %1$d её сервера"
+    }
+  },
+  "Folder “%s”. 1 server from it becomes standalone.": {
+    "value": "Папка «%s». 1 сервер из неё станет одиночным"
+  },
+  "Folder “%s” and 1 server in it": {
+    "value": "Папка «%s» и 1 сервер в ней"
+  },
+  "Subscription “%s” and its 1 server": {
+    "value": "Подписка «%s» и 1 её сервер"
+  },
+  "Reading was interrupted when the app closed. It goes on now.": {
+    "value": "Чтение прервалось, когда приложение закрылось. Сейчас оно продолжено."
   },
   "What will be lost": {
     "value": "Что будет потеряно"
@@ -9103,12 +9694,6 @@
   },
   "High": {
     "value": "Высокий"
-  },
-  "Start a new conversation?": {
-    "value": "Начать новый разговор?"
-  },
-  "This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.": {
-    "value": "Этот удалится с телефона. На сервере он останется до 30 дней вместе с краткой заметкой AI-помощи о нём. Уже внесённые изменения останутся."
   },
   "The assistant asks before what is not allowed in the settings": {
     "value": "AI-помощь спрашивает обо всём, что не разрешено в настройках"
@@ -9182,6 +9767,198 @@
   "Waiting for the network to check the connection…": {
     "value": "Жду сеть, чтобы проверить связь…"
   },
+  "Waiting until another conversation finishes changing the settings…": {
+    "value": "Жду, пока другой разговор закончит менять настройки…"
+  },
+  "Another conversation has changed the settings since. “Undo all” is there now.": {
+    "value": "Позже настройки менял другой разговор. «Откатить всё» теперь там."
+  },
+  "Chats": {
+    "value": "Чаты"
+  },
+  "Ask AI": {
+    "value": "Спросить AI"
+  },
+  "Your conversations with the assistant will be here.": {
+    "value": "Здесь появятся ваши разговоры с AI-помощью."
+  },
+  "waiting for you": {
+    "value": "ждёт вас"
+  },
+  "there is an answer": {
+    "value": "есть ответ"
+  },
+  "read only": {
+    "value": "только чтение"
+  },
+  "answering…": {
+    "value": "отвечает…"
+  },
+  "today, %s": {
+    "value": "сегодня, %s"
+  },
+  "today": {
+    "value": "сегодня"
+  },
+  "Delete conversation": {
+    "value": "Удалить разговор"
+  },
+  "Delete the conversation?": {
+    "value": "Удалить разговор?"
+  },
+  "It will disappear from this phone. On the server the conversation is kept for up to 30 days after the last message.": {
+    "value": "Он исчезнет с этого телефона. На сервере переписка хранится до 30 дней после последнего сообщения."
+  },
+  "Start a new one": {
+    "value": "Начать новый"
+  },
+  "The last message is more than 30 days old. This conversation can only be read.": {
+    "value": "Последнему сообщению больше 30 дней. Этот разговор можно только читать."
+  },
+  "The server no longer keeps this conversation. It can only be read.": {
+    "value": "На сервере этого разговора больше нет. Его можно только читать."
+  },
+  "This conversation was held with another promo code or key. It can only be read.": {
+    "value": "Этот разговор шёл с другим промокодом или ключом. Его можно только читать."
+  },
+  "The file of this conversation is damaged and cannot be read.": {
+    "value": "Файл этого разговора повреждён, прочитать его нельзя."
+  },
+  "The connection to the assistant was lost, the changes made in a deleted conversation were undone.": {
+    "value": "Связь с AI-помощью пропала, изменения удалённого разговора отменены."
+  },
+  "L×Box team": {
+    "value": "Команда L×Box"
+  },
+  "Conversation ended": {
+    "value": "Разговор закончен"
+  },
+  "End conversation": {
+    "value": "Закончить разговор"
+  },
+  "ended": {
+    "value": "закончен"
+  },
+  "Compress conversation": {
+    "value": "Сжать разговор"
+  },
+  "Compress the conversation?": {
+    "value": "Сжать разговор?"
+  },
+  "Message or /": {
+    "value": "Сообщение или /"
+  },
+  "Commands": {
+    "value": "Команды"
+  },
+  "Compress conversation: the assistant will remember the main things": {
+    "value": "Сжать разговор: AI-помощь запомнит главное"
+  },
+  "Too short so far": {
+    "value": "Пока короткий"
+  },
+  "The assistant is busy": {
+    "value": "AI-помощь занята"
+  },
+  "Already ended": {
+    "value": "Уже закончен"
+  },
+  "Compress": {
+    "value": "Сжать"
+  },
+  "The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again.": {
+    "value": "AI-помощь запомнит главное: вашу задачу, настройки и сделанные изменения. Подробности прежних сообщений она забудет и может переспросить."
+  },
+  "On the screen the conversation stays whole.": {
+    "value": "На экране переписка останется целиком."
+  },
+  "With your own model it is one request with your key.": {
+    "value": "Со своей моделью это один запрос с вашего ключа."
+  },
+  "Compressing the conversation…": {
+    "value": "Сжимаю разговор…"
+  },
+  "Conversation compressed": {
+    "value": "Разговор сжат"
+  },
+  "The conversation is short already": {
+    "value": "Разговор и так короткий"
+  },
+  "The conversation is compressed already": {
+    "value": "Разговор уже сжат"
+  },
+  "Answer the assistant first": {
+    "value": "Сначала ответьте AI-помощи"
+  },
+  "Could not compress. The conversation has not changed.": {
+    "value": "Не получилось сжать. Разговор не изменился."
+  },
+  "No connection to the chat server. It is not known yet whether the conversation is compressed.": {
+    "value": "Нет связи с сервером чата. Сжат ли разговор, пока неизвестно."
+  },
+  "The app was closed while the assistant was working.": {
+    "value": "Приложение закрыли, пока AI-помощь работала."
+  },
+  "No messages yet": {
+    "value": "Сообщений пока нет"
+  },
+  "Turn off statistics?": {
+    "value": "Выключить статистику?"
+  },
+  "You will not be able to write to L×Box, and an answer that has not come yet will not come. The messages stay on the phone.": {
+    "value": "Писать в L×Box станет нельзя, а ещё не пришедший ответ не придёт. Переписка останется на телефоне."
+  },
+  "No connection to the L×Box server. Statistics stay on.": {
+    "value": "Нет связи с сервером L×Box. Статистика остаётся включённой."
+  },
+  "On while you can write to L×Box. Turning it off also closes writing.": {
+    "value": "Включена, пока вы можете писать в L×Box. Выключите — писать станет нельзя."
+  },
+  "A person answers here, not an AI": {
+    "value": "Здесь отвечает человек, не ИИ"
+  },
+  "Write": {
+    "value": "Написать"
+  },
+  "Write to L×Box?": {
+    "value": "Написать в L×Box?"
+  },
+  "Your messages and usage statistics will be sent to the L×Box server.": {
+    "value": "Ваши сообщения и статистика использования будут уходить на сервер L×Box."
+  },
+  "Usage statistics will be turned on.": {
+    "value": "Статистика использования включится."
+  },
+  "An AI checks the message: it rewrites a rude one.": {
+    "value": "Сообщение проверит ИИ: грубое он перепишет."
+  },
+  "A person answers, not an AI, so not at once.": {
+    "value": "Отвечает человек, не ИИ, поэтому не сразу."
+  },
+  "I agree": {
+    "value": "Согласен"
+  },
+  "Messages are not accepted now": {
+    "value": "Сейчас сообщения не принимаются"
+  },
+  "You cannot write from this device": {
+    "value": "Писать с этого устройства нельзя"
+  },
+  "Sending…": {
+    "value": "Отправляется…"
+  },
+  "Not sent": {
+    "value": "Не отправлено"
+  },
+  "Sent. A person will answer, not at once": {
+    "value": "Отправлено. Ответит человек, не сразу"
+  },
+  "About your conversation of %s: “%s”": {
+    "value": "О вашем разговоре от %s: «%s»"
+  },
+  "About an earlier conversation": {
+    "value": "О прежнем разговоре"
+  },
   "Undoing the changes…": {
     "value": "Откатываю изменения…"
   },
@@ -9221,12 +9998,6 @@
   "The settings were kept until %s.": {
     "value": "Настройки были сохранены до %s."
   },
-  "What did you like? (optional)": {
-    "value": "Что понравилось? (необязательно)"
-  },
-  "What went wrong? (optional)": {
-    "value": "Что было не так? (необязательно)"
-  },
   "Thank you, the rating is sent": {
     "value": "Спасибо, оценка отправлена"
   },
@@ -9236,11 +10007,11 @@
   "asked later": {
     "value": "спросила позже"
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Промокод можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. Your promo code can be entered again on any device, but the assistant will not remember past conversations. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Все разговоры удалятся с этого устройства. На сервере разговоры и краткие заметки AI-помощи о них хранятся до 30 дней. Промокод можно ввести снова на любом устройстве, но прошлых разговоров AI-помощь помнить не будет. Статистику использования можно будет выключить в настройках приложения."
   },
-  "The AI chat works only with statistics on. You will lose the conversation with the assistant and will not be able to use it until you turn the chat on again.": {
-    "value": "AI-чат работает только с включённой статистикой. Вы потеряете переписку с AI-помощью и не сможете ею пользоваться, пока снова не включите чат."
+  "The AI chat works only with statistics on. You will lose all conversations with the assistant and will not be able to use it until you turn the chat on again.": {
+    "value": "AI-чат работает только с включённой статистикой. Вы потеряете все разговоры с AI-помощью и не сможете ею пользоваться, пока снова не включите чат."
   },
   "Open Google AI Studio with the button below. You need a Google account.": {
     "value": "Откройте Google AI Studio: кнопка ниже, нужен аккаунт Google."
@@ -9293,6 +10064,26 @@
   "Choose or type": {
     "value": "Выбрать или вписать"
   },
+  "pool of %d servers": {
+    "value": {
+      "one": "пул из %d сервера",
+      "few": "пул из %d серверов",
+      "many": "пул из %d серверов",
+      "other": "пул из %d серверов"
+    }
+  },
+  "Request path: %s": {
+    "value": "Путь запроса: %s"
+  },
+  "Connect anyway": {
+    "value": "Всё равно подключить"
+  },
+  "Did not pass the check:": {
+    "value": "Не прошли проверку:"
+  },
+  "The service did not send a list of models. The ones below are already chosen.": {
+    "value": "Сервис не прислал список моделей. Ниже уже выбраны готовые."
+  },
   "The service did not send a list of models. Type the names by hand": {
     "value": "Сервис не отдал список моделей. Впишите имена вручную"
   },
@@ -9325,8 +10116,8 @@
   "The chat does not use this key, the conversation stays.": {
     "value": "Чат этим ключом не пользуется, разговор останется."
   },
-  "An http:// address: the key goes unencrypted": {
-    "value": "Адрес http:// — ключ идёт без шифрования"
+  "Only https:// addresses work: over http:// the key and the conversation go unencrypted": {
+    "value": "Подходят только адреса https://: по http:// ключ и разговор идут без шифрования"
   },
   "Fits": {
     "value": "Подходит"
@@ -9404,6 +10195,30 @@
       "many": "Потом — ещё %d действий.",
       "other": "Потом — ещё %d действия."
     }
+  },
+  "Your message has a link": {
+    "value": "В вашем сообщении есть ссылка"
+  },
+  "Your message has links": {
+    "value": "В вашем сообщении есть ссылки"
+  },
+  "Always trust": {
+    "value": "Всегда доверять"
+  },
+  "Cut out": {
+    "value": "Вырезать"
+  },
+  "Send with it": {
+    "value": "Отправить с ней"
+  },
+  "Send with them": {
+    "value": "Отправить с ними"
+  },
+  "Send links from messages": {
+    "value": "Отправлять ссылки из сообщений"
+  },
+  "Without asking. The keys the app already has are always hidden.": {
+    "value": "Без вопроса. Ключи, которые уже есть в приложении, скрыты всегда."
   },
   "Send keys to new addresses": {
     "value": "Отправлять ключ на новый адрес"
@@ -9513,8 +10328,8 @@
   "Try turning on the VPN.": {
     "value": "Попробуйте включить VPN."
   },
-  "Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days.": {
-    "value": "Без ключа AI-чат выключится, а разговор сотрётся с этого устройства. На сервере разговор хранится до 30 дней."
+  "Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "Без ключа AI-чат выключится, а все разговоры сотрутся с этого устройства. На сервере они хранятся до 30 дней."
   },
   "blocked by a rule": {
     "value": "заблокировано правилом"
@@ -9598,8 +10413,26 @@
   "Open Google AI Studio": {
     "value": "Открыть Google AI Studio"
   },
-  "The key stays on this device. The conversation is kept on our server for 30 days.": {
-    "value": "Ключ остаётся на устройстве. Переписка хранится на нашем сервере 30 дней."
+  "%s does not answer from this country": {
+    "value": "%s не отвечает из этой страны"
+  },
+  "Requests can be sent through the L×Box server. Your key will pass through it.": {
+    "value": "Можно отправлять запросы через сервер L×Box. Ваш ключ будет проходить через него."
+  },
+  "through the L×Box server": {
+    "value": "через сервер L×Box"
+  },
+  "Through the L×Box server": {
+    "value": "Через сервер L×Box"
+  },
+  "Go through the L×Box server": {
+    "value": "Ходить через сервер L×Box"
+  },
+  "Turn on if the service does not answer from your country. The key passes through the server.": {
+    "value": "Включите, если сервис не отвечает из вашей страны. Ключ проходит через сервер."
+  },
+  "The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days.": {
+    "value": "Ключ остаётся на устройстве, если не включена галка «Ходить через сервер L×Box». Переписка хранится на нашем сервере 30 дней."
   },
   "Enter the key to connect the model.": {
     "value": "Чтобы подключить модель, введите ключ."
@@ -9625,14 +10458,14 @@
   "Your promo code was revoked. The chat is closed on this device.": {
     "value": "Ваш промокод отозван. Чат на этом устройстве закрыт."
   },
-  "The conversation and the key are removed from this device.": {
-    "value": "Разговор и ключ удаляются с этого устройства."
+  "All conversations and the key are removed from this device.": {
+    "value": "Все разговоры и ключ удаляются с этого устройства."
   },
   "The API key of your model is removed too.": {
     "value": "API-ключ вашей модели тоже удалится."
   },
-  "The conversation is removed from this device. On the server the conversation and the assistant's short notes about it are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
-    "value": "Разговор удалится с этого устройства. На сервере разговор и краткие заметки AI-помощи о нём хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
+  "All conversations are removed from this device. On the server the conversations and the assistant's short notes about them are kept for up to 30 days. You will be able to turn usage statistics off in App Settings.": {
+    "value": "Все разговоры удалятся с этого устройства. На сервере разговоры и краткие заметки AI-помощи о них хранятся до 30 дней. Статистику потом можно выключить в настройках приложения."
   },
   "You do not need to set up payment (Set up billing).": {
     "value": "Оплату (Set up billing) подключать не нужно."
@@ -9648,5 +10481,29 @@
   },
   "Your own model will ask before every change. You can change this in the chat settings.": {
     "value": "Своя модель будет спрашивать перед каждым изменением. Поменять это можно в настройках чата."
+  },
+  "Is this a proxy, not a subscription?": {
+    "value": "Это прокси, а не подписка?"
+  },
+  "Add as HTTPS proxy": {
+    "value": "Добавить как HTTPS-прокси"
+  },
+  "Add as HTTP proxy": {
+    "value": "Добавить как HTTP-прокси"
+  },
+  "Username: %s": {
+    "value": "Имя пользователя: %s"
+  },
+  "Replaces the subscription entry in the list.": {
+    "value": "Заменит запись подписки в списке."
+  },
+  "The server certificate did not pass verification. While verification is on, this proxy will not connect.": {
+    "value": "Сертификат сервера не прошёл проверку. Пока проверка включена, этот прокси не подключится."
+  },
+  "Do not verify the certificate": {
+    "value": "Не проверять сертификат"
+  },
+  "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
+    "value": "Если включить, кто-то в сети сможет выдать себя за этот прокси и увидеть имя пользователя, пароль и незашифрованный трафик."
   }
 }

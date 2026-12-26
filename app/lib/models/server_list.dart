@@ -497,6 +497,11 @@ final class UserServer extends ServerList {
   /// идёт: ссылку не гасят ни удаление цели, ни Направление.
   final NodeLink handshakeDetour;
 
+  /// Имя из записи (`tag`), как `FolderMember.nameHint`: у разобранного узла
+  /// имя своё, а это нужно записи, из которой узла не вышло, — иначе первое же
+  /// сохранение стёрло бы её имя.
+  final String nameHint;
+
   UserServer({
     required super.id,
     required super.name,
@@ -516,6 +521,7 @@ final class UserServer extends ServerList {
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
     this.handshakeDetour = NodeLink.none,
+    this.nameHint = '',
     SourceDialect? dialect,
     super.nodes,
   }) : dialect = dialect ?? sourceDialectOf(rawBody);
@@ -543,6 +549,7 @@ final class UserServer extends ServerList {
     bool? disableTaildropAutosave,
     String? stateDirId,
     NodeLink? handshakeDetour,
+    String? nameHint,
   }) =>
       UserServer(
         id: id,
@@ -566,6 +573,7 @@ final class UserServer extends ServerList {
             disableTaildropAutosave ?? this.disableTaildropAutosave,
         stateDirId: stateDirId ?? this.stateDirId,
         handshakeDetour: handshakeDetour ?? this.handshakeDetour,
+        nameHint: nameHint ?? this.nameHint,
         nodes: nodes ?? this.nodes,
       );
 

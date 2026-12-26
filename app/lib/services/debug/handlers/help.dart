@@ -79,6 +79,9 @@ GET /help[?format=text|json]        This map. No auth. text (default) — markdo
 === State (read-only) ===
 
 GET /state                          HomeState dump (tunnel, groups, nodes_count, last_delay, traffic, busy).
+                                      nodes_count — nodes of the selected Direction in the running
+                                      core, null while the VPN is off; servers_in_settings — all the
+                                      servers in the settings, with the VPN on or off
                                       last_start_error / last_start_error_at — last VPN start/stop
                                       failure reason (after a core-reject guard run: the error the
                                       run ended with); cleared only by a successful start; in-memory
@@ -457,7 +460,14 @@ other → 500; the code is the first word of error.message. App routing changes 
 
 === Directions CRUD (routing directions) ===
 
-GET    /directions                               List directions (storage shape, snake_case)
+GET    /directions                               List directions (storage shape, snake_case) + read-only facts:
+                                                 exit_count, exits (tags, up to 50; up to 1000 for one
+                                                 direction) and exits_from: core = the running core, config =
+                                                 the last built config (VPN off); null = not known: the
+                                                 direction is off or no config yet. config_stale: the settings
+                                                 are newer, POST /action/rebuild-config brings the list up to
+                                                 date. auto_selected: true = its auto node is selected now,
+                                                 false = another exit; absent = VPN off or not known yet
 GET    /directions/{tag}                         Single direction (tag = the direction's outbound tag,
                                                  e.g. vpn-1 or a custom one)
 POST   /directions[?rebuild=true]                Create. Body optional: {"label":"...","tag":"..."} plus any
@@ -806,11 +816,10 @@ GET    /profiler/live/unattributed             Recent unattributed ring (DNS-fai
 
 === Nudges feed (§356/§357) ===
 
-GET  /nudges/state                            Raw nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds.
-POST /nudges/reset                            Wipe read/baseline/snooze/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
-POST /nudges/preview                          Body = ONE feed-format message object → immediate fullscreen show, ALL gates bypassed.
-                                                 ?dry=true (default) — buttons work but markRead/snooze are NOT persisted; ?dry=false — persisted.
-                                                 ?snooze_hours=N — snooze_active_hours of the synthetic feed (default 10). Requires UI process (409 otherwise).
+GET  /nudges/state                            Raw nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds.
+POST /nudges/reset                            Wipe read/arrived/baseline/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
+POST /nudges/preview                          Body = ONE feed-format message object → opens the L×Box chat with it at once, ALL gates bypassed.
+                                                 ?dry=true (default) — not marked as read; ?dry=false — marked. Requires UI process (409 otherwise).
 
 === Usage statistics ===
 
@@ -859,6 +868,13 @@ POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, 
                                                  whose traffic it imitates; url may be host:port or IP:port; udp = the route
                                                  of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
                                                  group tag instead of the rules (depth full only). 409 VPN off
+POST /diagnostics/route                        Body {url, app?, udp?}: where it would go and by which rule, the site is not
+                                                 opened → {outcome: ok|failed|vpn_off, dns, rule {index: place in the core
+                                                 config, not in GET /rules; text, action, final: no rule matched}, route
+                                                 {direction, exit, direct, blocked}, path, rule_set: the set that matched,
+                                                 rule_sets: all sets that hold it, findings}. Asks DNS as an app does. Take it
+                                                 for the rule, set, server or DNS address; url-check with depth route — for the
+                                                 stages of the connection test
 POST /diagnostics/stun                         Body {server?, exit?}: UDP and NAT type → {external_addr, latency_ms,
                                                  nat_mapping, nat_filtering, verdict: open|restricted|symmetric|unknown,
                                                  stages}. exit absent = by the rules. ≤30 s. 409 VPN off
@@ -867,6 +883,30 @@ POST /diagnostics/network-quality              Body {config?, exit?}: speed and 
 POST /diagnostics/speed-test                   Body {server?, streams?: 1..10, upload?}: → {ping_ms, download_mbps, upload_mbps,
                                                  exit}. ≤2 min, spends up to hundreds of MB. Works without the VPN too
                                                  Path MTU: POST /action/pathmtu
+GET  /diagnostics/time[?server=host]           Phone clock against exact time → {offset_ms (minus = the clock is behind), within_limit
+                                                 (under 30 s), source: ntp|https, advice}. Asks time.cloudflare.com, time.google.com,
+                                                 pool.ntp.org, then the sites of Cloudflare, Google and Yandex
+POST /diagnostics/keys                         Body {kind: wireguard|uuid, private_key?}: new keys, saved nowhere → {private_key,
+                                                 public_key} | {uuid}; with private_key → its public_key. In the AI chat a new key
+                                                 is a label: put it into the answer as it is, the person sees the real key
+POST /diagnostics/rule-sets                    Body {target}: which rule sets hold a domain or an IP → matches:[{rule_set, matched_by:
+                                                 domain|ip, conditional (the set also asks for a port, app…), rules}], not_checked.
+                                                 A domain is also checked by its addresses: the core's DNS is asked, VPN off —
+                                                 the phone's, for FakeIP — Cloudflare
+POST /diagnostics/dns                          Body {name, types?, server?, system?}: answers of the phone's network past the VPN (system), of the
+                                                 core (core) and of server (https://, tls://, IP; Cloudflare by default) side by side.
+                                                 verdict: same|different (normal for big sites)|suspicious (see signs)|incomplete.
+                                                 VPN on: system is asked only with system:true (else not_asked) —
+                                                 the operator will see the name of the site
+POST /diagnostics/whois                        Body {target}: owner, registrar, dates of a domain; owner, network, country of an IP.
+                                                 The name or IP goes to its registry (server in the answer)
+POST /diagnostics/exits                        Body {url, direction?, exits?, limit?: 1..100 (20), wait?: 1..60 s (25), direct?}: opens the
+                                                 address directly and through each server; the choice of servers does not change →
+                                                 {direct, results:[{exit, outcome, failed_stage, http_status, elapsed_ms}], summary,
+                                                 not_checked}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error)
+                                                 count as summary.refused, not as opened. A few KB per server.
+                                                 VPN on: direct is tried only with direct:true (else not_asked) —
+                                                 the operator will see the name of the site
 
 === Connections, build problems, catalog ===
 
@@ -1114,7 +1154,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/ping', 'auth': false, 'description': 'Health-check', 'response': '{"pong":true,"server":"lxbox-debug","uptime_seconds":N}'},
     {'method': 'GET', 'path': '/help', 'auth': false, 'description': 'This capability map', 'params': {'format': 'text|json (default text)'}},
     // State
-    {'method': 'GET', 'path': '/state', 'description': 'HomeState dump (tunnel, groups, nodes, traffic). With the app in the background the group selection is pulled from the core at request time. last_start_error/last_start_error_at — last VPN start/stop failure reason (after a core-reject guard run: the error the run ended with); cleared only by a successful start; in-memory (empty after process restart)'},
+    {'method': 'GET', 'path': '/state', 'description': 'HomeState dump (tunnel, groups, nodes, traffic). nodes_count: the selected Direction in the running core, null while the VPN is off; servers_in_settings: all the servers in the settings. With the app in the background the group selection is pulled from the core at request time. last_start_error/last_start_error_at — last VPN start/stop failure reason (after a core-reject guard run: the error the run ended with); cleared only by a successful start; in-memory (empty after process restart)'},
     {'method': 'GET', 'path': '/state/subs', 'params': {'reveal': 'true|false (default false → URLs masked)'}, 'description': 'Subscriptions list'},
     {'method': 'GET', 'path': '/state/rules', 'description': 'CustomRule[] sealed (inline|srs|preset)'},
     {'method': 'GET', 'path': '/state/storage', 'description': 'Raw SettingsStorage._cache JSON'},
@@ -1205,7 +1245,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/assistant/exit', 'body': '{direction (tag), exit}', 'description': 'Select the exit in the running core (until restart) → {direction, exit, changed}'},
     {'method': 'POST', 'path': '/assistant/connection', 'body': '{id, enabled}', 'description': 'Turn a WG/AWG/OpenVPN/OpenConnect/Tailscale connection on/off, rebuild, reload; on + tunnel down → headless start → {status, summary, changed, reload_pending?, vpn_started?, needs_consent?}. Errors: not_found 404, invalid_argument 400, vpn_off|busy|locked|source_off 409, other 500'},
     // Directions CRUD (routing directions)
-    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case)'},
+    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case) + read-only facts: exit_count, exits (tags, up to 50; up to 1000 for one direction), exits_from: core = the running core, config = the last built config (VPN off); null = not known: the direction is off or no config yet; config_stale = the settings are newer, POST /action/rebuild-config brings the list up to date; auto_selected: true = its auto node is selected now, false = another exit; absent = VPN off or not known yet'},
     {'method': 'GET', 'path': '/directions/{tag}', 'description': "Single direction (tag = the direction's outbound tag, e.g. vpn-1 or a custom one)"},
     {'method': 'POST', 'path': '/directions', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"label":"...","tag":"..."} + any PATCH field', 'description': 'Create direction. No tag → first free vpn-N; a custom tag is accepted as-is. No cap on the number of directions. Rejected tag → 409 with the machine reason: empty|reserved|duplicate|auto_twin.'},
     {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},
@@ -1281,9 +1321,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/profiler/live/stream', 'description': 'SSE — system-wide events live.'},
     {'method': 'GET', 'path': '/profiler/live/unattributed', 'description': 'Recent unattributed ring (DNS-fail / TCP without attribution).'},
     // Nudges feed (§356/§357)
-    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds'},
-    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/baseline/snooze/cache; keep_active=false also zeroes the activity counter'},
-    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false', 'snooze_hours': 'N'}, 'description': 'Body = one feed-format message → immediate fullscreen show, gates bypassed; dry=true (default) does not persist markRead/snooze'},
+    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds'},
+    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/arrived/baseline/cache; keep_active=false also zeroes the activity counter'},
+    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false'}, 'description': 'Body = one feed-format message → opens the L×Box chat with it at once, gates bypassed; dry=true (default) does not mark it as read'},
     // Usage statistics
     {'method': 'GET', 'path': '/usage/state', 'description': 'Switches, has_id (never the ID), next attempt, last server code and result'},
     {'method': 'POST', 'path': '/usage/send', 'params': {'skip_wait': 'true|false'}, 'description': 'Check and send now without the random delay; skip_wait=true also lifts the next-attempt time'},
@@ -1302,9 +1342,16 @@ const Map<String, dynamic> _capabilityJson = {
     // Diagnostics screen
     {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
     {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/route', 'body': '{url, app?: package, udp?: bool}', 'description': 'Where the address would go and by which rule, without opening it. First choice for «why does it go past the VPN / through that server»; does it open at all — url-check. → {outcome: ok|failed|vpn_off, dns, rule{index: place in the core config, not in GET /rules; text, action, final: no rule matched}, route{direction,exit,direct,blocked}, path, rule_set: the set that matched, rule_sets: all sets that hold it, findings}. Asks DNS as an app does'},
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},
+    {'method': 'GET', 'path': '/diagnostics/time', 'params': {'server': 'own NTP server, host[:port]'}, 'description': 'Take it when servers refuse to connect for no clear reason, Shadowsocks 2022 first of all. Phone clock against exact time → {offset_ms (minus = behind),within_limit (under 30 s),source,advice}. Asks time.cloudflare.com, time.google.com, pool.ntp.org, then the sites of Cloudflare, Google and Yandex. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/keys', 'body': '{kind: wireguard|uuid, private_key?}', 'description': 'Take it when the person asks for a new key, UUID or WireGuard pair. New WireGuard pair or UUID, saved nowhere; with private_key → its public_key. In the chat a new key is a label: put it into the answer exactly as it is, the app shows the person the real key with a Copy button; the label also goes into a server'},
+    {'method': 'POST', 'path': '/diagnostics/rule-sets', 'body': '{target: domain or IP}', 'description': 'Take it for «which list holds this site»; which rule wins — route. Which rule sets hold it and whose rules they are → {matches:[{rule_set,matched_by,ip,conditional,rules}],not_checked}. A domain is also checked by its addresses: when a set has them: asks the DNS of the core with the VPN on, of the phone with it off, for FakeIP — Cloudflare. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/dns', 'body': '{name, types?: [A,AAAA,CNAME,MX,TXT,NS,SOA,HTTPS,CAA,PTR], server?: https://… | tls://host | IP[:port], system?: true|false}', 'description': 'Take it for DNS records or for a suspicion that an answer was replaced. DNS answers side by side: system (the network, past the VPN), core (what apps get; A, AAAA, HTTPS), server (Cloudflare by default). verdict: same|different|suspicious|incomplete. With the VPN on system is not asked (outcome not_asked): set system:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
+    {'method': 'POST', 'path': '/diagnostics/whois', 'body': '{target: domain or IP}', 'description': 'Take it for «whose site or address is this» and when a domain expires. Owner, registrar, dates; for an IP owner, network, country. The name or IP goes to its registry (server)'},
+    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60, direct?: true|false}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary:{total,checked,opened,refused,failed,not_checked},not_checked,complete}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error) count as refused, any other answer as opened: 401 and 404 mean the site was reached. The choice of servers does not change. Default: 20 servers of the selected group, 25 s. With the VPN on direct is not tried (outcome not_asked): set direct:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
     // Connections, build problems, catalog
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},

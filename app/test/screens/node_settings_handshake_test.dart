@@ -10,10 +10,10 @@ import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
-import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
-import 'package:lxbox/services/node_address_edit.dart';
+import 'package:lxbox/services/builder/core_chain_capability.dart'
+    show CoreVersionCache;
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -33,7 +33,7 @@ class _FakePathProvider extends PathProviderPlatform
 }
 
 // Строка Handshake detour экрана узла WARP: выбор, несовместимое, пропавший
-// помощник, подсказка об адресе и её «Fix» — у сервера и у члена папки.
+// помощник — у сервера и у члена папки.
 
 String _warp({String host = '192.0.2.10', String extra = '&vhttp=h3'}) =>
     'masque://cHJpdmF0ZS1rZXk%3D@$host:443?publickey=cHVibGljLWtleQ%3D%3D'
@@ -44,8 +44,6 @@ String _vless(String tag) =>
     '?type=ws&security=tls#${Uri.encodeComponent(tag)}';
 
 const _de = NodeLink(tag: 'DE Frankfurt');
-const _dead = '162.159.198.1';
-const _good = '162.159.198.2';
 
 ServerList _server(String id, String raw,
         {NodeLink helper = NodeLink.none, NodeLink detour = NodeLink.none}) =>
@@ -102,8 +100,6 @@ void main() {
 
   const tile = ValueKey('handshake-detour-tile');
   const error = ValueKey('handshake-detour-error');
-  const address = ValueKey('handshake-detour-address');
-  const fix = ValueKey('handshake-detour-fix');
 
   /// Экран узла источника 0.
   Future<SubscriptionController> open(
@@ -209,45 +205,6 @@ void main() {
       expect(find.text('Not available with a handshake detour'), findsNothing);
       await tester.runAsync(() async => expect(await tags(), ['My WARP']));
     });
-
-    testWidgets('$where: Fix меняет только адрес, несохранённое имя цело',
-        (tester) async {
-      final c = await open(tester,
-          [node(host: _dead, helper: _de), _server('d', _vless(_de.tag))]);
-      expect(find.byKey(address), findsOneWidget);
-      expect(
-          find.textContaining(
-              'This server address does not work with a handshake detour. '
-              'Use $_good.'),
-          findsOneWidget);
-      await tester.enterText(find.byType(TextField).first, 'New name');
-      await tester.pumpAndSettle();
-
-      Map<String, dynamic> body() =>
-          c.entries.first.list.nodes.first.emit(TemplateVars.empty).map;
-      final before = body();
-      await tester.ensureVisible(find.byKey(fix));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(fix));
-      await settle(tester, () => find.byKey(address).evaluate().isEmpty);
-      // Строка Server — вверху списка, он прокручен к «Fix».
-      await tester.drag(find.byKey(tile), const Offset(0, 900));
-      await tester.pumpAndSettle();
-      expect(find.text('$_good:443'), findsOneWidget);
-
-      expect(find.byKey(address), findsNothing);
-      expect(body(), {...before, 'server': _good});
-      expect(stored(c), _de);
-      expect(find.widgetWithText(TextField, 'New name'), findsOneWidget);
-      expect(c.entries.first.list.nodes.first.tag, 'My WARP');
-      // Записано на диск.
-      await tester.runAsync(() async {
-        SettingsStorage.resetCacheForTesting();
-        final l = (await SettingsStorage.getServerLists()).first;
-        expect(l.nodes.first.server, _good);
-        expect(l.nodes.first.port, 443);
-      });
-    });
   }
 
   group('несовместимое: приглушено с причиной, выбранное — красным', () {
@@ -265,9 +222,9 @@ void main() {
         (h) => _server('w', _warp(extra: '&vhttp=h2'), helper: h),
         'Works only over HTTP/3'
       ),
-      'IPv6': (
+      'IPv6 без своего IPv6': (
         (h) => _server('w', _warp(host: '[2606:4700:103::2]'), helper: h),
-        'Needs an IPv4 server address'
+        'With an IPv6 server address, this server also needs its own IPv6 address'
       ),
       'профиль': (
         (h) => _server('w', _warp().replaceFirst('=cloudflare', '=standard'),
@@ -295,6 +252,23 @@ void main() {
     });
   });
 
+  testWidgets('IPv6: ядру rc.13 годится, у rc.12 прежняя причина',
+      (tester) async {
+    addTearDown(CoreVersionCache.resetForTest);
+    final v6 = _warp(host: '[2001:db8::2]', extra: '&vhttp=h3')
+        .replaceFirst('%2F32', '%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128');
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('None'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isTrue);
+
+    CoreVersionCache.resetForTest('1.15.0-lx.1-rc.12');
+    await tester.pumpWidget(const SizedBox());
+    SettingsStorage.resetCacheForTesting();
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('Needs an IPv4 server address'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isFalse);
+  });
+
   testWidgets('помощник пропал или ведёт обратно — красный текст',
       (tester) async {
     const text = 'DE Frankfurt is not available, so this server is left out '
@@ -316,49 +290,18 @@ void main() {
     }
   });
 
-  testWidgets('подсказки об адресе нет без помощника и у прочих адресов',
-      (tester) async {
-    for (final (host, helper) in [
-      (_dead, NodeLink.none),
-      (_good, _de),
-      ('162.159.199.2', _de),
-    ]) {
-      await tester.pumpWidget(const SizedBox());
-      SettingsStorage.resetCacheForTesting();
-      await open(tester, [
-        _server('w', _warp(host: host), helper: helper),
-        _server('d', _vless(_de.tag)),
-      ]);
-      expect(find.byKey(address), findsNothing, reason: host);
-    }
-  });
-
-  testWidgets('подсказка есть у каждого адреса, где помощник не открывается',
-      (tester) async {
-    for (final host in [_dead, '162.159.199.1', '162.159.192.1']) {
+  // Решение владельца 25.12.2026: приложение не предлагает менять адрес WARP.
+  testWidgets('ни у какого адреса нет предложения его заменить', (tester) async {
+    for (final host in ['162.159.198.1', '162.159.198.2', '192.0.2.10']) {
       await tester.pumpWidget(const SizedBox());
       SettingsStorage.resetCacheForTesting();
       await open(tester, [
         _server('w', _warp(host: host), helper: _de),
         _server('d', _vless(_de.tag)),
       ]);
-      expect(find.byKey(address), findsOneWidget, reason: host);
+      expect(inTile(_de.tag), findsOneWidget, reason: host);
+      expect(find.byKey(error), findsNothing, reason: host);
+      expect(find.text('Fix'), findsNothing, reason: host);
     }
-  });
-
-  test('замена адреса: ссылка, JSON с пометками, второй узел цел', () {
-    expect(withServerAddress(_warp(host: _dead), _dead, _good),
-        _warp(host: _good));
-    const json = '''
-{
-  // мой WARP, было $_dead
-  "type": "masque", "tag": "w", "server": "$_dead", "server_port": 443,
-  "private_key": "cHJpdmF0ZS1rZXk=", "public_key": "cHVibGljLWtleQ==",
-  "ip": "172.16.0.2/32"
-}''';
-    expect(withServerAddress(json, _dead, _good),
-        json.replaceFirst('"server": "$_dead"', '"server": "$_good"'));
-    expect(withServerAddress(_warp(host: '${_dead}0'), _dead, _good), isNull);
-    expect(withServerAddress('мусор', _dead, _good), isNull);
   });
 }

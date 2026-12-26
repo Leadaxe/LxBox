@@ -8,6 +8,317 @@
 
 ## [Unreleased]
 
+## [2.27.1] — 2026-12-26
+
+### Added
+
+- **Diagnostics → Address check: where a site goes and whether it opens.** Type a
+  site or an address with the VPN on and press *Check the site*: you see which rule
+  takes it, because of which rule set, which other sets hold it, through which
+  Direction and server it goes, and the steps of the connection. At the *Route*
+  depth the site is not opened. It replaces *URL Check*. (RU: Диагностика →
+  «Проверка адреса»: куда пойдёт сайт и открывается ли он. Введите сайт или адрес
+  при включённом VPN и нажмите «Проверить»: видно, какое правило сработает, из-за
+  какого набора правил, в каких ещё наборах он есть, через какое направление и
+  сервер пойдёт, и этапы соединения. На глубине «Маршрут» сайт не открывается.
+  Заменяет «Проверку URL».)
+- **Diagnostics is a list of tools, six are new.** *Which server opens it*, *Which
+  rule set holds it*, *DNS and WHOIS*, *Exact time*, *WireGuard keys*, *UUID*. They
+  only read: the choice of servers and the settings stay. The key screens save
+  nothing; a key made in the AI chat stays in that conversation on the phone. The AI
+  chat and the Debug API have the tools too. (RU: «Диагностика» — список
+  инструментов, шесть новых: «Через какой сервер открывается», «В каком наборе
+  правил», «DNS и WHOIS», «Точное время», «Ключи WireGuard», «UUID». Они только
+  читают: выбор серверов и настройки остаются. Экраны ключей ничего не сохраняют;
+  ключ, созданный в AI-чате, хранится в этом разговоре на телефоне. Инструменты есть
+  и у AI-чата, и в Debug API.)
+- **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
+  longer erases the previous; answers come to their own conversation, with an orange
+  dot at what you have not read. The settings are changed by one conversation at a
+  time, and *Undo all* is in the one that changed them last. Your present conversation
+  becomes the first in the list. (RU: AI-чат: несколько разговоров. Меню → «Чаты» хранит
+  50 последних. Новый больше не стирает прежний; ответ приходит в свой разговор, у
+  непрочитанного стоит оранжевая точка. Настройки меняет один разговор за раз, «Откатить
+  всё» есть у того, который менял их последним. Нынешний разговор станет первым в
+  списке.)
+- **AI chat: end and compress a conversation.** Type `/` in the message
+  field: */end* says the task is solved, write again to reopen the conversation;
+  */compact* makes the assistant keep the main things of a long talk, the whole of it stays
+  on the screen. Both are also in *Chats* by a long press. (RU: AI-чат: разговор можно
+  закончить и сжать. Наберите `/` в поле сообщения: `/end` говорит, что задача решена,
+  напишите снова, и разговор откроется; `/compact` оставляет AI-помощи главное из длинной
+  беседы, на экране она остаётся целиком. То же есть в «Чатах» по долгому нажатию.)
+- **The L×Box chat: news and messages to us.** The first line in *Chats*, also without
+  the AI chat. The news that used to open over the whole screen come here with an orange
+  dot. Press *Write*, agree, and write: a person answers. This turns usage statistics on;
+  an AI checks the message and makes a rude one polite. (RU: Чат «L×Box»: новости и
+  сообщения нам. Первая строка в «Чатах», есть и без AI-чата. Новости, которые раньше
+  открывались во весь экран, приходят сюда с оранжевой точкой. Нажмите «Написать»,
+  согласитесь и пишите: отвечает человек. Это включает статистику использования;
+  сообщение проверяет ИИ и грубое делает вежливым.)
+- **AI chat: messages from the L×Box team.** They come to the conversation they are
+  about, with an orange dot and no pop-ups. They come to an ended one too, and if you have deleted
+  it, to the L×Box chat. For that the app asks the L×Box server at the start and once a day,
+  and more often until a conversation is ended. (RU: AI-чат: сообщения команды L×Box.
+  Они приходят в тот разговор, о котором они, с оранжевой точкой и без всплывающих окон.
+  В законченный — тоже, а если вы его удалили — в чат «L×Box». Для этого приложение
+  спрашивает сервер L×Box при запуске и раз в сутки, а пока разговор не закончен — чаще.)
+- **An HTTPS proxy pasted as `https://host:port` can be added in one tap.** Such
+  a link is still tried as a subscription first. If it has never loaded, its row
+  offers "Add as HTTPS proxy"; the dialog warns about an untrusted certificate
+  and leaves verification on unless you turn it off. (RU: HTTPS-прокси,
+  вставленный как `https://адрес:порт`, добавляется одним нажатием. Сначала
+  ссылка по-прежнему проверяется как подписка. Если она ни разу не загрузилась,
+  в строке появляется «Добавить как HTTPS-прокси»; окно предупреждает о
+  сертификате, не прошедшем проверку, и не отключает её без вас.)
+- **Subscriptions and lists with plain `http://` and `https://` proxies load.**
+  A line is a proxy when it has a port or a username, no path and no parameters
+  other than a single `sni`. Several such lines pasted at once become servers
+  right away. (RU: Загружаются подписки и списки с обычными прокси `http://` и
+  `https://`. Строка считается прокси, если в ней есть порт или логин и нет ни
+  пути, ни параметров, кроме единственного `sni`. Несколько таких строк,
+  вставленных разом, сразу становятся серверами.)
+- **Own model: go through the L×Box server.** If Google refuses by country, the
+  chat asks whether to send requests through the L×Box server; the same setting
+  is on the *Own model* screen, off by default. With it on, the server asks the
+  service, and the key passes through it. (RU: Своя модель: через сервер L×Box.
+  Если Google отказал из-за страны, чат спросит, отправлять ли запросы через
+  сервер L×Box; такая же галка есть на экране «Своя модель», по умолчанию она
+  выключена. С ней сервис спрашивает сервер, и ключ проходит через него.)
+- **AI chat: the deletion card says how many servers go away.** The app writes it
+  itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
+  (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
+  само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
+- **Handshake detour works with a WARP server on IPv6.** Both the phone and the
+  jump server need IPv6; the first connection sometimes takes a couple of
+  seconds longer. The Tunnel section says in plain words why the opening through
+  the jump server failed. (RU: Handshake detour работает и с сервером WARP по
+  IPv6. IPv6 нужен и у телефона, и у jump-сервера; первое подключение иногда на
+  пару секунд дольше. Раздел «Туннель» понятными словами говорит, почему не
+  удалось открыть WARP через jump-сервер.)
+
+### Changed
+
+- **The AI chat may send all your servers whole.** If the chat server asks for
+  them, every server goes with its settings, keys hidden. A subscription on GitHub
+  goes as a link and a line about each server. The link of a list of more than 500
+  servers goes open too, without a password. (RU: AI-чат может отправить все ваши
+  серверы целиком. Если сервер чата их запросит, каждый уйдёт со своими
+  настройками, ключи скрыты. Подписка с GitHub уходит ссылкой и строкой о каждом
+  сервере. Ссылка списка, где больше 500 серверов, тоже уходит открытой, без
+  пароля.)
+- **The app log no longer shows harmless delays as errors.** Requests the VPN
+  service answered late, as after the phone starts, are one plain line. A list
+  not downloaded for lack of a connection is a warning: the app tries again. Red
+  is left for what you notice yourself. (RU: Журнал приложения больше не
+  показывает безобидные задержки ошибками. Запросы, на которые служба VPN
+  ответила поздно, например после включения телефона, — одна обычная строка.
+  Список, не скачанный без связи, — предупреждение: приложение попробует снова.
+  Красным осталось то, что вы заметите и сами.)
+
+- **AI chat: one tap rates the conversation.** Good or Bad is sent at once,
+  without a field for words. (RU: AI-чат: оценка разговора одним нажатием.
+  «Хорошо» или «Плохо» отправляется сразу, без поля для слов.)
+
+- **WARP with Handshake detour: the app no longer offers to replace the server
+  address.** The hint with **Fix** is gone: accounts such as Zero Trust have
+  addresses of their own. (RU: WARP с Handshake detour: приложение больше не
+  предлагает заменить адрес сервера. Подсказки с **Fix** нет: у аккаунтов вроде
+  Zero Trust адреса свои.)
+
+- **AI chat asks about a link in your message.** Send it as it is, and the
+  assistant can open the page or look at the subscription, or cut it out: the
+  assistant will not see the address but can still add it to the app. *Always
+  trust* turns the question off, the same switch is in the chat settings. The
+  keys the app already has are hidden in any case. (RU: AI-чат спрашивает о
+  ссылке в вашем сообщении. Её можно отправить как есть, тогда помощница
+  откроет страницу или посмотрит подписку, или вырезать: адреса помощница не
+  увидит, но добавить ссылку в приложение сможет. «Всегда доверять» отключает
+  вопрос, такой же переключатель есть в настройках чата. Ключи, которые уже есть
+  в приложении, скрыты в любом случае.)
+
+- **The AI chat sees links to public sites whole.** GitHub, Wikipedia, Telegram,
+  YouTube and the like, also when the link is a subscription; it can look at the
+  file and tell why a subscription is empty. Passwords and keys in the parameters
+  are still cut out, other subscription links are hidden as before. (RU: AI-чат
+  видит ссылки на открытые сайты целиком: GitHub, Википедия, Telegram, YouTube и
+  другие, в том числе когда это адрес подписки. Он может посмотреть файл и
+  сказать, почему подписка пустая. Пароли и ключи в параметрах вырезаются
+  по-прежнему, ссылки остальных подписок скрыты, как раньше.)
+
+- **Support the project: payment in roubles.** With the Russian interface the
+  dialog starts with SBP and the Telegram bot; in other languages nothing
+  changes. (RU: Поддержать проект: оплата рублями. При русском интерфейсе первыми
+  идут СБП и бот в Telegram, при остальных языках всё как было.)
+
+- **The app log tells what became of each request of the AI chat.** Received,
+  waits for the card, interrupted and why, the results are delivered; without
+  the contents. A file of the chat that could not be read is reported too: the
+  chat used to turn off without a word. (RU: В журнале приложения видно, что
+  стало с каждым запросом AI-чата: принят, ждёт карточку, прерван и почему,
+  результаты доставлены; без содержимого. Записан и сбой чтения файла чата:
+  раньше чат при нём выключался молча.)
+
+- **AI chat goes on reading after the app was closed.** When you open the chat
+  again, interrupted reads continue by themselves if they are allowed without a
+  question, and a line says so. Changes are never repeated. (RU: AI-чат
+  продолжает чтение, прерванное закрытием приложения. Когда вы снова откроете
+  чат, оно пойдёт дальше само, если разрешено без вопроса, и об этом скажет
+  строка. Изменения сами не повторяются никогда.)
+- **Own model: *Connect* checks the models first.** If one does not fit, it is
+  named with the reason, with *Restore defaults* and *Connect anyway*; it takes
+  one request per model. A refusal in the chat names the model, a refusal by
+  country also the path of the request. (RU: Своя модель: «Подключить» сначала
+  проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
+  «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
+  называет модель, а отказ по стране — и путь запроса.)
+- **The AI chat does not send the names and addresses of Wi-Fi networks.** They
+  leave the phone only as labels, in the logs too. (RU: AI-чат не отправляет
+  имена и адреса сетей Wi-Fi. С телефона уходят только метки вместо них, в
+  журналах тоже.)
+- **Own model works only over `https://`.** An `http://` address, also in the home
+  network, is refused: the key and the conversation would go unencrypted. A model
+  saved with one is turned off. (RU: Своя модель работает только по `https://`.
+  Адрес `http://`, в том числе в домашней сети, не принимается: ключ и разговор
+  ушли бы без шифрования. Сохранённая с ним модель выключается.)
+- **Two WireGuard settings are gone: *Datagrams per read* and *MTU-sized send
+  buffers*.** The new core takes as much memory as a packet needs, and they no
+  longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
+  чтение» и «Буферы отправки по MTU». Новое ядро берёт памяти столько, сколько
+  нужно пакету, и они больше ни на что не влияли.)
+
+### Fixed
+
+- **A saved server the app can no longer read says why.** Its row in Servers and
+  in a folder shows the reason, and its screen opens with the name, the reason
+  and the original text to edit or delete; it used to load forever. The name of
+  such a server is no longer lost when the settings are saved. (RU: Сохранённый
+  сервер, который приложение больше не читает, говорит почему. Причина стоит в
+  строке на Servers и в папке, а экран открывается с именем, причиной и исходным
+  текстом: его можно исправить или удалить. Раньше экран загружался бесконечно.
+  Имя такого сервера больше не теряется при сохранении настроек.)
+- **С крупным шрифтом телефона вторая строка сервера не обрезается**: протокол и задержка на главном экране читаются, строка становится выше. EN: with a large phone font the second line of a server on the home screen is no longer cut off.
+- **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
+  after mobile data.** The connection could be lost for 15–18 seconds. (RU:
+  AmneziaWG и WireGuard с WARP больше не замолкают, когда после мобильной сети
+  появляется Wi-Fi. Связь могла пропасть на 15–18 секунд.)
+- **An AmneziaWG server with a line I1–I5 the core cannot read connects without
+  that line.** The server shows a warning that names it. The part `<c>`, a packet
+  counter, is supported now. (RU: Сервер AmneziaWG со строкой I1–I5, которую ядро
+  не читает, подключается без этой строки. У сервера стоит предупреждение, где
+  она названа. Часть `<c>`, счётчик пакетов, теперь поддерживается.)
+- **A WARP server without a key in hand-written JSON no longer keeps the VPN from
+  starting.** Only that server is switched off, with the reason. A chain of one
+  server and the inner type `chain-hop` are not accepted from JSON. (RU: Сервер
+  WARP без ключа в JSON, вписанном руками, больше не мешает VPN запуститься.
+  Выключается только он, причина видна. Цепочка из одного сервера и внутренний
+  тип `chain-hop` из JSON не принимаются.)
+- **WARP with a handshake detour loads sites right after it connects on a bad
+  line.** The tunnel looked open while the first requests hung. It now opens
+  again by itself, so *Connecting…* may stay for 10–15 seconds. IPv6 inside the
+  tunnel no longer disappears after some connections. (RU: WARP с Handshake
+  detour грузит сайты сразу после подключения и на плохой линии. Туннель
+  выглядел открытым, а первые запросы висели. Теперь он сам открывается заново,
+  поэтому «Подключение…» может держаться 10–15 секунд. IPv6 внутри туннеля
+  больше не пропадает после части подключений.)
+
+- **The AI assistant sees the servers of each Direction with the VPN off too.** It takes
+  them from the last built config and knows when the settings are newer. (RU: AI-помощь
+  видит серверы каждого Направления и при выключенном VPN. Берёт их из последнего
+  собранного конфига и знает, если настройки с тех пор изменились.)
+
+- **The AI assistant no longer says that a server is missing when it is there.**
+  It used to get the first 200 servers only; now it gets a line about each one,
+  the disabled in folders too, and with the VPN off it is not told “0 servers”.
+  For each server it sees whether it is on, whether it
+  got into the config and why not. (RU: AI-помощница больше не говорит, что сервера нет, когда он
+  есть. Раньше она получала только первые 200 серверов, теперь — строку о каждом, и о
+  выключенных в папках тоже; при выключенном VPN ей не сообщают «0 серверов». Про каждый сервер она видит, включён ли он, попал ли
+  в конфиг и почему нет.)
+- **A server switched on again no longer shows the old reason of the core.** The
+  red line stayed when the AI chat or an automation switched the server on.
+  (RU: У снова включённого сервера больше не висит старая причина ядра. Красная
+  строка оставалась, если сервер включил AI-чат или автоматизация.)
+
+- **A DNS rule works by domains; IP addresses in its list no longer matter.**
+  With a list of both, only its domains go to the server of the rule: the
+  addresses used to send other sites' queries there too. A list of IP addresses
+  alone does not get into the DNS part of the config, and the VPN starts: it used
+  to refuse to when another DNS rule had a query type or an IP version. The rule
+  itself stays, with the reason next to it on the DNS tab. The same goes for
+  `ip_cidr` and `ip_is_private` in your own DNS rule. (RU: Правило DNS работает по
+  доменам, IP-адреса в его списке больше ни на что не влияют. Если в списке есть
+  и то и другое, на сервер правила уходят только его домены: раньше из-за адресов
+  туда уходили и запросы других сайтов. Список из одних IP-адресов в DNS-часть
+  конфига не попадает, и VPN запускается: раньше он не запускался, если в другом
+  правиле DNS стоял тип запроса или версия IP. Само правило остаётся, причина
+  написана рядом с ним на вкладке DNS. То же с `ip_cidr` и `ip_is_private` в своём
+  правиле DNS.)
+
+- **An HTTPS proxy is labeled HTTPS.** The list and the server screen used to say
+  HTTP. The protocol filter still has one HTTP chip for both. (RU: HTTPS-прокси
+  подписан как HTTPS. Раньше в списке и на экране сервера стояло HTTP. В фильтре
+  по протоколу для обоих по-прежнему одна кнопка HTTP.)
+
+- **WARP over MASQUE servers are no longer switched off with "unknown outbound
+  type: masque".** It happened when the app rebuilt the config with its window
+  closed: on a subscription update or on a start from the tile. Servers switched
+  off this way are on again after the update; those you switched off yourself
+  stay off. A server pasted as `masque-client` JSON is accepted too. (RU: Серверы
+  WARP по MASQUE больше не выключаются с ошибкой «unknown outbound type: masque».
+  Так бывало, когда приложение пересобирало конфиг при закрытом окне: при
+  обновлении подписки или старте с плитки. Выключенные так серверы после
+  обновления снова включены, а выключенные вами остаются выключенными.
+  Принимается и сервер, вставленный как JSON с типом `masque-client`.)
+
+- **A WARP over MASQUE server written for the previous core keeps its settings.**
+  A server with `sni`, `skip_cert_verify` or some `tls` fields used to drop out of
+  the config on core 1.15; now they are rewritten for it. A setting the new core
+  does not have is left out with a warning, and the server stays. (RU: Сервер WARP
+  по MASQUE, написанный для прежнего ядра, сохраняет настройки. С `sni`,
+  `skip_cert_verify` или некоторыми полями `tls` он на ядре 1.15 выпадал из
+  конфига, теперь они переписываются под него. Настройка, которой в новом ядре
+  нет, снимается с предупреждением, а сервер остаётся.)
+
+- **A folder takes a server of a type the app does not know.** Such sing-box
+  JSON, `masque-client` included, used to be accepted only as a separate server;
+  a folder answered "No servers found in input". (RU: Папка принимает сервер
+  незнакомого приложению типа. Такой JSON sing-box, в том числе `masque-client`,
+  раньше принимался только отдельным сервером, а папка отвечала «No servers found
+  in input».)
+
+- **AI chat: a damaged link in the assistant's call does not break its step.** And
+  if hiding the keys ever fails, the link is hidden whole and the conversation
+  goes on. (RU: AI-чат: испорченная ссылка в вызове помощника не обрывает его шаг.
+  А если скрыть ключи не получится, ссылка скрывается целиком, и разговор
+  продолжается.)
+
+- **Own model: the server named in a lost connection and in Check connection.**
+  When a Direction spreads connections over several servers, another server could
+  be named. Now it is the one that very request went through; if it is not known,
+  only the Direction is named. When the connection is lost in such a Direction,
+  no server is named: the core tries the next one itself. (RU: Своя модель: сервер в сообщении об обрыве
+  связи и в «Проверить связь». Если Направление раздаёт соединения по нескольким
+  серверам, мог быть назван не тот. Теперь это сервер, через который шёл сам
+  запрос; если он не известен, названо только Направление. При обрыве
+  в таком Направлении сервер не называется: ядро само пробует следующий.)
+
+- **Own model: the model field on a narrow screen.** The hint is not cut with
+  large text, and a search left in the field no longer looks like an added
+  model. (RU: Своя модель: поле модели на узком экране. Подсказка не обрезается
+  при крупном шрифте, а оставшийся в поле поиск больше не похож на добавленную
+  модель.)
+
+- **A WireGuard or AmneziaWG `.conf` with several `Address` lines is read in
+  full.** IPv4 and IPv6 on separate lines, and repeated `AllowedIPs` and `DNS`,
+  add up, as in wg-quick. Only the last line used to count: IPv4 was lost and
+  sites did not open. A server added before need not be added again. (RU:
+  `.conf` WireGuard и AmneziaWG с несколькими строками `Address` читается
+  целиком. IPv4 и IPv6 отдельными строками, а также повторы `AllowedIPs` и `DNS`
+  складываются, как в wg-quick. Раньше действовала только последняя строка: IPv4
+  терялся, и сайты не открывались. Добавленный раньше сервер заново добавлять не
+  нужно.)
+
 ## [2.27.0] — 2026-12-24
 
 ### Added

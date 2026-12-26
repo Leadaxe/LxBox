@@ -7,7 +7,9 @@ import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
 import '../../models/server_list.dart';
 import '../../screens/home/source_lookup.dart';
+import '../../services/contract/warning_codes.dart' show warningCodeOf;
 import '../../services/node_hash.dart';
+import '../../services/parser/unreadable_node.dart';
 import '../../services/tag_resolver.dart';
 import '../../widgets/banner_palette.dart';
 
@@ -158,7 +160,7 @@ List<NodeWarning> userServerWarnings(
   Map<String, List<NodeWarning>>? buildWarningsByTag,
   Map<String, NodeSpec> emittedTagMap = const {},
 }) {
-  if (list.nodes.isEmpty) return const [];
+  if (list.nodes.isEmpty) return unreadableServerReasons(list);
   final node = list.nodes.first;
   return recordNodeWarnings(
     node,
@@ -184,6 +186,8 @@ EntryWarningSummary? entryWarningSummary(
 }) {
   var actionable = 0;
   WarningSeverity? top;
+  // Коды нечитаемых членов: тот же код сборки о них второй раз не считается.
+  final unreadable = <String>[];
 
   void consider(List<NodeWarning> ws) {
     final spoken =
@@ -207,13 +211,19 @@ EntryWarningSummary? entryWarningSummary(
     case FolderServers folder:
       for (final m in folder.members) {
         final n = m.node;
-        if (n == null) continue;
+        if (n == null) {
+          final reasons = unreadableMemberReasons(m);
+          unreadable.addAll([for (final w in reasons) ?warningCodeOf(w)]);
+          consider(reasons);
+          continue;
+        }
         consider(mergedNodeWarnings(n, m.warnings));
       }
     case UserServer us:
       consider(userServerWarnings(us));
   }
   for (final w in sourceBuildCodes[entry.id] ?? const <RegistryWarning>[]) {
+    if (unreadable.remove(w.code)) continue;
     consider([w]);
   }
 

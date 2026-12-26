@@ -12,10 +12,8 @@ part of '../post_steps.dart';
 /// виден без несовместимых правил: `query_type: [A, AAAA]` эмитит FakeIP
 /// (§228), `ip_version: 6` — ru-direct Force IPv4 (§253, дефолт ON).
 ///
-/// Известное сужение: ядро отключает легаси-режим и по другим триггерам
-/// (match_response, response_rcode/answer/ns/extra, action evaluate/respond —
-/// dns/router.go resolveLegacyDNSMode), которые сюда не входят: наш шаблон их
-/// не эмитит, а ловить все юзерские формы — отдельная задача.
+/// Триггеры — все, что знает ядро, в том числе внутри логических правил
+/// ([dnsRulesDisableAddressFilter], 692).
 ///
 /// Наш шаблон `strategy` в dns.rules больше не эмитит (убрано из ru-direct),
 /// но оно может прийти из подписки / raw-JSON DNS-правил. Защита как §121:
@@ -31,10 +29,7 @@ List<int> healLegacyDnsStrategy(Map<String, dynamic> config) {
   final rules = dns['rules'];
   if (rules is! List) return const [];
 
-  final hasIncompatible = rules.any((r) =>
-      r is Map<String, dynamic> &&
-      (r.containsKey('query_type') || r.containsKey('ip_version')));
-  if (!hasIncompatible) return const [];
+  if (!dnsRulesDisableAddressFilter(rules)) return const [];
 
   final healed = <int>[];
   for (var i = 0; i < rules.length; i++) {

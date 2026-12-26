@@ -25,7 +25,7 @@ void main() {
     model = (
       reply: const AiChatReply(check: {'ok': true, 'tools': true}),
       took: const Duration(milliseconds: 1180),
-      lostPath: null,
+      lostPath: null, askServer: false
     );
     paths = {'srv': _direct, 'google': _exit};
     opened = [];
@@ -38,7 +38,7 @@ void main() {
 
   Future<List<String>> shown(WidgetTester tester, {bool promo = false}) async {
     final check = AiLinkCheck(
-        probeServer: () async => server, findPath: (u) async => paths[u]!);
+        probeServer: () async => server, findPath: (u, _) async => paths[u]!);
     addTearDown(check.dispose);
     await tester.pumpWidget(MaterialApp(
         home: Scaffold(
@@ -55,6 +55,17 @@ void main() {
       for (final t in tester.widgetList<Text>(find.byType(Text))) t.data!,
     ];
   }
+
+  test('путь под отказом: сервер, Направление, пул', () {
+    String of({String exit = 'S', String dir = 'AI NL', int pool = 0}) =>
+        aiPathWhole(AiModelPath(AiPathKind.exit,
+            direction: 'vpn-1', directionName: dir, exit: exit, pool: pool));
+    expect(of(pool: 10), 'via S · AI NL · pool of 10 servers');
+    expect(of(), 'via S · AI NL');
+    expect(of(exit: '', pool: 10), 'via AI NL · pool of 10 servers');
+    expect(of(dir: ''), 'via S');
+    expect(aiPathWhole(const AiModelPath(AiPathKind.outside)), 'past the VPN');
+  });
 
   testWidgets('обе работают, пути разные', (tester) async {
     expect(await shown(tester), [
@@ -87,7 +98,7 @@ void main() {
       reply: const AiChatReply(
           errorCode: 'own_model_failed', error: {'model_status': 0}),
       took: null,
-      lostPath: Future.value(_direct),
+      lostPath: Future.value(_direct), askServer: false
     );
     expect((await shown(tester)).skip(1), [
       'Google model: no connection · via Direct',
@@ -106,7 +117,7 @@ void main() {
           reply: AiChatReply(
               errorCode: 'x', errorMessage: 'Bad key', error: error),
           took: const Duration(milliseconds: 300),
-          lostPath: null,
+          lostPath: null, askServer: false
         );
     model = refused({'model_status': 401});
     expect((await shown(tester)).skip(1),
@@ -118,7 +129,7 @@ void main() {
       reply: const AiChatReply(
           check: {'ok': true, 'tools': false, 'model': 'gemini-x'}),
       took: const Duration(seconds: 2),
-      lostPath: null,
+      lostPath: null, askServer: false
     );
     expect((await shown(tester)).skip(1), [
       'Google model: answers · 2.0\u00A0s · via Netherlands',

@@ -2,11 +2,19 @@ L×Box is a high-performance proxy client with no compromises.
 
 You choose the servers. You set the rules. You control the traffic. L×Box does exactly what you told it to.
 
-12+ protocols, your Tailscale network, advanced routing, full DNS control, detour chains, per-app split tunneling and built-in diagnostics.
+AI CHAT: DESCRIBE IT IN YOUR OWN WORDS
+
+Say what is wrong or what you want. The assistant reads the settings and logs, finds the cause and changes the settings.
+
+• your own model: Google Gemini or any service with an OpenAI-compatible API;
+• with your own key it asks before every change until you allow otherwise;
+• Undo all returns the settings to how they were; the few things it cannot bring back are named in advance.
+
+The chat is optional. AI makes mistakes: check what matters.
 
 THE CORE IS OURS
 
-L×Box runs on sing-box-lx, our own fork of sing-box, developed together with the app. On top of stock sing-box the core adds:
+L×Box runs on sing-box-lx, our own fork of sing-box. It adds:
 
 • AmneziaWG 3.1 — obfuscated WireGuard;
 • XHTTP — Xray transport, including stream-one;
@@ -19,20 +27,19 @@ And it is tuned for real life on a phone:
 • smart urltest — pools, sticky selection, lazy health checks;
 • load balancing — connections spread across the pool;
 • self-healing of stuck connections;
-• idle tunnel sleep — less memory, less battery;
-• observability — DNS, connections and chains visible from the app.
+• idle tunnel sleep — less memory, less battery.
 
-12+ PROTOCOLS
+17 PROTOCOLS
 
-VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC v5, NaiveProxy, AnyTLS, SSH, SOCKS, WireGuard, Tailscale, AmneziaWG 3.1, MASQUE over QUIC/HTTP-3.
+VLESS, VMess, Trojan, Shadowsocks, Hysteria2, TUIC v5, NaiveProxy, AnyTLS, TrustTunnel, OpenVPN, OpenConnect, SSH, SOCKS, HTTP, WireGuard with AmneziaWG 3.1, Tailscale, MASQUE.
 
-Cloudflare WARP in one tap: simple registration right in the app, the private key is generated on your device and never leaves it — Cloudflare receives only the public half. WireGuard or MASQUE.
+Cloudflare WARP in one tap, over WireGuard or MASQUE: the private key is generated on your device and never leaves it.
 
-Import any familiar format: subscriptions and links, Base64, Xray arrays, WireGuard URI/INI, Amnezia vpn://, sing-box JSON configs, local files, plain text.
+Import any familiar format: subscriptions and links, Base64, Xray arrays, WireGuard URI/INI, OpenVPN .ovpn, Amnezia vpn://, sing-box JSON configs, local files, plain text.
 
 TAILSCALE WITHOUT A SECOND APP
 
-Android runs one VPN at a time, so a Tailscale app and a proxy client cannot run together. In L×Box the Tailscale node runs inside the core: the phone joins your tailnet, and the rest of the traffic follows your rules.
+Android runs one VPN at a time. In L×Box the Tailscale node runs inside the core: the phone joins your tailnet, the rest of the traffic follows your rules.
 
 • devices answer by name through MagicDNS;
 • exit to the internet through an exit node of your tailnet;
@@ -43,7 +50,7 @@ SUBSCRIPTIONS WITHOUT MANUAL WORK
 
 Add a subscription — L×Box parses it and creates nodes with no duplicates. Unwanted nodes can be switched off and stay off through every update, even if the provider renames them.
 
-Processing rules with regex and capture groups rename, rewrite or disable nodes on every refresh — and show in advance which nodes a rule will hit.
+Processing rules with regex and capture groups rename, rewrite or disable nodes on every refresh.
 
 ROUTING YOU ACTUALLY CONTROL
 
@@ -57,15 +64,15 @@ Several resolvers at once. A separate DNS per rule. FakeIP.
 
 FULL DIAGNOSTICS ON BOARD
 
-Ping and speed-test a node, a folder or the whole subscription — with the tunnel up or down. One-way connections get flagged. Full log right in the app. In real time the built-in tools show: which app opened a connection, where to, how much it transferred, which DNS it used, which route it took. Speed and traffic per app and per connection.
+Ping and speed-test a node, a folder or the whole subscription — with the tunnel up or down. One-way connections get flagged. Full log right in the app. See in real time which app opened a connection, where to, how much it transferred, which DNS and route it used.
 
 AUTOMATION
 
-Works with automation tools (such as Tasker or MacroDroid): start, stop, switch node, query state. Your phone reshapes the setup to your scenarios — at home, on the road, when Wi-Fi changes.
+Works with automation tools (such as Tasker or MacroDroid): start, stop, switch node, query state.
 
-WE SEND YOUR DATA NOWHERE
+YOUR DATA
 
-No account. No ads, no third-party analytics, no advertising ID, no crash reporters. Optional usage stats. L×Box connects only to the servers and update endpoints you configured. Full backup and restore moves your setup to a new device.
+No account, no ads, no third-party analytics, no advertising ID. Usage statistics are optional; they are on while the AI chat is active. The AI chat sends your messages, settings and logs to the L×Box chat server and the AI service; keys and passwords are cut out of the settings first. Without the chat they stay on the phone. Full backup and restore.
 
 A CLIENT, NOT A VPN SERVICE
 
@@ -75,5 +82,5 @@ L×Box is a professional tool for network security, routing and network health c
 
 OPEN SOURCE
 
-Free software under GPLv3. English and Russian UI, light and dark themes.
+Free software under GPLv3. English and Russian UI.
 GitHub: github.com/Leadaxe/LxBox

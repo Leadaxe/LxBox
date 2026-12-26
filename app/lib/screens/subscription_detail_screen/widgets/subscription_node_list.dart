@@ -322,7 +322,7 @@ class SubscriptionNodeList extends StatelessWidget {
                     NodeInfoBadge(node.warnings),
                   Flexible(
                     child: Text(
-                      [node.protocol, if (addr.isNotEmpty) addr].join('  '),
+                      [node.shownProtocol, if (addr.isNotEmpty) addr].join('  '),
                       style: TextStyle(
                           fontSize: 11,
                           color: theme.colorScheme.onSurfaceVariant),
@@ -376,7 +376,7 @@ class SubscriptionNodeList extends StatelessWidget {
     final addr = addressText(node.server, node.port);
     final info = node.rawSource.isNotEmpty
         ? node.rawSource
-        : [node.protocol, if (addr.isNotEmpty) addr].join('://');
+        : [node.shownProtocol, if (addr.isNotEmpty) addr].join('://');
     showAppBottomSheet(
       context: context,
       builder: (ctx) => SafeArea(

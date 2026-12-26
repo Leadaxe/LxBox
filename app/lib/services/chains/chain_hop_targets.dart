@@ -178,5 +178,5 @@ String _nodeSubline(ConfigNode n, {required bool isGroup}) {
   }
   final (:server, :port) = bodyAddress(n.raw);
   final addr = addressText(server, port);
-  return [protocolCaps(n.type), if (addr.isNotEmpty) addr].join(' · ');
+  return [protocolCaps(shownTypeOfBody(n.type, n.raw)), if (addr.isNotEmpty) addr].join(' · ');
 }

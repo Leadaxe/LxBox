@@ -61,6 +61,10 @@ UiMsg humanizeError(Object e) {
       trimmed.length > 140 ? '${trimmed.substring(0, 137)}...' : trimmed);
 }
 
+/// До сервера не дошли: нет сети, имя не нашлось, соединение не открылось. Ответ
+/// сервера с ошибкой и отказ сертификата сюда не входят.
+bool isNoConnection(Object e) => e is SocketException || e is TimeoutException;
+
 /// Пытается достать host из `SocketException`. `e.address` обычно `null` при
 /// DNS-lookup failure, поэтому сначала смотрим в `e.message` ("Failed host
 /// lookup: 'api.example.com'", "No address associated with hostname") и лишь

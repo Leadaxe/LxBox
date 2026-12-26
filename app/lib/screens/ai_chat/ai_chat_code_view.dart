@@ -35,7 +35,7 @@ class AiChatStartView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24).withSafeBottom(context),
       children: [
         Text(
-          getLocalText.s("Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and the secret part of subscription links are cut out of the settings. What it does without asking is set in the chat settings."),
+          getLocalText.s("Describe a problem or what you want to set up. The assistant reads the app settings and logs and makes the changes itself. Keys, passwords and the secret part of subscription links are cut out of the settings; a list of more than 500 servers goes with an open link. What it does without asking is set in the chat settings."),
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontSize: 15),
         ),
         const SizedBox(height: 10),

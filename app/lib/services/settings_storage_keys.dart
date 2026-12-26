@@ -29,6 +29,11 @@ const String kRuleSetTagsMigratedKey = 'rule_set_tags_migrated';
 /// папок в режиме «все узлы» (решение владельца 01.12.2026).
 const String kFolderAllAutoNodesRemovedKey = 'folder_all_auto_nodes_removed';
 
+/// Маркер разового включения серверов WARP по MASQUE, которые выключил дефект
+/// 2.27.0 (`SubscriptionController.restoreMasqueRejects`). Ключ устройства: в
+/// бэкап не едет — импорт и так снимает вердикты ядра.
+const String kMasqueRejectsRestoredKey = 'masque_rejects_restored';
+
 /// Источники: подписка, сервер, папка, цепочка — в порядке списка (§509).
 const String kSourcesKey = 'sources';
 

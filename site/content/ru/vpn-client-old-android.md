@@ -48,8 +48,8 @@ L×Box ставится на Android 7.0 и новее. Проверяем мы 
    [**Node budget**](guide:general-управляет-запуском-vpn-и-проверкой-обновлений) в **App Settings →
    General** ограничивает, сколько серверов держит приложение. По умолчанию 1000.
 4. Если серверов WireGuard много, откройте **VPN Settings → Core → WireGuard**. Поставьте **Built
-   tunnels limit** на 3, а **Datagrams per read** на 1 или 2. Открытые туннели
-   [займут меньше памяти](guide:wireguard-усыпляет-простаивающие-wireguard-туннели).
+   tunnels limit** на 3: чем меньше открытых туннелей, тем
+   [меньше они занимают памяти](guide:wireguard-усыпляет-простаивающие-wireguard-туннели).
 5. **Memory limit** в **VPN Settings → System** оставьте в положении **Auto**.
 6. Разрешите работу в фоне: **App Settings → Diagnostics → Battery optimization**. Производители
    телефонов добавляют свои ограничения, по маркам они собраны на

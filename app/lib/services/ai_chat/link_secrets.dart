@@ -23,6 +23,17 @@ List<AiLinkKey>? aiLinkKeys(String link) {
   }
 }
 
+/// Ключи узла из ссылки, которую [aiLinkKeys] по местам не разобрал.
+Set<String> aiLinkSecrets(String link) {
+  try {
+    final type = registrySchemeType(link.substring(0, link.indexOf('://')));
+    final body = type == null ? null : _bodyOf(link);
+    return body == null ? const {} : {..._secretsOf(type!, body)};
+  } catch (_) {
+    return const {};
+  }
+}
+
 List<AiLinkKey>? _linkKeys(String link) {
   final sep = link.indexOf('://');
   if (sep < 0) return null;

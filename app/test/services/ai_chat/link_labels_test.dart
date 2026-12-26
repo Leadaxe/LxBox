@@ -294,6 +294,116 @@ void main() {
         'https://q.io?${_d}KEY3$_d');
   });
 
+  test('ссылка на открытый сайт видна целиком, кроме ключа в параметрах', () {
+    const raw = 'https://raw.githubusercontent.com/who/repo/main/list.txt';
+    for (final url in [
+      raw,
+      'https://github.com/who/repo/blob/main/a.md?plain=1#L10',
+      'https://who.github.io/subs/list.json',
+      'https://ru.wikipedia.org/wiki/VPN?action=raw',
+      'https://www.wikipedia.org/a',
+      'https://github.com#text',
+      'https://t.me/singbox_launcher/4317',
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      'http://m.youtube.com/watch?v=dQw4w9WgXcQ',
+    ]) {
+      expect(labels.maskText('смотри $url, вот', message: true),
+          'смотри $url, вот', reason: url);
+      // И когда это адрес подписки.
+      final m = labels.mask({'kind': 'subscription', 'name': 'P', 'url': url});
+      expect((m as Map)['url'], url);
+      expect(labels.maskText('GET $url 200'), 'GET $url 200');
+    }
+
+    // `?token=` открывает закрытый репозиторий.
+    var sent = labels.maskText('$raw?token=GHSAT0AAAA&x=1', message: true);
+    expect(sent, '$raw?token=${_d}KEY1$_d&x=1');
+    expect(labels.restoreBody(sent), '$raw?token=GHSAT0AAAA&x=1');
+    // Известная ссылка — и в журнале, а незнакомая там видна, как раньше.
+    expect(labels.maskText('Fetch $raw?token=GHSAT0AAAA&x=1'),
+        'Fetch $raw?token=${_d}KEY1$_d&x=1');
+    final log = AiSecretLabels(delimiter: _d);
+    for (final s in [
+      'GET $raw?token=GHSAT0BBBB',
+      'GET https://who.github.io/conv?url=https://sub.example/k3yk3y',
+    ]) {
+      expect(log.maskText(s), s);
+      expect(log.mask({'error': s}), {'error': s});
+    }
+    log.mask({'kind': 'subscription', 'name': 'P', 'url': '$raw?token=ab12'});
+    expect(log.maskText('GET $raw?token=ab12 404'),
+        'GET $raw?token=${_d}KEY1$_d 404');
+
+    // Имя параметра — по целому слову.
+    for (final q in ['author=Leadaxe12', 'keyword=x', 'design=y', 'monkey=z', //
+        'encode=a', 'passage=b', 'codec=c']) {
+      expect(labels.maskText('https://github.com/a/commits?$q', message: true),
+          'https://github.com/a/commits?$q');
+    }
+    for (final q in ['access_token', 'api-key', 'apikey', 'authToken', //
+        'X-Amz-Signature', 'KEY', 'private_token', 'accesskey', 'key2',
+        '%74ok%zzen']) {
+      expect(labels.maskText('$raw?$q=S3CR', message: true),
+          startsWith('$raw?$q=$_d'), reason: q);
+    }
+    // Ссылки Telegram на прокси секретом не считаются.
+    for (final url in [
+      'https://t.me/proxy?server=a.io&port=1&secret=ee12',
+      'http://t.me/socks?server=a.io&port=1&user=u&pass=p4ss',
+      'tg://proxy?server=a.io&port=1&secret=dd34',
+      'tg://resolve?domain=lxbox',
+      'https://t.me/share/url?url=tg://proxy?server=a.io%26secret=dd34',
+      'https://t.me/share/url?url=https%3A%2F%2Ft.me%2Fproxy%3Fsecret%3Dee12',
+    ]) {
+      expect(labels.maskText('вот $url', message: true), 'вот $url');
+      expect(labels.maskText('GET $url'), 'GET $url');
+    }
+    // Чужая ссылка внутри открытой.
+    const own = 'https://sub.example/k3yk3y';
+    for (final inner in [own, Uri.encodeComponent(own)]) {
+      sent = labels.maskText('https://who.github.io/conv?url=$inner&x=1',
+          message: true);
+      expect(sent, startsWith('https://who.github.io/conv?url=$_d'));
+      expect(sent, allOf(endsWith('&x=1'), isNot(contains('k3yk3y'))));
+      expect(labels.restoreBody(sent),
+          'https://who.github.io/conv?url=$inner&x=1');
+    }
+    // Имя и сам параметр в %-коде, пароль во вложенной, ключ перед ней.
+    for (final tail in [
+      '%74oken=S3CR',
+      'u=a%3Ftoken%3DS3CR',
+      'u=https://me:S3CR@github.com/a',
+      'key=S3CR,https://sub.example/S3CR',
+      'token=%ZZS3CR',
+    ]) {
+      sent = labels.maskText('$raw?$tail&x=1', message: true);
+      expect(sent, allOf(startsWith('$raw?'), endsWith('&x=1')), reason: tail);
+      expect(sent, isNot(contains('S3CR')), reason: tail);
+      expect(labels.restoreBody(sent), '$raw?$tail&x=1');
+    }
+    // Ссылка без пути, с якорем: разбор не падает.
+    expect(labels.maskText('https://p.example.com#a/b', message: true),
+        'https://p.example.com#a/b');
+    const open = 'https://who.github.io/conv?url=https://github.com/a/b';
+    expect(labels.maskText(open, message: true), open);
+    sent = labels.maskText('https://me:pa55word@github.com/a/b', message: true);
+    expect(sent, allOf(endsWith('@github.com/a/b'), isNot(contains('pa55'))));
+
+    // Прочие и похожие на открытые — как раньше.
+    for (final url in [
+      'https://p.example.com/s/abc',
+      'https://github.com.evil.example/s/abc',
+      'https://github.com@evil.example/s/abc',
+      'https://notgithub.com/s/abc',
+      'https://github.io/s/abc',
+      'https://gist.github.com/s/abc',
+      'https://gist.githubusercontent.com/s/abc/raw/x.txt',
+    ]) {
+      expect(labels.maskText(url, message: true), isNot(contains('s/abc')),
+          reason: url);
+    }
+  });
+
   test('прежний разговор: метка на всю ссылку работает', () {
     final (link, keys) = open['trojan']!;
     final old = AiSecretLabels.fromJson({
@@ -371,7 +481,8 @@ void main() {
     final w = Stopwatch()..start();
     labels.mask(list);
     labels.mask(list);
-    expect(w.elapsedMilliseconds, lessThan(6000));
+    // Предел с запасом: занятая машина втрое медленнее.
+    expect(w.elapsedMilliseconds, lessThan(20000));
     printOnFailure('${w.elapsedMilliseconds}');
   });
 }

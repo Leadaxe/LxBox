@@ -66,6 +66,8 @@ import '../services/parser/parse_env_snapshot.dart';
 import '../services/parser/source_classify.dart';
 import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
+import '../services/parser/bare_proxy_url.dart';
+import '../services/parser/unreadable_node.dart' show unreadableName;
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
@@ -1254,7 +1256,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {String? nameHint,
       UserSource origin = UserSource.paste,
       String subscriptionName = ''}) async {
-    final pasted = input.trim();
+    // Задача 821 — несколько обычных `http(s)://`, и все — прокси: список
+    // серверов, как несколько ссылок любой другой схемы.
+    final pasted = proxyListOfBareUrls(input) ?? input.trim();
     if (pasted.isEmpty) return;
     _usageOrigin(isSubscriptionUrl(pasted)
         ? UsageFirstServer.subscription
@@ -1956,6 +1960,58 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     notifyListeners();
   }
 
+  /// Задача 821 — подписка [id], которая ни разу не загрузилась, становится
+  /// HTTP(S)-прокси по тому же адресу ([SubscriptionEntry.proxyLink]) на своём
+  /// месте в списке. Имя, данное подписке, важнее имени после `#`.
+  /// [skipCertCheck] — не проверять сертификат прокси. `false` — заменять
+  /// нечего: записи нет или она успела загрузиться.
+  Future<bool> replaceSubscriptionWithProxy(String id,
+      {bool skipCertCheck = false}) async {
+    final diskKeys = await SettingsStorage.getSourceKeys();
+    final index = _entries.indexWhere((e) => e.id == id);
+    if (index < 0) return false;
+    final entry = _entries[index];
+    var raw = entry.proxyLink;
+    if (raw == null) return false;
+    if (skipCertCheck) raw = proxyLinkWithoutCertCheck(raw);
+    final given = entry.name.trim();
+    if (given.isNotEmpty) raw = rawWithName(raw, given);
+    final spec = parseUri(raw);
+    if (spec == null) return false;
+    final old = entry.list;
+    final server = _autoEmoji(UserServer(
+      id: newUuidV4(),
+      name: '',
+      enabled: old.enabled,
+      tagPrefix: old.tagPrefix,
+      detourPolicy: old.detourPolicy,
+      tls: old.tls,
+      origin: UserSource.paste,
+      rawBody: raw,
+      nodes: [spec],
+    ));
+    final before = _lists();
+    // Соседка сверху в общем списке — может быть цепочкой или группой.
+    final diskAt = diskKeys.indexOf(sourceKeyForIdOf(id));
+    final prevKey = diskAt > 0 ? diskKeys[diskAt - 1] : null;
+    _entries[index] =
+        SubscriptionEntry(list: server, nodeCount: server.nodes.length);
+    forgetSubscriptionFormat(id);
+    final freed = await _freeNewNames(before);
+    await _relink(
+      before,
+      renamed: freed,
+      goneContainers: {id},
+      subject: NodeLinkSubject.of(old, name: entry.displayName),
+    );
+    await _persist();
+    if (diskAt >= 0) await _placeOnDiskAfterKey(prevKey, [server.id]);
+    notifyListeners();
+    AppLog.I.info('Subscription replaced with an HTTP proxy server: '
+        '${maskSubscriptionUrl((old as SubscriptionServers).url)}');
+    return true;
+  }
+
   Future<void> renameAt(int index, String name) async {
     if (index < 0 || index >= _entries.length) return;
     _entries[index]._replaceList(_renameList(_entries[index].list, name));
@@ -2627,6 +2683,41 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return false;
   }
 
+  /// Узлы, включённые [restoreMasqueRejects] в этом запуске: плашка прошлой
+  /// сборки о них уже неверна.
+  Set<CoreRejectNodeRef> get masqueRestored => _masqueRestored;
+  Set<CoreRejectNodeRef> _masqueRestored = const {};
+
+  /// Один раз на хранилище: включить серверы, которые выключил дефект 2.27.0
+  /// ([restoreMasqueRejectsIn]). Зовёт окно до решения о пересборке: включение
+  /// поднимает [configDirty], и серверы попадают в первый же конфиг. Не
+  /// бросает; сбой — повтор при следующем открытии окна.
+  Future<void> restoreMasqueRejects() async {
+    try {
+      if (stale || await SettingsStorage.getMasqueRejectsRestored()) return;
+      final refs = <CoreRejectNodeRef>{};
+      var changed = false;
+      for (final e in _entries) {
+        final r = restoreMasqueRejectsIn(e.list);
+        if (identical(r.list, e.list)) continue;
+        e._replaceList(r.list);
+        refs.addAll(r.refs);
+        changed = true;
+      }
+      if (changed) {
+        _masqueRestored = refs;
+        await _persist();
+        notifyListeners();
+        AppLog.I.info('${refs.length} server(s) switched off by the core\'s '
+            '"unknown outbound type: masque" are on again');
+      }
+      if (!stale) await SettingsStorage.markMasqueRejectsRestored();
+    } catch (e) {
+      AppLog.I.warning('servers switched off by "unknown outbound type: '
+          'masque" are not switched on: $e');
+    }
+  }
+
   Future<void> replaceList(int index, ServerList next) async {
     if (index < 0 || index >= _entries.length) return;
     final prev = _entries[index].list;
@@ -3106,6 +3197,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     var compositionChanged = false;
     try {
       entry.status = const SubStatusFetching();
+      entry.certCheckFailed = false;
       // Помечаем попытку до начала fetch'а, чтобы при крэше app
       // (или kill процесса) AutoUpdater всё равно увидел, что мы пробовали.
       //
@@ -3429,7 +3521,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       );
     } catch (e) {
       timing = null;
-      AppLog.I.error('Fetch failed for $shortUrl: $e');
+      if (trigger != UpdateTrigger.manual && isNoConnection(e)) {
+        AppLog.I.warning('No connection: $shortUrl was not downloaded. '
+            'The app will try again');
+        AppLog.I.debug('Fetch failed for $shortUrl: $e');
+      } else {
+        AppLog.I.error('Fetch failed for $shortUrl: $e');
+      }
+      entry.certCheckFailed = '$e'.contains('CERTIFICATE_VERIFY_FAILED');
       entry.status = entry.nodeCount > 0
           ? SubStatusUpdateFailed(entry.nodeCount, reason: humanizeError(e))
           : PrefixedMsg(ErrPrefix.error, RawMsg('$e'));
@@ -3597,7 +3696,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // иначе прежнее.
     final name = nameHint ??
         nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
-        (list.nodes.isEmpty ? '' : list.nodes.first.tag);
+        (list.nodes.isEmpty ? list.nameHint : list.nodes.first.tag);
     nodes.first.applyRecordName(name);
     final refused = await _nameTaken(list, nodes.first,
         except: (l, _) => l.id == list.id);

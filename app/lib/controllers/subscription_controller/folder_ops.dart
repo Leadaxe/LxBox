@@ -982,7 +982,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final decoded = decode(input.trim());
       records = (decoded is UriLines && decoded.records != null) ||
           decoded is ProfileConfig;
-      nodes = parseAll(decoded, nameHint: nameFallback, dropped: dropped);
+      nodes = parseForFolder(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
       return humanizeError(e);
     }
@@ -1709,7 +1709,13 @@ mixin _FolderOpsMixin on ChangeNotifier {
     for (final i in memberIndexes) {
       if (i < 0 || i >= members.length) continue;
       if (members[i].enabled == enabled) continue;
-      members[i] = members[i].copyWith(enabled: enabled);
+      final node = members[i].node;
+      members[i] = members[i].copyWith(
+        enabled: enabled,
+        // Фича 478 — включение человеком снимает вердикт ядра.
+        warnings: enabled ? dropVerdict(members[i].warnings) : null,
+      );
+      if (enabled && node != null) unstampCoreRejected(node);
       changed = true;
     }
     if (!changed) return;

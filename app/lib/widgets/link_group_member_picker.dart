@@ -140,7 +140,7 @@ LinkGroupPickTree buildLinkGroupPickTree({
         final tag = TagResolver.displayTag(l.tagPrefix, n.tag);
         final link = NodeLink(tag: tag);
         nodeRows.add(row(GroupMember.node(link), tag,
-            subtitle: protocolCaps(n.protocol),
+            subtitle: protocolCaps(n.shownProtocol),
             muted: !l.enabled || pool?.finalOf(link) == null));
       }
       continue;
@@ -162,7 +162,7 @@ LinkGroupPickTree buildLinkGroupPickTree({
       rows.add(row(GroupMember.node(link), pool?.finalOf(link) ?? n.tag,
           subtitle: n.isGroup
               ? getLocalText.s("Auto node")
-              : protocolCaps(n.protocol),
+              : protocolCaps(n.shownProtocol),
           muted: !l.enabled || pool?.finalOf(link) == null));
     }
     branches.add(LinkGroupPickBranch(

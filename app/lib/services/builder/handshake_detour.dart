@@ -18,7 +18,8 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
-import '../contract/body_sanitizer.dart' show coreAtLeast, managedConflictOf;
+import '../contract/body_sanitizer.dart'
+    show coreAtLeast, coreKnownAtLeast, managedConflictOf;
 import '../contract/registry.dart';
 import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag;
 import '../l10n/locale_controller.dart';
@@ -28,7 +29,8 @@ const String kHandshakeDetourKey = 'handshake_detour';
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
 
-/// Ключ несовместим с самим узлом: свой detour, HTTP/2, адрес IPv6, профиль.
+/// Ключ несовместим с самим узлом: свой detour, HTTP/2, профиль, адрес IPv6 (на
+/// ядре старше порога реестра или без своего IPv6).
 const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
 
 /// Ядро ключа не знает.
@@ -95,40 +97,26 @@ enum HandshakeConflict {
   profile('it works only with Cloudflare WARP'),
   http2('it works only over HTTP/3'),
   ipv6('it needs an IPv4 server address'),
+  ownIpv6('with an IPv6 server address the node needs its own IPv6 address'),
   protocol('the protocol of the node does not support it');
 
   const HandshakeConflict(this.reason);
   final String reason;
 }
 
-/// Адреса WARP, на которых туннель с помощником не открывается никогда
-/// (замеры ядра 24.12.2026): временный туннель идёт к тому же серверу по
-/// HTTP/2, а они на HTTP/2 не отвечают. Сборка адрес не меняет, экран узла
-/// предлагает `recommended_host` из `warp_endpoints.json`.
-const Set<String> kHandshakeDetourDeadHosts = {
-  '162.159.198.1',
-  '162.159.199.1',
-  '162.159.192.1',
-};
-
 HandshakeConflict? handshakeConflictOf(
   Map<String, dynamic> body, {
   required bool hasDetour,
+  required String coreVersion,
 }) {
   if (hasDetour) return HandshakeConflict.detour;
   if (!isMasqueBody(body)) return HandshakeConflict.protocol;
   final known = _registryField(body);
   if (known != null) {
     final c = managedConflictOf(
-        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey);
-    return c == null
-        ? null
-        : switch (c['with']) {
-            'detour' => HandshakeConflict.detour,
-            'vhttp' => HandshakeConflict.http2,
-            'server' => HandshakeConflict.ipv6,
-            _ => HandshakeConflict.profile,
-          };
+        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey,
+        coreVersion: coreVersion);
+    return c == null ? null : _kindOf(c) ?? HandshakeConflict.profile;
   }
   final old = body['type'] == _oldType;
   final profile = body['profile'];
@@ -145,8 +133,45 @@ HandshakeConflict? handshakeConflictOf(
   if (server is String) {
     final host = server.replaceAll(RegExp(r'^\[|\]$'), '');
     if (InternetAddress.tryParse(host)?.type == InternetAddressType.IPv6) {
-      return HandshakeConflict.ipv6;
+      final since = _ipv6Since();
+      if (since == null || !coreKnownAtLeast(coreVersion, since)) {
+        return HandshakeConflict.ipv6;
+      }
+      // Без своего IPv6 ядро отвергает конфиг целиком.
+      final address = body['address'];
+      final own = address is List ? address : [address];
+      if (!own.any((a) => a is String && a.contains(':'))) {
+        return HandshakeConflict.ownIpv6;
+      }
     }
+  }
+  return null;
+}
+
+List<Map<String, dynamic>> _registryConflicts() => ContractRegistry.I.isLoaded
+    ? ContractRegistry.I
+            .schemaFor(_oldType)
+            ?.fields[kHandshakeDetourKey]
+            ?.conflicts ??
+        const []
+    : const [];
+
+/// Связь реестра → причина; `null` — связь незнакома.
+HandshakeConflict? _kindOf(Map<String, dynamic> c) => switch (c['with']) {
+      'detour' => HandshakeConflict.detour,
+      'vhttp' => HandshakeConflict.http2,
+      // Две связи с адресом: ядру старше порога и узлу без своего IPv6.
+      'server' when c['unless_set'] != null => HandshakeConflict.ownIpv6,
+      'server' => HandshakeConflict.ipv6,
+      'profile' => HandshakeConflict.profile,
+      _ => null,
+    };
+
+/// С какой версии ядра сервер бывает и с адресом IPv6 (`max_core` связи): тело
+/// новой формы реестр сам не судит.
+String? _ipv6Since() {
+  for (final c in _registryConflicts()) {
+    if (_kindOf(c) == HandshakeConflict.ipv6) return c['max_core'] as String?;
   }
   return null;
 }
@@ -159,7 +184,8 @@ HandshakeRefusal? handshakeRefusal(
   required bool hasDetour,
   required String coreVersion,
 }) {
-  final conflict = handshakeConflictOf(body, hasDetour: hasDetour);
+  final conflict = handshakeConflictOf(body,
+      hasDetour: hasDetour, coreVersion: coreVersion);
   if (conflict != null) {
     return (code: kHandshakeDetourConflictCode, reason: conflict.reason);
   }
@@ -191,18 +217,8 @@ RegistryWarning handshakeDropCode(HandshakeDrop d) {
   String? shown;
   if (d.code == kHandshakeDetourConflictCode &&
       registryLangForTag(LocaleController.I.effectiveTag) == RegistryLang.ru) {
-    final field = ContractRegistry.I.isLoaded
-        ? ContractRegistry.I.schemaFor(_oldType)?.fields[kHandshakeDetourKey]
-        : null;
-    for (final c in field?.conflicts ?? const <Map<String, dynamic>>[]) {
-      final by = switch (c['with']) {
-        'detour' => HandshakeConflict.detour,
-        'vhttp' => HandshakeConflict.http2,
-        'server' => HandshakeConflict.ipv6,
-        'profile' => HandshakeConflict.profile,
-        _ => null,
-      };
-      if (by?.reason == d.reason) shown = c['reason_ru'] as String?;
+    for (final c in _registryConflicts()) {
+      if (_kindOf(c)?.reason == d.reason) shown = c['reason_ru'] as String?;
     }
   }
   return RegistryWarning(

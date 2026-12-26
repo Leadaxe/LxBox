@@ -29,6 +29,8 @@ typedef AiModelProbe = ({
   AiChatReply reply,
   Duration? took,
   Future<AiModelPath>? lostPath,
+  // Отказ по стране, и сервис может спросить сервер L×Box.
+  bool askServer,
 });
 
 /// «Проверить»: сервер чата и своя модель, у каждого свой путь. Строки
@@ -37,12 +39,12 @@ class AiLinkCheck extends ChangeNotifier {
   AiLinkCheck({
     required this.probeServer,
     this.findPath = AiModelPath.find,
-    Future<AiModelPath> Function(String url)? findModelPath,
+    AiFindPath? findModelPath,
   }) : findModelPath = findModelPath ?? findPath;
 
   final Future<AiServerProbe> Function() probeServer;
-  final Future<AiModelPath> Function(String url) findPath;
-  final Future<AiModelPath> Function(String url) findModelPath;
+  final AiFindPath findPath;
+  final AiFindPath findModelPath;
 
   bool _running = false;
   bool get running => _running;
@@ -92,6 +94,7 @@ class AiLinkCheck extends ChangeNotifier {
     List<String> names = const [],
     bool Function(AiModelProbe)? enough,
     String modelUrl = '',
+    bool serverAsks = false,
   }) async {
     if (_running) return;
     clear();
@@ -100,22 +103,34 @@ class AiLinkCheck extends ChangeNotifier {
     final run = _run;
     _tell();
     try {
+      final from = DateTime.now();
       final s = server = await probeServer();
+      final sent = (from: from, to: DateTime.now(), lost: !s.ok);
       _tell();
-      _path(run, findPath(s.url), (p) => serverPath = p);
+      _path(run, findPath(s.url, sent), (p) => serverPath = p);
       // Экран уже закрыли — модель не спрашивать.
       if (askModel != null && s.ok && !_gone) {
+        var asked = sent; // когда спрашивали модель из итога
         for (final name in names) {
           asking = name;
           _tell();
+          final from = DateTime.now();
           final m = models[name] = await askModel(name);
-          if (!fits(model)) model = m;
+          if (!fits(model)) {
+            model = m;
+            asked = (from: from, to: DateTime.now(), lost: false);
+          }
           if (_gone || m.lostPath != null || (enough?.call(m) ?? false)) break;
         }
         asking = null;
         _tell();
         if (model case final m?) {
-          _path(run, m.lostPath ?? findModelPath(modelUrl), (p) => modelPath = p);
+          _path(
+              run,
+              serverAsks
+                  ? Future.value(const AiModelPath(AiPathKind.server))
+                  : m.lostPath ?? findModelPath(modelUrl, asked),
+              (p) => modelPath = p);
         }
       }
     } finally {

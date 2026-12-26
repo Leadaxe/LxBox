@@ -42,7 +42,7 @@ class DetourTarget {
 /// группа §322, Tailscale) адреса нет — только тип, без `:0`.
 String detourNodeSubline(NodeSpec n) {
   final addr = addressText(n.server, n.port);
-  return [protocolCaps(n.protocol), if (addr.isNotEmpty) addr].join(' · ');
+  return [protocolCaps(n.shownProtocol), if (addr.isNotEmpty) addr].join(' · ');
 }
 
 /// §248 — подпись сохранённого detour-значения: тег detour-Направления (или его

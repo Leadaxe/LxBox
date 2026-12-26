@@ -169,6 +169,9 @@ The feature protects two principles:
   running"; unit test "default config — the first network_quality_configs
   entry". **Mutation:** a 0 hidden in the final result — a phase without
   samples looks unmeasured.
+- **P29. A tool of the Diagnostics section changes nothing and names the receiver.**
+  It keeps the choice of servers and the settings, says who gets the address, and
+  calls what it could not check "not checked".
 
 ## Controlled parameters
 
@@ -271,6 +274,7 @@ START → core connection and DNS stream → buffer (retention window) → Profi
 | Path MTU | Measures the largest packet that reaches a target unfragmented past the tunnel, in the Diagnostics section and on the direct node, and recommends the MTU for WireGuard / AWG / MASQUE nodes. | P25 | [path-mtu.md](FUNCTIONS/path-mtu.md) |
 | STUN check | Sends a STUN request over UDP through the running core, by the routing rules or through a node, and shows the external address, the latency and the NAT type with a verdict for calls and games. | P27 | [stun-check.md](FUNCTIONS/stun-check.md) |
 | Network Quality | Runs the core's network quality test by the routing rules or through a node and shows download and upload speed, RPM under load and idle latency. | P28 | [network-quality.md](FUNCTIONS/network-quality.md) |
+| Network and key tools | Shows where a site goes, which server opens it, which rule set holds it, its DNS answers and owner, the phone clock's error; makes WireGuard keys and UUIDs. | P29 | [network-tools.md](FUNCTIONS/network-tools.md) |
 
 Debug API moved to [027-DEBUG_API](../027-DEBUG_API/FEATURE.md).
 

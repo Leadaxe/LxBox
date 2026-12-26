@@ -39,7 +39,8 @@ Set<AiDataKind> aiDataKindsOf(String method, String path) {
   };
 }
 
-/// Журналы приложения и ядра — уходят без замены ключей метками.
+/// Журналы приложения и ядра — уходят без замены ключей метками (сети Wi-Fi
+/// заменяются и здесь).
 bool aiIsLog(String path) =>
     path == '/logs' ||
     path.startsWith('/logs/') ||

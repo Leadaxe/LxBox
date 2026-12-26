@@ -4,6 +4,7 @@ import '../contract/parse_warnings.dart';
 import '../contract/registry.dart';
 import '../node_hash.dart';
 import 'authored_scope.dart';
+import 'bare_proxy_url.dart';
 import 'body_decoder.dart';
 import 'engine/document.dart';
 import 'ini_parser.dart';
@@ -91,6 +92,23 @@ List<NodeSpec>? acceptsOwnUnknownType(DecodedBody decoded) {
   final own = parseAll(decoded, own: true);
   if (own.length != 1 || own.single is! UnknownTypeSpec) return null;
   return own;
+}
+
+/// Узлы вставки в папку. Член папки — свой источник, как и свой сервер, и
+/// правило для незнакомого типа (§585) у них одно: рядом со знакомыми узлами
+/// он принимается, сам по себе — ровно один ([acceptsOwnUnknownType]).
+List<NodeSpec> parseForFolder(
+  DecodedBody decoded, {
+  String? nameHint,
+  List<NodeWarning>? dropped,
+}) {
+  final nodes = parseAll(decoded, nameHint: nameHint, dropped: dropped);
+  if (nodes.isEmpty) return acceptsOwnUnknownType(decoded) ?? nodes;
+  if (decoded is! JsonConfig || decoded.source.mapper != 'singbox') {
+    return nodes;
+  }
+  final own = parseAll(decoded, nameHint: nameHint, own: true);
+  return own.any((n) => n is UnknownTypeSpec) ? own : nodes;
 }
 
 List<NodeSpec> _parseAllAnnotated(
@@ -434,7 +452,8 @@ List<NodeSpec> parseUriLinesPart(
       continue;
     }
     final verdict = XrayDropVerdict();
-    final n = parseUri(l, dropped: verdict);
+    // Задача 821 — обычный `http(s)://` с портом или логином — прокси.
+    final n = parseUri(proxyLinkOfBareUrl(l) ?? l, dropped: verdict);
     if (n != null) {
       nodes.add(n);
     } else if (verdict.reason != null) {

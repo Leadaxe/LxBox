@@ -15,6 +15,24 @@ class SubscriptionEntry extends ChangeNotifier {
   /// build), `null` = статуса нет.
   UiMsg? status;
 
+  /// Задача 821 — последняя загрузка упала на проверке сертификата сервера.
+  /// Живёт до перезапуска, как [status].
+  bool certCheckFailed = false;
+
+  /// Задача 821 — ссылка прокси для подписки, которая ни разу не загрузилась,
+  /// а её адрес похож на HTTP(S)-прокси; иначе `null`.
+  String? get proxyLink {
+    final l = _list;
+    if (l is! SubscriptionServers ||
+        l.lastUpdated != null ||
+        l.lastNodeCount > 0 ||
+        l.nodes.isNotEmpty) {
+      return null;
+    }
+    final link = proxyLinkOfBareUrl(l.url.trim());
+    return link == null || parseUri(link) == null ? null : link;
+  }
+
   SubscriptionEntry({
     required ServerList list,
     int? nodeCount,
@@ -157,6 +175,10 @@ class SubscriptionEntry extends ChangeNotifier {
           ? _list.nodes.first.label
           : _list.nodes.first.tag;
     }
+    if (_list case final UserServer u) {
+      final own = unreadableName(u.nameHint, u.rawBody);
+      if (own.isNotEmpty) return own;
+    }
     final conns = connections;
     if (conns.isNotEmpty) {
       final c = conns.first;
@@ -256,7 +278,17 @@ class SubscriptionEntry extends ChangeNotifier {
   // записать на диск. Так же было в v1 ProxySource-паттерне.
 
   set name(String v) => _replaceList(_copy(name: v));
-  set enabled(bool v) => _replaceList(_copy(enabled: v));
+  /// Включение снимает вердикт ядра с одиночного сервера, как и кнопка.
+  set enabled(bool v) {
+    final next = _copy(enabled: v);
+    if (v && next is UserServer) {
+      next.nodes.forEach(unstampCoreRejected);
+      _replaceList(next.copyWith(warnings: dropVerdict(next.warnings)));
+    } else {
+      _replaceList(next);
+    }
+  }
+
   set tagPrefix(String v) => _replaceList(_copy(tagPrefix: v));
 
   /// Только для SubscriptionServers. Пользовательский override дефолта

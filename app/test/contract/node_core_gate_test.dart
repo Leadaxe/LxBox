@@ -108,10 +108,13 @@ void main() {
           CoreInfo(version: version),
         );
     expect(gate({}, '1.15.0-lx.1-rc.9'), isNull);
-    final r = gate({'network_list': 'tcp'}, '1.15.0-lx.1-rc.9')!;
+    // Контракт 1.1.269 — поле без замены узел не выбивает.
+    expect(gate({'network_list': 'tcp'}, '1.15.0-lx.1-rc.9'), isNull);
+    const bad = {'uri': 'http://own.example/ip'};
+    final r = gate(bad, '1.15.0-lx.1-rc.9')!;
     expect(r.code, 'masque_core_unsupported');
-    expect(r.reason, contains('network_list'));
-    expect(gate({'network_list': 'tcp'}, '1.14.10-lx.59'), isNull);
-    expect(gate({'network_list': 'tcp'}, ''), isNull);
+    expect(r.reason, contains('uri'));
+    expect(gate(bad, '1.14.10-lx.59'), isNull);
+    expect(gate(bad, ''), isNull);
   });
 }

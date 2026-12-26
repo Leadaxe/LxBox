@@ -23,6 +23,7 @@ class SubscriptionEntryTile extends StatelessWidget {
     required this.onTap,
     this.showNewBadge = false,
     this.folderChains = 0,
+    this.onAddAsProxy,
   });
 
   final SubscriptionEntry entry;
@@ -40,6 +41,9 @@ class SubscriptionEntryTile extends StatelessWidget {
   final void Function(String url) onLaunchUrl;
   final void Function(BuildContext context) onLongPress;
   final void Function(BuildContext context) onTap;
+
+  /// Задача 821 — «Add as HTTPS proxy» у подписки, похожей на прокси.
+  final VoidCallback? onAddAsProxy;
 
   Widget? _buildTrailing(BuildContext context, SubscriptionEntry entry) {
     // §499 — счётчик только у подписки/папки. У одиночного сервера значок
@@ -113,7 +117,7 @@ class SubscriptionEntryTile extends StatelessWidget {
         ],
       ),
       subtitle: buildSubscriptionEntrySubtitle(context, entry, subController,
-          folderChains: folderChains),
+          folderChains: folderChains, onAddAsProxy: onAddAsProxy),
       trailing: _buildTrailing(context, entry),
       onLongPress: () => onLongPress(context),
       onTap: () => onTap(context),

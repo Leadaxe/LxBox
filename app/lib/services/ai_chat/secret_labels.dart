@@ -1,16 +1,32 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
+import '../app_log.dart';
 import '../contract/registry.dart';
 import '../parser/mappers/uri_pipeline.dart' show pipelineSchemes;
+import '../url_mask.dart' show publicLinkKeys;
 import 'link_secrets.dart';
 
 /// Откуда взят ключ — для строки «uses key: …» на карточке изменений.
-enum AiSecretOrigin { named, warp, debugApi, localProxy, message, other }
+/// [link] — ссылка, которую человек велел вырезать из сообщения: метка у неё
+/// своя, `URL1`.
+/// [wifi] — имя или адрес сети Wi-Fi: не ключ, но с телефона не уходит.
+enum AiSecretOrigin {
+  named,
+  warp,
+  debugApi,
+  localProxy,
+  message,
+  other,
+  link,
+  wifi,
+}
 
 final class AiSecret {
   const AiSecret(this.number, this.value, this.origin, this.ownerName,
-      [this.home = const {}, this.keyNo = 0]);
+      [this.home = const {}, this.keyNo = 0, this.created = false]);
   final int number;
   final String value;
   final AiSecretOrigin origin;
@@ -24,6 +40,10 @@ final class AiSecret {
   /// Который ключ подписки [ownerName]: на один ключ бывает много серверов, и
   /// имя одного из них сбивает. 0 — ключ не из её серверов.
   final int keyNo;
+
+  /// Ключ создало приложение по просьбе помощника (`/diagnostics/keys`): нигде
+  /// больше его нет, поэтому человек видит его целиком, а сервер — метку.
+  final bool created;
 }
 
 /// Кусок текста, на месте которого встанет метка.
@@ -70,6 +90,17 @@ const Set<String> _kStorageSecretKeys = {
   'clash_secret',
 };
 
+/// Поля с именем и адресом сети Wi-Fi: правила, конфиг ядра, история, снимок.
+const Set<String> _kWifiKeys = {
+  'wifi',
+  'ssid',
+  'bssid',
+  'wifi_ssid',
+  'wifi_bssid',
+  'wifi_ssids',
+  'wifi_bssids',
+};
+
 /// Имена, которые реестр называет ключом только внутри тела узла: в других
 /// местах то же слово значит другое (`key` переменной, `user` правила).
 const Set<String> _kNodeOnlyKeys = {'key', 'user', 'auth', 'obfs'};
@@ -84,7 +115,7 @@ const int _kMinPlainLength = 8;
 class AiSecretLabels {
   AiSecretLabels({Random? random, String? delimiter})
       : delimiter = delimiter ?? _randomDelimiter(random ?? Random.secure()) {
-    _names = {..._kStorageSecretKeys, ..._registryNames()};
+    _names = {..._kStorageSecretKeys, ..._kWifiKeys, ..._registryNames()};
     _index(this.delimiter, () => _register(this.delimiter));
   }
 
@@ -93,6 +124,7 @@ class AiSecretLabels {
   /// модели, а удалённый не вернётся ([_forgotten]).
   factory AiSecretLabels.fromJson(Map<String, dynamic> j, {String? ownKey}) {
     final l = AiSecretLabels(delimiter: j['delimiter'] as String);
+    if (j['open'] case final List open) l._open.addAll(open.cast<String>());
     for (final s in (j['secrets'] as List).cast<List>()) {
       final value = s[0];
       // Прежние сборки ключ писали; удалённый узнаётся по виду.
@@ -112,6 +144,7 @@ class AiSecretLabels {
           AiSecretOrigin.values.byName(s[1] as String), s[2] as String,
           s.length > 3 ? {...(s[3] as List).cast<String>()} : const {},
           s.length > 4 ? s[4] as int : 0);
+      if (s.length > 5 && s[5] == true) l.addCreated(s[0] as String);
     }
     return l;
   }
@@ -147,6 +180,12 @@ class AiSecretLabels {
   /// [ownKey] — нынешний ключ своей модели: по нему место узнают при чтении.
   Map<String, Object?> toJson({String? ownKey}) => {
         'delimiter': delimiter,
+        // Ссылка с ключом своей модели — как и сам ключ, не на диск.
+        if (_open.isNotEmpty)
+          'open': [
+            for (final l in _open)
+              if (!_ownKeys.any(l.contains)) l,
+          ],
         'secrets': [
           for (final s in _all)
             if (s.value.isEmpty || _ownKeys.contains(s.value))
@@ -156,8 +195,10 @@ class AiSecretLabels {
                 s.value,
                 s.origin.name,
                 s.ownerName,
-                if (s.home.isNotEmpty || s.keyNo > 0) [...s.home],
-                if (s.keyNo > 0) s.keyNo,
+                if (s.home.isNotEmpty || s.keyNo > 0 || s.created) [...s.home],
+                if (s.keyNo > 0 || s.created) s.keyNo,
+                // Прошлая сборка этого поля не читает и показывает имя.
+                if (s.created) true,
               ],
         ],
       };
@@ -176,15 +217,66 @@ class AiSecretLabels {
   final Map<String, List<(String, AiSecret Function())>> _needles = {};
   final Set<String> _indexed = {};
 
-  late final RegExp _labelRe = RegExp(
-      '${RegExp.escape(delimiter)}KEY(\\d+)${RegExp.escape(delimiter)}');
+  late final RegExp _labelRe = RegExp('${RegExp.escape(delimiter)}'
+      '((?:KEY|URL)\\d+)${RegExp.escape(delimiter)}');
   late final String _encodedDelimiter = Uri.encodeComponent(delimiter);
   late final RegExp _encodedLabelRe = RegExp(
-      '${RegExp.escape(_encodedDelimiter)}KEY(\\d+)'
+      '${RegExp.escape(_encodedDelimiter)}((?:KEY|URL)\\d+)'
       '${RegExp.escape(_encodedDelimiter)}',
       caseSensitive: false);
 
-  String _label(AiSecret s) => '${delimiter}KEY${s.number}$delimiter';
+  String _label(AiSecret s) {
+    final url = _links.indexOf(s.number) + 1;
+    return '$delimiter${url > 0 ? 'URL$url' : 'KEY${s.number}'}$delimiter';
+  }
+
+  /// Вырезанные ссылки по порядку: номера их ключей.
+  final List<int> _links = [];
+
+  /// Ссылки, которые человек разрешил отправить.
+  final Set<String> _open = {};
+
+  bool _isCut(String link) => _byValue[link]?.origin == AiSecretOrigin.link;
+
+  /// Ссылки слов человека, о которых его надо спросить: в них есть что
+  /// скрывать, и приложение их ещё не знает.
+  List<String> linksToAsk(String text) => {
+        for (final l in _linksIn(text))
+          if (_needsAsk(text.substring(l.start, l.end), l.node))
+            text.substring(l.start, l.end),
+      }.toList();
+
+  bool _needsAsk(String link, bool node) {
+    if (_isCut(link) || _open.contains(link)) return false;
+    if (!node) {
+      // Не [_webKeys]: он запоминает ссылку как известную.
+      return !_webSecrets.contains(link) &&
+          (_userInfoRe.hasMatch(link) ||
+              _hasMore(link) && (publicLinkKeys(link)?.isNotEmpty ?? true));
+    }
+    final keys = _nodeKeys(link);
+    return keys == null
+        ? !_known(link)
+        : keys.any((k) => !_byValue.containsKey(k.value));
+  }
+
+  /// Ответ человека о [links]: отправить как есть или вырезать.
+  void decide(Iterable<String> links, {required bool send}) {
+    for (final l in links) {
+      send ? _open.add(l) : _register(l, AiSecretOrigin.link);
+    }
+  }
+
+  /// Ссылка, ключи которой по местам не найти, несёт уже известный ключ.
+  bool _known(String link) =>
+      _byValue.containsKey(link) ||
+      aiLinkSecrets(link).any(_byValue.containsKey);
+
+  /// У веб-ссылки есть путь или параметры.
+  static bool _hasMore(String link) {
+    final u = Uri.tryParse(link);
+    return u == null || u.path.length > 1 || u.hasQuery;
+  }
 
   // ─── сбор ───
 
@@ -230,21 +322,29 @@ class AiSecretLabels {
     final known = _byValue[value];
     if (known != null) {
       // Ключ, впервые увиденный без хозяина, получает его при первой находке.
-      final named = known.ownerName.isEmpty && owner.isNotEmpty;
+      // Имя сети — не ключ правила, в котором оно стоит.
+      final named = known.ownerName.isEmpty &&
+          owner.isNotEmpty &&
+          known.origin != AiSecretOrigin.wifi &&
+          origin != AiSecretOrigin.wifi;
       if (!named && known.home.containsAll(home)) return known;
       final next = AiSecret(
           known.number,
           value,
-          named ? AiSecretOrigin.named : known.origin,
+          named && known.origin != AiSecretOrigin.link
+              ? AiSecretOrigin.named
+              : known.origin,
           named ? owner : known.ownerName,
           {...known.home, ...home},
-          named ? keyNo : known.keyNo);
+          named ? keyNo : known.keyNo,
+          known.created);
       _byValue[value] = next;
       _all[known.number - 1] = next;
       return next;
     }
     final s = AiSecret(_all.length + 1, value, origin, owner, home, keyNo);
     _all.add(s);
+    if (origin == AiSecretOrigin.link) _links.add(s.number);
     _byValue[value] = s;
     if (value.length >= _kMinPlainLength) {
       AiSecret resolve() => _byValue[value]!;
@@ -259,6 +359,14 @@ class AiSecretLabels {
       _index(escaped.substring(1, escaped.length - 1), resolve);
     }
     return s;
+  }
+
+  /// Ключ [value] только что создан: признак остаётся и когда ключ поставят в
+  /// сервер, метка — та же.
+  void addCreated(String value) {
+    final s = _register(value);
+    _byValue[value] = _all[s.number - 1] = AiSecret(
+        s.number, value, s.origin, s.ownerName, s.home, s.keyNo, true);
   }
 
   void _index(String needle, AiSecret Function() secret) {
@@ -278,13 +386,48 @@ class AiSecretLabels {
   }
 
   /// Текст с метками. [message] — текст написал человек: веб-ссылка с путём
-  /// или параметрами в нём может быть подпиской и тоже прячется. [links] — то
-  /// же для текста, который написал не человек.
-  String maskText(String text, {bool message = false, bool links = false}) =>
-      text.isEmpty
-      ? text
-      : _render(text, _spans(text, message || links),
-          message ? AiSecretOrigin.message : AiSecretOrigin.other, '');
+  /// или параметрами в нём может быть подпиской и тоже прячется, пока он не
+  /// ответил иначе ([linksToAsk], [decide]). [open] — разрешил все: видно
+  /// всё, кроме известных ключей. [links] — как у человека, для текста,
+  /// который написал не он.
+  /// Не разобралось — ссылки прячутся целиком ([_whenBroken]).
+  String maskText(String text,
+      {bool message = false, bool links = false, bool open = false}) {
+    if (text.isEmpty) return text;
+    final origin = message ? AiSecretOrigin.message : AiSecretOrigin.other;
+    try {
+      debugBreak?.call(text);
+      // Разрешённая без вопроса — разрешена и в журнале.
+      if (open) decide(linksToAsk(text), send: true);
+      return _render(text, _spans(text, message || links), origin, '');
+    } catch (e) {
+      return _whenBroken(text, origin, e);
+    }
+  }
+
+  /// Ошибка в разборе: у теста — нарочно.
+  @visibleForTesting
+  static void Function(String text)? debugBreak;
+
+  static final _anyLinkRe =
+      RegExp(r'\S*(?::|%3A)(?:/|%2F){2}\S*', caseSensitive: false);
+
+  /// Разбор упал: разговор из-за этого не останавливается. Каждая ссылка — одна
+  /// метка, известные ключи — тоже; не вышло и так — метка на весь текст.
+  String _whenBroken(String text, AiSecretOrigin origin, Object error) {
+    AppLog.I.error('[ai-chat] hiding of keys failed (${error.runtimeType}): '
+        'the links are hidden whole');
+    try {
+      final found = _Spans();
+      for (final m in _anyLinkRe.allMatches(text)) {
+        found.keys.add(
+            (start: m.start, end: m.end, value: m[0]!, home: const {}));
+      }
+      return _render(text, found, origin, '');
+    } catch (_) {
+      return _label(_register(text, origin));
+    }
+  }
 
   String _render(
       String text, _Spans found, AiSecretOrigin origin, String owner) {
@@ -346,6 +489,104 @@ class AiSecretLabels {
     return null;
   }
 
+  // ─── Wi-Fi ───
+
+  /// Адрес точки доступа; длинные отпечатки и IPv6 — не он.
+  static final _macRe = RegExp(
+      r'(?<![0-9A-Fa-f]|[0-9A-Fa-f]{2}:)(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}'
+      r'(?!:?[0-9A-Fa-f])');
+
+  /// `ssid='Имя'`, `"ssid":"Имя"`, в том числе внутри вложенного JSON.
+  static final _ssidQuotedRe = RegExp(
+      r'''ssid\\*"?\s*[=:]\s*\\*(["'])(.*?)\\*\1''',
+      caseSensitive: false);
+
+  /// Список имён: `"wifi_ssid":["A","B"]`.
+  static final _ssidListRe = RegExp(
+      r'''ssids?\\*"\s*:\s*\[([^\]]*)\]''',
+      caseSensitive: false);
+  static final _quotedRe = RegExp(r'\\*"((?:[^"\\]|\\[^"])+)\\*"');
+
+  /// Правило ядра словами: `wifi_ssid=Имя => route`, `wifi_ssid=[A B]`.
+  static final _ssidRuleRe = RegExp(
+      r'''wifi_ssid=(?!["'\\])(\[[^\]\n]*\]|[^\n]+?)(?=\s*=>|\s+[a-z_]+=|\s*$)''',
+      multiLine: true);
+
+  /// Имена и адреса сетей Wi-Fi в тексте: по месту и уже известные.
+  List<_Span> _wifiSpans(String text) {
+    final out = <_Span>[];
+    void add(int start, int end) {
+      final value = text.substring(start, end);
+      if (!_isRealSecret(value) || value.contains(delimiter)) return;
+      _register(value, AiSecretOrigin.wifi);
+      out.add((start: start, end: end, value: value, home: const {}));
+    }
+
+    for (final m in _macRe.allMatches(text)) {
+      add(m.start, m.end);
+    }
+    if (text.toLowerCase().contains('ssid')) {
+      for (final m in _ssidQuotedRe.allMatches(text)) {
+        final end = m.end - RegExp(r'\\*.$').firstMatch(m[0]!)![0]!.length;
+        add(end - m[2]!.length, end);
+      }
+      for (final list in _ssidListRe.allMatches(text)) {
+        final from = list.end - 1 - list[1]!.length;
+        for (final m in _quotedRe.allMatches(list[1]!)) {
+          final at = from + m.start + m[0]!.indexOf('"') + 1;
+          add(at, at + m[1]!.length);
+        }
+      }
+      for (final m in _ssidRuleRe.allMatches(text)) {
+        add(m.end - m[1]!.length, m.end);
+      }
+    }
+    return out;
+  }
+
+  /// Журнал уходит как есть, кроме сетей Wi-Fi: их имена и адреса — метками.
+  Object? maskWifi(Object? json) => switch (json) {
+        final Map m => {
+            for (final e in m.entries)
+              '${e.key}': _kWifiKeys.contains(e.key) && e.value is String
+                  ? _MaskVisitor(this)
+                      .secret(e.value as String, AiSecretOrigin.wifi, '')
+                  : maskWifi(e.value),
+          },
+        final List l => [for (final x in l) maskWifi(x)],
+        final String s => _maskWifiText(s),
+        _ => json,
+      };
+
+  String _maskWifiText(String text) {
+    final spans = _wifiSpans(text);
+    for (final s in _all) {
+      if (s.origin != AiSecretOrigin.wifi ||
+          s.value.length < _kMinPlainLength) {
+        continue;
+      }
+      for (var i = text.indexOf(s.value); i >= 0;) {
+        final end = i + s.value.length;
+        spans.add((start: i, end: end, value: s.value, home: const {}));
+        i = text.indexOf(s.value, end);
+      }
+    }
+    if (spans.isEmpty) return text;
+    spans.sort((a, b) =>
+        a.start != b.start ? a.start - b.start : b.end - a.end);
+    final out = StringBuffer();
+    var kept = 0;
+    for (final s in spans) {
+      if (s.start < kept) continue;
+      out
+        ..write(text.substring(kept, s.start))
+        ..write(_label(_byValue[s.value]!));
+      kept = s.end;
+    }
+    out.write(text.substring(kept));
+    return out.toString();
+  }
+
   static final _urlRe = RegExp(r'''[A-Za-z][A-Za-z0-9+.\-]*://[^\s"'<>`]+''');
 
   /// Знаки после ссылки в тексте — уже не ссылка.
@@ -395,13 +636,18 @@ class AiSecretLabels {
   final Set<String> _webSecrets = {};
 
   /// Ключи веб-ссылки [url]: пароль перед хостом и, у подписки, всё после
-  /// хоста.
+  /// хоста. Подписка на открытом сайте и ссылка в словах человека видны
+  /// целиком, кроме ключей в параметрах ([publicLinkKeys]).
   List<_Span> _webKeys(String url, {required bool secret}) {
     final from = url.indexOf('://') + 3;
     final home = aiAddressesIn(url);
     final info = _userInfoRe.firstMatch(url);
-    var tail = secret ? url.indexOf(RegExp('[/?]'), from) : -1;
+    final public = secret ? publicLinkKeys(url) : null;
+    var tail = secret && public == null
+        ? url.indexOf(RegExp('[/?]'), from)
+        : -1;
     if (tail >= 0) tail++;
+    if (public != null && public.isNotEmpty) _webSecrets.add(url);
     if (tail > 0 && tail < url.length) {
       _webSecrets.add(url);
       _index(Uri.encodeComponent(url), () => _register(url));
@@ -411,6 +657,13 @@ class AiSecretLabels {
         (start: from, end: from + info[1]!.length, value: info[1]!, home: home),
       if (tail > 0 && tail < url.length)
         (start: tail, end: url.length, value: url.substring(tail), home: home),
+      for (final k in public ?? const <({int start, int end})>[])
+        (
+          start: k.start,
+          end: k.end,
+          value: url.substring(k.start, k.end),
+          home: home,
+        ),
     ];
   }
 
@@ -437,10 +690,29 @@ class AiSecretLabels {
     if (_isEncodedLinks(text)) return out..keys.add(_whole(text));
     for (final l in _linksIn(text)) {
       final link = text.substring(l.start, l.end);
+      if (_isCut(link)) {
+        add(l.start, l.end);
+        continue;
+      }
+      // Человек разрешил: скрываются только известные ключи, и в журнале тоже.
+      if (_open.contains(link) && !_webSecrets.contains(link)) {
+        if (l.node) {
+          final keys = _nodeKeys(link);
+          if (keys == null && _known(link)) {
+            add(l.start, l.end, home: _homeOf(link));
+            continue;
+          }
+          for (final k in keys ?? const <AiLinkKey>[]) {
+            if (!_byValue.containsKey(k.value)) continue;
+            add(l.start + k.start, l.start + k.end, value: k.value);
+          }
+        }
+        out.open.add((l.start, l.end));
+        continue;
+      }
       if (!l.node) {
-        final u = message ? Uri.tryParse(link) : null;
-        final secret = _webSecrets.contains(link) ||
-            message && (u == null || u.path.length > 1 || u.hasQuery);
+        final secret =
+            _webSecrets.contains(link) || message && _hasMore(link);
         final keys = _webKeys(link, secret: secret);
         if (secret) out.open.add((l.start, l.end));
         for (final k in keys) {
@@ -482,6 +754,7 @@ class AiSecretLabels {
         add(m.end - 1 - m[2]!.length, m.end - 1);
       }
     }
+    out.keys.addAll(_wifiSpans(text));
     return out;
   }
 
@@ -574,10 +847,14 @@ class AiSecretLabels {
     return text.contains(core);
   }
 
-  AiSecret _byLabel(String number) {
-    final n = int.tryParse(number) ?? 0;
+  /// [name] — `KEY1` или `URL1`; в адресе вызова буквы бывают и строчными.
+  AiSecret _byLabel(String name) {
+    var n = int.tryParse(name.substring(3)) ?? 0;
+    if (name.substring(0, 3).toUpperCase() == 'URL') {
+      n = n < 1 || n > _links.length ? 0 : _links[n - 1];
+    }
     if (n < 1 || n > _all.length || _all[n - 1].value.isEmpty) {
-      throw AiUnknownLabel('KEY$number');
+      throw AiUnknownLabel(name);
     }
     return _all[n - 1];
   }
@@ -601,7 +878,10 @@ class AiSecretLabels {
         return p.substring(0, eq) +
             Uri.encodeComponent(
                 _restoreString(Uri.decodeQueryComponent(p.substring(eq))));
-      } on ArgumentError {
+      } on AiUnknownLabel {
+        rethrow;
+      } catch (_) {
+        // `%zz` — ArgumentError, `%FF` — FormatException.
         return p.replaceAllMapped(_encodedLabelRe, value);
       }
     }
@@ -662,6 +942,8 @@ class AiSecretLabels {
         for (final m in re.allMatches(s)) {
           final secret = _byLabel(m[1]!);
           final host = _hostAround(s, m, secret);
+          // Имя сети в правиле — не ключ; в ссылке оно ушло бы наружу.
+          if (secret.origin == AiSecretOrigin.wifi && host.isEmpty) continue;
           out[(secret.number, host)] = (secret: secret, host: host);
         }
       }
@@ -725,11 +1007,38 @@ class AiSecretLabels {
     return host.contains('.') || host.contains(':') ? host : '';
   }
 
-  /// Текст с метками → текст для экрана: метка заменена на [name].
-  String present(String text, String Function(AiSecret) name) =>
+  /// Метка ключа [value]; `null` — в этой таблице его нет.
+  String? labelOf(String value) => switch (_byValue[value]) {
+        final s? => _label(s),
+        null => null,
+      };
+
+  /// Созданные ключи, метки которых стоят в [text].
+  Set<String> createdIn(String text) => {
+        for (final m in _labelRe.allMatches(text))
+          if (_all.where((s) => s.created && _label(s) == m[0]).firstOrNull
+              case final s?)
+            s.value,
+      };
+
+  /// Текст с метками → текст для экрана: метка заменена на [name]. Созданный
+  /// ключ виден целиком; [created] `false` — и он именем.
+  String present(String text, String Function(AiSecret) name,
+          {bool created = true}) =>
       text.replaceAllMapped(_labelRe, (m) {
-        final n = int.parse(m[1]!);
-        return n < 1 || n > _all.length ? m[0]! : name(_all[n - 1]);
+        final AiSecret s;
+        try {
+          s = _byLabel(m[1]!);
+        } on AiUnknownLabel {
+          return m[0]!;
+        }
+        // Вырезанная ссылка — слова самого человека, сеть — его сеть: видны
+        // целиком.
+        return s.origin == AiSecretOrigin.link ||
+                s.origin == AiSecretOrigin.wifi ||
+                created && s.created
+            ? s.value
+            : name(s);
       });
 
   // ─── обход ───
@@ -831,6 +1140,18 @@ class AiSecretLabels {
   /// Что по частям не разобрать (base64), — одна метка на всё значение.
   Object? _raw(
       String value, AiSecretOrigin origin, String owner, _Visitor visit) {
+    try {
+      debugBreak?.call(value);
+      return _rawParts(value, origin, owner, visit);
+    } catch (e) {
+      AppLog.I.error('[ai-chat] hiding of keys failed (${e.runtimeType}): '
+          'the value is hidden whole');
+      return visit.secret(value, origin, owner);
+    }
+  }
+
+  Object? _rawParts(
+      String value, AiSecretOrigin origin, String owner, _Visitor visit) {
     if (value.trimLeft().startsWith('{')) {
       try {
         final body = jsonDecode(value);
@@ -854,6 +1175,7 @@ class AiSecretLabels {
       switch (key) {
         'warp' || 'warp_account' || 'masque_account' => AiSecretOrigin.warp,
         'debug_token' => AiSecretOrigin.debugApi,
+        _ when _kWifiKeys.contains(key) => AiSecretOrigin.wifi,
         'proxy_pass' ||
         'proxy_password' ||
         'proxy_in_password' =>
@@ -883,6 +1205,7 @@ bool _isRealSecret(String s) =>
     s != 'true' &&
     s != 'false' &&
     s != 'null' &&
+    s != '<unknown ssid>' &&
     !s.startsWith('file:') &&
     !_isHidden(s);
 

@@ -51,6 +51,7 @@ import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/subscription/sources.dart'
     show fetchBackoffsForTesting;
 import 'package:lxbox/services/subscription/subscription_identity.dart';
+import 'package:lxbox/services/lxbox_chat/lxbox_chat.dart';
 import 'package:lxbox/services/nudges/active_time_tracker.dart';
 import 'package:lxbox/services/nudges/nudge_service.dart';
 import 'package:lxbox/services/nudges/nudge_state.dart';
@@ -162,6 +163,7 @@ void resetTestGlobals({bool binding = true}) {
   CoreStopNotice.I.resetForTest();
   ActiveTimeTracker.I.resetForTesting();
   NudgeState.I.resetCacheForTesting();
+  LxboxChat.I.resetForTesting();
   NudgeService.I
     ..httpClientForTesting = null
     ..appVersionForTesting = null;

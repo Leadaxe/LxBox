@@ -346,6 +346,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         if (screen) connectScreenClient()
         if (profiler) connectProfilerClient()
         if (screenDns) connectScreenDnsClient()
+        // §707 — у узла с выключенным Taildrop подписка кончилась; новый конфиг
+        // мог его включить. Живая подписка переходит на новый экземпляр сама.
+        taildropInboxOffTag.getAndSet(null)?.let { startTaildropInbox(it) }
         Log.i(TAG, "resubscribed after core reload (screen=$screen, profiler=$profiler, screenDns=$screenDns)")
     }
 
@@ -594,6 +597,10 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     private val taildropInboxGen = AtomicInteger(0)
     private val taildropInboxEmitter = SnapshotEmitter(mainHandler) { StreamSinks.ccTaildropInboxSink }
 
+    /// Тег узла, чью подписку ядро закончило: Taildrop узла выключен.
+    /// Повтор — только после перезапуска ядра ([resubscribeAfterReload]).
+    private val taildropInboxOffTag = AtomicReference<String?>(null)
+
     fun startTaildropInbox(tag: String) {
         stopTaildropInbox()
         val gen = taildropInboxGen.incrementAndGet()
@@ -608,6 +615,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     fun stopTaildropInbox() {
         taildropInboxGen.incrementAndGet()
+        taildropInboxOffTag.set(null)
         taildropInboxSub.getAndSet(null)?.runCatching { stopAndClose { goClose() } }
         disconnectClient(taildropInboxClient, "stopTaildropInbox")
     }
@@ -625,7 +633,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
 
         override fun onError(message: String) {
-            runCatching { Log.w(TAG, "taildrop inbox stream error (gen=$gen)") }
+            runCatching {
+                if (!isTaildropDisabledError(message)) {
+                    Log.w(TAG, "taildrop inbox stream error (gen=$gen)")
+                } else if (gen == taildropInboxGen.get()) {
+                    taildropInboxOffTag.set(tag)
+                    taildropInboxEmitter.offer(emptyTaildropInboxMap(tag))
+                }
+            }
         }
     }
 
@@ -851,6 +866,51 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             return mapOf("stages" to ArrayList(stages), "result" to r)
         } finally {
             session.runCatching { stopAndClose { cancel() } }
+        }
+    }
+
+    /// Задача 822 — какое правило ядро применит к соединению программы
+    /// [packageName] с [target] (ядро SPEC 139 §3.7); соединения нет. Источник
+    /// тот же, что у теста соединения: вход и пакет настоящего трафика. DNS
+    /// спрашивается, как у программы за TUN: иначе правила по IP не решить.
+    /// [protocol] — то, что нашёл бы сниффер; пусто — ядро определяет само.
+    fun matchRoute(
+        target: String,
+        packageName: String,
+        network: String,
+        protocol: String,
+    ): Map<String, Any> {
+        val client = ensureTestClient()
+            ?: return mapOf("error" to "command client not connected")
+        return runCatching {
+            val request = matchRouteRequest().apply {
+                setTarget(target)
+                setPackageName(ConnTestInbound.packageFor(packageName))
+                setInbound(ConnTestInbound.current(BoxApplication.application))
+                setAppDNS(true)
+                if (network.isNotEmpty()) setNetwork(network)
+                if (protocol.isNotEmpty()) setProtocol(protocol)
+            }
+            val r = client.matchRoute(request)
+            mapOf(
+                "error" to r.errorMessage,
+                "rule_index" to r.ruleIndex,
+                "rule" to r.rule,
+                "action" to r.action,
+                "outbound" to r.outbound,
+                "chain" to r.chain,
+                "rule_set" to r.ruleSet,
+                "rule_sets" to r.ruleSets,
+                "addresses" to r.addresses,
+                "dns_server" to r.dnsServer,
+                "dns_rule" to r.dnsRule,
+                "dns_error" to r.dnsError,
+                "not_evaluated" to r.notEvaluated.map {
+                    mapOf("rule_index" to it.ruleIndex, "rule" to it.rule, "reason" to it.reason)
+                },
+            )
+        }.getOrElse {
+            mapOf("error" to (it.message ?: "match route failed"))
         }
     }
 

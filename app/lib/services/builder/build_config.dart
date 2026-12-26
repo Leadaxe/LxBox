@@ -33,6 +33,7 @@ import '../template_loader.dart';
 import '../tun_stack.dart';
 import 'chain_nodes.dart';
 import 'core_chain_capability.dart';
+import 'dns_ip_rules.dart';
 import 'fast_fail.dart';
 import 'if_engine.dart';
 import 'link_group_build.dart';
@@ -46,6 +47,8 @@ import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
+import 'line_tags_gate.dart';
+import 'omit_defaults.dart';
 import 'registry_gate.dart';
 import 'rule_origins.dart';
 import 'rule_set_registry.dart';
@@ -925,28 +928,8 @@ Future<BuildResult?> _buildConfig({
   // Pre-resolve локально закэшированных remote rule_set'ов пресета:
   // spec §011 требует `type: local, path: <кэш>` вместо `type: remote`.
   // Ключ плоский: `<presetId>|<rule_set_tag>`.
-  final presetSrsPaths = <String, String>{};
-  for (final cr in customRules) {
-    if (cr is! CustomRulePreset) continue;
-    if (cr.presetId.isEmpty) continue;
-    SelectableRule? preset;
-    for (final p in template.selectableRules) {
-      if (p.presetId == cr.presetId) {
-        preset = p;
-        break;
-      }
-    }
-    if (preset == null) continue;
-    for (final rs in preset.ruleSets) {
-      if (rs['type'] != 'remote') continue;
-      final tag = rs['tag'];
-      if (tag is! String || tag.isEmpty) continue;
-      final path = await RuleSetDownloader.cachedPathForPreset(cr.presetId, tag);
-      if (path != null) {
-        presetSrsPaths['${cr.presetId}|$tag'] = path;
-      }
-    }
-  }
+  final presetSrsPaths =
+      await cachedPresetRuleSetPaths(customRules, template.selectableRules);
 
   // §257: DNS-аспект пресета теперь гейтится магической var `dns_enable`
   // (внутри _applyPresetSingle) — прежний isPresetDnsEnabled из
@@ -1203,6 +1186,13 @@ Future<BuildResult?> _buildConfig({
   // конфига, без записи в настройки.
   emitWarnings.addAll(healDanglingNodeDomainResolvers(config));
 
+  // 692 — IP-адресам не место в правилах DNS. После починки тегов пресетов:
+  // состав набора ищется по итоговому тегу.
+  final ruleNames = {for (final r in customRules) r.id: r.name};
+  emitWarnings.addAll(dropDnsIpMatches(
+      config, await dnsRuleSetContents(config),
+      ruleNames: ruleNames));
+
   // §246 hotfix — легаси `strategy` в dns.rules × query_type/ip_version
   // (FakeIP §228, Force IPv4 §253) = fatal у ядра 1.14 на старте. Снимаем
   // strategy, если несовместимая пара присутствует (деградация вместо
@@ -1220,7 +1210,7 @@ Future<BuildResult?> _buildConfig({
   emitWarnings.addAll(healCoreStrictRules(
     config,
     coreVersion: settings.coreVersion,
-    ruleNames: {for (final r in customRules) r.id: r.name},
+    ruleNames: ruleNames,
   ));
   final pairHealed =
       healTlsFragmentPair(config, coreVersion: settings.coreVersion);
@@ -1259,13 +1249,16 @@ Future<BuildResult?> _buildConfig({
   // Контракт 1.1.254 — ядру 1.15 узел WARP MASQUE пишется новой формой, в
   // `endpoints`. Здесь: тела больше никто не правит, а ссылки на снятый узел
   // дочистят шаги ниже. Невыразимый узел обычно снят раньше, гардом реестра.
-  for (final d in promoteNodes(config, coreVersion: settings.coreVersion)
-      .dropped) {
+  final promoted = promoteNodes(config, coreVersion: settings.coreVersion);
+  for (final d in [...promoted.dropped, ...promoted.lost]) {
     emitWarnings.add('${d.tag}: ${reportLineOf(d.warning)}');
     registryReport.warningsByEmittedTag
         .putIfAbsent(d.tag, () => [])
         .add(d.warning);
   }
+  omitDefaults(config, coreVersion: settings.coreVersion);
+  final removedLines =
+      removeUnreadableLines(config, coreVersion: settings.coreVersion);
 
   handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
 
@@ -1561,6 +1554,27 @@ Future<BuildResult?> _buildConfig({
       sourceBuildCodes.putIfAbsent(id, () => []).add(w);
     }
   }
+  // Контракт 1.1.271 — строки I1–I5, которые это ядро не прочтёт.
+  for (final r in removedLineCodes(removedLines,
+      sourceOf: (node) => sourceOfTag[node]?.id)) {
+    buildCodes.add(r.warning);
+    emitWarnings.add(_buildCodeLine(r.warning));
+    for (final node in r.nodes) {
+      registryReport.warningsByEmittedTag
+          .putIfAbsent(node, () => [])
+          .add(r.warning);
+    }
+    if (r.sourceId case final id?) {
+      sourceBuildCodes.putIfAbsent(id, () => []).add(r.warning);
+    }
+  }
+  // Контракт 1.1.271 — свой сервер, записанный до правила о h1–h4: разбор его
+  // узла не даёт, и отчёт обязан сказать почему.
+  for (final (id, w) in overlappedHeaders(lists)) {
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+    sourceBuildCodes.putIfAbsent(id, () => []).add(w);
+  }
   // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
   // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и
   // строкой реестра в `emitWarnings`, на Home — шторка из снека.
@@ -1588,6 +1602,12 @@ Future<BuildResult?> _buildConfig({
   // совпадений, тип цели, дубль тега) — fatal-issue: конфиг не собирается.
   final mixed = applyMixins(config, settings.mixins);
   final built = mixed.config;
+  // 692 — после миксинов: они могли дописать правило, с которым ядро без
+  // сверки адресов не запустится.
+  if (needsDnsAddressFilterOff(built, await dnsRuleSetContents(built))) {
+    addDnsAddressFilterOff(built);
+    if (!identical(built, config)) addDnsAddressFilterOff(config);
+  }
   final checked = validateConfig(built);
   final validation = mixed.issues.isEmpty
       ? checked
@@ -1621,6 +1641,27 @@ Future<BuildResult?> _buildConfig({
     nodeBuildWarningsByEmittedTag: registryReport.warningsByEmittedTag,
     groupByEmittedTag: ctx.groupByEmittedTag,
   );
+}
+
+/// Файлы кэша удалённых наборов пресетов: ключ `<presetId>|<rule_set_tag>`.
+Future<Map<String, String>> cachedPresetRuleSetPaths(
+    List<CustomRule> customRules, List<SelectableRule> presets) async {
+  final out = <String, String>{};
+  for (final cr in customRules) {
+    if (cr is! CustomRulePreset) continue;
+    if (cr.presetId.isEmpty) continue;
+    final preset =
+        presets.where((p) => p.presetId == cr.presetId).firstOrNull;
+    if (preset == null) continue;
+    for (final rs in preset.ruleSets) {
+      if (rs['type'] != 'remote') continue;
+      final tag = rs['tag'];
+      if (tag is! String || tag.isEmpty) continue;
+      final path = await RuleSetDownloader.cachedPathForPreset(cr.presetId, tag);
+      if (path != null) out['${cr.presetId}|$tag'] = path;
+    }
+  }
+  return out;
 }
 
 /// §578 — узлы конфига для обхода узлов в порядке конфига (`outbounds`, затем

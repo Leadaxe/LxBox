@@ -95,6 +95,7 @@ code — about the logic and the order in which to set things up.
   - [Lookahead and lookbehind negate part of a condition](#lookahead-and-lookbehind-negate-part-of-a-condition)
   - [The filter ignores case and matches anywhere in the name](#the-filter-ignores-case-and-matches-anywhere-in-the-name)
 - [AI chat: an assistant sets up the app and finds problems](#ai-chat-an-assistant-sets-up-the-app-and-finds-problems)
+- [The L×Box chat: news and messages to us](#the-lbox-chat-news-and-messages-to-us)
 - [Quick connect: the VPN turns on without opening the app](#quick-connect-the-vpn-turns-on-without-opening-the-app)
 - [Automation: the VPN turns on by events](ADVANCED_USER_GUIDE.md#automation-the-vpn-turns-on-by-events)
 - [App language](#app-language)
@@ -1296,8 +1297,9 @@ Limitations the editor itself warns about:
 
 - with port, protocol or network filters the DNS options still work, but on
   the rule's domains on any port and protocol: a DNS query carries neither;
-- with a rule-set they work only if the list contains domains: IP-only lists
-  do not match DNS queries.
+- with a rule-set they work by the domains of the list; its IP addresses do not
+  affect DNS. A list of IP addresses alone gets no DNS rules, and the DNS tab
+  says so.
 
 A rule can also be written as a raw sing-box JSON fragment (Raw JSON in
 Source): [Advanced user guide → Raw JSON](ADVANCED_USER_GUIDE.md#raw-json-and-the-view-tab-cover-fields-the-form-lacks).
@@ -1584,7 +1586,7 @@ it never goes out with its own country instead.
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
-| Server address | Tested with `162.159.198.2` and `162.159.199.2`; you can try other IPv4 addresses. The tunnel does not open with `162.159.198.1`, `162.159.199.1` and `162.159.192.1`: for them the app shows a hint with **Fix** |
+| Server address | IPv4 or IPv6. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
 | Jump server | A standalone server, a server in a folder or a Direction of servers only. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |
@@ -2290,21 +2292,12 @@ limit also requires Lazy tunnel build to be on. A greyed row shows a switch as
 off and a list as `Not in effect`; the saved value comes back when the row is
 active again.
 
-Three more options work whether or not tunnels sleep. They apply to tunnels
-without a detour, on Android (and Linux):
+One more option works whether or not tunnels sleep. It applies to tunnels
+without a detour:
 
 | Option | What it does | Default |
 |---|---|---|
-| **Datagrams per read** | How many datagrams a tunnel reads at once: 128, 32, 8, 2, 1. Each one keeps a 64 KiB buffer: 8 costs about 1 MiB of memory per tunnel, 128 (the core's own default) about 16 MiB. | 8 |
-| **MTU-sized send buffers** | A diagnostic switch. Off returns 64 KiB send buffers per packet, as in cores before 1.14.4-lx.36. | On |
 | **Connected tunnel socket** | More upload speed for a tunnel with one peer, a fixed server address and no listen port. A server that moves to a new address is heard only after the next handshake retry. Not yet tested on a phone that switches between Wi-Fi and mobile data. | Off |
-
-What changed in 2.26.0 for memory: a WireGuard or AmneziaWG tunnel without a
-detour used to take about 16 MiB with the core's own setting of 128 datagrams
-per read. L×Box now sets 8, about 1 MiB per tunnel, and a
-packet waiting to be sent holds about 2 KiB instead of 64 KiB. Tunnels without
-a detour are also faster. A tunnel behind a detour or in a chain does not use
-these options.
 
 A direction's auto twin has its own node check. Where: direction editor →
 Include auto (urltest). The group tests the pool's nodes once per Interval
@@ -2318,7 +2311,7 @@ the group.
 | Situation | What to do |
 |---|---|
 | The first connection through a WireGuard node after a pause waits noticeably longer | Suspend active-route tunnels → Off: the selected node does not sleep |
-| There are dozens of WireGuard nodes, and the core hits Memory limit | Built tunnels limit → 3; Datagrams per read → 1 or 2 |
+| There are dozens of WireGuard nodes, and the core hits Memory limit | Built tunnels limit → 3 |
 | Every new node answers with a delay when you switch | Lazy tunnel build → off: the app stops passing lazy build to the core, and the core builds tunnels by its own rules |
 | Tunnels must not sleep at all | Suspend idle tunnels → Off |
 
@@ -2451,7 +2444,7 @@ Enable turns the check on, Skip turns it off. If you close the question with
 the Back button, the check turns on for a GitHub install and stays off for a
 Google Play or F-Droid install: the store installs updates there. While the
 option is off, the app contacts GitHub neither for updates nor for the
-author's messages on the home screen: they come from a copy inside the app.
+news of the L×Box chat: they come from a copy inside the app.
 
 **Auto-ping after connect** pings the nodes of the direction selected on the
 home screen 5 seconds after connecting: during this pause the core brings up
@@ -2914,12 +2907,10 @@ else: another VPN app, often one with Always-on, took the only system VPN
 slot.
 
 **The VPN does not start: `validate dns rule[N]: Legacy Address Filter Fields in DNS rules is deprecated`.**
-A DNS rule points at a rule-set of IP ranges only, and with FakeIP or an IPv4
-only rule in the config the core refuses such a rule. Form rules of bare IPs get
-no DNS section, so the error comes from a rule with an `.srs` list that holds
-only IPs (GeoIP) with Dedicated server, Fixed IP or IP version set to IPv4 only, or from a user
-rule on the DNS tab that points at such a list. In that rule set Answer =
-Default and IP version = Not set, or delete the DNS rule.
+The core got a DNS rule whose rule-set has only IP addresses. The app leaves
+such rules out of the config by itself; the error remains when the core could not
+read the list or the rule comes from a mixin. In that rule set Answer = Default
+and IP version = Not set, or delete the DNS rule or the mixin.
 
 **The VPN does not start: `initialize cache-file: timeout`.**
 The previous core instance has not released its cache file yet. The app
@@ -3046,8 +3037,13 @@ Diagnostic tools, from simple to detailed:
 | Ping and the ⚠ icon | Home screen | ERR: the node does not answer. ⚠: other servers go out through the node and fail with it; tap to see which ones. `no route`: a tunnel without a route to the internet (WireGuard whose allowed IPs cover less than half of the address space, for example a couple of private networks; OpenVPN or OpenConnect with Only its own networks); the ping goes to an internet address, so such a node is not pinged. |
 | Stats | Statistics, while the VPN is on | Traffic per direction: where the bytes go. |
 | Conns | Statistics | Live connections: app, host, rule, chain of exits. Connections with traffic in one direction only are highlighted: replies get lost on the way, for example when the carrier cuts the protocol. A connection that reached L×Box not through the tunnel, from the local proxy or from a tunnel peer, also shows its source and entrance: `ip:port / inbound`. |
-| URL Check | ≡ → Diagnostics, with the VPN on | A real request to an address through the current routing, from any app or a chosen one: DNS, route, connection and HTTP answer step by step; the step that failed is marked. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Run checks it again. The ▾ at the end of the URL field puts a recent address into the field. App sets the app the request is made for, so rules by app apply. The collapsible Headers (N) field adds request headers, one `Name: value` per line; a ready-made check fills in its own. The depth is Full, Connect, Route or DNS. At Full the Response block under the steps shows the status, headers and body of the reply the test got; a redirect is shown, not followed. Connect sends no data, so rules by domain are not matched, and a line under the result says so. Copy puts the trace on the clipboard as text. |
-| STUN [UDP] | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
+| Address check | ≡ → Diagnostics, with the VPN on | Type a site or an IP address and press Check the site. Where it goes shows the rule that takes it, the rule set it matched by, the other sets that hold it, the Direction and the server. Below are the steps of a real request to the address through the current routing, from any app or a chosen one: DNS, connection, TLS and the HTTP answer; the step that failed is marked. After the request Where it goes shows the way it really took, and the arrow opens how the way was chosen. From scratch skips the DNS cache and opened connections. History at the bottom keeps the last 20 checks until the app restarts; tap one to see its saved result without a new request, Check again repeats it. The ▾ at the end of the Site field puts a recent address into the field. App sets the app the request is made for, so rules by app apply. Headers adds request headers, one `Name: value` per line; a ready-made check fills in its own. The depth is Full, Connection only, Route or DNS; Route gives only the rule and the server and DNS only the address, without opening the site. At Full the Response block under the steps shows the status, headers and body of the reply the test got; a redirect is shown, not followed. Connection only sends no data, so rules by domain are not matched, and a line says so. Copy puts the trace on the clipboard as text. |
+| Which server opens it | ≡ → Diagnostics | Type a site: it is tried directly and through the servers of the selected group, up to 20, the selected one first, then the fastest. A server that opens the site shows its answer and time, the others the step that failed. Stop the check keeps what is ready. The selected server does not change. With the VPN on, the direct try goes past it, and your operator sees the name of the site. |
+| Which rule set holds it | ≡ → Diagnostics | Type a site or an IP: the downloaded rule sets that hold it, by its name or by its address, and the rules that use them. Which rule wins is shown by Address check. A set that is not downloaded or was not read in full is listed as not checked. |
+| DNS and WHOIS | ≡ → Diagnostics | Type a site or an IP: the DNS answers of the phone's network past the VPN, of the VPN and of a server you choose, side by side; tap a row for all records. Different answers are usual for large sites; Looks like tampering appears only with a clear sign, which is named. Below, who owns the site or the address, as its registry says. With the VPN on, the query to the phone's network goes past it, and your operator sees the name of the site. |
+| Exact time | ≡ → Diagnostics | How far the phone's clock is off. 30 seconds and more stops some servers. |
+| WireGuard keys, UUID | ≡ → Diagnostics | A new pair of keys, a public key from a private one, a new identifier. These screens save them nowhere: copy them before you leave. A key made in the AI chat stays in that conversation on the phone until you delete it. |
+| NAT and UDP | ≡ → Diagnostics, with the VPN on | A STUN request over UDP: the external address, latency and, with the servers marked (NAT type), the NAT type. Through picks a node or `Core: routing rules`; by the routing rules the tab also shows the route stages. A test that does not finish in 30 seconds keeps what it got and names what is missing. History keeps the last 20 checks until the app restarts. |
 | Network Quality | ≡ → Diagnostics, with the VPN on | The core's network quality test: download and upload speed, responsiveness under load (Download RPM, Upload RPM) and idle latency; `low accuracy` marks a value the core is unsure of. Through defaults to `Core: routing rules`, the way your traffic goes; Through also lists the servers of the group selected on Home, and a test through one of them goes through that server. RPM by the routing rules is lower than through a node and is not comparable with it. Config offers the Apple and Cloudflare test servers or your own address. The test runs up to 20 seconds; Stop ends it earlier. History keeps the last 20 checks until the app restarts. |
 | Profiler | Statistics | A real-time recording of connections and DNS resolves, with filters by app, domain and IP: which domain fails to resolve, which direction a request took, where an app connects. For DNS groups you see which members answered and which stayed silent. |
 | Log | Debug (side menu) | The app and core log. **Verbose (TRACE/DEBUG)** in App Settings → Diagnostics turns on the detailed log; the switch is inactive until Forward sing-box logs is on, and the lines appear after the app restarts. The Log tab links there. |
@@ -3720,7 +3716,7 @@ yet: connect to see the numbers.
 
 ## AI chat: an assistant sets up the app and finds problems
 
-Menu → **AI chat**. Describe the task or the problem in your own words, for example:
+Menu → **Chats** → **Ask AI**. Describe the task or the problem in your own words, for example:
 “YouTube does not open through the VPN, find out why”. The assistant reads the
 settings and logs, finds the cause and offers the changes.
 
@@ -3728,13 +3724,16 @@ There are two ways to connect the chat:
 
 - **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
   key, or pick **Custom address** and enter the address, the key and the models of any
-  service with an OpenAI-compatible API. **Check connection** tells whether each model fits: it
+  service with an OpenAI-compatible API; the address must start with `https://`. **Check connection** tells whether each model fits: it
   has to be able to call functions. The models are tried from top to bottom: if the
   first one does not answer, the request goes to the next.
+  If Google does not answer from your country, turn on **Go through the L×Box
+  server**: the server will ask it, and the key will pass through the server.
 - **A promo code**, if you have one.
 
 Every action is shown on a card. With your own model the assistant asks before every
-change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. It always asks before
+change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The level icon and the lock at the top show
+and change how smart the assistant is and whether it asks. It always asks before
 deleting data.
 
 | Button | What it does |
@@ -3742,12 +3741,52 @@ deleting data.
 | **Undo these** | Takes back the last card of changes |
 | **Undo all** | Returns the settings to how they were before the first change |
 | The square in place of Send | Stops: the action in progress finishes, no new ones start |
-| The gear → **Turn off AI chat** | Turns the chat off and erases the conversation and the key from the phone |
+| The gear → **Turn off AI chat** | Turns the chat off and erases all conversations and the key from the phone |
+
+### Several conversations
+
+**Chats** keeps the last 50 conversations on the phone. **Ask AI** starts a new one, the
+others stay and go on: an answer comes to its own conversation. An orange dot marks what
+you have not read yet: on the menu button, at **Chats** and at the conversation.
+
+- The settings are changed by one conversation at a time, the others wait for their turn.
+  **Undo all** is in the one that changed them last.
+- Type `/` in the message field: the commands appear above it, **/compact** compresses the
+  conversation, **/end** ends it. A command is not sent to the assistant. Both are also in
+  the list, by a long press, together with **Delete conversation**.
+- **Compress conversation** helps in a long talk: the assistant remembers the main things
+  and forgets the details, the whole conversation stays on the screen. With your own model
+  it is one request with your key.
+- **End conversation** says that the task is solved. Write again, and the conversation is
+  open again.
+- The app asks the L×Box server for new messages when you start it and once a day while it is open, and
+  more often until a conversation is ended. A message from the L×Box team comes to the conversation
+  it is about, also to an ended one; if you have deleted it, to the **L×Box** chat with a line about
+  which conversation it was.
+- A conversation can only be read when its last message is more than 30 days old, when it
+  was held with another promo code, or when the server no longer keeps it.
 
 AI makes mistakes: check what matters. The requests are prepared by the L×Box chat
 server, the key goes only to the service you chose. Keys and passwords are cut out of
 the settings, logs go as they are. What is sent, who sees it and how long it is kept is
 in the [AI Policy](AI_POLICY.md).
+
+## The L×Box chat: news and messages to us
+
+Menu → **Chats** → **L×Box**, the first line; it is always there, also without the AI
+chat. News and tips come here one by one while you use the VPN, with an orange dot and no
+pop-ups.
+
+A person answers here, not an AI. To write, press **Write** and agree: your messages will
+go to the L×Box server, and usage statistics will be turned on. An AI checks a message
+before it is sent and rewrites a rude one politely; the chat shows what was sent. The
+answer comes to the same chat, not at once.
+
+- **Not sent** — there was no connection; **Try again** sends the same message.
+- Do not send keys and passwords here: a person sees the message as it is.
+- Sometimes writing is closed; the news and the answers still come.
+- Turning **Share usage statistics** off closes writing, and an answer that has not come
+  yet will not come. What was written stays on the phone.
 
 ## Quick connect: the VPN turns on without opening the app
 

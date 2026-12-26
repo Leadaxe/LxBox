@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 24 December 2026
+**Last updated:** 26 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -27,9 +27,10 @@ All application data stays on your device, unless you use the
 * Routing rules, DNS settings, per-app selections
 * Connection statistics and logs
 * WireGuard/WARP keys, when you use that feature
-* The current AI chat conversation, when you use the chat
+* Your AI chat conversations, up to 50, when you use the chat
+* The L×Box chat: the news and your messages with the answers
 
-Without the AI chat none of it is transmitted to the developer. Uninstalling the app removes it. You
+Without the AI chat and your messages to L×Box none of it is transmitted to the developer. Uninstalling the app removes it. You
 can export a backup yourself; that file goes wherever you send it.
 
 The app also keeps usage counters for the last 2 days on the device: on which
@@ -52,7 +53,7 @@ statistics, when you turn them on, are described in the next section):
 | Endpoint | Purpose | Frequency |
 |---|---|---|
 | `api.github.com` | Check whether a newer release exists | At most once per 24 hours |
-| `raw.githubusercontent.com` | Fetch the support feed, donation options and the public-server manifest | On launch, cached |
+| `raw.githubusercontent.com` | Fetch the news of the L×Box chat, donation options and the public-server manifest | On launch, cached |
 
 These send the application version in the `User-Agent` header. As with any
 network request, the receiving server sees your IP address. Both endpoints
@@ -67,7 +68,8 @@ already ticked and **OK** turns statistics on; in the version from F-Droid the
 box is unticked and statistics stay off until you turn them on yourself.
 Closing the question with Back leaves them off. Nothing below happens until
 statistics are on. Activating the [AI chat](#ai-chat) turns them on and keeps
-them on while the chat is active. Otherwise you can turn them off any time with **Share usage
+them on while the chat is active; so does your consent to write in the
+[L×Box chat](#messages-to-lbox). Otherwise you can turn them off any time with **Share usage
 statistics** in App Settings → General. To remove what was already sent, see
 [How to delete your data](#how-to-delete-your-data).
 
@@ -163,19 +165,43 @@ sent. The server can stop the sending remotely; it can never turn it on.
 
 ## AI chat
 
-The AI chat (menu → **AI chat**) is an optional assistant that helps to set up
+The AI chat (menu → **Chats** → **Ask AI**) is an optional assistant that helps to set up
 the app and find problems. It works only after you enter a promo code or connect
 your own key, BYOK (Bring Your Own Key). Until then no message and none of your
 data is sent by the chat.
 
 While it is on, your messages, app settings and logs go to the L×Box chat server
 and to an AI service; with your own key — to the service you chose, Google or the
-address you entered yourself, from the phone and under that key. Keys, passwords and the secret part of subscription links in the settings are
-replaced with labels before sending. The conversation is kept on the server for
+address you entered yourself, under that key: from the phone or, if you turned on
+**Go through the L×Box server**, from the chat server, and then the key passes through
+it. Keys, passwords and the secret part of subscription links in the settings are
+replaced with labels before sending; when a subscription link is sent open, the
+[AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
 30 days after its last message, and the developer can read it.
+
+If you have used the AI chat or written to L×Box, the app asks the L×Box server for new
+messages when you start it and once a day while it is open, and more often while a conversation is
+not ended or an answer is expected. This request carries only the access key of the device, a random number,
+without a list of conversations or messages. Turning **Share usage statistics** off stops it: the AI chat and
+writing to L×Box go off with it, and the key is erased.
 
 What the assistant takes, where it is sent, how long it is kept and how to have it
 deleted is described in the [AI Policy](AI_POLICY.md).
+
+## Messages to L×Box
+
+Messages to L×Box. If you write to us in the “L×Box” chat, the text of your message,
+the app version, the system, the language and a random device number are kept on the
+L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
+message: it rewrites rudeness and swearing, and you see what was sent. The original
+text is then not kept. A person replies. No name, email or phone number is needed.
+
+You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
+this turns [usage statistics](#usage-statistics) on. The app asks for the answer as described in
+[AI chat](#ai-chat). Turning statistics off closes
+writing and unlinks the device. If the server does not open directly, the messages go
+through a relay on Google. Until you agree, reading the news in this chat sends nothing to
+the L×Box server.
 
 ## Network requests you trigger
 
@@ -214,8 +240,40 @@ chosen server to a preset address (for example `ipinfo.io`) so you can see what
 that server's exit looks like from outside. It runs only when you press the
 button, and the response is shown to you verbatim.
 
+**Address check.** When you press *Check the site*, or when the AI chat runs the check for
+you, the name of the site goes to the DNS servers from your VPN settings, and the site gets
+a request by your routing rules. At the *Route* and *DNS* depths no request goes to the site.
+The history of checks is kept in memory until the app restarts.
+
 **Speed tests.** A test file is downloaded from the endpoint you select to
 measure throughput.
+
+**Diagnostics tools.** Each request is sent when you press the button of the tool or
+when the AI chat runs the tool for you; *Exact time* asks as soon as you open it.
+
+| Tool | What is sent | Who receives it |
+|---|---|---|
+| Which server opens it | A request to the site you typed | The site: directly, past the VPN, and, with the VPN on, through each server of the group, up to 20 |
+| Which rule set holds it | The name of the site, only when a set does not have the name but has conditions by IP address, or was not read in full. Nothing for an IP address | With the VPN on, the DNS of the VPN; with the VPN off, the DNS of the phone. If the DNS gave only FakeIP addresses, also Cloudflare |
+| DNS and WHOIS | The name of the site or the IP address you typed | The DNS server of the phone's network, past the VPN; the DNS of the VPN, when it is on; the DNS server named on the screen (Cloudflare unless you change it); the registry of the domain zone (the last two or three parts of the name) or of the address. If the DNS answers differ, the address from the answer also gets a connection on port 443 with the name of the site, to look at its certificate |
+| Exact time | A request for the time, without names of sites | `time.cloudflare.com`, then `time.google.com` and `pool.ntp.org`; if they do not answer, `www.cloudflare.com`, `www.google.com` and `ya.ru` |
+| NAT and UDP | A STUN request | The STUN server chosen on the screen, `stun.l.google.com` by default |
+| Network quality | Test traffic | The test server chosen on the screen, Apple by default |
+
+The app finds the registry through IANA (`data.iana.org`, `whois.iana.org`), which may
+receive the zone, for example `ru`. Each receiving server sees the IP address the
+request came from. With the VPN on, the requests go through it by your rules, except
+those marked "past the VPN". They also go past it when L×Box is excluded from the VPN
+or works as a proxy without a tunnel.
+
+When the AI chat runs a tool, the result goes to the L×Box chat server. With the VPN on,
+the AI chat by default does not contact the site directly or ask the DNS of the phone's
+network; it turns such a comparison on at your request.
+
+*WireGuard keys* and *UUID* are made on the phone and nothing is sent. The screen does
+not save them. When the AI chat makes a private key or a UUID, it is kept on the phone
+with that conversation, and the L×Box chat server receives a label instead of it; it
+receives the public key as it is.
 
 **AI assistants.** On Android 16 and newer you can let a system assistant call
 L×Box functions — **off by default**. With *AI assistant control* on, the

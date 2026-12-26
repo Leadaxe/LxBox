@@ -17,14 +17,26 @@ String aiPathVia(AiModelPath p) => switch (p.kind) {
         getLocalText.s("via %s", p.exit.isEmpty ? p.directionName : p.exit),
       AiPathKind.direct => getLocalText.s("via %s", 'Direct'), // l10n-exempt: как на главном экране
       AiPathKind.outside => getLocalText.s("past the VPN"),
+      AiPathKind.server => getLocalText.s("through the L×Box server"),
       AiPathKind.blocked => getLocalText.s("blocked by a rule"),
       AiPathKind.unknown => getLocalText.s("path unknown"),
     };
 
+/// То же с Направлением: «через Нидерланды · VPN ①».
+String aiPathWhole(AiModelPath p) => [
+      aiPathVia(p),
+      if (p.kind == AiPathKind.exit &&
+          p.exit.isNotEmpty &&
+          p.directionName.isNotEmpty)
+        p.directionName,
+      if (p.pool > 0) getLocalText.plural("pool of %d servers", p.pool),
+    ].join(' · ');
+
 /// Нет связи с поставщиком [name]: полная фраза для чата. [p] нет — путь ещё
 /// не узнали.
 String aiNoLinkText(String name, AiModelPath? p) => switch (p?.kind) {
-      null => getLocalText.s("No connection to %s.", name),
+      null || AiPathKind.server =>
+        getLocalText.s("No connection to %s.", name),
       AiPathKind.exit when p!.directionName.isNotEmpty && p.exit.isNotEmpty =>
         getLocalText.s("No connection to %1\$s through “%2\$s” (Direction %3\$s). Choose another server.",
             name, p.exit, p.directionName),
@@ -53,6 +65,7 @@ String aiNoLinkAdvice(AiModelPath p) => switch (p.kind) {
         getLocalText.s("The VPN does not carry L×Box now: check the VPN mode and the app list."),
       AiPathKind.vpnOff => getLocalText.s("Try turning on the VPN."),
       AiPathKind.blocked => getLocalText.s("Change the routing rule."),
+      AiPathKind.server => '',
     };
 
 /// Кнопка к совету; `null` — открывать нечего.

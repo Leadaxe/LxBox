@@ -50,8 +50,9 @@ Checklist for a manual edit:
    `submodules/utls`). Blocks before 2.25.5 keep the old list: their core has
    no `utls`, so the pathspec form would not change anything for them.
 5. Toolchain versions are read from the sources (`android/flutter.version`,
-   the core's `go.version`, `android/libbox.version`). No version literals in
-   the recipe.
+   the core's `go.version` and `kotlin.version`, `android/libbox.version`). The
+   only version literals are the Kotlin fallback and its two libraries, see
+   "Recipe".
 6. `fdroid lint com.leadaxe.lxbox && fdroid rewritemeta com.leadaxe.lxbox && git diff --quiet metadata/com.leadaxe.lxbox.yml`
    (`pip install fdroidserver`). `rewritemeta` is a separate CI job; it fails on
    key order and on a missing trailing newline. Apply the diff it prints.
@@ -97,11 +98,24 @@ not show the Servers screen (personal subscriptions); use servers from
 | `libbox.aar` built from source | prebuilt binaries are not allowed |
 | `libcronet.a` built from Chromium, `cmp` against the blob in `cronet-go` | same; ~50 min per ABI |
 | One build block per ABI, each with `--target-platform` and `LXBOX_ABI_FILTER` | `--target-platform` narrows only the Flutter engine and the Dart snapshot; the AAR's `.so` for all ABIs would land in the APK (31 MB → 71 MB). `LXBOX_ABI_FILTER` in [build.gradle.kts](../app/android/app/build.gradle.kts) clears `ndk.abiFilters` and excludes foreign ABIs in `packaging.jniLibs` |
-| JDK 17 check removed from the core build script | their image is Debian trixie, JDK 21 |
-| Legacy AAR variant removed | gomobile needs an SDK platform per variant |
+| AAR built with `make -f Makefile.lx lx-libbox`, never `make lib_android` | since core 1.15 the AAR is built by `sing-ffi`; `Makefile.lx` applies our tag set, `lib_android` builds with the upstream one. The result is `build/ffi/libbox.aar` |
+| `LX_FFI_PLATFORM=android-main`, `--target android/<arch>` | no legacy AAR, and only the ABI of the block: `arm`, `arm64` or `amd64` |
+| `kotlinc` assembled from Maven Central jars | `sing-ffi` compiles the Kotlin bindings; Debian's Kotlin is too old. The version comes from the core's `kotlin.version`, `2.5.0` if the file is absent |
+| `jq` in `sudo:` | `Makefile.lx` edits `ffi.json` with it |
 | No `--dart-define=LXBOX_DISTRIBUTION` | any define ends up in the compiled Dart code and breaks the byte comparison. The install channel is detected at runtime from `installingPackageName` (§390). The define stays only for the AAB |
 
-Both core patches are one `sed` over `cmd/internal/build_libbox/main.go`.
+The core is built unpatched. Blocks before 2.27.0 (core 1.14, gomobile) keep the
+old steps: `make lib_install`, `make lib_android` and a `sed` over
+`cmd/internal/build_libbox/main.go`. That file is gone in 1.15, which is why the
+bot MR [!64119](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/64119)
+failed.
+
+`kotlinc` must be the version the released AAR was built with: its output,
+`classes.jar`, ends up in the APK. The JDK matters less: JDK 21 in the recipe and
+JDK 17 in the core's CI gave the same `classes.jar` for 2.27.0. When the Kotlin
+version changes, check the two versions written out in the recipe
+(`kotlinx-coroutines-core-jvm` 1.8.0, `annotations` 13.0) against the `lib/` of
+the official compiler zip.
 
 Maven dependencies need nothing in the recipe: the native code editor
 (`io.github.Rosemoe.sora-editor` 0.23.6, LGPL-2.1, with tm4e / joni / jcodings)
@@ -150,9 +164,10 @@ confirmed by the next buildserver run.
    tagged commit. The commit from the core's `go.mod` is fetched by full hash
    (item 3), so it may be unreachable. Fallback if GitHub ever drops the
    object: bump the core so `go.mod` points at a live commit.
-10. A kernel bump needs no recipe change: `prebuild:` runs
+10. A kernel bump needs no recipe change while the core is built the same way
+    (1.15 changed the build tool and did need one): `build:` runs
     `git -C $$sing-box-lx$$ checkout -f $(cat android/libbox.version)`, and
-    `build:` follows the cronet-go version in the core's `go.mod`. Before the
+    it follows the cronet-go version in the core's `go.mod`. Before the
     2.25.5 blocks a cronet-go change in `go.mod` needed a new srclib pin
     (between lx.28 and lx.35, and at lx.38 for 2.23.2: the bot MR failed on
     `cmp`).

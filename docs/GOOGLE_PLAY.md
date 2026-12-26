@@ -27,6 +27,7 @@ define-free (F-Droid's byte comparison).
 | 2026-08-28 | Production access granted; closed testing requirements met |
 | 2026-09-04 | IARC age rating live. Global Rating ID `1287b51d-d8a5-84b4-8420-3f8ac03cebb6` |
 | 2026-12-08 | Target audience widened from 18+ only to 13–15, 16–17, 18+. With 18+ only, Play blocks the download for accounts it treats as minors and tells them the developer restricted the app to adults. IARC questionnaire resubmitted unchanged; if the review issues a new rating ID, replace the one above |
+| 2026-12-25 | Store listing (en-US, ru-RU) and Data safety updated by hand in the console for the AI chat of 2.27: messages, installed apps, web browsing (site addresses in logs) and crash logs are declared as collected, optional, not shared |
 
 The IARC rating ID is reusable: any other store under an IARC licence
 (Microsoft Store, Nintendo, …) takes the same ID instead of a new

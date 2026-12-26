@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/ai_chat/chat_controller.dart';
+import '../../../services/lxbox_chat/lxbox_chat.dart';
 
-/// Кнопка ≡ главного экрана. Оранжевая точка — AI-чат ответил или ждёт
-/// решения, а его экран закрыт (та же точка стоит у пункта в меню).
+/// Кнопка ≡ главного экрана. Оранжевая точка — помощник ответил или ждёт
+/// решения в разговоре, которого человек с тех пор не видел, или есть новое в
+/// чате «L×Box» (та же точка стоит у пункта в меню).
 class HomeMenuButton extends StatelessWidget {
   const HomeMenuButton({super.key, this.chat});
 
@@ -13,10 +15,12 @@ class HomeMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = chat ?? AiChatController.I;
     return ListenableBuilder(
-      listenable: c,
+      listenable: Listenable.merge([c, LxboxChat.I]),
       builder: (context, _) => IconButton(
         icon: Badge(
-          isLabelVisible: c.unseen,
+          isLabelVisible: c.unseenAnywhere ||
+              LxboxChat.I.unseen ||
+              c.letters.unseen,
           smallSize: 9,
           backgroundColor: Colors.orange,
           child: const Icon(Icons.menu),

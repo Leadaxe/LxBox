@@ -100,8 +100,16 @@ extension type const SuccessorRule(Map<String, dynamic> raw) {
   /// Новое имя поля.
   String? get to => raw['to'] as String?;
 
-  /// Поле новой форме не нужно.
+  /// Поле не пишется, узел остаётся; вместе с [values] или [positive] — только
+  /// при значении, которое им не по силам.
   bool get drop => raw['drop'] == true;
+
+  /// Код предупреждения о заданном поле, которое не пишется.
+  String? get code => raw['code'] as String?;
+
+  /// Прежнее имя поля: заданное основное сильнее, иначе значение судится
+  /// правилом основного.
+  String? get aliasOf => raw['alias_of'] as String?;
 
   /// Значение берётся из конфига, а не из узла.
   String? get config => raw['config'] as String?;
@@ -119,7 +127,9 @@ extension type const SuccessorRule(Map<String, dynamic> raw) {
   /// Адрес `https://` → пути authority и пути запроса.
   Map<String, dynamic>? get uri => (raw['uri'] as Map?)?.cast();
 
-  /// Правило действует, пока соседнее поле не равно значению.
+  /// Правило действует, пока соседнее поле не равно значению; иначе — `action`:
+  /// `drop` (поле не пишется), `keep` (под тем же именем), `refuse` (узел
+  /// снимается).
   Map<String, dynamic>? get unless => (raw['unless'] as Map?)?.cast();
 }
 
@@ -147,14 +157,21 @@ CoreRefusal? successorRefusal(
   );
 }
 
-/// Новое тело или причина (EN), по которой узел таблицей не выразить. Вход не
-/// меняется.
-({Map<String, dynamic>? body, String? reason}) promoteBody(
-  Successor s,
-  Map<String, dynamic> body,
-) {
-  ({Map<String, dynamic>? body, String? reason}) no(String reason) =>
-      (body: null, reason: reason);
+/// Поле, без которого узел переведён: путь старого тела и код реестра.
+typedef SuccessorLoss = ({String path, String code});
+
+/// Итог перевода одного тела: новое тело с полями, которых в нём нет, или
+/// причина (EN), по которой узел таблицей не выразить.
+typedef Promoted = ({
+  Map<String, dynamic>? body,
+  List<SuccessorLoss> lost,
+  String? reason,
+});
+
+/// Перевод одного тела по таблице. Вход не меняется.
+Promoted promoteBody(Successor s, Map<String, dynamic> body) {
+  Promoted no(String reason) => (body: null, lost: const [], reason: reason);
+  final lost = <SuccessorLoss>[];
 
   final out = <String, dynamic>{
     'type': s.type,
@@ -169,20 +186,41 @@ CoreRefusal? successorRefusal(
     }
   }
   for (final path in _leafPaths(s, body)) {
-    final rule = s.fields[path];
+    var rule = s.fields[path];
     if (rule == null) return no('no counterpart for $path');
     final v = lookupPath(body, path).value;
+    final unset = v == false || _valueKey(v).isEmpty;
+    final code = rule.code;
+    void drop() {
+      if (code != null && !unset) lost.add((path: path, code: code));
+    }
+
+    var name = path;
+    final main = rule.aliasOf;
+    if (main != null) {
+      final own = lookupPath(body, main).value;
+      if (unset || (own != false && _valueKey(own).isNotEmpty)) continue;
+      name = main;
+      rule = s.fields[main];
+      if (rule == null) return no('no counterpart for $path');
+    }
     final unless = rule.unless;
     if (unless != null) {
       final other = unless['path'] as String;
       if (_valueKey(lookupPath(body, other).value) == unless['value']) {
-        if (unless['action'] == 'drop' || v == false || _valueKey(v).isEmpty) {
+        final action = unless['action'];
+        if (action == 'drop') {
+          drop();
           continue;
         }
-        return no('no counterpart for $path with $other ${unless['value']}');
+        if (unset) continue;
+        if (action != 'keep') {
+          return no('no counterpart for $path with $other ${unless['value']}');
+        }
+        rule = const SuccessorRule({});
       }
     }
-    if (rule.drop || rule.config != null) continue;
+    if (rule.config != null) continue;
 
     final uri = rule.uri;
     if (uri != null) {
@@ -200,6 +238,10 @@ CoreRefusal? successorRefusal(
     final values = rule.values;
     if (values != null) {
       final set = values[_valueKey(v)];
+      if (set is! Map && rule.drop) {
+        drop();
+        continue;
+      }
       if (set is! Map) return no('no counterpart for this value of $path');
       for (final to in set.entries) {
         if (!_putPath(out, to.key as String, to.value)) {
@@ -219,15 +261,25 @@ CoreRefusal? successorRefusal(
       continue;
     }
 
+    if (rule.drop && !rule.positive) {
+      drop();
+      continue;
+    }
     var value = v;
     if (rule.positive) {
       final ns = v is String ? parseCoreDurationNanos(v.trim()) : null;
+      if (ns != null && ns < 0 && rule.drop) {
+        drop();
+        continue;
+      }
       if (ns == null || ns < 0) {
         return no('no counterpart for this value of $path');
       }
       if (ns == 0) continue; // не задано: действует умолчание
     }
-    final to = rule.to ?? path;
+    final to = rule.to ?? name;
+    // Место уже заняло прежнее имя поля, а здесь пусто.
+    if (_valueKey(v).isEmpty && lookupPath(out, to).found) continue;
     // Два имени одного переключателя: включён хотя бы одним.
     final old = lookupPath(out, to).value;
     if (old is bool && value is bool && old != value) {
@@ -252,7 +304,7 @@ CoreRefusal? successorRefusal(
   for (final need in s.require) {
     if (!lookupPath(out, need).found) return no('no $need');
   }
-  return (body: out, reason: null);
+  return (body: out, lost: lost, reason: null);
 }
 
 /// Включены оба метода фрагментации: ядро 1.15 берёт только один.
@@ -308,23 +360,26 @@ String _valueKey(Object? v) => switch (v) {
 String _trimSlash(String s) =>
     s.endsWith('/') ? s.substring(0, s.length - 1) : s;
 
-/// Authority и путь адреса https; запрос и фрагмент новой форме хранить негде.
+/// Authority и путь адреса https вместе с запросом; логин и фрагмент новой
+/// форме хранить негде.
 ({String authority, String path})? _splitUri(String text) {
   final u = Uri.tryParse(text);
   if (u == null ||
       u.scheme != 'https' ||
       u.host.isEmpty ||
       u.userInfo.isNotEmpty ||
-      u.hasQuery ||
       u.hasFragment) {
     return null;
   }
   // Из текста, а не из `Uri`: тот меняет написание хоста и пути.
   final rest = text.substring('https://'.length);
-  final slash = rest.indexOf('/');
-  return slash < 0
-      ? (authority: rest, path: '/')
-      : (authority: rest.substring(0, slash), path: rest.substring(slash));
+  final end = rest.indexOf(RegExp('[/?]'));
+  if (end < 0) return (authority: rest, path: '/');
+  final path = rest.substring(end);
+  return (
+    authority: rest.substring(0, end),
+    path: path.startsWith('?') ? '/$path' : path,
+  );
 }
 
 /// Адрес с маской: без неё ядро новой формы адрес не принимает.

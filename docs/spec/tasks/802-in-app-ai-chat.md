@@ -42,7 +42,7 @@ permisions; 1. забирать логи 2. забирать конфиги (а�
   status on every line.
 - The consent to send data is given once, on the code screen, above Activate.
 - Logs (`/logs`, app log, logcat, core stderr) leave as they are, without
-  labels. Settings and configs keep the labels.
+  labels, except names and addresses of Wi-Fi networks. Settings and configs keep the labels.
 - The server returns `limit.used_percent`; under the consent line above the input
   the chat shows «Limit used: 25%».
 - The level and the lock (*Bypass permissions*) are also buttons at the top of
@@ -178,7 +178,7 @@ The owner's words: «ai чат автоматом включит статист�
    | `logs` | error log; it may hold addresses of sites that did not open |
    | `apps` | installed apps: package and name |
    | `device` | Android version, device model, app and core version, battery optimisation state |
-   | `network` | network type, Wi-Fi name, VPN on or off |
+   | `network` | network type, VPN on or off; the Wi-Fi name is a label |
 3. The model replies with **batches of Debug API calls**. Independent calls
    come in one batch; a later batch depends on the results of the earlier one.
 4. The app runs every batch locally and returns the results:
@@ -307,6 +307,10 @@ before large changes instead of a backup.
   error text.
 - **Red card** with an extra line «What will be lost» for the *Dangerous
   change* class. The class is decided by the app's table, not by the model.
+  Before the model's words the app writes its own line for a folder or a subscription,
+  because the model may not mention the servers: «Folder “Work” and 12 servers in it»;
+  with `keep_servers` — «12 servers from it become standalone»; «Subscription “X” and
+  its 40 servers» (owner, 25.12.2026).
 - A change batch is written without `?rebuild=true`; the app does one rebuild
   after the last call (Debug API tip «Batch mutation → single rebuild»).
 - A change may cut the phone off from the chat server (a rule, a Direction,
@@ -359,6 +363,12 @@ and puts the secret back in the model's calls before running them.
    private-key fields of every server (by the contract registry: `secret:
    true`, roles `credential` / `private_key`), subscription URLs, `x-hwid`,
    WARP and MASQUE accounts, the Debug API token, the local proxy password.
+   Names and addresses (SSID, BSSID) of Wi-Fi networks too (owner, 2026-12-25:
+   «с устройства уходить не должно»): in rules, the core config, the history,
+   the network snapshot, the state of connections and the logs. On the screen
+   the person sees the name itself. A name shorter than 8 characters is found
+   only by its place (a field, `ssid=…`), not in free text; what the person
+   types in a message as a short name leaves as typed.
 2. **Label.** Each distinct value gets a number for the whole conversation:
    `<D>KEY1<D>`, `<D>KEY2<D>`. `<D>` is a random string chosen once per
    conversation so that it does not occur in the data being sent. Before each
@@ -383,6 +393,28 @@ and puts the secret back in the model's calls before running them.
    - of a subscription link the host is visible, the path and the parameters
      are one label. In a message any web link with a path or parameters is
      treated so;
+   - an error while hiding never stops the conversation (AI PM, 2026-12-24, after a
+     defect of the launcher): every link becomes one label, known keys too, the log gets
+     a line without the text;
+   - a new link in a message is asked about before sending (owner, 25.12.2026: «в вашем сообщении
+     есть, ссылка. Вырезать или отправить с ней», «поставить галочку "Всегда так делать"»,
+     «весь замочек убрать, тогда все галочки разрешают все»; the label — «ну да типа URL1»).
+     Closing the window sends nothing, the text stays in the field. The answer holds for the
+     link until the end of the conversation. A `.conf`, PEM or JSON without a link is hidden as
+     before, without a question;
+   - links to public sites are not hidden (owner, 24.12.2026: «ссылки с гитхаба,
+     википедии и прочих публичных источников скрывать и кодировать не надо»):
+     GitHub with raw and `*.github.io`, GitLab, Codeberg, Bitbucket,
+     `*.wikipedia.org`, `t.me`, 4PDA, YouTube, Google Play, F-Droid. Only a password
+     before the host and a key in the parameters are labels. Gist is hidden as before:
+     the address of a secret gist is the secret itself, people keep subscriptions there.
+     Links of Telegram are visible whole, also to a proxy: «это секретом не считается.
+     секретом считается ключи конфига / или ссылок подписок или ссылок впн» (owner,
+     24.12.2026). Nothing else is hidden without the owner's word:
+     in logs and API answers an unknown public link stays as it is. The
+     launcher has the same list, the names are in AI_CHAT_PROTOCOL.md. The same list is used
+     by `GET /subs` without `reveal`. The list is in the app (`publicLinkKeys`): what
+     is hidden does not change without a release;
    - in a WireGuard INI the keys get labels;
    - a label inside a server link gets its value back URL-encoded. The host
      on the card is the one the app's own parser reads. A key that goes to a
@@ -448,8 +480,8 @@ Lines of the kinds:
 - `apps` — «Installed apps. Names and package names.»
 - `device` — «Device. Model, Android version, L×Box version, battery
   optimization.»
-- `network` — «Network. Network type, Wi-Fi name, VPN on or off, IPv4 and IPv6, addresses
-  in the local network, DNS.»
+- `network` — «Network. Network type, VPN on or off, IPv4 and IPv6, addresses
+  in the local network, DNS. Wi-Fi names are hidden.»
 
 Translations go through the usual l10n.
 
@@ -511,20 +543,145 @@ itself. The person may write at that time: the message stops the work.
 
 ## The conversation on the phone, a later question, the rating (owner, 2026-12-23)
 
-- The current conversation is kept on the phone (`no_backup/ai_chat/conversation.json`)
-  and survives closing the app: the messages, the cards, the step without an
-  answer, the table of labels. It is erased by a new conversation, by turning the
-  chat off, by a revoked code and after 30 days. A batch of changes cut by
+- A conversation is kept on the phone (since 25.12 there are several, see
+  [Chats](#chats-several-conversations-owner-2026-12-25)) and survives closing
+  the app: the messages, the cards, the step without an answer, the table of
+  labels. A batch of changes cut by
   closing the app is not repeated: the assistant is told to look at the state.
 - The assistant may ask later: «надо сделать отложенный вопрос после
   рекомендаций». The question appears in the chat at its time, with a clock. No
   notification («отложенный вопрос оставить все таки до открытия экрана а не в
   уведомление»); an orange dot calls to the chat.
-- «How was the conversation?» — Good or Bad, each with an optional note
-  («на положительную оценку тоже было бы здорово иметь поле ввода») — appears once
+- «How was the conversation?» — Good or Bad, one tap sends it. Until 25.12 each
+  had a field for words; the owner took it out: «оценку разговора просто без поля
+  ввода, а то лень два действия сделать». It appears once
   per conversation after 30 minutes of silence, with the same orange dot. A later
   question goes first.
 - In the Russian interface the assistant is called «AI-помощь».
+
+## Chats: several conversations (owner, 2026-12-25)
+
+The owner: «Так, а чё там нового? Я вот не вижу, чтобы там несколько чатов было
+до сих пор.» Menu → *Chats* always opens the list («да, «Чаты»»). No windows and no
+notifications: «попапов на сообщение больше не будет, будет точка оранжевая».
+
+**Files**, all in `no_backup/ai_chat`; «они в бекап не должны попадать!» is held by
+a test:
+
+- `chats/<key>.json` — one per conversation. The first key is `head` (`kind`,
+  `conversation`, `title`, `last`, `unseen`, `account`, `bound`, `gone`, `pending`,
+  `deleted`, `state`, `by`, `finish`); the list reads only it. Unknown fields and
+  entries survive a rewrite, a conversation of an unknown `kind` is neither shown
+  nor touched. The names are common with the launcher.
+- `account` — a random mark of one activation, also in `state.json`. Another one
+  means that the conversation is only read. A build with one conversation drops the
+  field; it is found again by `bound`, the prints of the token and the code.
+- `state.json.bak` — a second copy: a damaged file must not cost the access.
+- `answers/<conversation>/` — only of the open conversation.
+- The `conversation.json` of earlier builds is moved into the list. The old file
+  stays as `conversation.json.old` until the next start, and the conversation is
+  taken from it if the new file is not read.
+- A conversation without a message of the person is not kept, except when it has
+  taken over the guard of a deleted one.
+
+**Limits.** The last 50. A new one pushes out the oldest, but not the one on the
+screen, not one that waits for the server or the person, and not one with a way back.
+Only read: older than 30 days, another activation, forgotten by the server, a
+damaged file. Messages a forgotten conversation did not take go into a new one.
+
+**The settings are common.** One conversation changes them at a time: a line, held
+until the link is checked and, if needed, everything is put back. The snapshots stay
+one for the app and belong to the one that changed last:
+
+- Before the next one changes anything, the changes of the previous one are checked.
+  Not yet at work — their snapshot passes on and guards both. The link cannot be
+  checked — nothing is changed, the card stays.
+- An automatic undo tells every conversation whose batches it has undone.
+- *Undo all* is only in the one that changed last; the other has the line «Позже
+  настройки менял другой разговор. «Откатить всё» теперь там.»
+- Deleted in the middle of a change: the call that runs is finished and checked,
+  the next ones do not start, then the file goes. If the link is lost, everything is
+  put back; the app log and the open conversation say so.
+- Ten minutes for *Undo all* are counted from leaving the chats altogether.
+
+**News.** The device asks, not a conversation (owner, 26.12): «не для разговоров тогда
+спрашиваем, а для устройства. … Это сервер нам говорит, что вот в таких-то разговорах
+появилась такая-то информация. А клиент может не отправлять ID разговоров.» It asks
+while it has the key and has used the AI chat or written to L×Box; no key — no
+requests. The terms are kept by the clock in `state.json`, errors are silent.
+
+- Something is awaited (a conversation not ended, a letter): «раз в 10 минут первый раз, потом
+  попытка через 30 мин если пусто и далее раз в 2 часа» (`next_s`).
+- Nothing is awaited: at the start of the app, at most every two hours, then once a day
+  (`rest_s`).
+- It did not get through: one more try after the VPN connects, with the delay of the
+  subscriptions (`AutoUpdater.postVpnConnectedDelay`); the VPN is already connected — the
+  same delay after the failure. In the background it waits for the screen.
+- A message to an ended conversation leaves it ended, to a read-only one leaves it read only.
+- A message to a conversation deleted here is shown in the L×Box chat with the line «О
+  вашем разговоре от 21 декабря: «…»» (owner: «Да, Да, мне нравится»).
+- The ids already shown are one list for the device (`shown` in `state.json`, 60 days): a
+  deleted conversation does not bring back what has been read.
+- A deleted conversation that was not ended is ended on the server with the next question
+  (`closing`).
+- A revoked code does not erase the key. Turning the AI chat off erases it unless there are
+  letters; turning statistics off erases it always.
+
+**End conversation** — without a question; a new message opens it again. *Good* ends it
+too. Not available while the assistant works or a card waits.
+
+**Compress conversation** — a card first, then the step `compress`. Not available while
+anything waits to be sent. *Stop* leaves the step unfinished, it is repeated before the
+next message; after a restart it goes on when the conversation is opened.
+
+**The header:** back with a dot, the name, level, lock, delete, settings. The level and the
+lock stood over the message field for a day; the owner, 2026-12-26: «А чё перенесли кнопки
+выбора интеллекта и замок вниз? Как будто бы это не очень удобно.»
+
+**Commands** (owner, 2026-12-26: «давай через слэш компакт, слэш end сделаем. Может быть,
+даже с подсказками»). `/` as the first character opens a list above the message field:
+`/compact`, `/end`; it narrows while typing. No other names (owner, 2026-12-26: «если есть
+автокомплит, то алиасы не нужны»). A tap, *Send* or
+Enter runs the chosen one, the arrows choose; on `/` alone *Send* does nothing. What is not
+available is pale with the reason. A command goes neither to the conversation nor to the
+server. An unknown word, a path, words after a command are an ordinary message. Both
+actions are also in *Chats* by a long press; *Compress* opens the conversation and asks.
+
+## The L×Box chat: news and letters (owner, 2026-12-25, 2026-12-26)
+
+The owner: «да чат с владельцем закреплен сверху и удалить нельзя.»; the name: «не..
+просто L×Box и все / и писать и читать». First in *Chats*, pinned, also without the AI
+chat, not counted in the 50.
+
+**News.** The messages of the feed
+([nudges](../features/020-APP_SHELL/FUNCTIONS/nudges.md)) come here instead of a full
+screen: «да, попапов на сообщение больше не будет, будет точка оранжевая непрочитаного
+сообщения». The queue, the hours and `nudges.json` are the same; «Later» and the delay of
+«Got it» are gone. Read before the update — here without a dot. Read means it has been on
+the screen.
+
+**Letters.** A person answers. The field is closed by the button *Write*: «чтобы поле
+ввода разблокировать, включается статистика. Обязательно.» *Write* asks the server whether
+it accepts (up to 5 s), then comes the consent window; the consent turns statistics on and
+opens the field. Turning statistics off closes the field, unlinks the device and needs a new
+consent later; the draft and the letters stay.
+
+- `no_backup/ai_chat/author.json`: `head` (`kind: author`, `last`, `unseen`, `state`),
+  `agreed`, `wrote`, `open`, `closed`, `checked`, `draft`, `entries`. No backup, snapshot
+  or workspace takes it.
+- A letter is on the disk before it is on the net; letters go one by one in the order of
+  writing. After a restart the app does not send by itself, *Try again* does, with the
+  same `id`.
+- A rude letter comes back rewritten: its `text` and `note` are shown, the typed text is
+  erased. «если там грубости написаны … она переписывает сообщение нежно и показывает что
+  отправила»
+- Closed for everyone or muted: a line instead of the field, new answers still come: «Я им
+  писать могу, они мне писать не могут.»
+- The device token is one with the AI chat and outlives it while the server knows the
+  letters (`wrote`).
+- The answers are asked for with the common question of the device. No consent or never
+  written — the letters give no reason to ask.
+- Keys and links in a letter are not cut out; the app log has no text of letters.
 
 ## Writing while the assistant works (owner, 2026-12-23)
 
@@ -636,10 +793,32 @@ on 29 servers, and the card named it after the first of them.
 связь · 0,4 с · через Direct / Модель Google: отвечает · 1,2 с · через Direct / оба должны
 писать как идут». The look is by the mockups, approved by AI PM.
 
+- **Go through the L×Box server** (owner, 25.12.2026: «галка задает маршурт»). A permanent setting of *Own model*, off by default, only for services from
+  the server's list: Google, and OpenAI, OpenRouter, DeepSeek when the address typed by hand is
+  exactly theirs; never for another own address (owner: «любой урл не работает»). On: every request of a step carries
+  `own_model.via` with the key and the queue, the phone does not ask the service itself; a refusal
+  by country (`region_unsupported`, `region: true`) sends the same step by the relay, a
+  refusal there too is an error with *Try again*. Off: the key goes only to the service; a refusal
+  by country, in the chat or in *Check connection*, shows a question, its first button turns the
+  setting on and repeats the step. The key is added when a request is sent and is not in the
+  conversation file or the log. *Today: N requests* counts the
+  requests of the server too: `own_used` is the total of the step, the difference is added.
+- **Connect** asks every model that has not been checked yet (one request each). All fit: it
+  connects at once. Otherwise «Did not pass the check:» lists them with reasons, with *Restore
+  defaults*, and the button becomes *Connect anyway*: no ban. For Google without a list the text is
+  «The ones below are already chosen» instead of «Type the names by hand»: people typed the name
+  of their key there. A refusal in the chat starts with the name of the model; a refusal by country
+  has a line «Request path: via <server> · <Direction> · pool of N servers», a fact without advice.
 - **Check connection** on *Own model*: a line for the chat server and one for the model, each
   with its time and its own path. The path is added when it is known, the result does not wait
   for it. The server is not reached — the model is not asked. With a promo code the same button
   stands in the chat settings, with the line of the server only.
+  The server in a path (here and in “No connection…”) is the one the request itself went
+  through: the core's connection of the app to that host during the request, closed ones too.
+  A pool gives each connection its own server, so a separate check would name another one.
+  Not found: only the Direction is named. Of several connections (a site has several
+  addresses) it is the one that brought data. A lost request through a group names no server:
+  the core tries the next one in the same connection and keeps only the last.
 - The server answered only by the backup address — it is said. Paths: the exit, *Direct*,
   «without VPN», «past the VPN» (Proxy mode, L×Box excluded), «path unknown».
 - Proxy mode (no TUN): requests to the own model go through the app's own local proxy, like the
@@ -791,8 +970,10 @@ api ключ и указать поставщика»; «пока работае
   - The key belongs to a place: scheme, host and port. Another place → the field is empty;
     back → the key is there. Up to 10 places are kept in `own_services` of the chat file,
     erased with the chat. Redirects are not followed.
-  - An `http://` address is allowed, also of the home network; the screen warns that the key
-    goes unencrypted (owner, 2026-12-24: «да так нормально»).
+  - Only `https://` (owner, 2026-12-25: «запретим просто модель по адресу HTTP без HTTPS»;
+    before it `http://` was allowed with a warning). An `http://` address, also of the home
+    network, is refused under the field, *Connect* stays off. A model saved with it by an
+    earlier build is turned off; the address and the key stay on its screen.
   - `GET {address}/models` with the key, when the address and the key are entered (for
     Google, when *Models* is opened). 404 → `/v1` and `/v1beta/openai` of the same host; the
     one that answered is put into the field. `supported_parameters` without `tools` and
@@ -961,6 +1142,37 @@ checked on it:
   no connection to the assistant after its changes.» Edits made while that notice is on
   the screen → «Undo» first shows the warning. The app was killed during a batch and
   the settings cannot be compared → the next batch counts as edited.
+- Up to 50 servers go with their bodies, more — a short line for each, none is left out: name, type,
+  address and state. The order is the owner's, 25.12: servers, Directions, folders, chains and auto
+  groups, subscriptions; inside a kind the enabled ones first. Disabled members of folders are in the
+  list too. What does not fit into the step (1.5 MB) goes short; if that is not enough, disabled
+  servers leave the list first and are counted by source in `servers.not_listed[]` (`source`,
+  `source_id`, `count`, `enabled`). Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
+- `"full": true` in the server's `request` item: it takes all the servers with their bodies, keys as
+  labels. The owner, 25.12: the client does not cut information, saving tokens is the server's task.
+  A subscription on a public site (the same list as for links, no key in the link) has an open `url`,
+  `bodies: false` and no bodies: the server reads the file itself. A subscription of more than 500
+  servers from another source gives only the enabled ones and those in the config, the rest as a number in
+  `not_listed[]`, and its link goes open (the owner, 25.12: "it is 100% some public file"), without a name and
+  password in the address; 500 servers or fewer — hidden. The link is open in this list only: in the
+  short view, messages, logs and API answers it is hidden. The keys are hidden 25 servers at a time, the
+  window stays alive (3000 servers: the longest stop is 22 ms on a Mac; not measured on a phone).
+- Each server says what became of it: `enabled` (itself and its source), `off_by`
+  (`server`, `source`, `both`), `off_reason` (the words of the core, if the app switched it off),
+  `in_config` (`true`, `false`; `null` — unknown: there is no config yet),
+  `not_in_config_because[]`. `servers.config_stale` — the settings are newer than the built config.
+  Each Direction carries `exit_count`, `exits` (up to 20 tags; all of
+  them in `GET /directions/{tag}`), `exits_from` (`core` — the running
+  config, `config` — the last built one, with the VPN off), `config_stale` and `auto_selected`, the
+  same as in `GET /directions`; not known is `null`, not zero.
+  The owner, 25.12: it was not clear whether a server is on and would get into the build.
+- With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
+  `servers_in_settings` counts the servers in the settings.
+- The app was closed during reads: when the person opens the chat screen they go on by
+  themselves, only if allowed without a question and the conversation is younger than 30 days,
+  with a line above. A change is never repeated, the model is told to read the state.
+  They wait for the button if the same answer has a change after them: opening the chat is not
+  a permission for it. Going on by itself does not remember a consent for the conversation.
 - It outlives «Undo all» done to a later state, the 10 minutes after leaving and a
   new conversation, for 24 hours at most. A new conversation does not know the runs
   of the old one, they are not reported. Turning the chat off removes it.
@@ -1049,6 +1261,16 @@ loaded, the VPN restarted with the previous servers, and the assistant said «ap
   do it on update; `/action/refresh-subs` does, by that setting. The config is marked as
   outdated and is rebuilt on the way back to the home screen or at Start, without a banner.
   After `rebuild-config` with the VPN on the banner «Config changed» is shown.
+
+## The journal of a batch (AI PM, 2026-12-24)
+
+A person on rc.6 got five reads from the server, and no results came back; the app log could not
+tell why. Now every batch leaves lines `[ai-chat] batch <id>: …`: received (how many, reads or
+changes), refused or not started and why, waits for the card, started, finished (how many are ok),
+interrupted (Stop, a new message, a new conversation, the chat turned off, the app closed), the
+results are delivered or wait for the server. Never the calls, their bodies or the answers.
+A file of the chat that cannot be read leaves an error line: the chat is off then, the code and
+the key are lost.
 
 ## The Debug API follows the screens (owner, 2026-12-23)
 

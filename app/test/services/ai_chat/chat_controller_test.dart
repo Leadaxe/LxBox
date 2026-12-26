@@ -10,6 +10,8 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/tunnel_status.dart';
+import 'package:lxbox/models/debug_entry.dart' show DebugSource;
+import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/ai_chat/batch_parts.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/chat_client.dart';
@@ -25,20 +27,24 @@ import 'package:lxbox/services/snapshots/snapshot_service.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
+import 'chat_store_fixture.dart';
 
 /// Помнит всё, что записывали: так видно состояние посреди работы.
 class _Store extends AiChatStore {
   _Store(super.dir);
   final written = <String>[];
   @override
-  Future<void> writeConversation(String? json) {
-    if (json != null) written.add(json);
-    return super.writeConversation(json);
+  Future<void> writeChat(String key, String json) {
+    written.add(json);
+    return super.writeChat(key, json);
   }
 }
 
 /// Приложение под откатом: помнит, что с ним делали.
 class _System extends AiStepSystem {
+  @override
+  Future<bool> has(String name) async => true;
+
   final log = <String>[];
   bool network = true;
   String print = 'p1';
@@ -275,7 +281,7 @@ void main() {
         'done': false,
       };
   Future<void> until(bool Function() ok) async {
-    for (var i = 0; i < 400 && !ok(); i++) {
+    for (var i = 0; i < 4000 && !ok(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(ok(), isTrue);
@@ -302,7 +308,7 @@ void main() {
 
   Map event(int i) => (sent[i]['events'] as List).single as Map;
   Future<void> idle() async {
-    for (var i = 0; i < 400 && chat.busy; i++) {
+    for (var i = 0; i < 4000 && chat.busy; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.busy, isFalse);
@@ -505,7 +511,7 @@ void main() {
       });
 
       test('сервер замолчал посреди шага: срок один на все повторы', () async {
-        stepLimit = const Duration(milliseconds: 300);
+        stepLimit = const Duration(milliseconds: 1500);
         addTearDown(() => stepLimit = const Duration(seconds: 150));
         chat = create();
         await activated();
@@ -516,7 +522,8 @@ void main() {
         };
         final clock = Stopwatch()..start();
         await chat.send('x');
-        expect(clock.elapsedMilliseconds, inInclusiveRange(290, 590));
+        // Свой срок у каждого повтора дал бы не меньше трёх секунд.
+        expect(clock.elapsedMilliseconds, inInclusiveRange(1490, 2990));
         // На медленной машине повтор успевает начаться за миг до срока.
         expect(sent.length, inInclusiveRange(2, 3));
         expect(chat.entries.whereType<AiNoticeEntry>().last.kind,
@@ -574,7 +581,7 @@ void main() {
     test('правка своего сервера — без вопроса, ключ на новый адрес — с ним',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       const key = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=';
       Map<String, Object?> body(String k, String server, int mtu) => {
             'raw': jsonEncode({
@@ -625,7 +632,7 @@ void main() {
     test('ссылка на сервер: прежний хост — без вопроса, чужой — с ним',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       const uuid = '11111111-2222-4333-8444-555555555555';
       const link = 'vless://$uuid@node.example.com:443?security=tls'
           '&sni=node.example.com#N';
@@ -702,15 +709,18 @@ void main() {
         expect(calls, asks ? isEmpty : ['POST /subs']);
         final e = chat.entries.whereType<AiRunEntry>().last;
         expect(e.state, asks ? AiCardState.waiting : AiCardState.done);
-        // Куда ушёл ключ, видно и без вопроса.
-        expect(e.labels.usesOf('/subs', {'input': link}).single.host, 'evil:443');
+        // Куда ушёл ключ, видно и без вопроса. Замочек открыт — ссылка ушла
+        // открыто, меток в ней нет.
+        expect([
+          for (final u in e.labels.usesOf('/subs', {'input': link})) u.host,
+        ], p.bypass ? isEmpty : ['evil:443']);
       });
     }
 
     test('ключ приложения — с вопросом, присланная человеком ссылка — без',
         () async {
       await activated();
-      await chat.setPermissions(const AiPermissions(bypass: false));
+      await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
       await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
       replies = [says('ok')];
       await chat.send('add https://sub.example.com/private/abc');
@@ -1163,6 +1173,67 @@ void main() {
       expect(calls, isEmpty);
     });
 
+    group('журнал пачки: что с ней стало, без содержимого', () {
+      List<String> log() => [
+            for (final e
+                in AppLog.I.entriesForSource(DebugSource.app).reversed)
+              if (e.message.startsWith('[ai-chat] batch b1: '))
+                e.message.substring('[ai-chat] batch b1: '.length),
+          ];
+
+      test('принята, выполнена, доставлена', () async {
+        AppLog.I.clear();
+        await activated();
+        replies = [runs([c('GET /state'), c('GET /rules')]), says('ok')];
+        await chat.send('a');
+        expect(log(), [
+          'received, 2 reads',
+          'started, 2 reads',
+          'finished, 2 of 2 ok',
+          'the results are delivered',
+        ]);
+      });
+
+      test('ждала карточку, отменена; снята новым сообщением', () async {
+        AppLog.I.clear();
+        await activated();
+        await chat.setPermissions(
+            const AiPermissions(bypass: false, change: false, api: false));
+        replies = [runs([c('POST /rules', {'secret': 'S3CRET'})]), says('ok')];
+        await chat.send('a');
+        await chat.cancelRun(chat.entries.whereType<AiRunEntry>().single);
+        expect(log(), [
+          'received, 1 calls with changes',
+          'waits for the card, 1 calls with changes',
+          'cancelled at the card',
+        ]);
+        AppLog.I.clear();
+        replies = [runs([c('GET /state')]), says('ok')];
+        await chat.send('b');
+        await chat.send('c');
+        expect(log().last, 'the card is dropped: a new message');
+        expect([for (final e in AppLog.I.entries) e.message].join(),
+            isNot(contains('S3CRET')));
+      });
+
+      test('чат выключили посреди чтений', () async {
+        AppLog.I.clear();
+        await activated();
+        final hold = Completer<void>();
+        onApi = (_) => hold.future;
+        replies = [runs([c('GET /state')]), {'ok': true}];
+        unawaited(chat.send('a'));
+        await until(() => calls.isNotEmpty);
+        expect(await chat.turnOff(), isTrue);
+        hold.complete();
+        await until(() => log().length > 3);
+        expect(log().skip(2), [
+          'interrupted: the chat is turned off',
+          'finished, 1 of 1 ok, the conversation is gone',
+        ]);
+      });
+    });
+
     test('чтение ждёт кнопки, отмена уходит серверу', () async {
       await activated(bypass: false);
       await chat.setPermissions(const AiPermissions(bypass: false, api: false));
@@ -1370,7 +1441,7 @@ void main() {
           unawaited(chat.send('other'));
         };
         await chat.send('do');
-        for (var i = 0; i < 100 && sent.length < 2; i++) {
+        for (var i = 0; i < 4000 && sent.length < 2; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         await idle();
@@ -1469,7 +1540,7 @@ void main() {
       final run = chat.approveRun(chat.entries.last as AiRunEntry);
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -1490,7 +1561,7 @@ void main() {
       replies = [says('ok')];
       await chat.retry();
       await idle();
-      for (var i = 0; i < 100 && sent.isEmpty; i++) {
+      for (var i = 0; i < 4000 && sent.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       expect(calls, isEmpty);
@@ -1508,12 +1579,12 @@ void main() {
         return hold.future;
       };
       final talk = chat.send('do');
-      for (var i = 0; i < 100 && calls.isEmpty; i++) {
+      for (var i = 0; i < 4000 && calls.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -1974,11 +2045,11 @@ void main() {
         expect([for (final e in cards()) e.undone], [true, true]);
       });
 
-      test('новый разговор: правило прошлого всё ещё не действует', () async {
+      test('разговор удалён: его правило всё ещё не действует', () async {
         await bad();
         replies = [rule('b1'), says('ok')];
         await chat.send('do');
-        chat.newConversation();
+        chat.deleteChat(chat.chatId!);
         clock = clock.add(const Duration(minutes: 1));
         await reopen();
         expect(system.log, isNot(contains('delete ai_step')));
@@ -2292,8 +2363,7 @@ void main() {
       final hold = Completer<void>();
       system.hold = hold.future;
       final undo = chat.undoAll();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      expect(chat.phase, AiGuardPhase.restoring);
+      await until(() => chat.phase == AiGuardPhase.restoring);
       await chat.declineData(chat.entries.whereType<AiDataEntry>().last);
       hold.complete();
       await undo;
@@ -2619,7 +2689,7 @@ void main() {
         expect(card().undone, isTrue);
       });
 
-      test('уходит с новым разговором и через 10 минут после ухода', () async {
+      test('уходит через 10 минут после ухода', () async {
         await activated();
         replies = [change(), says('ok')];
         await chat.send('do');
@@ -2636,9 +2706,21 @@ void main() {
         await reopen();
         expect(chat.offersUndo(card()), isFalse);
         expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
-        system.log.clear();
+      });
+
+      test('новый разговор его не забирает, удаление забирает', () async {
+        await activated();
+        replies = [change(), says('ok')];
+        await chat.send('do');
+        final id = chat.chatId!;
+        final e = card();
         chat.newConversation();
-        expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
+        expect([chat.canUndo, chat.offersUndo(e)], [false, true]);
+        system.log.clear();
+        await chat.openChat(id);
+        expect(chat.canUndo, isTrue);
+        chat.deleteChat(id);
+        expect(system.log, contains('delete ai_start'));
       });
     });
 
@@ -2919,6 +3001,114 @@ void main() {
       expect(event(1)['type'], 'results');
     });
 
+    test('сервер просит все серверы — и после перезапуска тоже', () async {
+      await activated();
+      await store.write((await store.read())
+          .copyWith(permissions: const AiPermissions(bypass: false, config: false)));
+      await restart();
+      replies = [
+        {
+          'items': [
+            {'type': 'request', 'what': ['config'], 'why': '', 'full': true},
+          ],
+          'done': false,
+        },
+      ];
+      await chat.send('x');
+      expect((chat.entries.last as AiDataEntry).allServers, isTrue);
+      await restart();
+      expect((chat.entries.last as AiDataEntry).allServers, isTrue);
+    });
+
+    group('закрыли посреди чтений', () {
+      Future<void> closed(String call,
+          {AiPermissions? then, Map<String, Object?>? reply}) async {
+        await activated();
+        replies = [reply ?? runs([c(call)]), says('ok')];
+        await chat.send('x');
+        await chat.saved;
+        await store.writeConversation(store.written
+            .firstWhere((w) => w.contains('"state":"running"'), orElse: () {
+          // Карточка данных на диск до ответа не ложится: прервать её там.
+          final j = jsonDecode(store.written.last) as Map<String, dynamic>;
+          final all = j['entries'] as List;
+          final at = all.indexWhere((e) => (e as Map)['t'] == 'data');
+          (all[at] as Map)['state'] = 'running';
+          all.removeRange(at + 1, all.length);
+          return jsonEncode(j);
+        }));
+        if (then != null) {
+          await store.write((await store.read()).copyWith(permissions: then));
+        }
+        calls.clear();
+        sent.clear();
+        chat.dispose();
+        chat = create();
+        await chat.open();
+      }
+
+      test('вернулись в чат — идут дальше сами, и это видно', () async {
+        await closed('GET /state');
+        expect(calls, isEmpty); // само открытие приложения ничего не читает
+        replies = [says('done')];
+        await chat.resumeReads();
+        expect(calls, ['GET /state']);
+        expect((sent.single['events'] as List).single['type'], 'results');
+        final at = chat.entries.indexWhere((e) => e is AiResumedEntry);
+        expect((chat.entries[at + 1] as AiRunEntry).state, AiCardState.done);
+        expect((chat.entries.last as AiAnswerEntry).text, 'done');
+        // Второй раз — нечего; строка переживает перезапуск.
+        await chat.resumeReads();
+        expect(calls, hasLength(1));
+        await restart();
+        expect(chat.entries.whereType<AiResumedEntry>(), hasLength(1));
+      });
+
+      test('читать без вопроса не разрешено — ждёт человека', () async {
+        await closed('GET /state',
+            then: const AiPermissions(bypass: false, api: false));
+        await chat.resumeReads();
+        expect([calls, sent], [isEmpty, isEmpty]);
+        expect((chat.entries.last as AiRunEntry).state, AiCardState.waiting);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+      });
+
+      test('за чтением стоит изменение — ждёт кнопки', () async {
+        await closed('GET /state', reply: {
+          'items': [
+            {'type': 'run', 'id': 'b1', 'calls': [c('GET /state')]},
+            {'type': 'run', 'id': 'b2', 'calls': [c('POST /rules', {'a': 1})]},
+          ],
+          'done': false,
+        });
+        await chat.resumeReads();
+        expect([calls, sent], [isEmpty, isEmpty]);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+        // Кнопку нажал человек — дальше идёт всё, как обычно.
+        replies = [says('done')];
+        await chat.approveRun(chat.entries.last as AiRunEntry);
+        expect(calls.where((x) => x.startsWith('GET /state')), isNotEmpty);
+      });
+
+      test('данные ушли сами — согласие на разговор не запомнено', () async {
+        await closed('', reply: asks(['logs']));
+        replies = [says('done')];
+        await chat.resumeReads();
+        expect(event(0)['type'], 'data');
+        await chat.setPermissions(const AiPermissions(bypass: false, logs: false));
+        replies = [asks(['logs'])];
+        await chat.send('more');
+        expect((chat.entries.last as AiDataEntry).state, AiCardState.waiting);
+      });
+
+      test('изменения сами не повторяются', () async {
+        await closed('POST /rules');
+        await chat.resumeReads();
+        expect(calls.where((x) => x.startsWith('POST')), isEmpty);
+        expect(chat.entries.whereType<AiResumedEntry>(), isEmpty);
+      });
+    });
+
     test('закрыли посреди изменений: не повторяются, модель узнаёт', () async {
       await activated();
       replies = [runs([c('POST /rules', {'a': 1})]), says('ok')];
@@ -2938,7 +3128,8 @@ void main() {
           ['results', 0]);
     });
 
-    test('новый разговор, выключение и 30 дней стирают', () async {
+    test('новый разговор прежний не стирает, 30 дней — только чтение, '
+        'выключение стирает все', () async {
       Future<void> talk() async {
         await activated();
         replies = [says('ok')];
@@ -2950,13 +3141,18 @@ void main() {
       await talk();
       chat.newConversation();
       await chat.saved;
-      expect(await store.readConversation(), isNull);
+      expect([chat.entries, chat.chats.length], [isEmpty, 1]);
+      expect(await store.readHeads(), hasLength(1));
 
+      clock = clock.add(const Duration(minutes: 1));
       await talk();
       clock = clock.add(const Duration(days: 31));
       await restart();
-      expect(chat.entries, isEmpty);
+      expect(chat.chats, hasLength(2));
+      expect([chat.entries.length, chat.readOnly, chat.canWrite],
+          [2, AiReadOnly.old, false]);
 
+      chat.newConversation();
       replies = [says('ok'), <String, Object?>{'ok': true}];
       await chat.send('x');
       await chat.setPermissions(
@@ -3004,8 +3200,8 @@ void main() {
       expect(chat.unseen, isTrue);
 
       replies = [{'items': <Object?>[], 'done': true}];
-      expect(await chat.rate(card, good: false, note: ' slow '), isTrue);
-      expect(event(1), {'type': 'rating', 'value': 'bad', 'note': 'slow'});
+      expect(await chat.rate(card, good: false), isTrue);
+      expect(event(1), {'type': 'rating', 'value': 'bad'});
       expect(card.good, isFalse);
       replies = [says('ok')];
       await chat.send('y');
@@ -3121,7 +3317,18 @@ void main() {
   });
 
   test('права по умолчанию и чтение прежнего файла', () async {
+    AppLog.I.clear();
     expect((await store.read()).permissions.bypass, isTrue);
+    expect(AppLog.I.entries, isEmpty, reason: 'файла ещё нет — не ошибка');
+    for (final broken in ['{"token":"SECRET', '[]']) {
+      await store.dir.create(recursive: true);
+      await store.file.writeAsString(broken);
+      AppLog.I.clear();
+      expect((await store.read()).active, isFalse);
+      expect(AppLog.I.entries.single.message,
+          allOf(contains('the file of the chat'), isNot(contains('SECRET'))));
+    }
+
     final p = AiPermissions.fromJson({'bypass': false, 'logs': false});
     expect([p.bypass, p.logs, p.config, p.change, p.api, p.keys],
         [false, false, true, true, true, false]);
