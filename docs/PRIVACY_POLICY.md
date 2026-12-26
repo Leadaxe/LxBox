@@ -248,6 +248,33 @@ The history of checks is kept in memory until the app restarts.
 **Speed tests.** A test file is downloaded from the endpoint you select to
 measure throughput.
 
+**Diagnostics tools.** Each request is sent when you press the button of the tool or
+when the AI chat runs the tool for you; *Exact time* asks as soon as you open it.
+
+| Tool | What is sent | Who receives it |
+|---|---|---|
+| Which server opens it | A request to the site you typed | The site: directly, past the VPN, and, with the VPN on, through each server of the group, up to 20 |
+| Which rule set holds it | The name of the site, only when a set does not have the name but has conditions by IP address, or was not read in full. Nothing for an IP address | With the VPN on, the DNS of the VPN; with the VPN off, the DNS of the phone. If the DNS gave only FakeIP addresses, also Cloudflare |
+| DNS and WHOIS | The name of the site or the IP address you typed | The DNS server of the phone's network, past the VPN; the DNS of the VPN, when it is on; the DNS server named on the screen (Cloudflare unless you change it); the registry of the domain zone (the last two or three parts of the name) or of the address. If the DNS answers differ, the address from the answer also gets a connection on port 443 with the name of the site, to look at its certificate |
+| Exact time | A request for the time, without names of sites | `time.cloudflare.com`, then `time.google.com` and `pool.ntp.org`; if they do not answer, `www.cloudflare.com`, `www.google.com` and `ya.ru` |
+| NAT and UDP | A STUN request | The STUN server chosen on the screen, `stun.l.google.com` by default |
+| Network quality | Test traffic | The test server chosen on the screen, Apple by default |
+
+The app finds the registry through IANA (`data.iana.org`, `whois.iana.org`), which may
+receive the zone, for example `ru`. Each receiving server sees the IP address the
+request came from. With the VPN on, the requests go through it by your rules, except
+those marked "past the VPN". They also go past it when L×Box is excluded from the VPN
+or works as a proxy without a tunnel.
+
+When the AI chat runs a tool, the result goes to the L×Box chat server. With the VPN on,
+the AI chat by default does not contact the site directly or ask the DNS of the phone's
+network; it turns such a comparison on at your request.
+
+*WireGuard keys* and *UUID* are made on the phone and nothing is sent. The screen does
+not save them. When the AI chat makes a private key or a UUID, it is kept on the phone
+with that conversation, and the L×Box chat server receives a label instead of it; it
+receives the public key as it is.
+
 **AI assistants.** On Android 16 and newer you can let a system assistant call
 L×Box functions — **off by default**. With *AI assistant control* on, the
 assistant you talk to receives what it asks for: the names of servers,

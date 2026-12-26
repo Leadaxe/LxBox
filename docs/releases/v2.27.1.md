@@ -23,7 +23,13 @@
 ## ✨ Added
 
 - **Address check** in Diagnostics: type a site or an IP address with the VPN on and press **Check the site**. You see which rule takes it, because of which rule set, which other sets hold it, through which Direction and server it goes, and whether it opens. At the **Route** depth the site is not opened. You can pick an app too. It replaces the URL check, and the AI chat can use it.
-- **Tools in Diagnostics**, now a list instead of tabs. **Which server opens it** tries a site through your servers; the selected one does not change. **Which rule set holds it** looks for a site or an IP in the downloaded sets. **DNS and WHOIS** puts the answers of the network, of the VPN and of a chosen server side by side and names the owner. **Exact time** shows how far the phone's clock is off. **WireGuard keys** and **UUID** make new keys, and these screens save them nowhere. The AI chat can use the tools too; a key it makes stays in that conversation on the phone until you delete it.
+- **Six new tools in Diagnostics**, which is now a list instead of tabs:
+  - **Which server opens it:** one site is tried directly and, with the VPN on, through up to 20 servers of a group; the chosen server stays;
+  - **Which rule set holds it:** every downloaded rule set with the site or IP address, and the rules that use it;
+  - **DNS and WHOIS:** the answers of the phone's network, of the VPN and of a DNS server you choose, side by side, and what the registry says about the owner; the site name goes to all of them, also past the VPN;
+  - **Exact time:** how far the phone's clock is off; with 30 seconds or more some servers do not connect;
+  - **WireGuard keys** and **UUID:** made on the phone; the screen saves them nowhere. A key made by the AI chat stays in that conversation on the phone, our server gets a label instead of it.
+  - The AI chat can use all of them. With the VPN on, the AI chat by default does not contact the site directly or ask the DNS of the phone's network; it turns such a comparison on at your request. **STUN [UDP]** is now **NAT and UDP**, **Path MTU** is now **Packet size**.
 - **Chats** in the menu: several conversations with the AI chat side by side. An orange dot shows where something is new. The conversation you had is kept.
 - **`/end` and `/compact`** in a conversation: type `/` and pick a command. `/end` closes it, a new message opens it again; a compacted one costs less, and the messages stay on the screen. The same is in **Chats** by a long press.
 - **L×Box chat**, first in **Chats**: our news instead of pop-up screens, and a place to write to us. To write, you agree to usage statistics. An AI checks the message and rewrites rude words, a person answers.
@@ -69,7 +75,13 @@
 ## ✨ Добавлено
 
 - **«Проверка адреса»** в «Диагностике»: введите сайт или IP-адрес при включённом VPN и нажмите «Проверить». Видно, какое правило сработает, из-за какого набора, в каких ещё наборах он есть, через какое направление и сервер пойдёт и открывается ли сайт. На глубине «Маршрут» сайт не открывается. Можно выбрать и приложение. Она заменяет «Проверку URL», и AI-чат умеет ею пользоваться.
-- **Инструменты в «Диагностике»**, теперь это список вместо вкладок. **«Через какой сервер открывается»** пробует сайт через ваши серверы, выбранный не меняется. **«В каком наборе правил»** ищет сайт или IP в скачанных наборах. **«DNS и WHOIS»** ставит рядом ответы сети, VPN и выбранного сервера и называет владельца. **«Точное время»** показывает, насколько ошибаются часы телефона. **«Ключи WireGuard»** и **«UUID»** создают новые ключи, эти экраны их нигде не сохраняют. AI-чат тоже умеет пользоваться инструментами; созданный там ключ хранится в этом разговоре на телефоне, пока вы его не удалите.
+- **Шесть новых инструментов в «Диагностике»**, она теперь список, а не вкладки:
+  - **«Через какой сервер открывается»:** сайт пробуется напрямую, а при включённом VPN и через серверы группы, до 20; выбранный сервер не меняется;
+  - **«В каком наборе правил»:** все скачанные наборы, где есть сайт или IP-адрес, и правила, которые их используют;
+  - **«DNS и WHOIS»:** рядом ответы сети телефона, VPN и выбранного вами DNS-сервера, и что о владельце говорит реестр; имя сайта получают они все, в том числе мимо VPN;
+  - **«Точное время»:** насколько ошибаются часы телефона; при 30 секундах и больше часть серверов не подключается;
+  - **«Ключи WireGuard»** и **UUID:** создаются на телефоне, экран их нигде не сохраняет. Ключ, созданный AI-чатом, остаётся в этом разговоре на телефоне, наш сервер вместо него получает метку.
+  - AI-чат умеет пользоваться всеми. При включённом VPN AI-чат по умолчанию не обращается к сайту напрямую и к DNS сети телефона; такое сравнение он включает по вашей просьбе. **STUN [UDP]** теперь называется **«NAT и UDP»**, **Path MTU** — **«Размер пакета»**.
 - **«Чаты» в меню:** несколько разговоров с AI-чатом рядом. Оранжевая точка показывает, где новое. Ваш прежний разговор сохранится.
 - **Команды `/end` и `/compact`** в разговоре: наберите `/` и выберите. `/end` заканчивает его, новое сообщение откроет снова; сжатый стоит дешевле, а переписка на экране остаётся. То же есть в «Чатах» по долгому нажатию.
 - **Чат «L×Box»**, первый в «Чатах»: наши новости вместо всплывающих окон и место, где можно написать нам. Чтобы писать, нужно согласие на статистику использования. ИИ проверяет сообщение и переписывает грубое, отвечает человек.
