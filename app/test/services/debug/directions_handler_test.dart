@@ -16,6 +16,7 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/direction_facts.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -135,6 +136,50 @@ void main() {
     expect((await got())['vpn-1'], [60, 'config', 50, null]);
   });
 
+  test('ответ GET уходит обратно в PATCH и POST: сведения о работе '
+      'пропускаются и не хранятся', () async {
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      SettingsStorage.configDirty = false;
+      home.dispose();
+    });
+    final config = jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'vpn-1', 'outbounds': ['vpn-1-auto', 'nl']},
+      ],
+    });
+    home
+      ..debugSetConfigRaw(config)
+      ..debugSetCcGroups([
+        const CcGroup(
+            tag: 'vpn-1', type: 'Selector', selectable: true,
+            selected: 'vpn-1-auto', isExpand: false, items: []),
+      ]);
+    Future<List<Object?>> stored() async =>
+        (await SettingsStorage.exportRaw())['directions'] as List;
+    for (final on in [true, false]) {
+      home.debugSeedNodeState(
+          group: 'vpn-1', activeNode: 'vpn-1-auto', tunnelUp: on);
+      if (on) home.debugSetRunningConfigRaw(config);
+      SettingsStorage.configDirty = true;
+      final shown =
+          asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
+      expect({...shown.keys}.intersection(kDirectionFacts),
+          on ? kDirectionFacts : kDirectionFacts.difference({'auto_selected'}));
+      final before = jsonEncode(await stored());
+      await directionsHandler(
+          req('PATCH', '/directions/vpn-1', body: shown), ctx());
+      expect(jsonEncode(await stored()), before);
+      await directionsHandler(
+          req('POST', '/directions', body: {...shown, 'tag': 'copy-$on'}), ctx());
+      final copy = (await stored()).last as Map;
+      expect(copy['tag'], 'copy-$on');
+      expect({...copy.keys}.intersection(kDirectionFacts), isEmpty);
+    }
+  });
+
   test('auto_selected: выбран ли автоузел; не знаем — поля нет', () async {
     final home = HomeController();
     DebugRegistry.I.home = home;
@@ -166,14 +211,6 @@ void main() {
     expect(await got(), ['absent', 'absent']);
     groups(['vpn-1-auto']);
     expect(await got(), [true, true]);
-    // Ответ целиком можно прислать обратно: сведения о работе не правятся.
-    SettingsStorage.configDirty = true;
-    final shown = asMap(await directionsHandler(req('GET', '/directions/vpn-1'), ctx()));
-    expect(shown.keys, contains('auto_selected'));
-    final back = asMap(await directionsHandler(
-        req('PATCH', '/directions/vpn-1', body: {...shown, 'config_stale': true}), ctx()));
-    expect(back['label'], shown['label']);
-    SettingsStorage.configDirty = false;
     groups(['nl']);
     expect(await got(), [false, false]);
     home.debugSeedNodeState(group: 'vpn-1', activeNode: 'nl', tunnelUp: false);
