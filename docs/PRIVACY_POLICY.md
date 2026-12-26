@@ -240,6 +240,11 @@ chosen server to a preset address (for example `ipinfo.io`) so you can see what
 that server's exit looks like from outside. It runs only when you press the
 button, and the response is shown to you verbatim.
 
+**Address check.** When you press *Check the site*, or when the AI chat runs the check for
+you, the name of the site goes to the DNS servers from your VPN settings, and the site gets
+a request by your routing rules. At the *Route* and *DNS* depths no request goes to the site.
+The history of checks is kept in memory until the app restarts.
+
 **Speed tests.** A test file is downloaded from the endpoint you select to
 measure throughput.
 
