@@ -2017,13 +2017,16 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 |---|---|---|
 | `GET /diagnostics/targets` | — | готовые адреса: `url_checks`, `stun_servers`, `network_quality_configs`, `speed_test_servers`, `speed_test_streams`, `path_mtu_target` |
 | `POST /diagnostics/url-check` | `{url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}` | `{ok, failed_at, findings, stages, reply}` — как адрес проходит через работающее ядро |
-| `POST /diagnostics/route` | `{url, app?, udp?}` | куда пойдёт адрес, сайт не открывается: `{outcome, dns, rule, route, path, rule_set, rule_sets, findings}`. `rule_set` — набор, из-за которого сработало правило, `rule_sets` — все наборы, где лежит адрес; `rule.final` — ни одно правило не сработало. Без VPN — `outcome: vpn_off` |
+| `POST /diagnostics/route` | `{url, app?, udp?}` | куда пойдёт адрес, сайт не открывается: `{outcome, dns, rule, route, path, rule_set, rule_sets, findings}`. `rule_set` — набор, из-за которого сработало правило, `rule_sets` — все наборы, где лежит адрес; `rule.final` — ни одно правило не сработало. `rule.index` — место в конфиге ядра, а не в `GET /rules`. `findings`: `rule_not_evaluated: <причина>: <правило>`. Без VPN — `outcome: vpn_off` |
 | `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
 | `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
 | `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
 
 - `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
   выход, без соединения, `dns` — какой сервер ответил и что.
+- `/diagnostics/route` — когда нужны правило, набор, сервер и адрес от DNS: ответ
+  готовый, сайт не открывается. `url-check` с `depth: route` — когда нужны этапы
+  теста соединения.
 - `udp` — маршрут для UDP (звонки, игры), только `route` и `dns`; `url` может
   быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
 - `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —

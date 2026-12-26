@@ -226,7 +226,9 @@ Future<Map<String, Object?>> _route(DebugRequest req, DebugContext ctx) async {
     'rule_sets': r.ruleSets,
     'findings': [
       for (final x in r.notEvaluated)
-        'rule_not_evaluated: ${x.rule}: ${x.reason}',
+        // Причина раньше: имя сети Wi-Fi в тексте правила чат прячет до конца
+        // строки.
+        'rule_not_evaluated: ${x.reason}: ${x.rule}',
     ],
     'error': r.error,
     'advice': got == null ? 'Turn the VPN on: the core decides.' : '',

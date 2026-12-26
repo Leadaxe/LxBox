@@ -107,7 +107,7 @@ void main() {
       'route': {'direction': 'vpn-1', 'exit': 'nl', 'direct': false, 'blocked': false},
       'path': [{'tag': 'vpn-1', 'type': ''}, {'tag': 'nl', 'type': ''}],
       'rule_set': 'yt', 'rule_sets': ['yt', 'wide'],
-      'findings': ['rule_not_evaluated: protocol=quic: unknown'],
+      'findings': ['rule_not_evaluated: unknown: protocol=quic'],
       'error': '', 'advice': '',
     });
   });
