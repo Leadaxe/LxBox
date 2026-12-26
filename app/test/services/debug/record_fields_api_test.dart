@@ -180,8 +180,9 @@ void main() {
     expect(next['strategy']['interval'], '5m');
     expect(next['strategy']['tolerance'], 70);
     final reset = await call('PATCH', '/groups/Top', {
-      'strategy': {'interval': null},
+      'strategy': {'interval': null, 'mode': null},
     });
+    expect(reset['strategy']['mode'], 'failover');
     expect(reset['strategy']['interval'], '15m');
     expect(reset['strategy']['tolerance'], 70);
     expect(next['members'].last, {'type': 'direction', 'tag': 'europe'});

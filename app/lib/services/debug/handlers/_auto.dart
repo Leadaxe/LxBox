@@ -1,4 +1,4 @@
-import '../../../models/direction.dart' show StickyHashKey, UrltestMode;
+import '../../../models/direction.dart' show StickyHashKey, UrltestMode, kNewAutoMode;
 import '../../core_duration.dart';
 import '../contract/errors.dart';
 import '_body.dart';
@@ -20,7 +20,8 @@ const kStrategyFields = {
 /// значение — 400: чтение записи терпимо и молча взяло бы умолчание. `null` —
 /// вернуть умолчание.
 Map<String, dynamic> strategyPatch(
-    Object? raw, Map<String, dynamic> current, String at) {
+    Object? raw, Map<String, dynamic> current, String at,
+    {UrltestMode newMode = kNewAutoMode}) {
   if (raw is! Map) {
     throw BadRequest('field "$at" must be object, got ${raw.runtimeType}');
   }
@@ -54,6 +55,10 @@ Map<String, dynamic> strategyPatch(
         }
     }
   }
-  return {...current, ...raw.cast<String, dynamic>()}
-    ..removeWhere((_, v) => v == null);
+  return {
+    ...current,
+    ...raw.cast<String, dynamic>(),
+    // Режим по умолчанию — у нового автовыбора, а не у записи без `mode`.
+    if (raw.containsKey('mode') && raw['mode'] == null) 'mode': newMode.wire,
+  }..removeWhere((_, v) => v == null);
 }

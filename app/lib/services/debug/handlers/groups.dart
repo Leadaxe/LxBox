@@ -137,7 +137,8 @@ Future<LinkGroup> _applied(
     enabled: fieldBool(body, 'enabled'),
     params: body.containsKey('strategy')
         ? autoSelectParamsFromStrategy(strategyPatch(
-            body['strategy'], autoSelectParamsToStrategy(g.params), 'strategy'))
+            body['strategy'], autoSelectParamsToStrategy(g.params), 'strategy',
+            newMode: kLinkGroupDefaultParams.mode))
         : null,
   );
   if (!body.containsKey('members')) return next;
