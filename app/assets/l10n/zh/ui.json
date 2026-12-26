@@ -5085,6 +5085,60 @@
   "Address from DNS": {
     "value": "DNS 返回的地址"
   },
+  "The site refused: %d": {
+    "value": "网站拒绝：%d"
+  },
+  "Site error: %d": {
+    "value": "网站错误：%d"
+  },
+  "Failed at the step “%s”": {
+    "value": "在“%s”步骤失败"
+  },
+  "Opens · HTTP %d · %d ms": {
+    "value": "可以打开 · HTTP %d · %d 毫秒"
+  },
+  "under 1 ms": {
+    "value": "不到 1 毫秒"
+  },
+  "from cache": {
+    "value": "来自缓存"
+  },
+  "the certificate did not pass the check": {
+    "value": "证书未通过验证"
+  },
+  "connection refused": {
+    "value": "连接被拒绝"
+  },
+  "the connection was reset": {
+    "value": "连接被重置"
+  },
+  "no answer in time": {
+    "value": "未及时响应"
+  },
+  "the network is unavailable": {
+    "value": "网络不可用"
+  },
+  "the name was not found": {
+    "value": "未找到该名称"
+  },
+  "the connection was closed": {
+    "value": "连接已关闭"
+  },
+  "Blocked by a rule": {
+    "value": "已被规则拦截"
+  },
+  "Blocked by the rule “%s”": {
+    "value": "已被规则「%s」拦截"
+  },
+  "%s B": {
+    "value": "%s B"
+  },
+  "%s KB": {
+    "value": "%s KB"
+  },
+  "%s MB": {
+    "value": "%s MB"
+  },
   "%s answered": {
     "value": "%s 已响应"
   },
@@ -5093,9 +5147,6 @@
   },
   "Connection": {
     "value": "连接"
-  },
-  "Opens · %d ms": {
-    "value": "可以打开 · %d 毫秒"
   },
   "Address check": {
     "value": "地址检查"
@@ -6815,12 +6866,6 @@
   },
   "Too many checks running, try again": {
     "value": "同时进行的检查过多，请稍后重试"
-  },
-  "Failed at %s: %s": {
-    "value": "失败于 %s：%s"
-  },
-  "HTTP %d · %d ms": {
-    "value": "HTTP %d · %d 毫秒"
   },
   "Completed · %d ms": {
     "value": "完成 · %d 毫秒"

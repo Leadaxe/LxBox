@@ -66,6 +66,13 @@ void main() {
     });
   });
 
+  test('ответ сайта: 403, 407, 429, 451 — отказ, 5xx — ошибка, прочее — открылся', () {
+    const o = SiteReply.opens, no = SiteReply.refused, bad = SiteReply.broken;
+    expect([
+      for (final c in [200, 301, 401, 403, 404, 407, 429, 451, 502]) siteReplyOf(c),
+    ], [o, o, o, no, o, no, no, no, bad]);
+  });
+
   test('stages build a tree; completion replaces the running stage', () {
     final t = ConnectionTestTrace()
       ..apply(_stage(1, 0, 'route', 0))
