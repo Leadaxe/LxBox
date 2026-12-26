@@ -869,6 +869,44 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
     }
 
+    /// Задача 822 — какое правило ядро применит к соединению программы
+    /// [packageName] с [target] (ядро SPEC 139 §3.7); соединения нет. Источник
+    /// тот же, что у теста соединения: вход и пакет настоящего трафика. DNS
+    /// спрашивается, как у программы за TUN: иначе правила по IP не решить.
+    fun matchRoute(target: String, packageName: String, network: String): Map<String, Any> {
+        val client = ensureTestClient()
+            ?: return mapOf("error" to "command client not connected")
+        return runCatching {
+            val request = matchRouteRequest().apply {
+                setTarget(target)
+                setPackageName(ConnTestInbound.packageFor(packageName))
+                setInbound(ConnTestInbound.current(BoxApplication.application))
+                setAppDNS(true)
+                if (network.isNotEmpty()) setNetwork(network)
+            }
+            val r = client.matchRoute(request)
+            mapOf(
+                "error" to r.errorMessage,
+                "rule_index" to r.ruleIndex,
+                "rule" to r.rule,
+                "action" to r.action,
+                "outbound" to r.outbound,
+                "chain" to r.chain,
+                "rule_set" to r.ruleSet,
+                "rule_sets" to r.ruleSets,
+                "addresses" to r.addresses,
+                "dns_server" to r.dnsServer,
+                "dns_rule" to r.dnsRule,
+                "dns_error" to r.dnsError,
+                "not_evaluated" to r.notEvaluated.map {
+                    mapOf("rule_index" to it.ruleIndex, "rule" to it.rule, "reason" to it.reason)
+                },
+            )
+        }.getOrElse {
+            mapOf("error" to (it.message ?: "match route failed"))
+        }
+    }
+
     private fun connTestAttrs(list: List<ConnectionTestAttr>): List<Map<String, String>> =
         list.map { mapOf("key" to it.key, "value" to it.value) }
 

@@ -3475,6 +3475,9 @@
   "Modified by import rules": {
     "value": "已被导入规则修改"
   },
+  "more": {
+    "value": "展开"
+  },
   "More": {
     "value": "更多"
   },
@@ -4979,6 +4982,90 @@
   },
   "Source: local file": {
     "value": "来源：本地文件"
+  },
+  "Opens the site and shows its answer": {
+    "value": "打开网站并显示其响应"
+  },
+  "Connects to the server and sends nothing to the site": {
+    "value": "只连接服务器，不向网站发送数据"
+  },
+  "The rule and the server, without a connection": {
+    "value": "只看规则和服务器，不建立连接"
+  },
+  "Only the DNS answer": {
+    "value": "仅 DNS 响应"
+  },
+  "Depth": {
+    "value": "深度"
+  },
+  "Site": {
+    "value": "网站"
+  },
+  "Rules may depend on the app": {
+    "value": "规则可能因应用而异"
+  },
+  "Headers": {
+    "value": "请求头"
+  },
+  "Check again": {
+    "value": "再次检查"
+  },
+  "Start VPN to see where it goes": {
+    "value": "启动 VPN 以查看路径"
+  },
+  "Finding the way…": {
+    "value": "正在查找路径…"
+  },
+  "Enter a site to see where it goes": {
+    "value": "输入网站以查看路径"
+  },
+  "Could not find the way": {
+    "value": "无法确定路径"
+  },
+  "Where it goes": {
+    "value": "去向"
+  },
+  "Blocked": {
+    "value": "已拦截"
+  },
+  "Directly, without VPN": {
+    "value": "直连，不经 VPN"
+  },
+  "Through VPN": {
+    "value": "经由 VPN"
+  },
+  "By default": {
+    "value": "默认"
+  },
+  "No rule matched": {
+    "value": "没有匹配的规则"
+  },
+  "Rule set": {
+    "value": "规则集"
+  },
+  "The rule matched without a set. It is also in: %s": {
+    "value": "规则并非因规则集匹配。该地址也在：%s"
+  },
+  "Also in: %s": {
+    "value": "也在：%s"
+  },
+  "Address from DNS": {
+    "value": "DNS 返回的地址"
+  },
+  "%s answered": {
+    "value": "%s 已响应"
+  },
+  "Cannot be checked: %s": {
+    "value": "无法检查：%s"
+  },
+  "Connection": {
+    "value": "连接"
+  },
+  "Opens · %d ms": {
+    "value": "可以打开 · %d 毫秒"
+  },
+  "Address check": {
+    "value": "地址检查"
   },
   "Speed Test": {
     "value": "测速"
@@ -6764,9 +6851,6 @@
   },
   "Some steps were reused: this does not prove the path comes up from scratch": {
     "value": "部分步骤为复用：这不能证明路径能从头建立"
-  },
-  "URL Check": {
-    "value": "URL 检查"
   },
   "URL check and speed test": {
     "value": "URL 检查和测速"

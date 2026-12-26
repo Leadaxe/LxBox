@@ -266,6 +266,9 @@ internal object BgCcMethods {
                 headerPairsArg(a.get<Any>("headers")), a.int("timeoutMs", 0),
             )
         }
+        // Задача 822 — куда пойдёт адрес: ждёт DNS-ответа, соединения нет.
+        "ccMatchRoute" -> ensure()?.matchRoute(a.str("target"), a.str("package_name"), a.str("network"))
+            ?: mapOf("error" to "not connected")
         // §778 — тест качества сети ядром: блокирует до итога, ход — в `lxbox/cc/network_quality`.
         "ccNetworkQualityTest" -> {
             val cc = ensure()
