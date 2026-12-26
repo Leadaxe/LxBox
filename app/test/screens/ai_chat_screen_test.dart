@@ -199,6 +199,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Дождаться на диске того, что подходит под [ok]. Каждый шаг записи ждёт
+  /// кадра теста, а сколько он идёт, зависит от машины.
+  Future<AiChatDeviceState> onDisk(
+      WidgetTester tester, bool Function(AiChatDeviceState s) ok) async {
+    var got = const AiChatDeviceState();
+    for (var i = 0; i < 2000; i++) {
+      await act(tester, () async {
+        got = await AiChatStore(dir).read();
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      });
+      if (ok(got)) break;
+    }
+    return got;
+  }
+
   testWidgets('код: ошибка под полем, успех — приветствие и 0 %',
       (tester) async {
     await start(tester);
@@ -407,16 +422,10 @@ void main() {
       expect(screen, findsOneWidget);
     }
 
-    /// Что лежит на диске. Каждый шаг записи ждёт кадра теста.
     Future<void> expectSaved(List<String> want) async {
-      var got = const <String>[];
-      for (var i = 0; i < 30 && got.join() != want.join(); i++) {
-        await act(tester, () async {
-          final own = (await AiChatStore(dir).read()).own!;
-          got = [own.level.name, own.key];
-        });
-      }
-      expect(got, want);
+      List<String> own(AiChatDeviceState s) => [s.own!.level.name, s.own!.key];
+      expect(own(await onDisk(tester, (s) => own(s).join() == want.join())),
+          want);
     }
 
     // Короткое нажатие — список, долгое — экран; TalkBack называет оба.
@@ -525,7 +534,7 @@ void main() {
     await tap('Delete');
     expect([chat.active, chat.ownModel, chat.ownDraft], [false, null, null]);
     await sees(tester, find.text('Connect your own model'), findsOneWidget);
-    final left = (await tester.runAsync(() => AiChatStore(dir).read()))!;
+    final left = await onDisk(tester, (s) => s.own == null);
     expect([left.own, left.ownDraft], [null, null]);
   });
 
@@ -740,11 +749,7 @@ void main() {
     // Чат этим не включился.
     expect([chat.active, chat.ownModel, chat.ownOn, chat.ownDraft?.key],
         [false, null, false, 'AIza-draft']);
-    late AiChatDeviceState disk;
-    for (var i = 0; i < 20; i++) {
-      await act(tester, () async => disk = await AiChatStore(dir).read());
-      if (disk.ownDraft != null) break;
-    }
+    final disk = await onDisk(tester, (s) => s.ownDraft != null);
     expect([disk.ownDraft?.key, disk.own], ['AIza-draft', null]);
     expect((await open()).controller!.text, 'AIza-draft');
     // Черновик стирается полем: другого места для этого нет.
