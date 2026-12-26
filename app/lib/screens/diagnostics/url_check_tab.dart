@@ -557,7 +557,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
           label: _running
               ? getLocalText.s("Stop")
               : trace == null
-                  ? getLocalText.s("Check")
+                  ? getLocalText.s("Check the site")
                   : getLocalText.s("Check again"),
           onPressed: _running
               ? () => setState(_stop)

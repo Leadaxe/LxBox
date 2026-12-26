@@ -5007,6 +5007,9 @@
   "Headers": {
     "value": "请求头"
   },
+  "Check the site": {
+    "value": "检查网站"
+  },
   "Check again": {
     "value": "再次检查"
   },
