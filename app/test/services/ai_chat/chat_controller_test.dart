@@ -511,7 +511,7 @@ void main() {
       });
 
       test('сервер замолчал посреди шага: срок один на все повторы', () async {
-        stepLimit = const Duration(milliseconds: 300);
+        stepLimit = const Duration(milliseconds: 1500);
         addTearDown(() => stepLimit = const Duration(seconds: 150));
         chat = create();
         await activated();
@@ -522,7 +522,8 @@ void main() {
         };
         final clock = Stopwatch()..start();
         await chat.send('x');
-        expect(clock.elapsedMilliseconds, inInclusiveRange(290, 590));
+        // Свой срок у каждого повтора дал бы не меньше трёх секунд.
+        expect(clock.elapsedMilliseconds, inInclusiveRange(1490, 2990));
         // На медленной машине повтор успевает начаться за миг до срока.
         expect(sent.length, inInclusiveRange(2, 3));
         expect(chat.entries.whereType<AiNoticeEntry>().last.kind,
