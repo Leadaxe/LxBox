@@ -246,6 +246,10 @@ object BgMethods {
                 a.str("ip"), a.int("size", 0), a.int("timeoutMs", 1000), a.int("seq", 0),
             )
 
+            "systemDnsQuery" -> SystemDnsProbe.query(
+                a.str("name"), a.int("type", 1), a.get<ByteArray>("query"),
+            )
+
             // ───────────── Taildrop ─────────────
             "taildropSave" -> taildropSave(ctx, a.str("tag"), a.str("name"), a.get<String>("target"))
             "taildropDismissReceived" -> { Taildrop.dismissReceived(ctx, a.str("tag"), a.str("name")); true }

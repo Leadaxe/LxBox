@@ -223,12 +223,21 @@ void main() {
         stage(1, 'app_dns', 1, {'type': 'A', 'answer': 'A 1 203.0.113.9'}),
         stage(2, 'target_tls', 3, {}),
         stage(3, 'route', 2, {'rule': rule, 'action': 'reject'}),
-        {'event': 'result', 'root_cause': 3, 'elapsed_ms': 5},
+        {
+          'event': 'result', 'root_cause': 3, 'elapsed_ms': 5,
+          'findings': [
+            {'code': 'quic_rejected', 'attrs': [{'key': 'rule', 'value': rule}]},
+          ],
+        }, //
       ]);
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await settle(t);
       expect(find.text(title), findsWidgets);
       expect(find.textContaining('Failed'), findsNothing);
+      expect(find.textContaining('UDP 443', findRichText: true), findsNothing);
+      expect(traceToText(UrlCheckHistory.instance.items.single.trace!,
+              link: site, depth: ConnectionTestDepth.http),
+          contains('quic_rejected'));
       expect(find.text('TLS'), findsNothing);
       expect(find.text('DNS'), findsOneWidget);
       expect(find.textContaining('rejected'), findsNothing);
@@ -269,13 +278,16 @@ void main() {
         'x509: certificate has expired',
         'dial wlan0 (16): dial tcp 192.0.2.1:443: something odd',
         'EOF',
+        'open connection: endpoint is not ready yet',
+        'endpoint did not wake: context deadline exceeded',
       ])
         coreErrorText(e),
     ], [
       'no answer in time', 'no answer in time', 'the network is unavailable',
       'the name was not found', 'the name was not found',
       'the certificate did not pass the check', 'something odd',
-      'the connection was closed', //
+      'the connection was closed', 'the server is not ready yet',
+      'the server did not wake up', //
     ]);
     expect(keepUnits('Opens · HTTP 200 · 1066 ms'), 'Opens · HTTP 200 · 1066\u00A0ms');
   });
@@ -340,6 +352,21 @@ void main() {
     final whole = [for (final s in t.stages) s.startMs + s.durationMs]
         .reduce((a, b) => a > b ? a : b);
     expect(times.values.reduce((a, b) => a + b), lessThanOrEqualTo(whole));
+  });
+
+  test('отказ QUIC по другому правилу — своя находка', () {
+    final t = ConnectionTestTrace()
+      ..applyStage(const TestStage(id: 1, kind: 'route', attrs: [
+        (key: 'rule', value: 'route[2] domain_suffix=ads.test'),
+      ]));
+    bool of(String code, String rule) => repeatsBlock(
+        TestFinding(code: code, attrs: [(key: 'rule', value: rule)]), t);
+    expect([
+      of('quic_rejected', 'route[2] domain_suffix=ads.test => reject'),
+      of('quic_rejected', 'route[1] network=udp port=443'),
+      of('quic_rejected', 'route[1]'),
+      of('https_query_rejected', 'route[2] domain_suffix=ads.test'),
+    ], [true, false, false, false]);
   });
 
   test('подробности замечания: известные ключи словами, счётчиков нет', () {

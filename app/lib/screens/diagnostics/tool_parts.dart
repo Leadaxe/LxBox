@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/diagnostics/connection_test.dart';
 import '../../services/format_utils.dart' show keepUnits;
@@ -6,7 +7,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/settings_storage.dart';
 import '../../widgets/blocks.dart';
 
-/// Задача 822 — части экрана инструмента.
+/// Задача 822 — общие части экранов инструментов.
 
 /// Поле адреса внутри блока: подпись, крестик, готовые значения.
 class ToolField extends StatelessWidget {
@@ -197,6 +198,40 @@ class ToolVerdict extends StatelessWidget {
       ]),
     );
   }
+}
+
+Future<void> copyToolText(BuildContext context, String text) async {
+  final messenger = ScaffoldMessenger.of(context);
+  await Clipboard.setData(ClipboardData(text: text));
+  messenger.showSnackBar(SnackBar(content: Text(getLocalText.s("Copied"))));
+}
+
+/// Кнопка «Копировать» справа в строке.
+class CopyButton extends StatelessWidget {
+  const CopyButton(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: getLocalText.s("Copy"),
+        icon: const Icon(Icons.copy_outlined, size: 20),
+        onPressed: () => copyToolText(context, text),
+      );
+}
+
+/// Факт до нажатия: при включённом VPN инструмент спрашивает и сеть телефона.
+class PastVpnNote extends StatelessWidget {
+  const PastVpnNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        child: BlockHint(
+            getLocalText.s(
+                "The request goes past the VPN too: your operator will see the name of the site"),
+            maxLines: 5),
+      );
 }
 
 /// Отказ или ошибка сайта словами; `null` — сайт открылся.

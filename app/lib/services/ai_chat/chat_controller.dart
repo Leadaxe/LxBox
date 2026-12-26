@@ -1199,6 +1199,11 @@ class AiTalk {
     _arm();
     _conversation = _newConversationId();
     _useLabels(AiSecretLabels());
+    // Созданный ключ есть только в разговоре: ответы до обрыва остаются на
+    // экране, и ключ переходит в новую таблицу.
+    for (final e in entries.whereType<AiAnswerEntry>()) {
+      e.labels.createdIn(e.text).forEach(_labels.addCreated);
+    }
     _consent = {};
     _seq = 1;
     _epoch++;
@@ -1455,10 +1460,16 @@ class AiTalk {
         AiUserEntry() => {'t': 'user', 'text': e.text},
         AiAnswerEntry() => {
             't': 'answer',
-            // У ответа до обрыва разговора своя таблица меток, её не хранят.
+            // У ответа до обрыва разговора своя таблица меток, её не хранят:
+            // созданный ключ — меткой нынешней, самого ключа в тексте нет.
             'text': identical(e.labels, _labels)
                 ? e.text
-                : e.labels.present(e.text, (_) => '[key]'),
+                : e.labels.present(
+                    e.text,
+                    (s) => s.created
+                        ? _labels.labelOf(s.value) ?? '[key]'
+                        : '[key]',
+                    created: false),
             'opens': [
               for (final o in e.opens)
                 [o.label, o.action.action, o.action.payload],

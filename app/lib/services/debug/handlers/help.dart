@@ -883,6 +883,30 @@ POST /diagnostics/network-quality              Body {config?, exit?}: speed and 
 POST /diagnostics/speed-test                   Body {server?, streams?: 1..10, upload?}: → {ping_ms, download_mbps, upload_mbps,
                                                  exit}. ≤2 min, spends up to hundreds of MB. Works without the VPN too
                                                  Path MTU: POST /action/pathmtu
+GET  /diagnostics/time[?server=host]           Phone clock against exact time → {offset_ms (minus = the clock is behind), within_limit
+                                                 (under 30 s), source: ntp|https, advice}. Asks time.cloudflare.com, time.google.com,
+                                                 pool.ntp.org, then the sites of Cloudflare, Google and Yandex
+POST /diagnostics/keys                         Body {kind: wireguard|uuid, private_key?}: new keys, saved nowhere → {private_key,
+                                                 public_key} | {uuid}; with private_key → its public_key. In the AI chat a new key
+                                                 is a label: put it into the answer as it is, the person sees the real key
+POST /diagnostics/rule-sets                    Body {target}: which rule sets hold a domain or an IP → matches:[{rule_set, matched_by:
+                                                 domain|ip, conditional (the set also asks for a port, app…), rules}], not_checked.
+                                                 A domain is also checked by its addresses: the core's DNS is asked, VPN off —
+                                                 the phone's, for FakeIP — Cloudflare
+POST /diagnostics/dns                          Body {name, types?, server?, system?}: answers of the phone's network past the VPN (system), of the
+                                                 core (core) and of server (https://, tls://, IP; Cloudflare by default) side by side.
+                                                 verdict: same|different (normal for big sites)|suspicious (see signs)|incomplete.
+                                                 VPN on: system is asked only with system:true (else not_asked) —
+                                                 the operator will see the name of the site
+POST /diagnostics/whois                        Body {target}: owner, registrar, dates of a domain; owner, network, country of an IP.
+                                                 The name or IP goes to its registry (server in the answer)
+POST /diagnostics/exits                        Body {url, direction?, exits?, limit?: 1..100 (20), wait?: 1..60 s (25), direct?}: opens the
+                                                 address directly and through each server; the choice of servers does not change →
+                                                 {direct, results:[{exit, outcome, failed_stage, http_status, elapsed_ms}], summary,
+                                                 not_checked}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error)
+                                                 count as summary.refused, not as opened. A few KB per server.
+                                                 VPN on: direct is tried only with direct:true (else not_asked) —
+                                                 the operator will see the name of the site
 
 === Connections, build problems, catalog ===
 
@@ -1322,6 +1346,12 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},
+    {'method': 'GET', 'path': '/diagnostics/time', 'params': {'server': 'own NTP server, host[:port]'}, 'description': 'Take it when servers refuse to connect for no clear reason, Shadowsocks 2022 first of all. Phone clock against exact time → {offset_ms (minus = behind),within_limit (under 30 s),source,advice}. Asks time.cloudflare.com, time.google.com, pool.ntp.org, then the sites of Cloudflare, Google and Yandex. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/keys', 'body': '{kind: wireguard|uuid, private_key?}', 'description': 'Take it when the person asks for a new key, UUID or WireGuard pair. New WireGuard pair or UUID, saved nowhere; with private_key → its public_key. In the chat a new key is a label: put it into the answer exactly as it is, the app shows the person the real key with a Copy button; the label also goes into a server'},
+    {'method': 'POST', 'path': '/diagnostics/rule-sets', 'body': '{target: domain or IP}', 'description': 'Take it for «which list holds this site»; which rule wins — route. Which rule sets hold it and whose rules they are → {matches:[{rule_set,matched_by,ip,conditional,rules}],not_checked}. A domain is also checked by its addresses: when a set has them: asks the DNS of the core with the VPN on, of the phone with it off, for FakeIP — Cloudflare. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/dns', 'body': '{name, types?: [A,AAAA,CNAME,MX,TXT,NS,SOA,HTTPS,CAA,PTR], server?: https://… | tls://host | IP[:port], system?: true|false}', 'description': 'Take it for DNS records or for a suspicion that an answer was replaced. DNS answers side by side: system (the network, past the VPN), core (what apps get; A, AAAA, HTTPS), server (Cloudflare by default). verdict: same|different|suspicious|incomplete. With the VPN on system is not asked (outcome not_asked): set system:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
+    {'method': 'POST', 'path': '/diagnostics/whois', 'body': '{target: domain or IP}', 'description': 'Take it for «whose site or address is this» and when a domain expires. Owner, registrar, dates; for an IP owner, network, country. The name or IP goes to its registry (server)'},
+    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60, direct?: true|false}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary:{total,checked,opened,refused,failed,not_checked},not_checked,complete}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error) count as refused, any other answer as opened: 401 and 404 mean the site was reached. The choice of servers does not change. Default: 20 servers of the selected group, 25 s. With the VPN on direct is not tried (outcome not_asked): set direct:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
     // Connections, build problems, catalog
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},

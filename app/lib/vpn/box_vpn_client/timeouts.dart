@@ -73,6 +73,9 @@ class _Timeouts {
   /// телефон медленнее, а вызовы в `:bg` идут по одному.
   static const inspectRuleSet = Duration(seconds: 60);
 
+  /// Задача 822 — `systemDnsQuery`: натив ждёт ответа 5 с.
+  static const systemDnsQuery = Duration(seconds: 8);
+
   /// §207 goroutine/heap/block/mutex снимки — мгновенные текстовые pprof-дампы
   /// (без блокирующего ожидания). 5s — щедрый запас на поднятие сервера, GET и
   /// маршалинг дампа через MethodChannel.

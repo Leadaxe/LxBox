@@ -22,6 +22,16 @@
   какого набора правил, в каких ещё наборах он есть, через какое направление и
   сервер пойдёт, и этапы соединения. На глубине «Маршрут» сайт не открывается.
   Заменяет «Проверку URL».)
+- **Diagnostics is a list of tools, six are new.** *Which server opens it*, *Which
+  rule set holds it*, *DNS and WHOIS*, *Exact time*, *WireGuard keys*, *UUID*. They
+  only read: the choice of servers and the settings stay. The key screens save
+  nothing; a key made in the AI chat stays in that conversation on the phone. The AI
+  chat and the Debug API have the tools too. (RU: «Диагностика» — список
+  инструментов, шесть новых: «Через какой сервер открывается», «В каком наборе
+  правил», «DNS и WHOIS», «Точное время», «Ключи WireGuard», «UUID». Они только
+  читают: выбор серверов и настройки остаются. Экраны ключей ничего не сохраняют;
+  ключ, созданный в AI-чате, хранится в этом разговоре на телефоне. Инструменты есть
+  и у AI-чата, и в Debug API.)
 - **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
   longer erases the previous; answers come to their own conversation, with an orange
   dot at what you have not read. The settings are changed by one conversation at a

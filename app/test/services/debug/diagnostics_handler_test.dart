@@ -99,7 +99,14 @@ void main() {
     final r = await call('POST', '/diagnostics/route',
         body: {'url': 'yt.com', 'app': 'org.x', 'udp': true});
     expect(made('ccMatchRoute').arguments,
-        {'target': 'https://yt.com/', 'package_name': 'org.x', 'network': 'udp'});
+        {'target': 'https://yt.com/', 'package_name': 'org.x', 'network': 'udp', 'protocol': 'quic'});
+    for (final (body, protocol) in [
+      ({'url': 'yt.com'}, ''),
+      ({'url': 'yt.com:3478', 'udp': true}, ''),
+    ]) {
+      await call('POST', '/diagnostics/route', body: body);
+      expect((made('ccMatchRoute').arguments as Map)['protocol'], protocol);
+    }
     expect(r, {
       'outcome': 'ok',
       'dns': {'server': 'cf', 'rule': 'final', 'addresses': ['192.0.2.1'], 'error': ''},

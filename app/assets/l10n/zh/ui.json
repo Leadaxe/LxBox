@@ -5004,6 +5004,9 @@
   "Check again": {
     "value": "再次检查"
   },
+  "Stop the check": {
+    "value": "停止检查"
+  },
   "Finding the way…": {
     "value": "正在查找路径…"
   },
@@ -5091,6 +5094,21 @@
   "Site error: %d": {
     "value": "网站错误：%d"
   },
+  "Which server": {
+    "value": "通过哪个服务器"
+  },
+  "the server is not ready yet": {
+    "value": "服务器尚未就绪"
+  },
+  "the server did not wake up": {
+    "value": "服务器未唤醒"
+  },
+  "Stopped, checked %d of %d": {
+    "value": "已停止，已检查 %d / %d"
+  },
+  "Rule without a name": {
+    "value": "未命名的规则"
+  },
   "Failed at the step “%s”": {
     "value": "在“%s”步骤失败"
   },
@@ -5150,6 +5168,378 @@
   },
   "Address check": {
     "value": "地址检查"
+  },
+  "A private key is 32 bytes in base64, 44 characters.": {
+    "value": "私钥为 32 字节的 base64，共 44 个字符。"
+  },
+  "New pair": {
+    "value": "新密钥对"
+  },
+  "Private key": {
+    "value": "私钥"
+  },
+  "Public key": {
+    "value": "公钥"
+  },
+  "The phone makes the keys and saves them nowhere: copy them before you leave.": {
+    "value": "密钥由手机生成，不会保存：离开前请先复制。"
+  },
+  "Public key from a private one": {
+    "value": "由私钥计算公钥"
+  },
+  "New identifier": {
+    "value": "新标识符"
+  },
+  "New UUID": {
+    "value": "新 UUID"
+  },
+  "It serves as the key of a VLESS, VMess or TUIC server. It is saved nowhere.": {
+    "value": "用作 VLESS、VMess 或 TUIC 服务器的密钥。不会保存。"
+  },
+  "The name was not found": {
+    "value": "找不到该名称"
+  },
+  "No way out": {
+    "value": "没有出口"
+  },
+  "The server did not answer": {
+    "value": "服务器未响应"
+  },
+  "No connection": {
+    "value": "无法连接"
+  },
+  "The site broke off TLS": {
+    "value": "网站中断了 TLS"
+  },
+  "The site sent no answer": {
+    "value": "网站没有响应"
+  },
+  "No answer in time": {
+    "value": "未在时限内响应"
+  },
+  "Answer %d": {
+    "value": "响应 %d"
+  },
+  "no": {
+    "value": "否"
+  },
+  "Up to %d: the selected one, then the fastest": {
+    "value": "最多 %d 个：先所选，再最快的"
+  },
+  "Start VPN to try the servers": {
+    "value": "启动 VPN 以测试服务器"
+  },
+  "Opens through %d of %d": {
+    "value": "%d / %d 个服务器可以打开"
+  },
+  "Does not open through any server": {
+    "value": "所有服务器都无法打开"
+  },
+  "Opens through %d of %d, refused: %d": {
+    "value": "%d / %d 个服务器可以打开，被拒绝：%d"
+  },
+  "Does not open through any server, refused: %d": {
+    "value": "所有服务器都无法打开，被拒绝：%d"
+  },
+  "Result": {
+    "value": "结果"
+  },
+  "Checked %d of %d": {
+    "value": "已检查 %d / %d"
+  },
+  "Directly, without a server": {
+    "value": "直连，不经服务器"
+  },
+  "Servers not checked: %d.": {
+    "value": "未检查的服务器：%d。"
+  },
+  "The selected server does not change. A check takes a few kilobytes per server.": {
+    "value": "所选服务器不会改变。每个服务器的检查只消耗几 KB 流量。"
+  },
+  "Enter a site or an IP address": {
+    "value": "请输入网站或 IP 地址"
+  },
+  "blocked": {
+    "value": "拦截"
+  },
+  "rule is off": {
+    "value": "规则已关闭"
+  },
+  "By the address %s": {
+    "value": "按地址 %s"
+  },
+  "The address is in the set": {
+    "value": "地址在规则集中"
+  },
+  "The name is in the set": {
+    "value": "名称在规则集中"
+  },
+  "The set also asks for something else: a port, an app or a network": {
+    "value": "该规则集还有其他条件：端口、应用或网络"
+  },
+  "No rule uses it": {
+    "value": "没有规则使用它"
+  },
+  "Partly": {
+    "value": "部分"
+  },
+  "In the set": {
+    "value": "包含"
+  },
+  "The file cannot be read": {
+    "value": "无法读取文件"
+  },
+  "Too large, not checked in full": {
+    "value": "过大，未完整检查"
+  },
+  "Site or IP": {
+    "value": "网站或 IP"
+  },
+  "Searching…": {
+    "value": "正在查找…"
+  },
+  "In none of the sets": {
+    "value": "不在任何规则集中"
+  },
+  "Found in sets: %d": {
+    "value": "所在规则集：%d"
+  },
+  "Sets checked: %d.": {
+    "value": "已检查的规则集：%d。"
+  },
+  "DNS did not answer: only the name was checked, not its addresses.": {
+    "value": "DNS 未响应：只检查了名称，未检查其地址。"
+  },
+  "Not checked": {
+    "value": "未检查"
+  },
+  "https://…, tls://host, an IP or IP:port": {
+    "value": "https://…、tls://主机、IP 或 IP:端口"
+  },
+  "Phone network, without VPN": {
+    "value": "手机网络，不经 VPN"
+  },
+  "What apps get": {
+    "value": "应用得到的结果"
+  },
+  "Chosen server": {
+    "value": "所选服务器"
+  },
+  "%s is an address of a private network, a site cannot be there": {
+    "value": "%s 是私有网络地址，不可能是网站"
+  },
+  "%s is a stub, a site cannot be there": {
+    "value": "%s 是占位地址，不可能是网站"
+  },
+  "%s answers with a certificate of another site": {
+    "value": "%s 返回了其他网站的证书"
+  },
+  "%s is given to apps by the core (FakeIP), this is not tampering": {
+    "value": "%s 是核心分配给应用的地址 (FakeIP)，并非篡改"
+  },
+  "The answers are the same": {
+    "value": "响应一致"
+  },
+  "The answers differ": {
+    "value": "响应不同"
+  },
+  "Looks like tampering": {
+    "value": "疑似被篡改"
+  },
+  "Nothing to compare": {
+    "value": "没有可比较的内容"
+  },
+  "Start VPN to see it": {
+    "value": "启动 VPN 以查看"
+  },
+  "The core answers only for A, AAAA and HTTPS": {
+    "value": "核心只响应 A、AAAA 和 HTTPS"
+  },
+  "No answer": {
+    "value": "无响应"
+  },
+  "No records: %s": {
+    "value": "无记录：%s"
+  },
+  "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
+    "value": "启用 VPN 时，核心会接管 53 端口的查询：响应可能来自核心。"
+  },
+  "No data from the registry": {
+    "value": "注册局未提供数据"
+  },
+  "This server takes only HTTP/2. Try its name with tls://": {
+    "value": "此服务器仅支持 HTTP/2。请尝试使用 tls:// 加其名称"
+  },
+  "This zone has no server that answers about names": {
+    "value": "该区域没有可查询域名的服务器"
+  },
+  "%s answered in a form the app does not know": {
+    "value": "%s 的响应格式无法识别"
+  },
+  "Not registered: nobody owns it": {
+    "value": "未注册，没有所有者"
+  },
+  "The registry does not name it": {
+    "value": "注册局未公开"
+  },
+  "Registrar": {
+    "value": "注册商"
+  },
+  "Created": {
+    "value": "创建时间"
+  },
+  "Updated": {
+    "value": "更新时间"
+  },
+  "Expires": {
+    "value": "到期时间"
+  },
+  "Name servers": {
+    "value": "域名服务器"
+  },
+  "Range": {
+    "value": "范围"
+  },
+  "Country": {
+    "value": "国家"
+  },
+  "DNS server to compare with": {
+    "value": "用于对比的 DNS 服务器"
+  },
+  "Asking…": {
+    "value": "正在查询…"
+  },
+  "Look up": {
+    "value": "查询"
+  },
+  "Usual for large sites: their addresses change. This is not a sign of tampering.": {
+    "value": "大型网站常见：其地址会变化。这并不表示被篡改。"
+  },
+  "Asking DNS…": {
+    "value": "正在查询 DNS…"
+  },
+  "Who owns it": {
+    "value": "所有者"
+  },
+  "Asking the registry…": {
+    "value": "正在查询注册机构…"
+  },
+  "Answered by %s.": {
+    "value": "由 %s 响应。"
+  },
+  "The request goes past the VPN too: your operator will see the name of the site": {
+    "value": "请求也会绕过 VPN：您的运营商会看到网站名称"
+  },
+  "Keys and time": {
+    "value": "密钥与时间"
+  },
+  "Where a site or an app goes and whether it opens": {
+    "value": "网站或应用走向何处，能否打开"
+  },
+  "Which server opens it": {
+    "value": "哪个服务器能打开"
+  },
+  "Tries the site through your servers": {
+    "value": "通过您的服务器尝试打开网站"
+  },
+  "Which rule set holds it": {
+    "value": "位于哪个规则集"
+  },
+  "Looks for the site in the downloaded lists": {
+    "value": "在已下载的列表中查找网站"
+  },
+  "DNS and WHOIS": {
+    "value": "DNS 与 WHOIS"
+  },
+  "DNS records and who owns the site": {
+    "value": "DNS 记录及网站所有者"
+  },
+  "Latency and response under load": {
+    "value": "负载下的延迟与响应"
+  },
+  "Download and upload": {
+    "value": "下载与上传"
+  },
+  "NAT and UDP": {
+    "value": "NAT 与 UDP"
+  },
+  "STUN check: external address and NAT type": {
+    "value": "STUN 检查：外部地址与 NAT 类型"
+  },
+  "Packet size": {
+    "value": "数据包大小"
+  },
+  "Path MTU: the largest packet that gets through whole": {
+    "value": "Path MTU：可完整通过的最大数据包"
+  },
+  "Exact time": {
+    "value": "准确时间"
+  },
+  "How far the phone clock is off": {
+    "value": "手机时钟偏差多少"
+  },
+  "WireGuard keys": {
+    "value": "WireGuard 密钥"
+  },
+  "A new pair of keys": {
+    "value": "生成新密钥对"
+  },
+  "A new identifier": {
+    "value": "生成新标识符"
+  },
+  "under a second": {
+    "value": "不到一秒"
+  },
+  "%d s": {
+    "value": "%d 秒"
+  },
+  "%d min %d s": {
+    "value": "%d 分 %d 秒"
+  },
+  "%d h %d min": {
+    "value": "%d 小时 %d 分"
+  },
+  "behind by %s": {
+    "value": "慢 %s"
+  },
+  "ahead by %s": {
+    "value": "快 %s"
+  },
+  "Asking for the exact time…": {
+    "value": "正在获取准确时间…"
+  },
+  "Could not get the exact time": {
+    "value": "无法获取准确时间"
+  },
+  "The clock is wrong": {
+    "value": "时钟不准"
+  },
+  "The clock is right": {
+    "value": "时钟准确"
+  },
+  "On the phone": {
+    "value": "手机时间"
+  },
+  "From the site %s, accurate to a second": {
+    "value": "来自网站 %s，精确到秒"
+  },
+  "From %s": {
+    "value": "来自 %s"
+  },
+  "Difference": {
+    "value": "偏差"
+  },
+  "Some servers will not connect: Shadowsocks 2022 allows 30 s. Turn on automatic date and time in Android Settings → System → Date & time.": {
+    "value": "部分服务器将无法连接：Shadowsocks 2022 只允许 30 秒偏差。请在 Android 设置 → 系统 → 日期和时间中开启自动设置。"
+  },
+  "The time is asked from time.cloudflare.com, time.google.com and pool.ntp.org; if they are silent, from the sites of Cloudflare, Google and Yandex.": {
+    "value": "时间取自 time.cloudflare.com、time.google.com 和 pool.ntp.org；若均无响应，则取自 Cloudflare、Google 和 Yandex 的网站。"
+  },
+  "new, made in this chat": {
+    "value": "新密钥，在此对话中创建"
+  },
+  "Copy key": {
+    "value": "复制密钥"
   },
   "Speed Test": {
     "value": "测速"
