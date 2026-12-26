@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/widgets/blocks.dart';
@@ -11,8 +12,10 @@ void main() {
       'seconds and drops the open connections. The end.';
 
   Future<void> host(WidgetTester tester, List<Widget> rows,
-      {double scale = 1, Brightness brightness = Brightness.light}) async {
-    tester.view.physicalSize = const Size(360, 1600);
+      {double scale = 1,
+      double width = 360,
+      Brightness brightness = Brightness.light}) async {
+    tester.view.physicalSize = Size(width, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(
@@ -51,6 +54,40 @@ void main() {
     await host(tester, [const BlockRow(title: 'Port', subtitle: 'Short.')]);
     expect(find.text('Short.'), findsOneWidget);
     expect(shown(tester, find.byType(BlockHint)), isNot(contains('more')));
+  });
+
+  testWidgets('значение и стрелка — у правого края, и короткое, и длинное',
+      (tester) async {
+    for (final width in [360.0, 320.0]) {
+      for (final value in ['0', 'com.example.a.very.long.package.name.of.an.app']) {
+        for (final tap in [true, false]) {
+          await host(tester, [
+            BlockValueRow(
+                title: 'Headers', value: value, onTap: tap ? () {} : null),
+          ], scale: 2, width: width);
+          final why = '$width $value $tap';
+          expect(tester.takeException(), isNull, reason: why);
+          // Поле блока 10 и поле строки 14.
+          var edge = width - 24;
+          if (tap) {
+            final arrow = tester.getRect(find.byIcon(Icons.chevron_right));
+            expect(arrow.right, closeTo(edge, 0.5), reason: why);
+            edge = arrow.left;
+          }
+          final text = tester.renderObject<RenderParagraph>(find.descendant(
+              of: find.text(value), matching: find.byType(RichText)));
+          expect(text.localToGlobal(Offset(text.size.width, 0)).dx,
+              closeTo(edge, 0.5), reason: why);
+          if (value == '0') {
+            final box = text
+                .getBoxesForSelection(
+                    const TextSelection(baseOffset: 0, extentOffset: 1))
+                .single;
+            expect(box.right, closeTo(text.size.width, 0.5), reason: why);
+          }
+        }
+      }
+    }
   });
 
   for (final (name, row) in [
