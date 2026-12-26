@@ -8,6 +8,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The AI chat and the Debug API can set Handshake detour of a WARP server.** Ask to
+  open WARP through a server or a group; before, only the server screen could do it.
+  A value that would not work is refused with the reason. (RU: AI-чат и Debug API
+  умеют ставить Handshake detour у сервера WARP. Попросите открыть WARP через сервер
+  или группу; раньше это делалось только на экране сервера. Неподходящее значение
+  отклоняется с причиной.)
+
 ## [2.27.1] — 2026-12-26
 
 ### Added

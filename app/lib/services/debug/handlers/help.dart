@@ -434,6 +434,18 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  400). Subscription node → 409 (detour is per subscription:
                                                  PATCH /subs/{id} override_detour). No node → 404.
                                                  → {ok, tag, entry_id, kind, detour}.
+                                                 Or {"handshake_detour": same forms} — one of the two fields per
+                                                 request. Only for Cloudflare WARP over MASQUE (POST /warp/quick
+                                                 makes one): WARP opens through that server or group, then its
+                                                 traffic goes directly, and sites see that server's country. The
+                                                 value: a server, a Direction or a group of servers; a server of a
+                                                 folder or a subscription is {folder_id, tag}. 400 with the reason:
+                                                 not WARP MASQUE, HTTP/2, a detour of its own or of its folder, a
+                                                 loop, no such server, a chain, a Direction with include_direct or
+                                                 include_block. A subscription node → 409 (copy it first).
+                                                 "handshake_detour" inside the server text (raw, input) is not
+                                                 used: raw → 400, a new server → "handshake_detour_note".
+                                                 → {ok, tag, entry_id, kind, handshake_detour}.
 
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
@@ -1235,7 +1247,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},

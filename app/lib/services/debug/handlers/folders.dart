@@ -1,6 +1,7 @@
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
-import '../../../models/ui_msg.dart' show MainDirectionWithoutServers, ServerNameTaken;
+import '../../../models/ui_msg.dart'
+    show MainDirectionWithoutServers, ParseInputRejectedMsg, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../copy_names.dart';
 import '../../node_link_address.dart';
@@ -249,7 +250,9 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     final err = await sub.addMembersToFolder(idx, input,
         nameFallback: fieldString(body, 'name_fallback'));
     if (err != null) {
-      throw BadRequest('add members rejected: ${err.renderEn()}');
+      final hint =
+          err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
+      throw BadRequest('add members rejected: ${err.renderEn()}$hint');
     }
   } else {
     if (url!.trim().isEmpty) throw const BadRequest('field "url" is empty');
@@ -266,6 +269,10 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     'action': 'folder-members-add',
     'added': after - before,
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
+    ...handshakeKeyNote([
+      for (final m in (entry.list as FolderServers).members.skip(before))
+        ?m.node,
+    ]),
     ...extras,
   }, status: 201);
 }
@@ -285,7 +292,8 @@ Future<DebugResponse> _updateMember(
     for (final reveal in const [false, true])
       serializeFolderMember(folder.members[i], i, reveal: reveal),
   ];
-  final body = strictBody(req, _memberFields, shown: shown);
+  final body = strictBody(req, _memberFields,
+      shown: shown, notes: const {'handshake_detour': kHandshakeFieldNote});
   dropShownRaw(body, shown);
 
   final rawField = fieldString(body, 'raw');

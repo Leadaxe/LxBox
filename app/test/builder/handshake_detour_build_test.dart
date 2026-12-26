@@ -10,7 +10,6 @@ import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/models/validation.dart';
-import 'package:lxbox/widgets/handshake_detour_section.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show kCoreBuildTags;
@@ -771,14 +770,15 @@ void main() {
 
   test('экран: Направление с Direct и цепочка — помощник не годится', () {
     bool missing(String tag, List<Direction> directions) =>
-        handshakeHelperMissing(NodeLink(tag: tag),
+        handshakeHelperFault(NodeLink(tag: tag),
             holder: const [NodeLink(tag: 'warp')],
             lists: [
               _server(_vless('de')),
               _server(_warpUri('warp'), helper: NodeLink(tag: tag)),
             ],
             directions: directions,
-            chains: const [SourceChain(tag: 'chain', hops: [])]);
+            chains: const [SourceChain(tag: 'chain', hops: [])]) !=
+        null;
     const plain = Direction(tag: 'vpn-2', label: 'A', nodeFilter: 'de');
     const direct = Direction(
         tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true);

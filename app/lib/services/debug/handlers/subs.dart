@@ -315,7 +315,8 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
           if (w is RegistryWarning) serializeParseDrop(w),
       ];
     }
-    throw BadRequest('addFromInput rejected: ${err.renderEn()}',
+    final hint = err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
+    throw BadRequest('addFromInput rejected: ${err.renderEn()}$hint',
         dropped: dropped);
   }
   // Находим новую запись (или записи — JSON outbounds могут создать несколько).
@@ -337,6 +338,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'last_update_status': added.first.lastUpdateStatus.name,
         'problem': ?subProblem(added.first),
       },
+      ...handshakeKeyNote(added.first.list.nodes),
       ...extras,
     }, status: 201);
   }
@@ -346,6 +348,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     'ids': added.map((e) => e.id).toList(),
     'count': added.length,
     'tags': [for (final e in added) ..._finalTags(e, sub)],
+    ...handshakeKeyNote([for (final e in added) ...e.list.nodes]),
     ...extras,
   }, status: 201);
 }
@@ -431,6 +434,7 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
           k: 'field "$k" applies only to a subscription; '
               '${entry.id} is a ${list is FolderServers ? 'folder' : 'server'}',
       'title': 'field "title" is read-only; use "name"',
+      'handshake_detour': kHandshakeFieldNote,
       'detour_policy': 'field "detour_policy" is read-only; send its fields '
           'at the top level, e.g. "use_detour_servers": true',
       'members': 'field "members" is read-only; use '

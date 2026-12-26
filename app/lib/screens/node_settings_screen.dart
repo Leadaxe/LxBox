@@ -43,6 +43,7 @@ import '../services/parser/parse_all.dart' show parseAll;
 import '../services/parser/unreadable_node.dart';
 import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
+import '../services/detour_loops.dart';
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
@@ -570,14 +571,16 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         (list is UserServer ? list.handshakeDetour : NodeLink.none);
   }
 
-  bool _helperMissing() => handshakeHelperMissing(
+  bool _helperMissing() =>
+      handshakeHelperFault(
         _handshake,
         holder: _detourHolder(),
         lists: [for (final e in widget.subController.entries) e.list],
         directions: _directions,
         linkGroups: _linkGroups,
         chains: _chains,
-      );
+      ) !=
+      null;
 
   /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
   Future<void> _pickHandshake() async {
