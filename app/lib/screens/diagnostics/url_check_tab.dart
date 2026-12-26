@@ -728,11 +728,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
 
   List<Widget> _step(BuildContext context, ConnectionTestTrace trace,
       UrlCheckStep step, ConnectionTestTrace part) {
-    final failed = trace.result != null &&
+    final result = stepResult(trace, part);
+    final cause = trace.result != null &&
         part.stage(trace.result!.rootCause) != null;
     final focused = _focus.any((id) => part.stage(id) != null);
-    // Упавший этап раскрыт сам; нажатие меняет.
-    final open = (failed || focused) != _openSteps.contains(step);
+    // Этап с причиной отказа раскрыт сам; нажатие меняет.
+    final open = (cause || focused) != _openSteps.contains(step);
     final ms = stepMs(part);
     final reply = step == UrlCheckStep.reply &&
             _savedAt == null &&
@@ -746,12 +747,12 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         onTap: () => setState(() =>
             _openSteps.contains(step) ? _openSteps.remove(step) : _openSteps.add(step)),
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (failed)
+          if (result == StageResult.failed)
             ToneText(getLocalText.s("Failed"), BlockTone.error)
           else if (_running &&
               part.stages.any((s) => s.result == StageResult.running))
             const ToolSpinner()
-          else if (ms > 0)
+          else if (ms > 0 && result == StageResult.ok)
             ToneText('$ms ms', BlockTone.ok), // l10n-exempt: unit
           Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
         ]),
@@ -963,6 +964,24 @@ Map<UrlCheckStep, ConnectionTestTrace> urlCheckSteps(ConnectionTestTrace t) {
   return {
     for (final step in UrlCheckStep.values) step: ?out[step],
   };
+}
+
+/// Чем кончился этап, по его верхним стадиям: `failed` — хоть одна упала, `ok` —
+/// прошёл, `skipped` — до него не дошло. Адрес открылся — неудачные попытки по
+/// дороге (второй запрос DNS, запасное соединение) отказом не считаются.
+StageResult stepResult(ConnectionTestTrace trace, ConnectionTestTrace part) {
+  final r = trace.result;
+  if (r != null && part.stage(r.rootCause) != null) return StageResult.failed;
+  final passed = r != null && r.error.isEmpty && r.rootCause == 0;
+  final top = [
+    for (final s in part.stages)
+      if (s.parent == 0 || part.stage(s.parent) == null) s.result,
+  ];
+  if (!passed && top.contains(StageResult.failed)) return StageResult.failed;
+  const done = {StageResult.ok, StageResult.reused, StageResult.noAck};
+  return passed || top.any(done.contains)
+      ? StageResult.ok
+      : StageResult.skipped;
 }
 
 /// Сколько занял этап: от начала первой стадии до конца последней.
