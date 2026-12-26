@@ -160,6 +160,15 @@
   проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
   «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
   называет модель, а отказ по стране — и путь запроса.)
+- **The AI chat does not send the names and addresses of Wi-Fi networks.** They
+  leave the phone only as labels, in the logs too. (RU: AI-чат не отправляет
+  имена и адреса сетей Wi-Fi. С телефона уходят только метки вместо них, в
+  журналах тоже.)
+- **Own model works only over `https://`.** An `http://` address, also in the home
+  network, is refused: the key and the conversation would go unencrypted. A model
+  saved with one is turned off. (RU: Своя модель работает только по `https://`.
+  Адрес `http://`, в том числе в домашней сети, не принимается: ключ и разговор
+  ушли бы без шифрования. Сохранённая с ним модель выключается.)
 - **Two WireGuard settings are gone: *Datagrams per read* and *MTU-sized send
   buffers*.** The new core takes as much memory as a packet needs, and they no
   longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
