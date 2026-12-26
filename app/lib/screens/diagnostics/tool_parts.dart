@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/diagnostics/connection_test.dart';
+import '../../services/format_utils.dart' show keepUnits;
 import '../../services/l10n/locale_controller.dart';
 import '../../services/settings_storage.dart';
 import '../../widgets/blocks.dart';
@@ -93,9 +94,80 @@ class ToneText extends StatelessWidget {
   final BlockTone tone;
 
   @override
-  Widget build(BuildContext context) => Text(text,
+  Widget build(BuildContext context) => Text(keepUnits(text),
       style: TextStyle(
           color: blockToneColor(context, tone), fontWeight: FontWeight.w600));
+}
+
+/// Этап проверки: название, главное о нём, время или «Сбой» и стрелка. Главное,
+/// которому рядом со временем тесно, занимает всю ширину под ними: адрес и имя
+/// сайта не рвутся.
+class ToolStepRow extends StatelessWidget {
+  const ToolStepRow({
+    super.key,
+    required this.title,
+    this.about,
+    this.state,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final String? about;
+
+  /// Слово и его цвет; `null` — ещё идёт.
+  final ({String text, BlockTone? tone})? state;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        double widthOf(String text, TextStyle style) {
+          final p = TextPainter(
+            text: TextSpan(
+                text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+            textScaler: MediaQuery.textScalerOf(context),
+            textDirection: Directionality.of(context),
+          )..layout();
+          final w = p.width;
+          p.dispose();
+          return w.ceilToDouble();
+        }
+
+        final about = this.about ?? '';
+        final word = state?.text ?? '';
+        // Поля строки 28, промежуток 12, стрелка 20.
+        final room = box.maxWidth -
+            60 -
+            (state == null
+                ? 18
+                : widthOf(word, const TextStyle(fontWeight: FontWeight.w600)));
+        final under =
+            about.isNotEmpty && widthOf(about, const TextStyle(fontSize: 13.5)) > room;
+        final row = BlockRow(
+          title: title,
+          subtitle: under ? null : about,
+          onTap: under ? null : onTap,
+          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (state case (:final text, :final tone)?) ...[
+              if (tone != null) ToneText(text, tone),
+            ] else
+              const ToolSpinner(),
+            Icon(open ? Icons.expand_less : Icons.expand_more, size: 20),
+          ]),
+        );
+        if (!under) return row;
+        return InkWell(
+          onTap: onTap,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            row,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 9),
+              child: BlockHint(about, maxLines: 4),
+            ),
+          ]),
+        );
+      });
 }
 
 /// Заголовок-итог: цвет и слово.
@@ -115,7 +187,7 @@ class ToolVerdict extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(text,
+            child: Text(keepUnits(text),
                 style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                     color: blockToneColor(context, tone))),

@@ -133,9 +133,10 @@ class TestFinding {
 /// Что ответ сайта значит для человека: открылся, сайт отказал, сайт сломан.
 enum SiteReply { opens, refused, broken }
 
-/// 401, 404 и прочие 4xx — сайт достигнут и ответил: у адресов API это норма.
+/// 401 (просит войти), 404 и прочие 4xx — сайт достигнут и ответил: у адресов API
+/// это норма.
 SiteReply siteReplyOf(int? httpStatus) => switch (httpStatus ?? 0) {
-      403 || 429 || 451 => SiteReply.refused,
+      403 || 407 || 429 || 451 => SiteReply.refused,
       >= 500 => SiteReply.broken,
       _ => SiteReply.opens,
     };

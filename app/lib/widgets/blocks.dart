@@ -218,6 +218,7 @@ class BlockRow extends StatelessWidget {
     this.onLongPress,
     this.enabled = true,
     this.titleColor,
+    this.hintLines = 2,
   }) : assert(subtitle == null || details == null);
 
   final String title;
@@ -230,11 +231,16 @@ class BlockRow extends StatelessWidget {
   final bool enabled;
   final Color? titleColor;
 
+  /// Сколько строк [subtitle] видно до «more».
+  final int hintLines;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final second = details ??
-        (subtitle == null || subtitle!.isEmpty ? null : BlockHint(subtitle!));
+        (subtitle == null || subtitle!.isEmpty
+            ? null
+            : BlockHint(subtitle!, maxLines: hintLines));
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -293,6 +299,7 @@ class BlockSwitchRow extends StatelessWidget {
     this.subtitle,
     required this.value,
     required this.onChanged,
+    this.hintLines = 2,
   });
 
   final String title;
@@ -302,10 +309,14 @@ class BlockSwitchRow extends StatelessWidget {
   /// `null` — переключить нельзя; причину называет [subtitle].
   final ValueChanged<bool>? onChanged;
 
+  /// Сколько строк [subtitle] видно до «more».
+  final int hintLines;
+
   @override
   Widget build(BuildContext context) => BlockRow(
         title: title,
         subtitle: subtitle,
+        hintLines: hintLines,
         onTap: onChanged == null ? null : () => onChanged!(!value),
         trailing: Semantics(
           label: title,

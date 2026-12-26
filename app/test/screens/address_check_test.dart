@@ -9,6 +9,7 @@ import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/screens/diagnostics/url_check_tab.dart';
 import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/url_check_history.dart';
+import 'package:lxbox/services/format_utils.dart' show keepUnits;
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../parser/engine_test_setup.dart';
@@ -201,6 +202,84 @@ void main() {
         '-> vpn-1; connection final -> direct-out'));
   });
 
+  for (final (site, rule, title) in [
+    ('ads.test', 'route[2] domain_suffix=ads.test', 'Blocked by the rule “ads.test”'),
+    ('ads.test:8443', 'route[2] domain_suffix=ads.test', 'Blocked by the rule “ads.test”'),
+    ('203.0.113.9', 'route[2]', 'Blocked by a rule'),
+  ]) {
+    testWidgets('правило блокирует $site: не сбой, этапов после маршрута нет',
+        (t) async {
+      core = (_) => {'rule_index': 2, 'rule': rule.replaceFirst('route[2] ', ''), 'action': 'reject'};
+      await open(t);
+      await t.enterText(field(), site);
+      await t.testTextInput.receiveAction(TextInputAction.go);
+      await settle(t);
+      Map stage(int id, String kind, int result, Map<String, String> attrs) => {
+            'event': 'stage', 'id': id, 'kind': kind, 'result': result,
+            'error': result == 2 ? 'rejected' : '',
+            'attrs': [for (final a in attrs.entries) {'key': a.key, 'value': a.value}], //
+          };
+      sink!.success([
+        stage(1, 'app_dns', 1, {'type': 'A', 'answer': 'A 1 203.0.113.9'}),
+        stage(2, 'target_tls', 3, {}),
+        stage(3, 'route', 2, {'rule': rule, 'action': 'reject'}),
+        {'event': 'result', 'root_cause': 3, 'elapsed_ms': 5},
+      ]);
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await settle(t);
+      expect(find.text(title), findsWidgets);
+      expect(find.textContaining('Failed'), findsNothing);
+      expect(find.text('TLS'), findsNothing);
+      expect(find.text('DNS'), findsOneWidget);
+      expect(find.textContaining('rejected'), findsNothing);
+      expect(UrlCheckHistory.instance.items.single.summary, title);
+      await t.tap(find.text('Blocked'));
+      await settle(t);
+      expect(find.textContaining('rejected'), findsWidgets);
+    });
+  }
+
+  testWidgets('сбой — этап и причина словами, текст ядра под стрелкой', (t) async {
+    await open(t);
+    await t.enterText(field(), 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await settle(t);
+    const raw = 'dial wlan0 (16): dial tcp 127.0.0.1:9: connect: connection refused';
+    sink!.success([
+      {'event': 'stage', 'id': 1, 'kind': 'dial', 'result': 2, 'error': raw},
+      {'event': 'stage', 'id': 2, 'parent': 1, 'kind': 'tcp_connect', 'subject': '127.0.0.1:9', 'result': 2, 'error': raw},
+      {'event': 'result', 'root_cause': 2, 'elapsed_ms': 50},
+    ]);
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await settle(t);
+    const title = 'Failed at the step “Connection”: connection refused';
+    expect(find.text(title), findsWidgets);
+    expect(UrlCheckHistory.instance.items.single.summary, title);
+    expect(find.textContaining('wlan0'), findsWidgets);
+  });
+
+  test('ошибки соединения словами, незнакомая — концом текста', () {
+    expect([
+      for (final e in [
+        'dial tcp 192.0.2.1:443: i/o timeout',
+        'context deadline exceeded',
+        'connect: network is unreachable',
+        'lookup x.com: no such host',
+        'rcode NXDOMAIN',
+        'x509: certificate has expired',
+        'dial wlan0 (16): dial tcp 192.0.2.1:443: something odd',
+        'EOF',
+      ])
+        coreErrorText(e),
+    ], [
+      'no answer in time', 'no answer in time', 'the network is unavailable',
+      'the name was not found', 'the name was not found',
+      'the certificate did not pass the check', 'something odd',
+      'the connection was closed', //
+    ]);
+    expect(keepUnits('Opens · HTTP 200 · 1066 ms'), 'Opens · HTTP 200 · 1066\u00A0ms');
+  });
+
   testWidgets('сайт ответил 403 — отказ, а не «открывается»', (t) async {
     await open(t);
     await t.enterText(field(), 'a.com');
@@ -243,6 +322,26 @@ void main() {
     expect(coreReasonText('rcode NXDOMAIN'), contains('does not know'));
   });
 
+  test('время этапов: ожидание соединения внутри TLS не считается дважды', () {
+    final t = ConnectionTestTrace();
+    [
+      const TestStage(id: 1, kind: 'app_dns', durationMs: 5),
+      const TestStage(id: 2, kind: 'target_tls', startMs: 6, durationMs: 954),
+      const TestStage(id: 3, kind: 'dial', startMs: 8, durationMs: 440),
+      const TestStage(id: 4, kind: 'first_byte', startMs: 960, durationMs: 70),
+    ].forEach(t.applyStage);
+    final times = stepTimes(urlCheckSteps(t));
+    expect(times, {
+      UrlCheckStep.dns: 5,
+      UrlCheckStep.connection: 440,
+      UrlCheckStep.tls: 514,
+      UrlCheckStep.reply: 70,
+    });
+    final whole = [for (final s in t.stages) s.startMs + s.durationMs]
+        .reduce((a, b) => a > b ? a : b);
+    expect(times.values.reduce((a, b) => a + b), lessThanOrEqualTo(whole));
+  });
+
   test('подробности замечания: известные ключи словами, счётчиков нет', () {
     TestFinding f(String code, List<TestAttr> attrs) =>
         TestFinding(code: code, attrs: attrs);
@@ -271,10 +370,11 @@ void main() {
         (key: 'type', value: 'A'),
         (key: 'answer', value: 'CNAME 60 a.example.'),
         (key: 'answer', value: 'a.example. A 60 192.0.2.1'),
+        (key: 'source', value: 'cache'),
       ]),
       const TestStage(id: 3, parent: 2, kind: 'dns', subject: 'cf'),
     ].forEach(t.applyStage);
-    expect(dnsStepAnswer(t), '192.0.2.1 · cf');
+    expect(dnsStepAnswer(t), '192.0.2.1 · cf · from cache');
     expect(dnsStepAnswer(ConnectionTestTrace()), isNull);
   });
 
@@ -339,6 +439,6 @@ void main() {
     final steps = urlCheckSteps(t);
     expect(steps.keys, UrlCheckStep.values);
     expect([for (final x in steps[UrlCheckStep.connection]!.stages) x.id], [4, 5]);
-    expect([for (final p in steps.values) stepMs(p)], [0, 20, 300, 90, 60]);
+    expect(stepTimes(steps).values, [0, 20, 300, 90, 60]);
   });
 }
