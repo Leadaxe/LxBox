@@ -1,3 +1,4 @@
+import '../config/consts.dart' show kDirectOutboundTag;
 import '../models/direction.dart';
 import '../models/home_state.dart';
 import '../models/server_list.dart';
@@ -83,4 +84,22 @@ Map<String, Object?> directionFacts(Direction d, HomeState? home,
       'config_stale': true,
     if (selected.isNotEmpty) 'auto_selected': selected == d.autoTag,
   };
+}
+
+/// Выбран ли сейчас в группе [tag] прямой выход, вглубь вложенных групп; `null`
+/// — это не группа или выбор неизвестен (VPN выключен).
+bool? directSelectedNow(HomeState? home, String tag) {
+  if (home == null || !home.tunnelUp || home.groupOf(tag) == null) return null;
+  final seen = <String>{};
+  var at = tag;
+  while (seen.add(at)) {
+    final group = home.groupOf(at);
+    if (group == null) {
+      return at == kDirectOutboundTag ||
+          home.activeModel.rawOf(at)?['type'] == 'direct';
+    }
+    if (group.selected.isEmpty) return null;
+    at = group.selected;
+  }
+  return null;
 }

@@ -446,7 +446,7 @@ void main() {
           ]),
       unavailable
     ),
-    'Направление с сервером и direct': (
+    'Направление с direct, где серверов не осталось': (
       () => _build([
             _server(_vless('de')),
             _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2')),
@@ -455,7 +455,7 @@ void main() {
             Direction(
                 tag: 'vpn-2',
                 label: 'A',
-                nodeFilter: 'de',
+                nodeFilter: 'nothing',
                 includeDirect: true),
           ]),
       unavailable
@@ -688,12 +688,17 @@ void main() {
     const block = kBlockOutboundTag;
     // Состав помощника `h` и вложенной `in` → остаётся ли узел.
     final cases = <String, (List<String>, List<String>, bool)>{
-      'direct первым': ([direct, 'de'], const [], false),
-      'direct вторым': (['de', direct], const [], false),
-      'direct во вложенной группе': (['de', 'in'], ['us', direct], false),
+      // Direct рядом с серверами выбирает человек (решение 26.12.2026).
+      'direct первым': ([direct, 'de'], const [], true),
+      'direct вторым': (['de', direct], const [], true),
+      'direct во вложенной группе': (['de', 'in'], ['us', direct], true),
+      'один direct': ([direct], const [], false),
+      'один direct во вложенной': (['de', 'in'], [direct], false),
+      'direct и block': (['de', direct, block], const [], false),
       'block в составе': (['de', block], const [], false),
       // Выход узнаётся по типу: тег у него может быть любым.
-      'свой direct с другим тегом': (['de', 'home'], const [], false),
+      'свой direct с другим тегом': (['de', 'home'], const [], true),
+      'один свой direct': (['home'], const [], false),
       'цепочка кончается direct': (['de', 'c'], const [], false),
       'только серверы': (['de', 'us'], const [], true),
       'только серверы, с вложенной': (['de', 'in'], ['us', 'de'], true),
@@ -733,6 +738,35 @@ void main() {
     });
   });
 
+  test('санитайзер: direct у автовыбора — помощник не годится', () {
+    final config = <String, dynamic>{
+      'outbounds': [
+        {'type': 'direct', 'tag': kDirectOutboundTag},
+        {'type': 'vless', 'tag': 'de'},
+        {'type': 'urltest', 'tag': 'g', 'outbounds': ['de', kDirectOutboundTag]},
+        {'type': 'selector', 'tag': 'h', 'outbounds': ['de', 'g']},
+      ],
+      'endpoints': [
+        {'type': 'masque-client', 'tag': 'warp', 'handshake_detour': 'h'},
+      ],
+    };
+    sanitizeOutboundGraph(config);
+    expect(config['endpoints'], isEmpty);
+  });
+
+  test('Направление с сервером и Direct: WARP остаётся в VPN', () async {
+    final r = await _build([
+      _server(_vless('de')),
+      _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2')),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'VPN'),
+      Direction(
+          tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true),
+    ]);
+    expect(_tag(r, 'warp')!['handshake_detour'], 'vpn-2');
+    expect(r.validation.issues, isEmpty);
+  });
+
   test('санитайзер: цепочка помощником не бывает, сама она остаётся', () {
     final config = <String, dynamic>{
       'outbounds': [
@@ -768,7 +802,7 @@ void main() {
     expect(r.validation.issues, isEmpty);
   });
 
-  test('экран: Направление с Direct и цепочка — помощник не годится', () {
+  test('экран: Direct в Направлении годится, Block и цепочка — нет', () {
     bool missing(String tag, List<Direction> directions) =>
         handshakeHelperFault(NodeLink(tag: tag),
             holder: const [NodeLink(tag: 'warp')],
@@ -782,12 +816,16 @@ void main() {
     const plain = Direction(tag: 'vpn-2', label: 'A', nodeFilter: 'de');
     const direct = Direction(
         tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true);
+    const block = Direction(
+        tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeBlock: true);
     const over = Direction(
         tag: 'vpn-3', label: 'B', nodeFilter: 'de', include: ['vpn-2']);
     expect(missing('vpn-2', const [plain]), isFalse);
-    expect(missing('vpn-2', const [direct]), isTrue);
+    expect(missing('vpn-2', const [direct]), isFalse);
+    expect(missing('vpn-2', const [block]), isTrue);
     expect(missing('vpn-3', const [plain, over]), isFalse);
-    expect(missing('vpn-3', const [direct, over]), isTrue);
+    expect(missing('vpn-3', const [direct, over]), isFalse);
+    expect(missing('vpn-3', const [block, over]), isTrue);
     expect(missing('de', const [direct]), isFalse);
     expect(missing('chain', const [plain]), isTrue);
   });

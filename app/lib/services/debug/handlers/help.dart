@@ -461,11 +461,14 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  value: a server, a Direction or a group of servers; a server of a
                                                  folder or a subscription is {folder_id, tag}. 400 with the reason:
                                                  not WARP MASQUE, HTTP/2, a detour of its own or of its folder, a
-                                                 loop, no such server, a chain, a Direction with include_direct or
-                                                 include_block. A subscription node → 409 (copy it first).
+                                                 loop, no such server, a chain, a Direction with include_block or
+                                                 without servers. A Direction with include_direct is fine: while
+                                                 Direct is selected in it, WARP exits in the country of the phone,
+                                                 and the answer says direct_selected: true with a note (absent = not
+                                                 known, the VPN is off). A subscription node → 409 (copy it first).
                                                  "handshake_detour" inside the server text (raw, input) is not
                                                  used: raw → 400, a new server → "handshake_detour_note".
-                                                 → {ok, tag, entry_id, kind, handshake_detour}.
+                                                 → {ok, tag, entry_id, kind, handshake_detour, direct_selected?, note?}.
 
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 

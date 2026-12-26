@@ -218,9 +218,10 @@ Future<String?> detourLoopRefusal({
 }
 
 /// Почему помощник WARP [link] (`handshake_detour`) сборке не годится; `null` —
-/// годится. Он удалён, выключен, ведёт обратно к узлу [holder], это цепочка или
-/// в его составе есть прямой либо блокирующий выход. Узел тогда остаётся вне
-/// VPN. Текст — для API; экрану хватает самого факта.
+/// годится. Он удалён, выключен, ведёт обратно к узлу [holder], это цепочка, в
+/// его составе есть блокирующий выход или прямой, который выбрал бы автовыбор.
+/// Direct в Направлении годится: его выбирает человек. Узел с негодным
+/// остаётся вне VPN. Текст — для API; экрану хватает самого факта.
 String? handshakeHelperFault(
   NodeLink link, {
   required List<NodeLink> holder,
@@ -235,8 +236,8 @@ String? handshakeHelperFault(
   }
   if (link.isRoot &&
       _hasServiceExit(link.tag, directions, linkGroups, <String>{})) {
-    return 'it can exit directly or block (include_direct, include_block), '
-        'and only servers are allowed there';
+    return 'it can block (include_block) or go directly by itself, and only '
+        'servers are allowed there';
   }
   final pool = computeNodeLinkPool(
     lists,
@@ -262,7 +263,7 @@ String? handshakeHelperFault(
 }
 
 /// То же правило, что у сборки (`sanitizeOutboundGraph`), по настройкам: в
-/// составе [tag] вглубь есть Direct или Block.
+/// составе [tag] вглубь есть Block или Direct, который берут без человека.
 bool _hasServiceExit(String tag, List<Direction> directions,
     List<LinkGroup> linkGroups, Set<String> seen) {
   if (tag == kDirectOutboundTag || tag == kBlockOutboundTag) return true;
@@ -270,7 +271,7 @@ bool _hasServiceExit(String tag, List<Direction> directions,
   bool deeper(String t) => _hasServiceExit(t, directions, linkGroups, seen);
   for (final d in directions) {
     if (d.tag != tag) continue;
-    return d.includeDirect || d.includeBlock || d.include.any(deeper);
+    return d.includeBlock || d.include.any(deeper);
   }
   for (final g in linkGroups) {
     if (g.tag != tag) continue;

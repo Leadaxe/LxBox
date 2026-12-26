@@ -93,7 +93,7 @@ jump server or would exit in your country. L×Box does not verify the country it
 | HTTP version | HTTP/3. With this setting the tunnel never falls back to HTTP/2 |
 | Your network | Lets UDP through to Cloudflare |
 | Address of the WARP server | IPv4 or IPv6. For IPv6, your network, the jump server and the settings of the WARP server itself all need it |
-| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Direct and Block |
+| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Block |
 
 Three things are needed from the jump server:
 
@@ -105,6 +105,11 @@ Three things are needed from the jump server:
 
 If you pick a group or a Direction, the tunnel opens through the server selected in it at
 that moment. To keep the country the same, build the group from servers of one country.
+
+A Direction may have Direct next to the servers. While Direct is selected in it, WARP opens
+from your own address and exits in your country; the line under Handshake detour then says
+"Now Direct is selected: WARP exits in your country". Select a server there to get its
+country back.
 
 ## What it costs
 
@@ -161,7 +166,7 @@ the jump server off in L×Box itself: WARP leaves the VPN together with it.
 
 ## If WARP does not connect
 
-Without the jump server WARP does not open at all. It never goes directly instead, because
+Without the jump server WARP does not open at all. It never goes directly by itself, because
 you would then exit in your own country without noticing. L×Box tries again by itself:
 after a second, then less often, down to once a minute.
 
@@ -176,8 +181,8 @@ The reason is shown in the **Tunnel** section and in the core log:
 | `move to the direct line: no answer; UDP to the server may be blocked` | your network does not let UDP through to Cloudflare | change the network or set a regular Detour server |
 
 If the line under Handshake detour says that the server is not available, WARP was left out
-of the VPN: the jump server is deleted, turned off or may go out directly. Pick another one
-or **None**.
+of the VPN: the jump server is deleted or turned off, or it is a Direction with Block or
+without servers. Pick another one or **None**.
 
 ## Questions and answers
 

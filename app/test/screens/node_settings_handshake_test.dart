@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
@@ -14,7 +15,9 @@ import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show CoreVersionCache;
+import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -104,7 +107,10 @@ void main() {
   /// Экран узла источника 0.
   Future<SubscriptionController> open(
       WidgetTester tester, List<ServerList> lists,
-      {bool warp = true}) async {
+      {bool warp = true,
+      List<Direction> directions = const [
+        Direction(tag: 'vpn-1', label: 'Main'),
+      ]}) async {
     tester.view.physicalSize = const Size(1080, 2470);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -114,7 +120,7 @@ void main() {
           .writeAsString(jsonEncode({
         'storage_version': 1,
         'directions_migrated': true,
-        'directions': [const Direction(tag: 'vpn-1', label: 'Main').toJson()],
+        'directions': [for (final d in directions) d.toJson()],
         'sources': [for (final l in lists) sourceToRecord(l)],
       }));
       await c.init();
@@ -267,6 +273,38 @@ void main() {
     await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
     expect(inTile('Needs an IPv4 server address'), findsOneWidget);
     expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isFalse);
+  });
+
+  testWidgets('подпись о Direct следит за выбором, пока экран открыт',
+      (tester) async {
+    const note = ValueKey('handshake-detour-direct');
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    void select(String tag) => home.debugSetCcGroups([
+          CcGroup(
+              tag: 'vpn-1', type: 'Selector', selectable: true, selected: tag,
+              isExpand: false, items: const []),
+        ]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: _de.tag);
+    select('direct-out');
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-1')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main', nodeFilter: 'DE', includeDirect: true),
+    ]);
+    expect(find.byKey(error), findsNothing);
+    expect(find.byKey(note), findsOneWidget);
+    select(_de.tag);
+    await tester.pumpAndSettle();
+    expect(find.byKey(note), findsNothing);
+    select('direct-out');
+    await tester.pumpAndSettle();
+    expect(find.byKey(note), findsOneWidget);
   });
 
   testWidgets('помощник пропал или ведёт обратно — красный текст',

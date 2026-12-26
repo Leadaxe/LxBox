@@ -1579,16 +1579,17 @@ How it works with a jump server in Germany:
 4. The first tunnel closes.
 
 If the connection breaks or the network changes, the tunnel opens again through
-the jump server, so it has to stay available. When it is turned off, deleted or may
-go out directly, WARP is left out of the VPN and the reason is shown under the line:
-it never goes out with its own country instead.
+the jump server, so it has to stay available. When it is turned off or deleted, WARP
+is left out of the VPN and the reason is shown under the line: by itself it never goes
+out with its own country instead. If the jump server is a Direction where Direct is
+selected, WARP exits in your country, and the line says so.
 
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
 | Server address | IPv4 or IPv6. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
-| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Direct and Block. Copy a subscription node first: long press → **Duplicate to servers** |
+| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Block. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |
 
 Whether the tunnel is open and through which server is shown while the VPN is on:

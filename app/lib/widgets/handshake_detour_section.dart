@@ -28,6 +28,7 @@ class HandshakeDetourSection extends StatelessWidget {
     required this.onPick,
     this.conflict,
     this.missing = false,
+    this.directNow = false,
   });
 
   /// Подпись выбранного помощника; пусто — не выбран.
@@ -39,6 +40,9 @@ class HandshakeDetourSection extends StatelessWidget {
 
   /// Помощник выбран, но недоступен.
   final bool missing;
+
+  /// В выбранном Направлении сейчас стоит Direct: WARP выйдет в своей стране.
+  final bool directNow;
 
   final VoidCallback onPick;
 
@@ -83,6 +87,13 @@ class HandshakeDetourSection extends StatelessWidget {
                   key: const ValueKey('handshake-detour-error'),
                   color: theme.colorScheme.error,
                   text: TextSpan(text: error),
+                  style: muted,
+                )
+              else if (chosen && directNow)
+                Text(
+                  getLocalText.s(
+                      "Now Direct is selected: WARP exits in your country"),
+                  key: const ValueKey('handshake-detour-direct'),
                   style: muted,
                 )
               else

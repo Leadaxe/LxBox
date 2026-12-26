@@ -24,6 +24,7 @@ import '../services/template_loader.dart';
 import '../widgets/handshake_detour_section.dart';
 import '../widgets/ui_helpers.dart';
 import '../models/direction.dart';
+import '../models/home_state.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
@@ -43,7 +44,9 @@ import '../services/parser/parse_all.dart' show parseAll;
 import '../services/parser/unreadable_node.dart';
 import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
+import '../services/debug/debug_registry.dart';
 import '../services/detour_loops.dart';
+import '../services/direction_facts.dart' show directSelectedNow;
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
@@ -1407,10 +1410,22 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool get _detourBlocked =>
       _handshake.isNotEmpty && _detour.isEmpty;
 
-  Widget _buildHandshake(NodeSpec node) => HandshakeDetourSection(
+  Widget _buildHandshake(NodeSpec node) {
+    // Выбор в Направлении меняют и мимо этого экрана: подпись следит за ним.
+    final home = DebugRegistry.I.home;
+    return ListenableBuilder(
+      listenable: Listenable.merge([home]),
+      builder: (_, _) => _handshakeSection(node, home?.state),
+    );
+  }
+
+  Widget _handshakeSection(NodeSpec node, HomeState? home) =>
+      HandshakeDetourSection(
         helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
         conflict: _handshakeConflict(node),
         missing: _handshakeMissing,
+        directNow: _handshake.isRoot &&
+            directSelectedNow(home, _handshake.tag) == true,
         onPick: () => unawaited(_pickHandshake()),
       );
 

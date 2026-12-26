@@ -6822,6 +6822,9 @@
   "None": {
     "value": "无"
   },
+  "Now Direct is selected: WARP exits in your country": {
+    "value": "当前选择了 Direct：WARP 将从您所在的国家/地区出口"
+  },
   "offline": {
     "value": "离线"
   },

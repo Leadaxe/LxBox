@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -76,6 +78,7 @@ void main() {
           Direction(tag: 'vpn-1', label: 'Main'),
           Direction(tag: 'europe', label: 'Europe', nodeFilter: 'de|nl'),
           Direction(tag: 'open', label: 'Open', includeDirect: true),
+          Direction(tag: 'shut', label: 'Shut', includeBlock: true),
         ])
           d.toJson(),
       ],
@@ -146,6 +149,39 @@ void main() {
     expect(server('warp').handshakeDetour.isEmpty, isTrue);
   });
 
+  test('Направление с Direct годится; ответ говорит, что выбран Direct',
+      () async {
+    // VPN выключен — выбор неизвестен.
+    final off = await patch('warp', {'handshake_detour': 'open'});
+    expect(off['handshake_detour'], {'tag': 'open'});
+    expect(off.containsKey('direct_selected'), isFalse);
+
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    CcGroup group(String tag, String selected) => CcGroup(
+        tag: tag, type: 'Selector', selectable: true, selected: selected,
+        isExpand: false, items: const []);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'de');
+    for (final (selected, inner, direct) in [
+      ('direct-out', 'de', true),
+      ('de', 'direct-out', false),
+      ('in', 'direct-out', true),
+      ('in', 'de', false),
+    ]) {
+      home.debugSetCcGroups([group('open', selected), group('in', inner)]);
+      final r = await patch('warp', {'handshake_detour': 'open'});
+      expect(r['direct_selected'], direct, reason: '$selected/$inner');
+      expect(r.containsKey('note'), direct);
+    }
+    home.debugSetCcGroups([group('open', '')]);
+    final unknown = await patch('warp', {'handshake_detour': 'open'});
+    expect(unknown.containsKey('direct_selected'), isFalse);
+  });
+
   test('член папки: сосед по голому тегу и группа', () async {
     final r = await patch('m-warp', {'handshake_detour': 'm-de'});
     expect(r['handshake_detour'], {'folder_id': 'f1', 'tag': 'm-de'});
@@ -161,7 +197,7 @@ void main() {
     expect(await refused('warp2', 'de'), contains('only over HTTP/3'));
     expect(await refused('warp', 'nope'), contains('cannot be a handshake'));
     expect(await refused('warp', 'chain'), contains('it is a chain'));
-    expect(await refused('warp', 'open'), contains('include_direct'));
+    expect(await refused('warp', 'shut'), contains('include_block'));
     expect(await refused('warp', 'warp'), contains('through itself'));
     await patch('de', {'detour': 'warp'});
     expect(await refused('warp', 'de'), contains('would make a loop'));

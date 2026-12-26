@@ -11,6 +11,7 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
+import '../../direction_facts.dart' show directSelectedNow;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../tag_resolver.dart';
 import '../context.dart';
@@ -333,6 +334,10 @@ Future<DebugResponse> _copy(
 Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
     SubscriptionEntry e, String field, NodeLink detour, String tag) async {
   final extras = await maybeRebuild(req, ctx);
+  // Направление помощника стоит на Direct: WARP выйдет в своей стране.
+  final direct = field == 'handshake_detour' && detour.isRoot
+      ? directSelectedNow(ctx.home?.state, detour.tag)
+      : null;
   return JsonResponse({
     'ok': true,
     'action': 'node-detour',
@@ -340,6 +345,10 @@ Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
     'entry_id': e.id,
     'kind': e.list is FolderServers ? 'FolderServers' : 'UserServer',
     field: nodeLinkToRecordOrNull(detour),
+    'direct_selected': ?direct,
+    if (direct == true)
+      'note': 'Direct is selected in "${detour.tag}" now: WARP exits in the '
+          'country of the phone until a server is selected there',
     ...extras,
   });
 }
