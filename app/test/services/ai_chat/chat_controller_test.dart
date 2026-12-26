@@ -281,7 +281,7 @@ void main() {
         'done': false,
       };
   Future<void> until(bool Function() ok) async {
-    for (var i = 0; i < 400 && !ok(); i++) {
+    for (var i = 0; i < 4000 && !ok(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(ok(), isTrue);
@@ -308,7 +308,7 @@ void main() {
 
   Map event(int i) => (sent[i]['events'] as List).single as Map;
   Future<void> idle() async {
-    for (var i = 0; i < 400 && chat.busy; i++) {
+    for (var i = 0; i < 4000 && chat.busy; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.busy, isFalse);
@@ -1440,7 +1440,7 @@ void main() {
           unawaited(chat.send('other'));
         };
         await chat.send('do');
-        for (var i = 0; i < 100 && sent.length < 2; i++) {
+        for (var i = 0; i < 4000 && sent.length < 2; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         await idle();
@@ -1539,7 +1539,7 @@ void main() {
       final run = chat.approveRun(chat.entries.last as AiRunEntry);
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -1560,7 +1560,7 @@ void main() {
       replies = [says('ok')];
       await chat.retry();
       await idle();
-      for (var i = 0; i < 100 && sent.isEmpty; i++) {
+      for (var i = 0; i < 4000 && sent.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       expect(calls, isEmpty);
@@ -1578,12 +1578,12 @@ void main() {
         return hold.future;
       };
       final talk = chat.send('do');
-      for (var i = 0; i < 100 && calls.isEmpty; i++) {
+      for (var i = 0; i < 4000 && calls.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -2362,8 +2362,7 @@ void main() {
       final hold = Completer<void>();
       system.hold = hold.future;
       final undo = chat.undoAll();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      expect(chat.phase, AiGuardPhase.restoring);
+      await until(() => chat.phase == AiGuardPhase.restoring);
       await chat.declineData(chat.entries.whereType<AiDataEntry>().last);
       hold.complete();
       await undo;

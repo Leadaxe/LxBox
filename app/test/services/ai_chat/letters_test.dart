@@ -35,8 +35,7 @@ void main() {
       {'id': id, 'at': 1798250000, 'from': 'team', 'text': text};
 
   Future<void> calm() async {
-    await Future<void>.delayed(const Duration(milliseconds: 25));
-    await b.chat.saved;
+    await b.quiet();
   }
 
   /// Согласие дано, письмо [text] ушло; AI-чата нет.
