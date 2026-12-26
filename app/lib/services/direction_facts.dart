@@ -2,6 +2,7 @@ import '../models/direction.dart';
 import '../models/home_state.dart';
 import '../models/server_list.dart';
 import 'builder/direction_pool_preview.dart';
+import 'safe_regex.dart';
 import 'settings_storage.dart';
 import 'tag_resolver.dart';
 
@@ -21,7 +22,16 @@ Future<Map<String, Object?>> directionMatch(
   final pool = await directionPoolPreview(lists);
   final fit = d.filterNodeTags(pool);
   if (fit.isNotEmpty || d.nodeFilter.isEmpty) {
-    return {'servers_match': fit.length};
+    // Сервер по умолчанию берётся из подошедших; не нашёлся — первый в списке.
+    final re = tryCompileRegex(d.defaultFilter, caseSensitive: false);
+    return {
+      'servers_match': fit.length,
+      if (d.defaultFilter.isNotEmpty &&
+          fit.isNotEmpty &&
+          !fit.any((t) => re?.hasMatch(t) ?? false))
+        'warning': 'default_filter fits none of these servers, so the first '
+            'one is used instead',
+    };
   }
   final hidden = [
     for (final l in lists)
@@ -35,8 +45,8 @@ Future<Map<String, Object?>> directionMatch(
   ];
   return {
     'servers_match': 0,
-    'warning': 'no server fits node_filter, so this Direction has no servers '
-        'and its traffic does not go through a VPN server. '
+    'warning': 'no server fits node_filter, so this Direction has no servers: '
+        '${d.include.isNotEmpty ? 'only the Directions in "include" are left' : d.includeDirect ? 'its traffic goes DIRECTLY, past the VPN, because include_direct is on' : 'its traffic is blocked'}. '
         '${hidden.isEmpty ? 'Names it can take, for example: ${pool.take(10).join(', ')}' : hidden.take(3).join('; ')}',
   };
 }

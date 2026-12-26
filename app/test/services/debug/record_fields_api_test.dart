@@ -293,6 +293,13 @@ void main() {
     final typo =
         await call('PATCH', '/directions/one', {'node_filter': 'nope'});
     expect(typo['warning'], contains('for example'));
+    expect(typo['warning'], contains('is blocked'));
+    final direct = await call('PATCH', '/directions/one',
+        {'node_filter': 'none', 'include_direct': true});
+    expect(direct['warning'], contains('goes DIRECTLY, past the VPN'));
+    final other = await call('PATCH', '/directions/one',
+        {'node_filter': '^EU\$', 'default_filter': 'zz'});
+    expect(other['warning'], contains('default_filter fits none'));
     expect((await call('PATCH', '/directions/one', {'label': 'Two'}) as Map)
         .containsKey('servers_match'), isFalse);
   });

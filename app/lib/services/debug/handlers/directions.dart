@@ -211,8 +211,12 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
       'dns_servers': healed.dnsServers,
     },
     // Подбор серверов считается заново, только если его меняли.
-    if (body.containsKey('node_filter') ||
-        body.containsKey('node_filter_invert'))
+    if (const {
+      'node_filter',
+      'node_filter_invert',
+      'default_filter',
+      'include_direct',
+    }.any(body.containsKey))
       ...await _match(next, ctx),
     ...extras,
   });
