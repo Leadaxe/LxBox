@@ -434,40 +434,16 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return '$base#${Uri.encodeComponent(name)}';
   }
 
-  /// Политика detour, с которой член [index] шёл в папке [folder]: общий detour
-  /// папки, режим и флаги, личный detour поверх. Без неё вынесенный сервер
-  /// молча пошёл бы напрямую.
-  static DetourPolicy _policyInFolder(FolderServers folder, int index) {
-    final base = folder.detourPolicy;
-    final m = folder.members[index];
-    if (m.node == null) {
-      return m.detour.isEmpty ? base : base.copyWith(overrideDetour: m.detour);
-    }
-    // План считает только включённых: у выключенного политика та же.
-    final all = folder.copyWith(
-        members: [for (final x in folder.members) x.copyWith(enabled: true)]);
-    final at = [
-      for (var i = 0; i < folder.members.length; i++)
-        if (folder.members[i].node != null) i,
-    ].indexOf(index);
-    final policy = FolderDetourPlan(all).policyFor(at, base);
-    // Личный detour, который в папке не действовал, остаётся записан.
-    return policy.overrideDetour.isEmpty && m.detour.isNotEmpty
-        ? policy.copyWith(overrideDetour: m.detour)
-        : policy;
-  }
-
-  /// Одиночный сервер из члена [index] папки [folder] (для ungroup /
-  /// delete-с-выносом): detour — тот, с которым он шёл в папке.
-  static UserServer _memberToUserServer(FolderServers folder, int index) =>
-      _serverOf(folder.members[index], _policyInFolder(folder, index));
-
-  static UserServer _serverOf(FolderMember m, DetourPolicy policy) => UserServer(
+  /// Одиночный сервер из [member] (для ungroup / delete-с-выносом).
+  /// §237 — личный detour члена переезжает в overrideDetour одиночного.
+  static UserServer _memberToUserServer(FolderMember m) => UserServer(
         id: newUuidV4(),
         name: '',
         enabled: m.enabled,
         tagPrefix: '',
-        detourPolicy: policy,
+        detourPolicy: m.detour.isEmpty
+            ? DetourPolicy.defaults
+            : DetourPolicy.defaults.copyWith(overrideDetour: m.detour),
         // Узел тот же объект: реестр ссылок узнаёт в нём бывшего члена.
         origin: UserSource.manual,
         rawBody: m.raw,
@@ -748,11 +724,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (keepServers) {
       _entries.insertAll(
         index,
-        [
-          for (var i = 0; i < list.members.length; i++)
-            if (list.members[i].node?.isGroup != true) i,
-        ].map((i) {
-          final us = _memberToUserServer(list, i);
+        list.members.where((m) => m.node?.isGroup != true).map((m) {
+          final us = _memberToUserServer(m);
           keptIds.add(us.id);
           return SubscriptionEntry(list: us, nodeCount: us.nodes.length);
         }),
@@ -1540,8 +1513,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
   }
 
   /// Вынести члена из папки в одиночный сервер (вставляется сразу после
-  /// папки). Префикс папки не наследуется, detour — тот, с которым сервер шёл
-  /// в папке ([_policyInFolder]). Авто-узел
+  /// папки). Личные prefix/policy папки НЕ наследуются — дефолты. Авто-узел
   /// не выносится (no-op): см. [deleteFolderAt].
   Future<void> ungroupMemberAt(int index, int memberIndex) async {
     if (index < 0 || index >= _entries.length) return;
@@ -1555,7 +1527,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     final members = [...folder.members]..removeAt(memberIndex);
     entry._replaceList(folder.copyWith(members: members));
     entry.nodeCount = entry.list.nodes.length;
-    final us = _memberToUserServer(folder, memberIndex);
+    final us = _memberToUserServer(member);
     _entries.insert(
         index + 1, SubscriptionEntry(list: us, nodeCount: us.nodes.length));
     // §439 (D-113) — член стал корневым узлом: пара → корневой адрес.
@@ -1830,17 +1802,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     final before = _lists();
     final moved = from.members[memberIndex];
-    var member = _rehomeAutoMember(moved, from.id, to.id);
-    // Общий detour прежней папки едет с сервером личным, если у новой своего
-    // нет: иначе он молча пошёл бы напрямую.
-    final was = _policyInFolder(from, memberIndex);
-    if (member.detour.isEmpty &&
-        member.node?.isGroup != true &&
-        was.overrideDetour.isNotEmpty &&
-        (was.useDetourServers || was.replaceDetourChain) &&
-        to.detourPolicy.overrideDetour.isEmpty) {
-      member = member.copyWith(detour: was.overrideDetour);
-    }
+    final member = _rehomeAutoMember(moved, from.id, to.id);
     final fromMembers = [...from.members]..removeAt(memberIndex);
     fromEntry._replaceList(from.copyWith(members: fromMembers));
     fromEntry.nodeCount = fromEntry.list.nodes.length;

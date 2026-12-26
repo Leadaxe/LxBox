@@ -10,12 +10,6 @@
 
 ### Fixed
 
-- **A server moved out of a folder keeps its detour.** When the folder had a common
-  detour, the server used to go directly after the move, without a word. The same when
-  a folder is deleted with its servers kept, and when a server moves to a folder
-  without a detour. (RU: Сервер, вынесенный из папки, сохраняет detour. Если detour был
-  общим у папки, после выноса сервер молча шёл напрямую. То же при удалении папки с
-  сохранением серверов и при переносе в папку без detour.)
 - **A Direction with an invalid filter is no longer saved.** Such a filter chose
   nothing, and every server got into the Direction. One saved earlier or imported is
   named in the report of the build. (RU: Направление с негодным фильтром больше не

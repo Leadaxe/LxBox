@@ -52,7 +52,6 @@ import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
 import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../services/builder/build_config.dart';
-import '../services/builder/server_list_build.dart' show FolderDetourPlan;
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;

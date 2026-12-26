@@ -475,13 +475,6 @@ it member) separately and can give it its own detour (detour section). A
 subscription does not go into a folder: folders hold only servers added by
 hand.
 
-A server taken out with **Move out of folder**, or left after the folder is
-deleted with **Keep servers**, goes on using the detour it had in the folder: its
-own, or the common one of the folder. A server moved to another folder uses the
-detour of the new folder; if that folder has none, the former one stays with the
-server. Before 2.27.3 the common detour was lost and the server went directly:
-open the servers you took out earlier and check **Detour** in their settings.
-
 Every server has its own name, in all folders and outside them, even when it
 is off. If you save a server under a taken name, a window shows who has it and
 offers a free one, such as `NL #2`. A server you add, paste, move or bring in
