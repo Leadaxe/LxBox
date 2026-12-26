@@ -23,6 +23,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'rule_conditions.dart';
+import 'line_tags.dart';
 import 'successor.dart';
 
 /// Чтение файла реестра. Инъекция ради тестов: прод читает `rootBundle`,
@@ -248,6 +249,11 @@ final class FieldSchema {
   late final bool defaultWhenCoreRejects =
       defaultWhen?['core_rejects'] == true;
 
+  /// `default_when.omit.min_core` (контракт 1.1.268): с этой версии ядро берёт
+  /// дефолт само, и сборка его не пишет (`builder/omit_defaults.dart`).
+  late final String? defaultWhenOmitMinCore =
+      (defaultWhen?['omit'] as Map?)?['min_core'] as String?;
+
   /// `min_when.absent_is_zero`.
   late final bool minWhenAbsentIsZero = minWhen?['absent_is_zero'] == true;
 
@@ -432,6 +438,9 @@ final class FieldSchema {
   }
 
   Object? get defaultValue => raw['default'];
+
+  /// `line_tags` (контракт 1.1.271): значение — строка из тегов.
+  late final LineTags? lineTags = LineTags.tryParse(raw['line_tags']);
 
   /// Описание элемента массива (`type: array`).
   ///
@@ -983,6 +992,11 @@ final class ContractRegistry {
   /// принимается из любого источника, а тело судит санитайзер по реестру
   /// (поля, которых реестр не описал, проходят через wildcard `*`).
   bool knowsType(String singboxType) => schemaFor(singboxType) != null;
+
+  /// Контракт 1.1.272 (`internal_types`) — тип, который ядро создаёт себе само и
+  /// в конфиге отвергает (`chain-hop`).
+  bool isInternalType(String singboxType) => _protocols.values.any((p) =>
+      (p['internal_types'] as List?)?.contains(singboxType) ?? false);
 
   /// Контракт 1.1.122 (`node_materialize.go` лаунчера) — описано ли у схемы
   /// протокола поле [name] в КОРНЕ тела. Wildcard полем не считается: адрес

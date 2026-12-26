@@ -67,6 +67,7 @@ import '../services/parser/source_classify.dart';
 import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
 import '../services/parser/bare_proxy_url.dart';
+import '../services/parser/unreadable_node.dart' show unreadableName;
 import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
@@ -787,10 +788,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       WarpAccount? account =
           (reuse && !forceNew) ? await SettingsStorage.getWarpAccount() : null;
 
-      // Если есть кеш, но юзер ввёл новый license, а аккаунт ещё free —
-      // регистрируем заново, чтобы привязать (PATCH к чужой сессии хрупок).
+      // Если есть кеш, но юзер ввёл новый license (аккаунт ещё free или
+      // привязан к другому) — регистрируем заново, чтобы привязать (PATCH к
+      // чужой сессии хрупок).
       final wantsLicense = licenseKey != null && licenseKey.trim().isNotEmpty;
-      if (account != null && wantsLicense && !account.warpPlus) {
+      if (account != null &&
+          wantsLicense &&
+          (!account.warpPlus || account.license != licenseKey.trim())) {
         account = null;
       }
 
@@ -2328,6 +2332,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     notifyListeners();
   }
 
+  /// Группу или цепочку записали мимо контроллера: открытый список источников
+  /// перечитывает [sourceEntries].
+  void sourcesWritten() => notifyListeners();
+
   /// §524 — ВЕСЬ список источников в порядке `sources[]`: подписки, серверы,
   /// папки и цепочки одним рядом. Один упорядоченный список — единственный
   /// источник истины о порядке; до §524 порядок жил `List<String>` в state
@@ -2571,6 +2579,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       return ref;
     }
     return null;
+  }
+
+  /// То же для цепочки (контракт 1.1.274): `null` — цепочки с таким тегом нет
+  /// (её добавил миксин).
+  Future<CoreRejectNodeRef?> disableChainByCoreTag(
+      String tag, String reason) async {
+    if (!await SettingsStorage.rejectChain(tag, reason)) return null;
+    notifyListeners();
+    return CoreRejectNodeRef(sourceId: kRejectedChainSource, nodeKey: tag);
   }
 
   /// §503 — узел из листа страховки по идентичности вердикта, не по карте
@@ -3695,7 +3712,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // иначе прежнее.
     final name = nameHint ??
         nameWrittenByEdit(list.rawBody, sources.join('\n')) ??
-        (list.nodes.isEmpty ? '' : list.nodes.first.tag);
+        (list.nodes.isEmpty ? list.nameHint : list.nodes.first.tag);
     nodes.first.applyRecordName(name);
     final refused = await _nameTaken(list, nodes.first,
         except: (l, _) => l.id == list.id);

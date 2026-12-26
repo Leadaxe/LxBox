@@ -11,7 +11,9 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
+import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
+import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -34,6 +36,7 @@ import 'vpn_wait.dart' show kNodesTestPath;
 /// - `PATCH /nodes/{tag}[?rebuild=true]` → `{"detour": <tag | {folder_id?,
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
+///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE.
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
@@ -54,7 +57,7 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
       s[2] == 'copy') {
     return _copy(s[1], req, ctx);
   }
-  if (req.path == '/nodes/status' && req.method == 'GET') return _status(req);
+  if (req.path == '/nodes/status' && req.method == 'GET') return _status(req, ctx);
   if (req.path == kNodesTestPath && req.method == 'POST') {
     return nodesTest(req, ctx);
   }
@@ -68,8 +71,8 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
 /// `GET /nodes/status?tag=<tag>` — состояние WG/AWG-узла в работающем ядре, как в
 /// секции пиров на экране узла. Спящий узел не будится. Узел `masque-client`
 /// (тип — по работающему конфигу) отвечает состоянием туннеля.
-Future<DebugResponse> _status(DebugRequest req) async {
-  final tag = req.requiredQuery('tag');
+Future<DebugResponse> _status(DebugRequest req, DebugContext ctx) async {
+  final tag = coreTag(ctx, req.requiredQuery('tag'));
   final running = await CcChannel.instance.getOutboundConfig(tag);
   if (running?.effective['type'] == kMasqueClientType) return _masqueStatus(tag);
   final CcWireGuardStatus s;
@@ -195,14 +198,20 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 /// своего detour нет — только общий у подписки (`PATCH /subs/{id}`
 /// `override_detour`), поэтому 409 с подсказкой. Тег — как в конфиге или
 /// голый, URL-encoded.
+///
+/// `handshake_detour` вместо `detour` — помощник WARP MASQUE, через который
+/// открывается туннель; отказы — [refuseHandshakeDetour]. За запрос — одно
+/// поле: вместе они у узла не живут.
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'detour'});
-  if (!body.containsKey('detour')) {
-    throw const BadRequest('field "detour" required (tag, {folder_id?, tag} '
-        'or null)');
+  final body = strictBody(req, const {'detour', 'handshake_detour'});
+  if (body.length != 1) {
+    throw const BadRequest('exactly one of "detour", "handshake_detour" '
+        'required (tag, {folder_id?, tag} or null)');
   }
-  final link = fieldNodeLink(body, 'detour')!;
+  final handshake = body.containsKey('handshake_detour');
+  final field = handshake ? 'handshake_detour' : 'detour';
+  final link = fieldNodeLink(body, field)!;
   final sub = ctx.requireSub();
   for (var idx = 0; idx < sub.entries.length; idx++) {
     final e = sub.entries[idx];
@@ -211,6 +220,16 @@ Future<DebugResponse> _setDetour(
     final list = e.list;
     if (list is UserServer) {
       if (!list.nodes.any(hit)) continue;
+      if (handshake) {
+        await refuseHandshakeDetour(
+            sub, list, list.nodes.firstWhere(hit), link);
+        final err = await sub.setServerHandshakeDetour(
+            sub.entries.indexOf(e), link);
+        if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
+        if (err != null) throw BadRequest('$field rejected: ${err.renderEn()}');
+        return _detourResponse(req, ctx, e, field,
+            (e.list as UserServer).handshakeDetour, tag);
+      }
       await refuseDetourLoop(sub, list, list.nodes, link);
       // Главное Направление не должно остаться без серверов (409).
       final refusal = await sub.mainDirectionDetourCheck(
@@ -219,21 +238,40 @@ Future<DebugResponse> _setDetour(
       if (refusal != null) throw Conflict(refusal.renderEn());
       e.overrideDetour = link;
       await sub.persistSources();
-      return _detourResponse(req, ctx, e, e.overrideDetour, tag);
+      return _detourResponse(req, ctx, e, field, e.overrideDetour, tag);
     }
     if (list is FolderServers) {
       final i = list.members.indexWhere((m) => hit(m.node));
       if (i < 0) continue;
       final lifted =
           liftSiblingLink(link, list.id, containerRawTagSet(list));
-      await refuseDetourLoop(sub, list, [list.members[i].node!], lifted);
-      final err = await sub.setMemberDetour(idx, i, lifted);
+      final node = list.members[i].node!;
+      if (handshake) {
+        await refuseHandshakeDetour(sub, list, node, lifted);
+      } else {
+        await refuseDetourLoop(sub, list, [node], lifted);
+      }
+      // Члены адресуются местом: папку изменили за время проверок — не писать.
+      final at = sub.entries.indexOf(e);
+      if (at < 0 || !identical(e.list, list)) {
+        throw const Conflict('the folder changed during the request; '
+            'read it again and retry');
+      }
+      final err = handshake
+          ? await sub.setMemberHandshakeDetour(at, i, lifted)
+          : await sub.setMemberDetour(at, i, lifted);
       if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
-      if (err != null) throw BadRequest('detour rejected: ${err.renderEn()}');
-      final now = (sub.entries[idx].list as FolderServers).members[i].detour;
-      return _detourResponse(req, ctx, sub.entries[idx], now, tag);
+      if (err != null) throw BadRequest('$field rejected: ${err.renderEn()}');
+      final now = (e.list as FolderServers).members[i];
+      return _detourResponse(req, ctx, e, field,
+          handshake ? now.handshakeDetour : now.detour, tag);
     }
     if (list.nodes.any(hit)) {
+      if (handshake) {
+        throw Conflict('node "$tag" belongs to a subscription, which has no '
+            'handshake detour; copy it first (POST /nodes/{tag}/copy) and set '
+            'the detour on the copy');
+      }
       throw Conflict('node "$tag" belongs to a subscription: a subscription '
           'node has no own detour; use PATCH /subs/${e.id} '
           '{"override_detour": ...} (all its nodes)');
@@ -295,15 +333,34 @@ Future<DebugResponse> _copy(
 }
 
 Future<DebugResponse> _detourResponse(DebugRequest req, DebugContext ctx,
-    SubscriptionEntry e, NodeLink detour, String tag) async {
+    SubscriptionEntry e, String field, NodeLink detour, String tag) async {
   final extras = await maybeRebuild(req, ctx);
+  // Направление помощника стоит на Direct: WARP выйдет в своей стране, когда
+  // откроется в следующий раз.
+  final direct = field == 'handshake_detour' && detour.isRoot
+      ? directSelectedNow(ctx.home?.state, detour.tag)
+      : null;
+  final empty = field == 'handshake_detour' &&
+      detour.isRoot &&
+      await directionHasNoServers(
+          detour.tag,
+          await SettingsStorage.getDirections(),
+          [for (final x in ctx.requireSub().entries) x.list]);
   return JsonResponse({
     'ok': true,
     'action': 'node-detour',
     'tag': tag,
     'entry_id': e.id,
     'kind': e.list is FolderServers ? 'FolderServers' : 'UserServer',
-    'detour': nodeLinkToRecordOrNull(detour),
+    field: nodeLinkToRecordOrNull(detour),
+    'direct_selected': ?direct,
+    if (empty)
+      'warning': 'no server fits "${detour.tag}" now, so the build leaves '
+          'this WARP server out of the VPN until one does',
+    if (direct == true)
+      'note': 'Direct is selected in "${detour.tag}": the next time WARP opens, '
+          'it exits in the country of the phone. A new choice there also acts '
+          'from the next opening',
     ...extras,
   });
 }

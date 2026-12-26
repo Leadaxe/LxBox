@@ -1,4 +1,5 @@
 import '../../../models/direction.dart';
+import '../../direction_facts.dart';
 import '../../direction_mutations.dart';
 import '../../pending_group_picks.dart';
 import '../../settings_storage.dart';
@@ -51,7 +52,7 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
 
   if (path == '/directions') {
     return switch (req.method) {
-      'GET' => _list(),
+      'GET' => _list(ctx),
       'POST' => _create(req, ctx),
       _ => throw BadRequest('method ${req.method} not allowed on /directions'),
     };
@@ -71,7 +72,7 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
     }
     final tag = pathItem(item);
     return switch (req.method) {
-      'GET' => _single(tag),
+      'GET' => _single(tag, ctx),
       'PATCH' => _update(tag, req, ctx),
       'DELETE' => _delete(tag, req, ctx),
       _ => throw BadRequest('method ${req.method} not allowed on /directions/{tag}'),
@@ -81,20 +82,25 @@ Future<DebugResponse> _dispatch(DebugRequest req, DebugContext ctx) async {
   throw NotFound('directions path: $path');
 }
 
-Future<DebugResponse> _list() async {
+Future<DebugResponse> _list(DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
-  return JsonResponse(directions.map((c) => c.toJson()).toList());
+  return JsonResponse([
+    for (final d in directions)
+      {...d.toJson(), ...directionFacts(d, ctx.home?.state)},
+  ]);
 }
 
-Future<DebugResponse> _single(String tag) async {
+Future<DebugResponse> _single(String tag, DebugContext ctx) async {
   final directions = await SettingsStorage.getDirections();
   final ch = directions.where((c) => c.tag == tag).firstOrNull;
   if (ch == null) throw NotFound('direction: $tag');
-  return JsonResponse(ch.toJson());
+  return JsonResponse(
+      {...ch.toJson(), ...directionFacts(ch, ctx.home?.state, names: 1000)});
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, _directionFields);
+  final body = strictBody(req, _directionFields,
+      ignored: const {...kDirectionFacts, ...kDirectionMatch});
   final label = fieldString(body, 'label');
   // §393 A3 — опциональный пользовательский тег; отсутствует → первый
   // свободный `vpn-N`. Валидацию (пустой/служебный/дубль/тёзка `<tag>-auto`)
@@ -153,6 +159,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    ...await _match(ch, ctx),
     ...extras,
   }, status: 201);
 }
@@ -165,7 +172,12 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   final body = strictBody(
     req,
     _directionFields,
-    ignored: const {'healed', ...kRebuildReplyFields},
+    ignored: const {
+      'healed',
+      ...kRebuildReplyFields,
+      ...kDirectionFacts,
+      ...kDirectionMatch,
+    },
   );
   if (isShown(shown, 'tag', body['tag'])) body.remove('tag');
 
@@ -198,8 +210,22 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    // Подбор серверов считается заново, только если его меняли.
+    if (const {
+      'node_filter',
+      'node_filter_invert',
+      'default_filter',
+      'include_direct',
+    }.any(body.containsKey))
+      ...await _match(next, ctx),
     ...extras,
   });
+}
+
+Future<Map<String, Object?>> _match(Direction d, DebugContext ctx) async {
+  final sub = ctx.registry.sub;
+  if (sub == null) return const {};
+  return directionMatch(d, [for (final e in sub.entries) e.list]);
 }
 
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {

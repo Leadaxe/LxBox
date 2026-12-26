@@ -45,9 +45,9 @@ install over the other. To change the source, save
 3. Keep the server list short. One subscription is easier on the memory than five.
    [**Node budget**](guide:general-controls-vpn-startup-and-update-checks) in **App Settings →
    General** limits how many servers the app holds; the default is 1000.
-4. If you have many WireGuard servers, open **VPN Settings → Core → WireGuard**. Set **Built tunnels
-   limit** to 3 and **Datagrams per read** to 1 or 2. Each open tunnel then
-   [takes less memory](guide:wireguard-puts-idle-wireguard-tunnels-to-sleep).
+4. If you have many WireGuard servers, open **VPN Settings → Core → WireGuard** and set **Built tunnels
+   limit** to 3. Fewer open tunnels
+   [take less memory](guide:wireguard-puts-idle-wireguard-tunnels-to-sleep).
 5. Leave **Memory limit** in **VPN Settings → System** at **Auto**.
 6. Allow the app to work in the background: **App Settings → Diagnostics → Battery optimization**.
    Phone makers add their own limits, and [dontkillmyapp.com](https://dontkillmyapp.com/) lists them

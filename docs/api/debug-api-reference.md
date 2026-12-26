@@ -85,6 +85,7 @@ auth), а не факт, что за границей всё открыто.
 - [Снапшоты — `/snapshots/*`](#снапшоты--snapshots)
 - [Workspaces — `/workspaces/*`](#workspaces--workspaces)
 - [Mixins CRUD — `/mixins/*`](#mixins-crud--mixins)
+- [Auto groups CRUD — `/groups/*`](#auto-groups-crud--groups)
 - [Chains CRUD — `/chains/*`](#chains-crud--chains)
 - [Folders CRUD — `/folders/*`](#folders-crud--folders)
 - [Core-rejected nodes — `/core_reject/*`](#core-rejected-nodes--core_reject)
@@ -449,6 +450,11 @@ Rules матчатся **first-wins** сверху вниз, так что reord
 остальные из `GET /rules/{id}`. Правило только по IPv4:
 `PATCH /rules/{id} {"resolve": {"strategy": "ipv4_only"}}`.
 
+`body` — дерево условий: группы `{"type":"logical","mode":"and"|"or","rules":[…]}` и
+`"invert": true`, наборы — `refs`. Заменяется целиком; плоские условия рядом → 400,
+направление остаётся в `outbound`. `update_interval_hours` — период обновления
+наборов правила (0 — никогда).
+
 **Ответ `GET /rules/{id}` можно отправить обратно** в `PATCH` и `POST`. Поля
 только для чтения принимаются и не применяются: `id`, `num`, `srs`, `preset`,
 `ready`, `effective_outbound`, а из ответов записи ещё `rebuilt`,
@@ -537,7 +543,7 @@ curl -s -X PATCH -H "$HDR" "$BASE/folders/$FID/members/0?rebuild=true" \
 | `/subs` | GET | `?reveal=true` — clear URLs |
 | `/subs` | POST | `{"input":"<url\|URI\|WG-ini\|JSON-outbound>"}` → 201 `{id, kind, tags, nodes_count, last_update_status, problem?}` (одна запись) или `{ids, count, tags}`; 201 значит «адрес сохранён», а не «серверы есть»: их число — `nodes_count`, почему их нет — `problem` (есть и в `GET /subs/{id}`); `tags` — итоговые теги узлов в конфиге (с эмодзи и префиксом); `impair` сохраняет тег как передан |
 | `/subs/{id}` | GET | `?reveal=true`, `?warnings=true` — см. ниже. У подписки без своего имени `title` пустой, а `shown_as` — имя, под которым её видно в списке |
-| `/subs/{id}` | PATCH | subset: `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/detour_only_missing/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
+| `/subs/{id}` | PATCH | subset: `replace` (папка и подписка одной группой: `{mode, tag, auto}`, `null` — снять), у сервера `allow_local`/`allow_lan`/`allow_gateway`/`own_routes`/`skip_tailscale_presets`, `raw` (только одиночный сервер, см. [ниже](#тело-одиночного-сервера--raw))/name/enabled/tag_prefix/update_interval_hours/override_detour/register_detour_{servers,in_auto}/use_detour_servers/replace_detour_chain/detour_only_missing/url + on_update_action/import_rules_enabled/identity + `tls` (частичная правка, `null` — наследовать). `override_detour` — ссылка на узел `{folder_id?, tag}`, `null` снимает |
 | `/subs/{id}` | DELETE | `?target=T` — у одиночного сервера: куда перейдут правила, `route_final` и DNS-серверы на его узлах: `direct-out`, включённые Направления, `vpn-1` (иное — 400); `healed {target, tags}` в ответе. На сервер ссылаются, а `target` нет — 409, ничего не удалено; ссылки — в `conflicts` (`{kind: rule \| route_final \| dns_server, name}`) |
 | `/subs/{id}/refresh` | POST | загрузить подписку заново. Без `wait` ответ приходит **до** загрузки. `wait=true` (45 с) или `1..60` — после загрузки и разбора: `{last_update_status, last_update_at, nodes_count, changed}`; не загрузилась — 502 (прежние серверы остаются), не успела — 504 `still_loading`. Конфиг не пересобирается. 409 для UserServer |
 | `/subs/reorder` | POST | `{"order":[source_key,...]}` — ключи ЛЮБОГО рода (`id:<uuid>` / `chain:<tag>`), состав обязан совпасть с текущим списком. Голый uuid тоже принимается (прежняя форма). Одна запись на диск |
@@ -871,7 +877,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 |---|---|---|
 | `/nodes/link?tag=<tag>` | GET | экспорт узла ссылкой — ровно то, что кладёт в буфер `Copy link` (`NodeSpec.toUri()`) |
 | `/nodes/{tag}/copy` | POST | копия сервера, как Duplicate в меню: следующей строкой, **выключена**, имя «X #2» или `{"name":"..."}` (занято → 409). Узел подписки — одиночным сервером. → 201 `{tag, entry_id, member?, kind, enabled:false}`. Включить: `PATCH /subs/{id}` или `/folders/{id}/members/{idx}` `{"enabled":true}`. Ссылка с ключом не нужна и в ответ не попадает |
-| `/nodes/{tag}` | PATCH | `{"detour": "<tag>" \| {folder_id?, tag} \| null}`: detour узла по тегу. Одиночный сервер — его `override_detour`, член папки — `detour` члена (self / цикл → 400); узел подписки → 409 (detour общий у подписки: `PATCH /subs/{id}`); узла нет → 404. Ответ `{ok, tag, entry_id, kind, detour}`, `?rebuild=true` |
+| `/nodes/{tag}` | PATCH | `{"detour": "<tag>" \| {folder_id?, tag} \| null}`: detour узла по тегу. Одиночный сервер — его `override_detour`, член папки — `detour` члена (self / цикл → 400); узел подписки → 409 (detour общий у подписки: `PATCH /subs/{id}`); узла нет → 404. Ответ `{ok, tag, entry_id, kind, detour}`, `?rebuild=true`. Вместо `detour` — `handshake_detour` в том же виде (за запрос одно поле): через кого открывается WARP по MASQUE — сервер, Направление или группа серверов. Другой протокол, HTTP/2, свой detour или detour папки, петля, нет такого сервера, цепочка, Направление с Direct или Block → 400 с причиной; узел подписки → 409. Ключ `handshake_detour` в тексте узла не действует: `raw` с ним → 400, новый сервер добавляется, в ответе `handshake_detour_note` |
 
 ```bash
 curl -s -H "$HDR" "$BASE/nodes/link?tag=vpn-1-node-7&reveal=true" | jq
@@ -923,12 +929,22 @@ storage-JSON Направления (`Direction.toJson()`, snake_case), вклю
 
 | Endpoint | Метод | Body |
 |---|---|---|
-| `/directions` | GET | — |
+| `/directions` | GET | — ; в ответе ещё поля только для чтения, см. ниже |
 | `/directions/{tag}` | GET | tag = тег Направления (`vpn-1` или произвольный) |
 | `/directions` | POST | опц. `{"label":"...","tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `vpn-N`, 201 |
 | `/directions/{tag}` | PATCH | subset: `label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour` |
 | `/directions/{tag}` | DELETE | опц. `?target=` — цель замены (по умолчанию `vpn-1`) |
 | `/directions/reorder` | POST | `{"order":["vpn-1",...]}` — ровно текущие теги; ссылка `include` вниз → 409 |
+
+Только для чтения в `GET`:
+- `exit_count`, `exits` — сколько у Направления выходов и их теги (в списке до
+  50, у одного Направления до 1000); `exits_from` — откуда: `core` — работающее
+  ядро, `config` — последний собранный конфиг, когда VPN выключен. `null` —
+  неизвестно: Направление выключено или конфига ещё нет. `config_stale: true` —
+  настройки новее; список обновит `POST /action/rebuild-config`, а при
+  включённом VPN — ещё и его перезапуск.
+- `auto_selected` — `true`: выбран автоузел Направления, `false`: другой выход;
+  поля нет — VPN выключен или выбор ещё не известен.
 
 Все write'ы принимают `?rebuild=true` (порядок Направлений = порядок эмита в
 конфиге, так что reorder тоже config-significant).
@@ -1131,6 +1147,26 @@ be one of append|prepend|before|after|set|merge|remove`); у `remove` значе
 
 ---
 
+## Auto groups CRUD — `/groups/*`
+
+Группы автовыбора в корне списка серверов (экран «Auto group»): группа сама
+выбирает одного из своих членов. Имена полей — как у `GET /state/groups`
+лаунчера. Группу внутри папки правит `PATCH /folders/{id}/members/{idx}` полями
+`tag` и `group`.
+
+| Endpoint | Метод | Body |
+|---|---|---|
+| `/groups` | GET | — → `[{tag, enabled, group_type, members, strategy}]` |
+| `/groups/{tag}` | GET | 404, если группы нет |
+| `/groups` | POST | `{tag?, enabled?, members?, strategy?}` → 201; без `tag` — `group-N`, режим новой группы — `failover` |
+| `/groups/{tag}` | PATCH | subset тех же полей: `members` заменяется целиком, поля `strategy` ложатся поверх прежних, `tag` переименовывает (ссылки идут следом) |
+| `/groups/{tag}` | DELETE | `?target=T` — куда перейдут правила, `route_final` и DNS-серверы (по умолчанию `vpn-1`); detour через группу снимается, итог в `healed` |
+
+Члены: `{"type":"node","folder_id"?,"tag"}`, `{"type":"direction","tag"}`,
+`{"type":"folder"|"subscription","folder_id","filter"?,"invert"?}`; строка —
+корневое имя. Нет такого члена, петля или негодный параметр → 400, занятое имя
+→ 409; ничего не записано.
+
 ## Chains CRUD — `/chains/*`
 
 **Цепочки хопов**, третий вид источника рядом с
@@ -1162,7 +1198,7 @@ POST/PATCH — 400.
 | `/chains` | GET | — |
 | `/chains/{tag}` | GET | 404, если тега нет |
 | `/chains` | POST | опц. `{"tag":"..."}` + любые PATCH-поля; без `tag` — первый свободный `chain-N`, 201 |
-| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,rewrite`; `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
+| `/chains/{tag}` | PATCH | subset: `tag,enabled,hops,rewrite,folder_id` (`folder_id` — перенос в папку, `null` — в корень); `tag` переименовывает на месте, ссылки на старый тег переписываются, ответ — с новым тегом |
 | `/chains/{tag}` | DELETE | `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на цепочке: `direct-out`, включённые Направления, `vpn-1` (по умолчанию `vpn-1`, иное — 400); `healed.target` в ответе |
 | `/chains/{tag}/probe` | GET | `?url=&timeout_ms=` — послойная проба |
 
@@ -1283,7 +1319,7 @@ credentials (URI/ключи) → по умолчанию скрыт, `?reveal=tr
 | `/folders/{id}/copy` | POST | копия папки с серверами, как Duplicate: следующей строкой, **выключена**. Тело необязательно: `{"name", "tag_prefix"}`, без них оба получают «#2». Ссылки внутри папки ведут в копию; свёртка в группу и цепочки не копируются. → 201 новая папка + `from` |
 | `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем); `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на удалённых серверах, как у `DELETE /subs/{id}` (ссылаются, а `target` нет — 409); `healed {target, tags}` в ответе |
 | `/folders/{id}/members` | POST | ровно одно из: `{"input":"<uri\|WG-ini\|JSON>","name_fallback"?}` (paste) или `{"url":"..."}` (одноразовый снапшот: URL не хранится, авто-обновления нет) |
-| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов, отказ ядра → 400; занятое имя → 409 с `suggested`; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
+| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}`, переключатели узла (`allow_local`, `allow_lan`, `allow_gateway`, `own_routes`, `skip_tailscale_presets`), у узла автовыбора — `{tag, group}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов, отказ ядра → 400; занятое имя → 409 с `suggested`; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
 | `/folders/{id}/members/{idx}` | DELETE | `?target=T` — как у `DELETE /folders/{id}`; `healed {target, tags}` в ответе |
 | `/folders/{id}/members/reorder` | POST | `{"order":[старые индексы в новом порядке]}` — полная перестановка |
 | `/folders/{id}/members/{idx}/ungroup` | POST | член → одиночный сервер сразу после папки |
@@ -1652,7 +1688,7 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/node_sort` | GET | →`{"ok":true,"mode":"<str>","order":["tag",...]}` — режим сортировки списка нод + ручной порядок. |
 | `/settings/node_sort` | PUT | `{"mode": "<str>", "order"?: ["tag",...]}`. `mode` = `""` (не выбран)/`defaultOrder`/`latencyAsc`/`nameAsc`/`manual`, другое → 400 с перечнем, ничего не записано; `order` опц. (для manual). UI-only (не config-significant). → `{ok, action:"settings-node-sort", mode, order_count}`. |
 | `/settings/enabled_groups` | GET | →`{"ok":true,"groups":["tag",...]}` — членство preset-групп в selector'е. **Legacy** — см. PUT-примечание. |
-| `/settings/enabled_groups` | PUT | `{"groups": ["tag",...]}`. **Legacy: фактически no-op** — после миграции на `directions[]` (ключ storage переименован из `channels`) билдер читает `enabledGroups` только когда `directions` пуст, иначе `directions[]` перекрывает эту запись. Для управления Направлениями используйте UI (App Settings → Directions) / backup. `?rebuild=true` пересоберёт конфиг, но результат не изменится. → `{ok, action:"settings-enabled-groups", count, ...rebuild-extras}`. |
+| `/settings/enabled_groups` | PUT | 409: сборка берёт состав из Направлений, список старой формы до конфига не доходит. Включить и выключить — `PATCH /directions/{tag}` `{"enabled": …}` |
 | `/settings/vpn_mode` | GET | →`{"ok":true,"vpn_mode":{...}}` — текущий `VpnModeConfig`. |
 | `/settings/vpn_mode` | PUT | частичное обновление (copyWith поверх текущего): `mode`/`proxy_protocol`/`proxy_port`/`proxy_listen`/`proxy_auth`/`proxy_user`/`proxy_pass`/`system_proxy_enabled`; имена из ответа (`proxy_auth_enabled`, `proxy_username`, `proxy_password`) тоже принимаются. **Валидация:** `mode` — `vpn`\|`proxy`\|`vpn_proxy`, `proxy_listen` — IPv4, `proxy_port` — 1024..65535, `proxy_protocol` — `mixed`\|`http`\|`socks`; невалидное → 400. запись идёт через `VpnSettingsFacade` (единый путь с UI) — на смену режима зеркалит native `has_tun` (гейтит `VpnService.prepare`), при auth+пустом пароле генерит его. **Config-significant** (меняет inbounds) → `?rebuild=true`. → `{ok, action:"settings-vpn-mode", vpn_mode, ...rebuild-extras}`. |
 | `/settings/mtu` | GET | Размер пакета везде, где его задаёт приложение: `{tun, nodes:[{node,type,mtu,source_id,member?,editable}]}`. `tun` — интерфейс VPN телефона; у узлов `wireguard` и `masque` он свой, `mtu: null` — не задан, выбирает ядро. |
@@ -1689,6 +1725,7 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/tun_apps` | PUT | `{"mode":"off\|allow\|deny", "packages":["pkg1","pkg2",...]}` — Replace целиком. Дубликаты в `packages` schлопываются (idempotent). Пустые строки skip'аются. `mode` вне `off\|allow\|deny` → 400 (валидатор `TunAppsConfig.isValidMode`); невалидный package-name → 400. Response: `{ok, action, mode, count, rebuild_needed: true, ...rebuild-extras}`. **Требует full VPN restart** для apply (Android tun creates только на `establish()`). |
 | `/settings/vpn/allow_bypass` | GET | →`{"enabled": bool}` |
 | `/settings/vpn/allow_bypass` | PUT | `{"enabled": true\|false}` — Native (`VpnService.Builder.allowBypass()`). Применяется при следующем `establish()` (start или reload VPN). Default false (strict tunnel). |
+| `/settings/app` | GET, PUT | `{auto_start, notification_stop, notification_restart, notification_send, memory_limit, theme}` — любое подмножество, действует сразу. `memory_limit`: `auto`, `200`, `384`, `512`, `768`; `theme`: `system`, `light`, `dark`. |
 | `/settings/vpn/keep_on_exit` | GET | →`{"enabled": bool}` — VPN остаётся активным когда app закрывается. |
 | `/settings/vpn/keep_on_exit` | PUT | `{"enabled": true\|false}` — Effect at app exit; live-reload не нужен. |
 | `/settings/vpn/background_mode` | GET | →`{"mode": "never"\|"lazy"\|"always"}` — Foreground-service режим. |
@@ -2017,17 +2054,51 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 |---|---|---|
 | `GET /diagnostics/targets` | — | готовые адреса: `url_checks`, `stun_servers`, `network_quality_configs`, `speed_test_servers`, `speed_test_streams`, `path_mtu_target` |
 | `POST /diagnostics/url-check` | `{url, app?, depth?, fresh?, udp?, headers?, exit?, max_bytes?}` | `{ok, failed_at, findings, stages, reply}` — как адрес проходит через работающее ядро |
+| `POST /diagnostics/route` | `{url, app?, udp?}` | куда пойдёт адрес, сайт не открывается: `{outcome, dns, rule, route, path, rule_set, rule_sets, findings}`. `rule_set` — набор, из-за которого сработало правило, `rule_sets` — все наборы, где лежит адрес; `rule.final` — ни одно правило не сработало. `rule.index` — место в конфиге ядра, а не в `GET /rules`. `findings`: `rule_not_evaluated: <причина>: <правило>`. Без VPN — `outcome: vpn_off` |
 | `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
 | `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
 | `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
+| `GET /diagnostics/time?server=` | — | часы телефона и точное время: `{offset_ms, precision_ms, source, within_limit, advice}` |
+| `POST /diagnostics/keys` | `{kind: wireguard\|uuid, private_key?}` | `{private_key, public_key}`, `{public_key}` или `{uuid}`; нигде не сохраняется |
+| `POST /diagnostics/rule-sets` | `{target}` | наборы правил, где лежит домен или IP: `{matches, checked, not_checked, dns_error}` |
+| `POST /diagnostics/dns` | `{name, types?, server?, system?}` | ответы сети телефона, ядра и выбранного сервера: `{answers, verdict, signs}` |
+| `POST /diagnostics/whois` | `{target}` | владелец, регистратор, даты; для IP — владелец, сеть, страна |
+| `POST /diagnostics/exits` | `{url, direction?, exits?, limit?, wait?, direct?}` | через какой сервер адрес открывается: `{direct, results, summary, not_checked, complete}` |
 
 - `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
   выход, без соединения, `dns` — какой сервер ответил и что.
+- `/diagnostics/route` — когда нужны правило, набор, сервер и адрес от DNS: ответ
+  готовый, сайт не открывается. `url-check` с `depth: route` — когда нужны этапы
+  теста соединения.
 - `udp` — маршрут для UDP (звонки, игры), только `route` и `dns`; `url` может
   быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
 - `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —
   узел или группа вместо правил (только `full`).
-- Без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
+- Время, ключи, наборы, DNS, WHOIS, маршрут и обход серверов без VPN отвечают
+  200: чего без ядра нет, названо в `outcome: vpn_off`.
+- `offset_ms` — часы телефона минус точное время: минус — отстают. Предел —
+  30 с (`limit_ms`). Время спрашивается у `time.cloudflare.com`,
+  `time.google.com`, `pool.ntp.org`, без ответа — у сайтов Cloudflare, Google и
+  Яндекса.
+- Наборы: `matched_by` — совпал сам домен или его адрес (`ip`); `conditional` —
+  у правила набора есть и другие условия (порт, программа, сеть). Причины
+  `not_checked`: `not_downloaded`, `unreadable`, `too_large`.
+- DNS: `verdict` — `same`, `different` (у больших сайтов обычно), `suspicious`
+  (причина в `signs`: `private_address`, `stub_address`, `wrong_certificate`),
+  `incomplete`. `intercepted` — запрос на порт 53 при включённом VPN: ответить
+  могло ядро. Имя получают все три источника, выбранный сервер по умолчанию —
+  Cloudflare.
+- При включённом VPN мимо него ничего не идёт, пока не попросить: сеть телефона в
+  `dns` — `system: true`, прямая попытка в `exits` — `direct: true`; тогда имя сайта
+  увидит оператор. Не спрошенное — объект с `outcome: not_asked` и пустыми полями. При
+  выключенном VPN оба включены.
+- WHOIS: домен или IP уходит реестру его зоны (`server`).
+- Обход: по умолчанию 20 серверов выбранной группы, 25 с, по 3 разом, несколько
+  килобайт на сервер. Выбор серверов не меняется; `ok` — сайт ответил по HTTP,
+  код — в `http_status`. Коды 403, 407, 429, 451 (сайт отказал) и 5xx (ошибка сайта) в
+  `summary` — `refused`, остальные ответы — `opened`: 401 и 404 значат, что сайт
+  достигнут; `failed` — HTTP-ответа нет.
+- Остальные без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
   первый, — 409 (`url-check`, `speed-test`).
 
 ## Соединения, сборка, справочник настроек
@@ -2088,20 +2159,19 @@ curl -s -H "$HDR" "$BASE/diag/applog?prev=true" | jq
 ## Nudges feed — `/nudges/*`
 
 Лента nudges: показ сообщений из `nudges.json` по очереди, с
-гейтами по версии, времени активности и отложенному показу.
+гейтами по версии и времени активности. Сообщения приходят в чат «L×Box».
 
 | Endpoint | Метод | Что |
 |---|---|---|
-| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`baseline`/`snooze`/`active`) + `app_version` + `total_active_seconds` |
-| `/nudges/reset` | POST | стереть `read`/`baseline`/`snooze`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
-| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → немедленный полноэкранный показ, **все гейты обходятся** |
+| `/nudges/state` | GET | сырой `nudges_state.json` (`read`/`arrived`/`baseline`/`active`) + `app_version` + `total_active_seconds` |
+| `/nudges/reset` | POST | стереть `read`/`arrived`/`baseline`/кэш — лента начинается заново. `?keep_active=false` обнуляет и счётчик активности |
+| `/nudges/preview` | POST | тело = **одно** сообщение в формате ленты → сразу открывается чат «L×Box» с ним, **все гейты обходятся** |
 
 Параметры `/nudges/preview`:
 
 | Параметр | По умолчанию | Что делает |
 |---|---|---|
-| `dry` | `true` | кнопки работают, но `markRead`/`snooze` **не** сохраняются; `?dry=false` — сохраняются |
-| `snooze_hours` | `10` | `snooze_active_hours` синтетической ленты |
+| `dry` | `true` | прочитанным **не** отмечается; `?dry=false` — отмечается |
 
 ⚠ `/nudges/preview` требует живого UI-процесса — иначе `409`.
 

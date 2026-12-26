@@ -38,7 +38,11 @@ Future<void> _setVar(String name, String value, {bool flush = true}) async {
 Future<Map<String, String>> _getAllVars() async {
   final data = await _load();
   final vars = data['vars'] as Map<String, dynamic>? ?? {};
-  return vars.map((k, v) => MapEntry(k, v.toString()));
+  return {
+    for (final e in vars.entries)
+      if (!SettingsStorage.retiredVarKeys.contains(e.key))
+        e.key: e.value.toString(),
+  };
 }
 
 Future<void> _removeVar(String name) async {

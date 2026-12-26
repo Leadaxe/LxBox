@@ -1116,6 +1116,27 @@ class BoxVpnClient {
     }
   }
 
+  /// Задача 822 — запрос [query] (пакет DNS) серверу сети телефона мимо
+  /// туннеля; [name] и [type] — для Android 9 и старше, где пакет не послать.
+  /// Поля ответа — `SystemDnsQuery` в `system_dns.dart`.
+  Future<Map<String, Object?>> systemDnsQuery(
+      String name, int type, Uint8List query) async {
+    try {
+      final r = await _invoke<Map<Object?, Object?>>(
+        _Methods.systemDnsQuery,
+        args: {'name': name, 'type': type, 'query': query},
+        timeout: _Timeouts.systemDnsQuery,
+        onTimeoutValue: null,
+      );
+      if (r == null) return const {'timeout': true};
+      return {for (final e in r.entries) '${e.key}': e.value};
+    } on PlatformException catch (e) {
+      return {'error': e.message ?? e.code};
+    } on MissingPluginException {
+      return const {'error': 'not available'};
+    }
+  }
+
   Future<String?> formatConfig(String config) async {
     if (config.trim().isEmpty) return null;
     try {

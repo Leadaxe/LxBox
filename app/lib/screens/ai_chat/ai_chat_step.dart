@@ -103,6 +103,7 @@ class _AiStepDetailsState extends State<AiStepDetails> {
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               head('${getLocalText.s("Answer")} · ${r.disable?.status ?? r.status}'),
               SelectableText(_present(a.head), style: mono),
+              AiNewKeyButtons(_present(a.head)),
               if (a.cut)
                 note(getLocalText.s("Lines shown: %1\$s of %2\$s", a.shown, a.lines)),
               TextButton.icon(

@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
-import '../models/direction.dart';
-import '../models/link_group.dart';
-import '../models/node_link.dart';
-import '../models/server_list.dart';
-import '../models/source_chain.dart';
 import '../services/builder/handshake_detour.dart';
-import '../services/builder/node_link_pool.dart' show computeNodeLinkPool;
-import '../services/detour_loops.dart';
 import '../services/l10n/locale_controller.dart';
 
 
@@ -22,67 +14,11 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
       HandshakeConflict.http2 => getLocalText.s("Works only over HTTP/3"),
       HandshakeConflict.ipv6 =>
         getLocalText.s("Needs an IPv4 server address"),
+      HandshakeConflict.ownIpv6 => getLocalText.s(
+          "With an IPv6 server address, this server also needs its own IPv6 address"),
       HandshakeConflict.profile || HandshakeConflict.protocol =>
         getLocalText.s("Works only with Cloudflare WARP"),
     };
-
-/// Помощник [link] сборке не годится: он удалён, выключен, ведёт обратно к узлу
-/// [holder], это цепочка или в его составе есть прямой либо блокирующий выход.
-/// Узел тогда остаётся вне VPN.
-bool handshakeHelperMissing(
-  NodeLink link, {
-  required List<NodeLink> holder,
-  required List<ServerList> lists,
-  List<Direction> directions = const [],
-  List<LinkGroup> linkGroups = const [],
-  List<SourceChain> chains = const [],
-}) {
-  if (link.isEmpty) return false;
-  if (chains.any((c) => c.tag == link.tag && c.folderId == link.folderId)) {
-    return true;
-  }
-  if (link.isRoot &&
-      _hasServiceExit(link.tag, directions, linkGroups, <String>{})) {
-    return true;
-  }
-  final pool = computeNodeLinkPool(
-    lists,
-    directions: [
-      for (final d in directions)
-        if (d.enabled || d.isRequired) d,
-    ],
-    linkGroupTags: [
-      for (final g in linkGroups)
-        if (g.enabled) g.tag,
-    ],
-  );
-  if (!pool.resolve(link).ok) return true;
-  return detourNodeLoopCheck(holder: holder, lists: lists)(link) ||
-      detourGroupLoops(link.tag,
-          holder: holder,
-          lists: lists,
-          directions: directions,
-          linkGroups: linkGroups,
-          chains: chains);
-}
-
-/// То же правило, что у сборки (`sanitizeOutboundGraph`), по настройкам: в
-/// составе [tag] вглубь есть Direct или Block.
-bool _hasServiceExit(String tag, List<Direction> directions,
-    List<LinkGroup> linkGroups, Set<String> seen) {
-  if (tag == kDirectOutboundTag || tag == kBlockOutboundTag) return true;
-  if (!seen.add(tag)) return false;
-  bool deeper(String t) => _hasServiceExit(t, directions, linkGroups, seen);
-  for (final d in directions) {
-    if (d.tag != tag) continue;
-    return d.includeDirect || d.includeBlock || d.include.any(deeper);
-  }
-  for (final g in linkGroups) {
-    if (g.tag != tag) continue;
-    return g.members.any((m) => m.link.isRoot && deeper(m.link.tag));
-  }
-  return false;
-}
 
 /// Строка Handshake detour экрана узла WARP и пояснение под ней.
 class HandshakeDetourSection extends StatelessWidget {
@@ -92,6 +28,8 @@ class HandshakeDetourSection extends StatelessWidget {
     required this.onPick,
     this.conflict,
     this.missing = false,
+    this.group = false,
+    this.directNow = false,
   });
 
   /// Подпись выбранного помощника; пусто — не выбран.
@@ -103,6 +41,13 @@ class HandshakeDetourSection extends StatelessWidget {
 
   /// Помощник выбран, но недоступен.
   final bool missing;
+
+  /// Помощник — Направление или группа: сервер в нём выбирают.
+  final bool group;
+
+  /// В выбранном Направлении сейчас стоит Direct: со следующего открытия WARP
+  /// выйдет в своей стране. Уже открытый туннель смены выбора не замечает.
+  final bool directNow;
 
   final VoidCallback onPick;
 
@@ -151,12 +96,24 @@ class HandshakeDetourSection extends StatelessWidget {
                 )
               else
                 Text(
-                  chosen
+                  !chosen
                       ? getLocalText.s(
-                          "WARP opens through %s, then traffic goes directly. Websites see that server's country.",
-                          helper)
-                      : getLocalText.s(
-                          "Open WARP through another server to exit in its country. Traffic then goes directly."),
+                          "Open WARP through another server to exit in its country. Traffic then goes directly.")
+                      : !group
+                          ? getLocalText.s(
+                              "WARP opens through %s, then traffic goes directly. Websites see that server's country.",
+                              helper)
+                          : [
+                              directNow
+                                  ? getLocalText.s(
+                                      "Direct is selected: the next time WARP opens, it exits in your country.")
+                                  : getLocalText.s(
+                                      "WARP opens through the server chosen in %s, then traffic goes directly.",
+                                      helper),
+                              getLocalText.s(
+                                  "A new choice takes effect the next time WARP opens, for example after a restart of the VPN."),
+                            ].join(' '),
+                  key: const ValueKey('handshake-detour-note'),
                   style: muted,
                 ),
             ],

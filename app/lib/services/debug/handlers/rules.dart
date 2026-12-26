@@ -6,7 +6,9 @@ import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
 import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
-import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
+import '../../../models/rule_tree.dart'
+    show RuleNode, parseRuleTreeBody, ruleTreeBodyToJson, ruleTreeLeaves;
+import '../../contract/rule_conditions.dart';
 import '../../builder/post_steps.dart' show presetDnsEnableVar;
 import '../../builder/rule_order.dart';
 import '../../listed_values.dart';
@@ -145,6 +147,14 @@ Future<DebugResponse> _update(
     throw BadRequest('field "id" is read-only and differs from the rule in '
         'the path ("$id")');
   }
+  if (body.containsKey('body')) {
+    // Прочитанные вместе с телом плоские поля — его же пересказ.
+    final shown = await serializeCustomRule(current);
+    body.removeWhere((k, v) =>
+        _treeRuleFields.contains(k) &&
+        !_besideBody.contains(k) &&
+        const DeepCollectionEquality().equals(shown[k], v));
+  }
   final updated = _patchRule(current, body);
   // Правило, негодное ещё до запроса, остаётся правимым: его можно
   // переименовать и выключить.
@@ -267,7 +277,11 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> request) {
   final clearResolve = body.containsKey('resolve') && body['resolve'] == null;
   final resolve = clearResolve ? null : _fieldRuleResolve(body, 'resolve');
 
-  return switch (_retype(current, kind)) {
+  final root = _fieldRuleBody(body,
+      target: current is CustomRuleTree ? current.body.target : const {});
+  final interval = _fieldInterval(body);
+
+  return switch (_retype(current, kind, body: root != null)) {
     final CustomRuleTree r => _patchTree(
         r,
         () => r.copyWith(
@@ -298,6 +312,8 @@ CustomRule _patchRule(CustomRule current, Map<String, dynamic> request) {
           clearDns: clearDns,
           resolve: resolve,
           clearResolve: clearResolve,
+          root: root,
+          updateIntervalHours: interval,
         ),
       ),
     final CustomRulePreset r => r.copyWith(
@@ -349,6 +365,8 @@ const _treeRuleFields = {
   'network_is_expensive',
   'srs_url',
   'srs_urls',
+  'update_interval_hours',
+  'body',
   'dns',
   'resolve',
 };
@@ -377,11 +395,10 @@ const _readOnlyPresetFields = {'effective_outbound', 'preset', 'ready'};
 /// 031F — поле, которое не будет применено, отклоняется до записи: иначе
 /// ответ об успехе скрывал бы потерянное условие или выход.
 void _checkRuleFields(Map<String, dynamic> j, CustomRuleKind kind) {
-  if (j.containsKey('body')) {
-    throw const BadRequest('field "body" is read-only: it is the storage form '
-        'of a rule. Conditions and "outbound" go at the top level, e.g. '
-        '"domain_suffixes": ["example.com"], "outbound": "vpn-1"; condition '
-        'groups and inverted conditions are edited only in the app');
+  if (j.containsKey('body') &&
+      kind != CustomRuleKind.inline &&
+      kind != CustomRuleKind.srs) {
+    throw BadRequest('field "body" does not apply to kind=${kind.name}');
   }
   final (known, readOnly) = switch (kind) {
     CustomRuleKind.inline ||
@@ -420,6 +437,73 @@ void _checkRuleFields(Map<String, dynamic> j, CustomRuleKind kind) {
     throw const BadRequest(
         'field "srs" is read-only; rule sets go in "srs_url" or "srs_urls"');
   }
+}
+
+/// Условия правила целиком, в форме sing-box: простое правило или группа
+/// `{"type": "logical", "mode": "and"|"or", "rules": [...]}`, у любого узла
+/// `"invert": true`; наборы — `refs`. Плоские условия рядом — 400: они бы
+/// спорили с деревом. Направление — в `outbound`, не в теле.
+RuleNode? _fieldRuleBody(Map<String, dynamic> j,
+    {Map<String, dynamic> target = const {}}) {
+  if (!j.containsKey('body')) return null;
+  final beside = [
+    for (final k in j.keys)
+      if (_treeRuleFields.contains(k) && !_besideBody.contains(k)) k,
+  ];
+  if (beside.isNotEmpty) {
+    throw BadRequest('"body" holds all conditions of the rule: move '
+        '${beside.join(', ')} into it');
+  }
+  final raw = j['body'];
+  if (raw is! Map) {
+    throw BadRequest('field "body" must be object, got ${raw.runtimeType}');
+  }
+  final body = raw.cast<String, dynamic>();
+  // `GET` показывает тело вместе с целью правила: прежняя ничего не меняет.
+  final other = [
+    for (final k in RuleConditionTable.targetKeys)
+      if (body.containsKey(k) && body[k] != target[k]) k,
+  ];
+  if (other.isNotEmpty) {
+    throw BadRequest('"body" holds only conditions: ${other.join(', ')} '
+        'inside it is not read, the exit goes at the top level in "outbound". '
+        'A plain rule needs no "body": {"domain_suffixes": ["example.com"], '
+        '"outbound": "vpn-1"}');
+  }
+  final tree = parseRuleTreeBody(body, ruleConditionTable);
+  if (tree == null) {
+    throw const BadRequest('"body" is not a rule: use sing-box conditions, '
+        'e.g. {"domain_suffix": ["example.com"], "invert": true}, or a group '
+        '{"type": "logical", "mode": "and"|"or", "rules": [...]}; rule sets go '
+        'in "refs": ["https://example.com/a.srs"]');
+  }
+  if (ruleTreeLeaves(tree.root).any((l) =>
+      l.$2.conditions.isEmpty && l.$2.refs.isEmpty && l.$2.ruleSet.isEmpty)) {
+    throw const BadRequest('"body": every rule in it needs a condition');
+  }
+  return tree.root;
+}
+
+/// Поля правила, которые с `body` не спорят.
+const _besideBody = {
+  'name',
+  'enabled',
+  'kind',
+  'outbound',
+  'update_interval_hours',
+  'body',
+  'dns',
+  'resolve',
+};
+
+/// Период обновления наборов правила, часы; 0 — не обновлять самому.
+int? _fieldInterval(Map<String, dynamic> j) {
+  final v = fieldInt(j, 'update_interval_hours');
+  if (v != null && v < 0) {
+    throw const BadRequest('field "update_interval_hours" must be >= 0 '
+        '(0 = never)');
+  }
+  return v;
 }
 
 /// Ответ `GET` правила, чьё дерево плоскими полями не выражается, несёт `body`
@@ -488,7 +572,8 @@ CustomRule _patchTree(CustomRuleTree r, CustomRuleTree Function() patch) {
     return patch();
   } on StateError {
     throw const BadRequest(
-        'rule has condition groups: match fields are not editable here');
+        'the rule has condition groups: change them with "body", the whole '
+        'tree as GET shows it');
   }
 }
 
@@ -496,7 +581,7 @@ CustomRule _patchTree(CustomRuleTree r, CustomRuleTree Function() patch) {
 /// вид у него вычисляется, поэтому между ними правило остаётся как есть, со
 /// всеми условиями. У прочих видов общих с деревом полей нет: остаются id,
 /// имя, вкл/выкл и место.
-CustomRule _retype(CustomRule r, CustomRuleKind kind) {
+CustomRule _retype(CustomRule r, CustomRuleKind kind, {bool body = false}) {
   if (r.kind == kind) return r;
   switch (kind) {
     case CustomRuleKind.inline:
@@ -507,7 +592,7 @@ CustomRule _retype(CustomRule r, CustomRuleKind kind) {
       }
       // §757 — наборы правила с группами лежат в под-правилах и здесь не
       // правятся.
-      if (r.hasGroups) {
+      if (r.hasGroups && !body) {
         throw const BadRequest(
             'rule has condition groups: kind follows the rule tree');
       }
@@ -771,6 +856,18 @@ CustomRule _readNewRule(Map<String, dynamic> j) {
     // Вид дерева вычисляется: есть наборы — `srs`, нет — `inline`.
     case CustomRuleKind.inline:
     case CustomRuleKind.srs:
+      final interval = _fieldInterval(j) ?? kDefaultSrsTtlHours;
+      if (_fieldRuleBody(j) case final root?) {
+        return CustomRuleTree(
+          name: name,
+          enabled: enabled,
+          root: root,
+          outbound: outbound,
+          dns: dns,
+          resolve: resolve,
+          updateIntervalHours: interval,
+        );
+      }
       return CustomRuleTree.flat(
         name: name,
         enabled: enabled,
@@ -798,6 +895,7 @@ CustomRule _readNewRule(Map<String, dynamic> j) {
         outbound: outbound,
         dns: dns,
         resolve: resolve,
+        updateIntervalHours: interval,
       );
     case CustomRuleKind.preset:
       return CustomRulePreset(

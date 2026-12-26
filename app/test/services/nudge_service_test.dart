@@ -46,8 +46,7 @@ void main() {
         i18n: i18n ?? const {'en': en},
       );
 
-  NudgeFeed feed(List<Nudge> messages, {int snoozeHours = 10}) =>
-      NudgeFeed(snoozeActiveHours: snoozeHours, messages: messages);
+  NudgeFeed feed(List<Nudge> messages) => NudgeFeed(messages: messages);
 
   // Текущая сессия заведомо выше порога — для кейсов про другие оси.
   const liveSession = 99999;
@@ -59,7 +58,6 @@ void main() {
     int total = 1000 * 3600,
     int baseline = 0,
     int session = liveSession,
-    int snoozeAfter = 0,
   }) =>
       NudgeService.pick(
         feed: f,
@@ -68,7 +66,6 @@ void main() {
         totalActiveSeconds: total,
         baselineSeconds: baseline,
         currentSessionSeconds: session,
-        snoozeAfterSeconds: snoozeAfter,
       );
 
   setUp(() async {
@@ -157,12 +154,6 @@ void main() {
       expect(pick(f, session: 4 * 60), isNull);
       expect(pick(f, session: 5 * 60)!.id, 'a');
     });
-
-    test('глобальный снуз глушит всю ленту', () {
-      final f = feed([msg(id: 'a'), msg(id: 'b')]);
-      expect(pick(f, total: 12 * 3600, snoozeAfter: 13 * 3600), isNull);
-      expect(pick(f, total: 13 * 3600, snoozeAfter: 13 * 3600)!.id, 'a');
-    });
   });
 
   group('fromJson', () {
@@ -174,11 +165,10 @@ void main() {
           ...?extra,
         };
 
-    test('feed парсится, дефолты порогов/снуза', () {
+    test('feed парсится, дефолты порогов', () {
       final f = NudgeFeed.fromJson({
         'messages': [msgJson('a')],
       })!;
-      expect(f.snoozeActiveHours, 10);
       expect(f.messages, hasLength(1));
       final m = f.messages.first;
       expect(m.sinceVersion, '0.0.0');
@@ -224,12 +214,11 @@ void main() {
       expect(m.contentFor('ru').title, 'т-ру');
       final link = m.contentFor('ru').links.single;
       expect((link.label, link.url), ('кнопка', 'https://ru'));
-      expect(link.markRead, true, reason: 'дефолт mark_read');
       expect(m.contentFor('en').title, 't-en');
       expect(m.contentFor('de').title, 't-en', reason: 'фолбэк en');
     });
 
-    test('§357: mark_read и read_delay_seconds парсятся, дефолты живут', () {
+    test('§357: mark_read и read_delay_seconds прежних окон разбору не мешают', () {
       final f = NudgeFeed.fromJson({
         'messages': [
           {
@@ -255,10 +244,8 @@ void main() {
         ],
       })!;
       final a = f.messages.first;
-      expect(a.readDelaySeconds, 3);
-      expect(a.i18n['en']!.links[0].markRead, false);
-      expect(a.i18n['en']!.links[1].markRead, true);
-      expect(f.messages[1].readDelaySeconds, 10, reason: 'дефолт таймера');
+      expect([for (final l in a.i18n['en']!.links) l.label], ['nav', 'ext']);
+      expect(f.messages, hasLength(2));
     });
 
     test('битые links скипаются; malformed → null, не падает', () {
@@ -307,7 +294,6 @@ void main() {
           MockClient((req) async => http.Response(body, 200));
       final f1 = await svc.fetchOrCached();
       expect(f1!.messages.single.id, 'net-1');
-      expect(f1.snoozeActiveHours, 7);
 
       // Сеть умерла → из кэша.
       svc.httpClientForTesting =
@@ -403,22 +389,6 @@ void main() {
       expect(
           (await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
           'b');
-    });
-
-    test('snooze поднимает порог от текущего total; baseline не трогает',
-        () async {
-      final svc = NudgeService.I;
-      final f = feed([msg(id: 'a', minHours: 0)], snoozeHours: 10);
-      await NudgeState.I.set('active_seconds', 3 * 3600);
-      expect((await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
-          'a');
-      await svc.snooze(f);
-      expect(await svc.nextToShow(f, currentSessionSeconds: liveSession),
-          isNull);
-      // Доработал 10ч активного времени → снова показ (baseline не двигался).
-      await NudgeState.I.set('active_seconds', 13 * 3600);
-      expect((await svc.nextToShow(f, currentSessionSeconds: liveSession))!.id,
-          'a');
     });
   });
 

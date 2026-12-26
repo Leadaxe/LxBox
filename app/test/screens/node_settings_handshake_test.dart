@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
@@ -12,7 +13,12 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
+import 'package:lxbox/services/builder/core_chain_capability.dart'
+    show CoreVersionCache;
+import 'package:lxbox/services/builder/direction_pool_preview.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -70,6 +76,7 @@ void main() {
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    directionPoolWorkerForTesting = (input) => input.run();
     unloadEngineSections();
     await loadEngineSections();
     await loadHandshakeRegistry();
@@ -81,6 +88,7 @@ void main() {
   });
 
   tearDown(() async {
+    directionPoolWorkerForTesting = null;
     try {
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     } on FileSystemException {
@@ -102,7 +110,10 @@ void main() {
   /// Экран узла источника 0.
   Future<SubscriptionController> open(
       WidgetTester tester, List<ServerList> lists,
-      {bool warp = true}) async {
+      {bool warp = true,
+      List<Direction> directions = const [
+        Direction(tag: 'vpn-1', label: 'Main'),
+      ]}) async {
     tester.view.physicalSize = const Size(1080, 2470);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -112,7 +123,7 @@ void main() {
           .writeAsString(jsonEncode({
         'storage_version': 1,
         'directions_migrated': true,
-        'directions': [const Direction(tag: 'vpn-1', label: 'Main').toJson()],
+        'directions': [for (final d in directions) d.toJson()],
         'sources': [for (final l in lists) sourceToRecord(l)],
       }));
       await c.init();
@@ -220,9 +231,9 @@ void main() {
         (h) => _server('w', _warp(extra: '&vhttp=h2'), helper: h),
         'Works only over HTTP/3'
       ),
-      'IPv6': (
+      'IPv6 без своего IPv6': (
         (h) => _server('w', _warp(host: '[2606:4700:103::2]'), helper: h),
-        'Needs an IPv4 server address'
+        'With an IPv6 server address, this server also needs its own IPv6 address'
       ),
       'профиль': (
         (h) => _server('w', _warp().replaceFirst('=cloudflare', '=standard'),
@@ -248,6 +259,75 @@ void main() {
             findsOneWidget);
       });
     });
+  });
+
+  testWidgets('IPv6: ядру rc.13 годится, у rc.12 прежняя причина',
+      (tester) async {
+    addTearDown(CoreVersionCache.resetForTest);
+    final v6 = _warp(host: '[2001:db8::2]', extra: '&vhttp=h3')
+        .replaceFirst('%2F32', '%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128');
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('None'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isTrue);
+
+    CoreVersionCache.resetForTest('1.15.0-lx.1-rc.12');
+    await tester.pumpWidget(const SizedBox());
+    SettingsStorage.resetCacheForTesting();
+    await open(tester, [_server('w', v6), _server('d', _vless(_de.tag))]);
+    expect(inTile('Needs an IPv4 server address'), findsOneWidget);
+    expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isFalse);
+  });
+
+  testWidgets('подпись о Direct следит за выбором, пока экран открыт',
+      (tester) async {
+    final note = find.textContaining('Direct is selected');
+    final chosen = find.textContaining('through the server chosen in');
+    final later = find.textContaining('A new choice takes effect');
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    void select(String tag) => home.debugSetCcGroups([
+          CcGroup(
+              tag: 'vpn-1', type: 'Selector', selectable: true, selected: tag,
+              isExpand: false, items: const []),
+        ]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: _de.tag);
+    select('direct-out');
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-1')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main', nodeFilter: 'DE', includeDirect: true),
+    ]);
+    expect(find.byKey(error), findsNothing);
+    expect(note, findsOneWidget);
+    expect(chosen, findsNothing);
+    expect(later, findsOneWidget);
+    select(_de.tag);
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    expect(chosen, findsOneWidget);
+    expect(later, findsOneWidget);
+    select('direct-out');
+    await tester.pumpAndSettle();
+    expect(note, findsOneWidget);
+  });
+
+  testWidgets('Направление с Direct без серверов — красный текст',
+      (tester) async {
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-2')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(
+          tag: 'vpn-2', label: 'H', nodeFilter: 'nothing', includeDirect: true),
+    ]);
+    await settle(tester, () => find.byKey(error).evaluate().isNotEmpty);
+    expect(find.textContaining('through the server chosen in'), findsNothing);
   });
 
   testWidgets('помощник пропал или ведёт обратно — красный текст',

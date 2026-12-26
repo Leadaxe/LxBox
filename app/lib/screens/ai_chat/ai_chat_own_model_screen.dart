@@ -383,7 +383,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         title: getLocalText.s("Delete the key?"),
         message: chat.hasPromo
             ? getLocalText.s("The chat will go on with the promo code, the conversation stays.")
-            : getLocalText.s("Without the key the AI chat turns off and the conversation is erased from this device. On the server the conversation is kept for up to 30 days."));
+            : getLocalText.s("Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days."));
     if (ok != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);

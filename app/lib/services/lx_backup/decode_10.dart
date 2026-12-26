@@ -495,7 +495,8 @@ LxFolder _folder10(Map<String, dynamic> j, int position) {
   final read = chainFromRecord(
     {...stripUndeclaredBackupFields(BackupRecord.chain, j), 'tag': tag},
   );
-  final chain = read.value;
+  // Вердикт чужого ядра не переносится (BACKUP.md §2), выключение остаётся.
+  final chain = read.value?.copyWith(warnings: const []);
   if (chain == null) return null;
   for (final key in read.unknownKeys) {
     if (key.startsWith('body.')) {

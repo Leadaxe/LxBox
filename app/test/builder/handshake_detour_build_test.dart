@@ -10,7 +10,6 @@ import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/models/validation.dart';
-import 'package:lxbox/widgets/handshake_detour_section.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show kCoreBuildTags;
@@ -139,6 +138,10 @@ void _noBareWarp(BuildResult r, String reason) {
     expect(e['handshake_detour'], isA<String>(), reason: '$reason: $e');
   }
 }
+
+/// Свой адрес IPv6 узла в туннеле.
+String _withOwnIpv6(String uri) =>
+    uri.replaceFirst('%2F32', '%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128');
 
 void main() {
   setUp(() async {
@@ -443,7 +446,7 @@ void main() {
           ]),
       unavailable
     ),
-    'Направление с сервером и direct': (
+    'Направление с direct, где серверов не осталось': (
       () => _build([
             _server(_vless('de')),
             _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2')),
@@ -452,7 +455,7 @@ void main() {
             Direction(
                 tag: 'vpn-2',
                 label: 'A',
-                nodeFilter: 'de',
+                nodeFilter: 'nothing',
                 includeDirect: true),
           ]),
       unavailable
@@ -511,6 +514,36 @@ void main() {
   });
 
   group('сторож: ядро и реестр', () {
+    test('сервер IPv6: с rc.13 в конфиге, без своего IPv6 и раньше — нет',
+        () async {
+      final v6 = _warpUri('warp', host: '[2001:db8::2]');
+      final lists = [
+        helperServer,
+        _server(_withOwnIpv6(v6), helper: _de),
+      ];
+      for (final core in ['1.15.0-lx.1-rc.13', '1.15.0-lx.1']) {
+        final r = await _build(lists, core: core);
+        final warp = _tag(r, 'warp')!;
+        expect(warp['handshake_detour'], 'de', reason: core);
+        expect(warp['server'], '2001:db8::2');
+        expect(warp['address'], contains('2001:db8:1::2/128'));
+        expect(r.buildCodes, isEmpty);
+      }
+      for (final (l, core, reason) in [
+        (lists, '1.15.0-lx.1-rc.12', HandshakeConflict.ipv6),
+        (
+          [helperServer, _server(v6, helper: _de)],
+          '1.15.0-lx.1-rc.13',
+          HandshakeConflict.ownIpv6
+        ),
+      ]) {
+        final r = await _build(l, core: core);
+        expect(_tag(r, 'warp'), isNull, reason: core);
+        expect(r.buildCodes.single.code, kHandshakeDetourConflictCode);
+        expect(r.buildCodes.single.params['reason'], reason.reason);
+      }
+    });
+
     test('старое ядро любой линии и неизвестная версия — узла нет', () async {
       for (final core in [
         '1.14.10-lx.59',
@@ -655,12 +688,17 @@ void main() {
     const block = kBlockOutboundTag;
     // Состав помощника `h` и вложенной `in` → остаётся ли узел.
     final cases = <String, (List<String>, List<String>, bool)>{
-      'direct первым': ([direct, 'de'], const [], false),
-      'direct вторым': (['de', direct], const [], false),
-      'direct во вложенной группе': (['de', 'in'], ['us', direct], false),
+      // Direct рядом с серверами выбирает человек (решение 26.12.2026).
+      'direct первым': ([direct, 'de'], const [], true),
+      'direct вторым': (['de', direct], const [], true),
+      'direct во вложенной группе': (['de', 'in'], ['us', direct], true),
+      'один direct': ([direct], const [], false),
+      'один direct во вложенной': (['de', 'in'], [direct], false),
+      'direct и block': (['de', direct, block], const [], false),
       'block в составе': (['de', block], const [], false),
       // Выход узнаётся по типу: тег у него может быть любым.
-      'свой direct с другим тегом': (['de', 'home'], const [], false),
+      'свой direct с другим тегом': (['de', 'home'], const [], true),
+      'один свой direct': (['home'], const [], false),
       'цепочка кончается direct': (['de', 'c'], const [], false),
       'только серверы': (['de', 'us'], const [], true),
       'только серверы, с вложенной': (['de', 'in'], ['us', 'de'], true),
@@ -700,6 +738,35 @@ void main() {
     });
   });
 
+  test('санитайзер: direct у автовыбора — помощник не годится', () {
+    final config = <String, dynamic>{
+      'outbounds': [
+        {'type': 'direct', 'tag': kDirectOutboundTag},
+        {'type': 'vless', 'tag': 'de'},
+        {'type': 'urltest', 'tag': 'g', 'outbounds': ['de', kDirectOutboundTag]},
+        {'type': 'selector', 'tag': 'h', 'outbounds': ['de', 'g']},
+      ],
+      'endpoints': [
+        {'type': 'masque-client', 'tag': 'warp', 'handshake_detour': 'h'},
+      ],
+    };
+    sanitizeOutboundGraph(config);
+    expect(config['endpoints'], isEmpty);
+  });
+
+  test('Направление с сервером и Direct: WARP остаётся в VPN', () async {
+    final r = await _build([
+      _server(_vless('de')),
+      _server(_warpUri('warp'), helper: const NodeLink(tag: 'vpn-2')),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'VPN'),
+      Direction(
+          tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true),
+    ]);
+    expect(_tag(r, 'warp')!['handshake_detour'], 'vpn-2');
+    expect(r.validation.issues, isEmpty);
+  });
+
   test('санитайзер: цепочка помощником не бывает, сама она остаётся', () {
     final config = <String, dynamic>{
       'outbounds': [
@@ -735,25 +802,30 @@ void main() {
     expect(r.validation.issues, isEmpty);
   });
 
-  test('экран: Направление с Direct и цепочка — помощник не годится', () {
+  test('экран: Direct в Направлении годится, Block и цепочка — нет', () {
     bool missing(String tag, List<Direction> directions) =>
-        handshakeHelperMissing(NodeLink(tag: tag),
+        handshakeHelperFault(NodeLink(tag: tag),
             holder: const [NodeLink(tag: 'warp')],
             lists: [
               _server(_vless('de')),
               _server(_warpUri('warp'), helper: NodeLink(tag: tag)),
             ],
             directions: directions,
-            chains: const [SourceChain(tag: 'chain', hops: [])]);
+            chains: const [SourceChain(tag: 'chain', hops: [])]) !=
+        null;
     const plain = Direction(tag: 'vpn-2', label: 'A', nodeFilter: 'de');
     const direct = Direction(
         tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeDirect: true);
+    const block = Direction(
+        tag: 'vpn-2', label: 'A', nodeFilter: 'de', includeBlock: true);
     const over = Direction(
         tag: 'vpn-3', label: 'B', nodeFilter: 'de', include: ['vpn-2']);
     expect(missing('vpn-2', const [plain]), isFalse);
-    expect(missing('vpn-2', const [direct]), isTrue);
+    expect(missing('vpn-2', const [direct]), isFalse);
+    expect(missing('vpn-2', const [block]), isTrue);
     expect(missing('vpn-3', const [plain, over]), isFalse);
-    expect(missing('vpn-3', const [direct, over]), isTrue);
+    expect(missing('vpn-3', const [direct, over]), isFalse);
+    expect(missing('vpn-3', const [block, over]), isTrue);
     expect(missing('de', const [direct]), isFalse);
     expect(missing('chain', const [plain]), isTrue);
   });

@@ -8,6 +8,7 @@ import '../../controllers/subscription_controller.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
+import '../direction_facts.dart';
 import '../settings_storage.dart';
 import '../url_launcher.dart';
 import '../url_mask.dart' show publicLinkKeys;
@@ -19,6 +20,10 @@ import 'server_facts.dart';
 
 /// До этого числа серверы уходят целиком, больше — кратким списком.
 const int kAiFullServers = 50;
+
+/// Имён выходов у каждого Направления: сводка остаётся в разговоре до конца, а
+/// серверы в Направлениях обычно одни и те же. Все — в `GET /directions/{tag}`.
+const int kAiListedExits = 20;
 
 /// Подписка больше этого — длинный список из непонятного источника: по одному
 /// идут только включённые и вошедшие в конфиг, прочие числом (`not_listed`).
@@ -85,6 +90,11 @@ class AiAppSnapshot {
     final built = sub == null
         ? null
         : AiBuiltConfig(sub, _registry.home?.state.configModel);
+    // Какие у Направления выходы, видно и без VPN: из собранного конфига.
+    final facts = {
+      for (final d in await SettingsStorage.getDirections())
+        d.tag: directionFacts(d, _registry.home?.state, names: kAiListedExits),
+    };
     final whole = allServers || nodes.length <= kAiFullServers;
     final public = {
       for (final e in sub?.entries ?? const <SubscriptionEntry>[])
@@ -107,8 +117,14 @@ class AiAppSnapshot {
           e.key: switch (e.key) {
             'vars' when e.value is Map => {
                 for (final v in (e.value as Map).entries)
-                  if (!_kSkippedVars.contains(v.key)) '${v.key}': v.value,
+                  if (!_kSkippedVars.contains(v.key) &&
+                      !SettingsStorage.retiredVarKeys.contains(v.key))
+                    '${v.key}': v.value,
               },
+            'directions' when e.value is List => [
+                for (final d in e.value as List)
+                  d is Map ? {...d, ...?facts[d['tag']]} : d,
+              ],
             'sources' when e.value is List => [
                 for (final s in _sorted(e.value as List))
                   _source(s, full: whole),

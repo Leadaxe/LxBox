@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+typedef NudgeArrival = ({String version, DateTime at});
+
 /// §105 — persist-состояние ленты nudges. **Отдельный файл**
 /// (`nudges_state.json` в documents), НЕ `lxbox_settings.json`:
 /// счётчик активного времени флашится каждую минуту работы туннеля, а
@@ -12,9 +14,9 @@ import 'package:path_provider/path_provider.dart';
 /// Поля (§356): `active_seconds` (суммарное tunnel-up время),
 /// `session_credited` (сколько секунд текущей сессии туннеля уже зачислено —
 /// нативный учёт), `read` (`{id сообщения → версия приложения при
-/// «Прочитал»}`), `baseline_seconds`/`baseline_version` (точка отсчёта
-/// `min_active_hours`; двигается при смене версии и «Прочитал»),
-/// `snooze_after_seconds` («Later» — порог активного времени для повтора),
+/// прочтении}`), `baseline_seconds`/`baseline_version` (точка отсчёта
+/// `min_active_hours`; двигается при смене версии и прочтении), `arrived`
+/// (`{id → {v, at}}`: с какой версией и когда сообщение пришло в чат «L×Box»),
 /// `cache_json` (последняя удачно скачанная лента — офлайн-показ).
 /// v1-ключ `dismissed_id` мёртв — игнорируется, не мигрируется.
 ///
@@ -102,6 +104,21 @@ class NudgeState {
     if (v is! Map) return <String, String>{};
     return v.map((k, val) => MapEntry(k.toString(), val.toString()));
   }
+
+  Future<Map<String, NudgeArrival>> arrived() async => {
+        if ((await _load())['arrived'] case final Map m)
+          for (final e in m.entries)
+            if (e.value case {'v': final String v, 'at': final int at})
+              '${e.key}': (
+                version: v,
+                at: DateTime.fromMillisecondsSinceEpoch(at),
+              ),
+      };
+
+  Future<void> setArrived(String id, NudgeArrival a) async => set('arrived', {
+        if ((await _load())['arrived'] case final Map m) ...m,
+        id: {'v': a.version, 'at': a.at.millisecondsSinceEpoch},
+      });
 
   Future<void> set(String key, Object value) async {
     (await _load())[key] = value;

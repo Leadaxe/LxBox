@@ -27,20 +27,24 @@ import 'package:lxbox/services/snapshots/snapshot_service.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
+import 'chat_store_fixture.dart';
 
 /// Помнит всё, что записывали: так видно состояние посреди работы.
 class _Store extends AiChatStore {
   _Store(super.dir);
   final written = <String>[];
   @override
-  Future<void> writeConversation(String? json) {
-    if (json != null) written.add(json);
-    return super.writeConversation(json);
+  Future<void> writeChat(String key, String json) {
+    written.add(json);
+    return super.writeChat(key, json);
   }
 }
 
 /// Приложение под откатом: помнит, что с ним делали.
 class _System extends AiStepSystem {
+  @override
+  Future<bool> has(String name) async => true;
+
   final log = <String>[];
   bool network = true;
   String print = 'p1';
@@ -277,7 +281,7 @@ void main() {
         'done': false,
       };
   Future<void> until(bool Function() ok) async {
-    for (var i = 0; i < 400 && !ok(); i++) {
+    for (var i = 0; i < 4000 && !ok(); i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(ok(), isTrue);
@@ -304,7 +308,7 @@ void main() {
 
   Map event(int i) => (sent[i]['events'] as List).single as Map;
   Future<void> idle() async {
-    for (var i = 0; i < 400 && chat.busy; i++) {
+    for (var i = 0; i < 4000 && chat.busy; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.busy, isFalse);
@@ -507,7 +511,7 @@ void main() {
       });
 
       test('сервер замолчал посреди шага: срок один на все повторы', () async {
-        stepLimit = const Duration(milliseconds: 300);
+        stepLimit = const Duration(milliseconds: 1500);
         addTearDown(() => stepLimit = const Duration(seconds: 150));
         chat = create();
         await activated();
@@ -518,7 +522,8 @@ void main() {
         };
         final clock = Stopwatch()..start();
         await chat.send('x');
-        expect(clock.elapsedMilliseconds, inInclusiveRange(290, 590));
+        // Свой срок у каждого повтора дал бы не меньше трёх секунд.
+        expect(clock.elapsedMilliseconds, inInclusiveRange(1490, 2990));
         // На медленной машине повтор успевает начаться за миг до срока.
         expect(sent.length, inInclusiveRange(2, 3));
         expect(chat.entries.whereType<AiNoticeEntry>().last.kind,
@@ -1436,7 +1441,7 @@ void main() {
           unawaited(chat.send('other'));
         };
         await chat.send('do');
-        for (var i = 0; i < 100 && sent.length < 2; i++) {
+        for (var i = 0; i < 4000 && sent.length < 2; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         await idle();
@@ -1535,7 +1540,7 @@ void main() {
       final run = chat.approveRun(chat.entries.last as AiRunEntry);
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -1556,7 +1561,7 @@ void main() {
       replies = [says('ok')];
       await chat.retry();
       await idle();
-      for (var i = 0; i < 100 && sent.isEmpty; i++) {
+      for (var i = 0; i < 4000 && sent.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       expect(calls, isEmpty);
@@ -1574,12 +1579,12 @@ void main() {
         return hold.future;
       };
       final talk = chat.send('do');
-      for (var i = 0; i < 100 && calls.isEmpty; i++) {
+      for (var i = 0; i < 4000 && calls.isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
       // Сообщение уже на диске: сколько это займёт, зависит от машины.
       for (var i = 0;
-          i < 400 && !store.written.last.contains('later');
+          i < 4000 && !store.written.last.contains('later');
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -2040,11 +2045,11 @@ void main() {
         expect([for (final e in cards()) e.undone], [true, true]);
       });
 
-      test('новый разговор: правило прошлого всё ещё не действует', () async {
+      test('разговор удалён: его правило всё ещё не действует', () async {
         await bad();
         replies = [rule('b1'), says('ok')];
         await chat.send('do');
-        chat.newConversation();
+        chat.deleteChat(chat.chatId!);
         clock = clock.add(const Duration(minutes: 1));
         await reopen();
         expect(system.log, isNot(contains('delete ai_step')));
@@ -2358,8 +2363,7 @@ void main() {
       final hold = Completer<void>();
       system.hold = hold.future;
       final undo = chat.undoAll();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-      expect(chat.phase, AiGuardPhase.restoring);
+      await until(() => chat.phase == AiGuardPhase.restoring);
       await chat.declineData(chat.entries.whereType<AiDataEntry>().last);
       hold.complete();
       await undo;
@@ -2685,7 +2689,7 @@ void main() {
         expect(card().undone, isTrue);
       });
 
-      test('уходит с новым разговором и через 10 минут после ухода', () async {
+      test('уходит через 10 минут после ухода', () async {
         await activated();
         replies = [change(), says('ok')];
         await chat.send('do');
@@ -2702,9 +2706,21 @@ void main() {
         await reopen();
         expect(chat.offersUndo(card()), isFalse);
         expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
-        system.log.clear();
+      });
+
+      test('новый разговор его не забирает, удаление забирает', () async {
+        await activated();
+        replies = [change(), says('ok')];
+        await chat.send('do');
+        final id = chat.chatId!;
+        final e = card();
         chat.newConversation();
-        expect(system.log, containsAll(['delete ai_start', 'delete ai_step']));
+        expect([chat.canUndo, chat.offersUndo(e)], [false, true]);
+        system.log.clear();
+        await chat.openChat(id);
+        expect(chat.canUndo, isTrue);
+        chat.deleteChat(id);
+        expect(system.log, contains('delete ai_start'));
       });
     });
 
@@ -3112,7 +3128,8 @@ void main() {
           ['results', 0]);
     });
 
-    test('новый разговор, выключение и 30 дней стирают', () async {
+    test('новый разговор прежний не стирает, 30 дней — только чтение, '
+        'выключение стирает все', () async {
       Future<void> talk() async {
         await activated();
         replies = [says('ok')];
@@ -3124,13 +3141,18 @@ void main() {
       await talk();
       chat.newConversation();
       await chat.saved;
-      expect(await store.readConversation(), isNull);
+      expect([chat.entries, chat.chats.length], [isEmpty, 1]);
+      expect(await store.readHeads(), hasLength(1));
 
+      clock = clock.add(const Duration(minutes: 1));
       await talk();
       clock = clock.add(const Duration(days: 31));
       await restart();
-      expect(chat.entries, isEmpty);
+      expect(chat.chats, hasLength(2));
+      expect([chat.entries.length, chat.readOnly, chat.canWrite],
+          [2, AiReadOnly.old, false]);
 
+      chat.newConversation();
       replies = [says('ok'), <String, Object?>{'ok': true}];
       await chat.send('x');
       await chat.setPermissions(

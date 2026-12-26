@@ -8,8 +8,132 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **A wrong setting in a chain turns off the chain, not a healthy server.** When the core
+  rejects a server because of what a chain changes in it, the app asks the core about the
+  same config without the chain. Before, the server was turned off and stayed off after
+  the chain was deleted, or the new config was not accepted at all. (RU: Из-за негодной
+  настройки в цепочке выключается цепочка, а не исправный сервер. Если ядро отвергло
+  сервер из-за того, что в нём меняет цепочка, приложение спрашивает ядро о том же конфиге
+  без неё. Раньше выключался сервер и оставался выключенным после удаления цепочки, или
+  новый конфиг не принимался совсем.)
+- **The app log names a Direction with an invalid filter** when the config is built. Such
+  a filter chooses nothing, and every server is in the Direction. (RU: Журнал приложения
+  при сборке конфига называет направление с негодным фильтром. Такой фильтр ничего не
+  отбирает, и в направлении все серверы.)
+- **The Servers list shows a group or a chain changed by the AI chat at once**, not
+  after the screen is opened again. (RU: Список серверов сразу показывает группу или
+  цепочку, изменённую AI-чатом, а не после повторного входа.)
+- **A new Direction starts with auto-selection, not with an old server.** The core
+  remembers the chosen server by name, so a Direction deleted and created again with the
+  same name took the former choice. (RU: Новое направление начинает с автовыбора, а не со
+  старого сервера. Ядро помнит выбранный сервер по имени, и направление, удалённое и
+  созданное снова с тем же именем, брало прежний выбор.)
+- **The AI chat finds a server whose name has double spaces.** (RU: AI-чат находит
+  сервер, в имени которого двойные пробелы.)
+- **WARP: a new WARP+ license key is applied** when another one was used before, and
+  the app says if Cloudflare did not accept it. Fields of WARP over MASQUE left empty
+  no longer take the values of the previous server. (RU: WARP: новый ключ лицензии
+  WARP+ применяется, если раньше был другой, и приложение говорит, когда Cloudflare его
+  не принял. Пустые поля WARP по MASQUE больше не берут значения прошлого сервера.)
+
+### Changed
+
+- **Handshake detour takes a Direction with Direct.** Such a WARP server used to be left
+  out of the VPN. If Direct is selected there when WARP opens, WARP exits in your country,
+  and the line under the setting says so. A Direction with Block still does not fit.
+  (RU: Handshake detour принимает направление с Direct. Раньше такой сервер WARP не
+  попадал в VPN. Если при открытии WARP там выбран Direct, он выходит в вашей стране, и
+  строка под настройкой это говорит. Направление с Block по-прежнему не годится.)
+- **The server list shows the SOCKS version:** SOCKS5, SOCKS4 or SOCKS4a instead of
+  SOCKS, on the server screen too. The filter by protocol is one for all, as before.
+  (RU: В списке серверов видна версия SOCKS: SOCKS5, SOCKS4 или SOCKS4a вместо SOCKS, на
+  экране сервера тоже. Фильтр по протоколу общий, как раньше.)
+- **The AI chat and the Debug API say at once that a Direction has no servers.** The
+  answer to a change names how many servers fit the filter and, when none does, why:
+  for example, the servers are in a folder shown as one group. (RU: AI-чат и Debug API
+  сразу узнают, что у направления нет серверов. Ответ на изменение говорит, сколько
+  серверов подошло под фильтр, а если ни одного, то почему: например, они в папке,
+  показанной одной группой.)
+
+## [2.27.2] — 2026-12-26
+
 ### Added
 
+- **The AI chat and the Debug API reach the settings that only a screen could
+  change.** Auto groups, a folder or a subscription shown as one group, the switches
+  of a WireGuard or Tailscale server, condition groups and "not" in a rule, the
+  refresh period of rule sets, moving a hop chain into a folder, start on boot, the
+  memory limit, the notification buttons and the theme. App settings changed this way
+  work at once, not after a restart. (RU: AI-чату и Debug API доступны настройки,
+  которые раньше менялись только на экране: группы автовыбора, папка или подписка
+  одной группой, переключатели сервера WireGuard и Tailscale, группы условий и «не» в
+  правиле, период обновления наборов, перенос цепочки в папку, автозапуск, лимит
+  памяти, кнопки уведомления и тема. Такие настройки приложения действуют сразу, без
+  перезапуска.)
+- **The AI chat and the Debug API can set Handshake detour of a WARP server.** Ask to
+  open WARP through a server or a group; before, only the server screen could do it.
+  A value that would not work is refused with the reason. (RU: AI-чат и Debug API
+  умеют ставить Handshake detour у сервера WARP. Попросите открыть WARP через сервер
+  или группу; раньше это делалось только на экране сервера. Неподходящее значение
+  отклоняется с причиной.)
+
+## [2.27.1] — 2026-12-26
+
+### Added
+
+- **Diagnostics → Address check: where a site goes and whether it opens.** Type a
+  site or an address with the VPN on and press *Check the site*: you see which rule
+  takes it, because of which rule set, which other sets hold it, through which
+  Direction and server it goes, and the steps of the connection. At the *Route*
+  depth the site is not opened. It replaces *URL Check*. (RU: Диагностика →
+  «Проверка адреса»: куда пойдёт сайт и открывается ли он. Введите сайт или адрес
+  при включённом VPN и нажмите «Проверить»: видно, какое правило сработает, из-за
+  какого набора правил, в каких ещё наборах он есть, через какое направление и
+  сервер пойдёт, и этапы соединения. На глубине «Маршрут» сайт не открывается.
+  Заменяет «Проверку URL».)
+- **Diagnostics is a list of tools, six are new.** *Which server opens it*, *Which
+  rule set holds it*, *DNS and WHOIS*, *Exact time*, *WireGuard keys*, *UUID*. They
+  only read: the choice of servers and the settings stay. The key screens save
+  nothing; a key made in the AI chat stays in that conversation on the phone. The AI
+  chat and the Debug API have the tools too. (RU: «Диагностика» — список
+  инструментов, шесть новых: «Через какой сервер открывается», «В каком наборе
+  правил», «DNS и WHOIS», «Точное время», «Ключи WireGuard», «UUID». Они только
+  читают: выбор серверов и настройки остаются. Экраны ключей ничего не сохраняют;
+  ключ, созданный в AI-чате, хранится в этом разговоре на телефоне. Инструменты есть
+  и у AI-чата, и в Debug API.)
+- **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
+  longer erases the previous; answers come to their own conversation, with an orange
+  dot at what you have not read. The settings are changed by one conversation at a
+  time, and *Undo all* is in the one that changed them last. Your present conversation
+  becomes the first in the list. (RU: AI-чат: несколько разговоров. Меню → «Чаты» хранит
+  50 последних. Новый больше не стирает прежний; ответ приходит в свой разговор, у
+  непрочитанного стоит оранжевая точка. Настройки меняет один разговор за раз, «Откатить
+  всё» есть у того, который менял их последним. Нынешний разговор станет первым в
+  списке.)
+- **AI chat: end and compress a conversation.** Type `/` in the message
+  field: */end* says the task is solved, write again to reopen the conversation;
+  */compact* makes the assistant keep the main things of a long talk, the whole of it stays
+  on the screen. Both are also in *Chats* by a long press. (RU: AI-чат: разговор можно
+  закончить и сжать. Наберите `/` в поле сообщения: `/end` говорит, что задача решена,
+  напишите снова, и разговор откроется; `/compact` оставляет AI-помощи главное из длинной
+  беседы, на экране она остаётся целиком. То же есть в «Чатах» по долгому нажатию.)
+- **The L×Box chat: news and messages to us.** The first line in *Chats*, also without
+  the AI chat. The news that used to open over the whole screen come here with an orange
+  dot. Press *Write*, agree, and write: a person answers. This turns usage statistics on;
+  an AI checks the message and makes a rude one polite. (RU: Чат «L×Box»: новости и
+  сообщения нам. Первая строка в «Чатах», есть и без AI-чата. Новости, которые раньше
+  открывались во весь экран, приходят сюда с оранжевой точкой. Нажмите «Написать»,
+  согласитесь и пишите: отвечает человек. Это включает статистику использования;
+  сообщение проверяет ИИ и грубое делает вежливым.)
+- **AI chat: messages from the L×Box team.** They come to the conversation they are
+  about, with an orange dot and no pop-ups. They come to an ended one too, and if you have deleted
+  it, to the L×Box chat. For that the app asks the L×Box server at the start and once a day,
+  and more often until a conversation is ended. (RU: AI-чат: сообщения команды L×Box.
+  Они приходят в тот разговор, о котором они, с оранжевой точкой и без всплывающих окон.
+  В законченный — тоже, а если вы его удалили — в чат «L×Box». Для этого приложение
+  спрашивает сервер L×Box при запуске и раз в сутки, а пока разговор не закончен — чаще.)
 - **An HTTPS proxy pasted as `https://host:port` can be added in one tap.** Such
   a link is still tried as a subscription first. If it has never loaded, its row
   offers "Add as HTTPS proxy"; the dialog warns about an untrusted certificate
@@ -36,6 +160,13 @@
   itself for a folder and a subscription: "Folder “Work” and 12 servers in it".
   (RU: AI-чат: карточка удаления говорит, сколько серверов пропадёт. Приложение
   само пишет это для папки и подписки: «Папка «Работа» и 12 серверов в ней».)
+- **Handshake detour works with a WARP server on IPv6.** Both the phone and the
+  jump server need IPv6; the first connection sometimes takes a couple of
+  seconds longer. The Tunnel section says in plain words why the opening through
+  the jump server failed. (RU: Handshake detour работает и с сервером WARP по
+  IPv6. IPv6 нужен и у телефона, и у jump-сервера; первое подключение иногда на
+  пару секунд дольше. Раздел «Туннель» понятными словами говорит, почему не
+  удалось открыть WARP через jump-сервер.)
 
 ### Changed
 
@@ -112,8 +243,60 @@
   проверяет модели. Неподошедшая названа с причиной, рядом «Вернуть исходные» и
   «Всё равно подключить»; на это уходит по запросу на модель. Отказ в чате
   называет модель, а отказ по стране — и путь запроса.)
+- **The AI chat does not send the names and addresses of Wi-Fi networks.** They
+  leave the phone only as labels, in the logs too. (RU: AI-чат не отправляет
+  имена и адреса сетей Wi-Fi. С телефона уходят только метки вместо них, в
+  журналах тоже.)
+- **Own model works only over `https://`.** An `http://` address, also in the home
+  network, is refused: the key and the conversation would go unencrypted. A model
+  saved with one is turned off. (RU: Своя модель работает только по `https://`.
+  Адрес `http://`, в том числе в домашней сети, не принимается: ключ и разговор
+  ушли бы без шифрования. Сохранённая с ним модель выключается.)
+- **Two WireGuard settings are gone: *Datagrams per read* and *MTU-sized send
+  buffers*.** The new core takes as much memory as a packet needs, and they no
+  longer did anything. (RU: Нет двух настроек WireGuard: «Датаграмм за одно
+  чтение» и «Буферы отправки по MTU». Новое ядро берёт памяти столько, сколько
+  нужно пакету, и они больше ни на что не влияли.)
 
 ### Fixed
+
+- **A saved server the app can no longer read says why.** Its row in Servers and
+  in a folder shows the reason, and its screen opens with the name, the reason
+  and the original text to edit or delete; it used to load forever. The name of
+  such a server is no longer lost when the settings are saved. (RU: Сохранённый
+  сервер, который приложение больше не читает, говорит почему. Причина стоит в
+  строке на Servers и в папке, а экран открывается с именем, причиной и исходным
+  текстом: его можно исправить или удалить. Раньше экран загружался бесконечно.
+  Имя такого сервера больше не теряется при сохранении настроек.)
+- **С крупным шрифтом телефона вторая строка сервера не обрезается**: протокол и задержка на главном экране читаются, строка становится выше. EN: with a large phone font the second line of a server on the home screen is no longer cut off.
+- **AmneziaWG and WireGuard with WARP no longer go silent when Wi-Fi appears
+  after mobile data.** The connection could be lost for 15–18 seconds. (RU:
+  AmneziaWG и WireGuard с WARP больше не замолкают, когда после мобильной сети
+  появляется Wi-Fi. Связь могла пропасть на 15–18 секунд.)
+- **An AmneziaWG server with a line I1–I5 the core cannot read connects without
+  that line.** The server shows a warning that names it. The part `<c>`, a packet
+  counter, is supported now. (RU: Сервер AmneziaWG со строкой I1–I5, которую ядро
+  не читает, подключается без этой строки. У сервера стоит предупреждение, где
+  она названа. Часть `<c>`, счётчик пакетов, теперь поддерживается.)
+- **A WARP server without a key in hand-written JSON no longer keeps the VPN from
+  starting.** Only that server is switched off, with the reason. A chain of one
+  server and the inner type `chain-hop` are not accepted from JSON. (RU: Сервер
+  WARP без ключа в JSON, вписанном руками, больше не мешает VPN запуститься.
+  Выключается только он, причина видна. Цепочка из одного сервера и внутренний
+  тип `chain-hop` из JSON не принимаются.)
+- **WARP with a handshake detour loads sites right after it connects on a bad
+  line.** The tunnel looked open while the first requests hung. It now opens
+  again by itself, so *Connecting…* may stay for 10–15 seconds. IPv6 inside the
+  tunnel no longer disappears after some connections. (RU: WARP с Handshake
+  detour грузит сайты сразу после подключения и на плохой линии. Туннель
+  выглядел открытым, а первые запросы висели. Теперь он сам открывается заново,
+  поэтому «Подключение…» может держаться 10–15 секунд. IPv6 внутри туннеля
+  больше не пропадает после части подключений.)
+
+- **The AI assistant sees the servers of each Direction with the VPN off too.** It takes
+  them from the last built config and knows when the settings are newer. (RU: AI-помощь
+  видит серверы каждого Направления и при выключенном VPN. Берёт их из последнего
+  собранного конфига и знает, если настройки с тех пор изменились.)
 
 - **The AI assistant no longer says that a server is missing when it is there.**
   It used to get the first 200 servers only; now it gets a line about each one,

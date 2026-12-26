@@ -2,6 +2,7 @@ import '../../../controllers/subscription_controller.dart';
 import '../../../models/config_node.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
 import '../../../models/node_link.dart';
+import '../../../models/server_list.dart';
 import '../../../models/source_chain.dart';
 import '../../chains/chain_form_validation.dart';
 import '../../chains/chain_hop_candidate.dart';
@@ -57,6 +58,12 @@ import '_shared.dart';
 /// Все write'ы принимают `?rebuild=true`: цепочка — узел конфига, правка
 /// маршрута config-significant.
 Future<DebugResponse> chainsHandler(DebugRequest req, DebugContext ctx) async {
+  final res = await _route(req, ctx);
+  if (req.method != 'GET') ctx.sub?.sourcesWritten();
+  return res;
+}
+
+Future<DebugResponse> _route(DebugRequest req, DebugContext ctx) async {
   final path = req.path;
 
   if (path == '/chains') {
@@ -258,7 +265,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   if (chain == null) throw NotFound('chain: $tag');
   final body = strictBody(
     req,
-    _chainFields,
+    _chainPatchFields,
     ignored: kRebuildReplyFields,
     shown: [serializeChain(chain)],
     notes: _chainNotes,
@@ -279,6 +286,7 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
     await _requireValid(next, ctx, originalTag: tag);
   }
   await _requireMainDirectionKept(next, tag, chains, ctx);
+  await _move(chain, body, ctx);
   final SourceChain saved;
   try {
     // §609 — тот же путь, что у формы: переименование на месте с
@@ -289,7 +297,30 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   }
   if (saved.tag != tag) ctx.sub?.syncDetourRefsRetargeted({tag: saved.tag});
   final extras = await maybeRebuild(req, ctx);
-  return JsonResponse({...serializeChain(saved), ...extras});
+  // Папку меняет перенос выше: в [saved] она прежняя.
+  final now = (await SettingsStorage.getChains())
+      .firstWhere((c) => c.tag == saved.tag, orElse: () => saved);
+  return JsonResponse({...serializeChain(now), ...extras});
+}
+
+/// `folder_id`: перенос в папку и обратно, как «Move to folder» в списке.
+Future<void> _move(
+    SourceChain chain, Map<String, dynamic> body, DebugContext ctx) async {
+  if (!body.containsKey('folder_id')) return;
+  final to = body['folder_id'] == null ? '' : fieldString(body, 'folder_id')!;
+  if (to == chain.folderId) return;
+  if (to.isNotEmpty &&
+      !ctx
+          .requireSub()
+          .entries
+          .any((e) => e.id == to && e.list is FolderServers)) {
+    throw BadRequest('field "folder_id": no such folder "$to"');
+  }
+  final v = (await SettingsStorage.moveChainToFolder(chain.tag, to)).violation;
+  if (v != null) {
+    throw Conflict('Not moved: chain "${v.chain}" starts from chain '
+        '"${v.hop}", which has to stay above it in the list');
+  }
 }
 
 /// Позиция на главное Направление не должна оставить его без серверов —
@@ -435,6 +466,9 @@ Future<void> _requireValid(
 
 const _chainFields = {'tag', 'enabled', 'hops', 'rewrite'};
 
+/// `PATCH`: ещё и папка (`""` или null — корень списка).
+const _chainPatchFields = {..._chainFields, 'folder_id'};
+
 /// Поля, которых у цепочки нет: §594 (`label`), §761 (остальные — их отвергает
 /// ядро) и место записи в списке.
 const _chainNotes = {
@@ -442,8 +476,8 @@ const _chainNotes = {
   'idle_timeout': 'field "idle_timeout" was removed',
   'strip_evasion': 'field "strip_evasion" was removed',
   'strip': 'field "strip" was removed',
-  'folder_id': 'field "folder_id" is read-only: a chain is moved between '
-      'folders only in the app',
+  'folder_id': 'field "folder_id" is not read here: create the chain, then '
+      'PATCH /chains/{tag} {"folder_id": ...}',
 };
 
 /// Применяет PATCH-поля body к [c]. Возвращает новую цепочку или null, если

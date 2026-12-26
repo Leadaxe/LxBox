@@ -153,6 +153,14 @@ final class AiCallResult {
       };
 }
 
+/// К созданному ключу: без этой строки помощница отвечает, что показать его не
+/// может, — она видит только метку.
+const kAiNewKeyNote =
+    'Put the label into your answer exactly as it is: the app shows the person '
+    'the real key in its place, with a Copy button. The key stays in this '
+    'conversation on the phone until the person deletes it; it is not in the '
+    'settings. The same label can be used in a server.';
+
 /// Исполняет пачки вызовов Debug API теми же обработчиками, что и сервер,
 /// без HTTP. Один экземпляр на разговор.
 class AiBatchRunner {
@@ -201,11 +209,11 @@ class AiBatchRunner {
   }
 
   /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
-  /// папке, правило, направление, цепочка, правка конфига, DNS-сервер, правило
+  /// папке, правило, направление, цепочка, группа, правка конфига, DNS-сервер, правило
   /// DNS. Ответ — где прочесть, включено ли оно.
   static final _switchable = RegExp(
       r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+)|'
-      r'(settings/dns_options/(?:servers|rules)|directions|chains|mixins)/'
+      r'(settings/dns_options/(?:servers|rules)|directions|chains|groups|mixins)/'
       r'([^/]+))$');
 
   /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
@@ -258,7 +266,11 @@ class AiBatchRunner {
       }
     }
     if (!approved) {
-      return labels.hasLabel(c.api, c.body)
+      // Место ключа, который раскроет [_withOwnPrivateKey], — не нарушение.
+      final body = c.path == '/diagnostics/keys' && c.body is Map
+          ? ({...c.body as Map}..remove('private_key'))
+          : c.body;
+      return labels.hasLabel(c.api, body)
           ? const AiCallResult(400, {'error': 'secret label in a read'})
           : null;
     }
@@ -439,11 +451,22 @@ class AiBatchRunner {
           500, {'error': labels.maskText('internal error: $e')});
     }
     AppLog.I.info('[ai-chat] ${c.method} ${c.path} → ${r.status}');
+    var newKeys = false;
+    if (c.path == '/diagnostics/keys' && r.status < 400) {
+      if (r.body case final Map keys) {
+        for (final k in const ['private_key', 'uuid']) {
+          if (keys[k] case final String value) {
+            labels.addCreated(value);
+            newKeys = true;
+          }
+        }
+      }
+    }
     await collectSecrets();
     // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
     // пишет. Имена и адреса сетей Wi-Fi прячутся и в нём.
-    final body =
-        aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
+    var body = aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
+    if (newKeys && body is Map) body = {...body, 'note': kAiNewKeyNote};
     final size = utf8.encode(jsonEncode(body)).length;
     if (size > maxResultBytes) {
       // Изменение уже выполнено — его статус не меняется.
@@ -456,6 +479,20 @@ class AiBatchRunner {
       });
     }
     return AiCallResult(r.status, body);
+  }
+
+  /// Открытый ключ по закрытому считает сам телефон, и в ответе только он:
+  /// метка в `private_key` раскрывается и без карточки. Незнакомая остаётся —
+  /// маршрут ответит, что это не ключ.
+  Object? _withOwnPrivateKey(Object? body) {
+    if (body case {'private_key': final String key}) {
+      try {
+        return {...body as Map, 'private_key': labels.restoreBody(key)};
+      } on AiUnknownLabel {
+        return body;
+      }
+    }
+    return body;
   }
 
   /// Чтение для снимка данных: ответ как есть, с ключами — метки ставит
@@ -477,6 +514,8 @@ class AiBatchRunner {
     if (approved) {
       api = labels.restoreApi(api);
       body = labels.restoreBody(body);
+    } else if (c.path == '/diagnostics/keys') {
+      body = _withOwnPrivateKey(body);
     }
     final bytes = switch (body) {
       null => Uint8List(0),

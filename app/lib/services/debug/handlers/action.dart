@@ -25,6 +25,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_shared.dart' show coreTag;
 import 'action_params.dart';
 import 'load_wait.dart';
 import '../serializers/subs.dart' show subProblem;
@@ -293,7 +294,7 @@ Future<DebugResponse> _urltestAll(DebugContext ctx) async {
 }
 
 Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
-  final tag = req.requiredQuery('tag');
+  final tag = coreTag(ctx, req.requiredQuery('tag'));
   final group = req.query['group'];
   // Без group (или group = выбранная) — выбор в группе главного экрана, как у
   // Intent API. С group — выбор внутри любого селектора, например вложенного
@@ -302,11 +303,27 @@ Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
     final home = ctx.requireHome();
     if (group != home.state.selectedGroup) {
       if (tag.isEmpty) throw const BadRequest('"tag" empty');
+      // Без VPN выбор в своей ручной группе запоминается, как на экране
+      // группы, и действует со следующего включения.
+      if (!home.state.tunnelUp &&
+          await ctx.requireSub().rememberGroupMember(group, tag, live: false)) {
+        return _ok('switch-node',
+            {'tag': tag, 'group': group, 'applies': 'on the next VPN start'});
+      }
       if (!home.state.groups.contains(group)) {
         throw NotFound('group not found: "$group"');
       }
       if (!home.state.tunnelUp) throw const Conflict('tunnel not connected');
       if (!await home.selectInGroup(group, tag)) {
+        final members = home.state.ccGroups
+            .where((g) => g.tag == group && g.itemsComplete)
+            .firstOrNull
+            ?.items
+            .map((i) => i.tag);
+        if (members != null && !members.contains(tag)) {
+          throw NotFound('"$tag" is not in "$group": '
+              'see exits in GET /directions/{tag}');
+        }
         throw Conflict('node switch failed: "$tag" in "$group"');
       }
       return _ok('switch-node', {'tag': tag, 'group': group});

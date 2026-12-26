@@ -203,7 +203,8 @@ POST /action/urltest?group=<group>             Group URLTest (CommandClient, req
 POST /action/urltest?all=true                  Mass URLTest of all nodes in the active group (concurrency 10)
 POST /action/urltest?cancel=1                  Cancel in-flight mass URLTest (epoch-bump)
 POST /action/urltest-all                       Group URLTest of every urltest group, sequential (requires tunnel)
-POST /action/switch-node?tag=<tag>[&group=<g>] HomeController.switchNode; group → selectInGroup
+POST /action/switch-node?tag=<tag>[&group=<g>] HomeController.switchNode; group → selectInGroup. VPN off: only a
+                                                 manual group of a folder or subscription; used on the next start.
 POST /action/set-group?group=<tag>             Change the active group
 POST /action/rebuild-config                    SubscriptionController.generateConfig + saveParsedConfig
 POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose time has come, force=true — all
@@ -242,7 +243,9 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
-POST /warp/quick                               WARP quick start headless (the Auto tab of Get WARP): registrations
+POST /warp/quick                               (transport, SNI, address and port of a WARP over MASQUE server: PATCH
+                                                 its raw, see /folders/{id}/members/{idx})
+                                                 WARP quick start headless (the Auto tab of Get WARP): registrations
                                                   (saved accounts reused), 10 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to a NEW folder WARP (WARP 2… if taken; auto-select view).
@@ -255,7 +258,9 @@ POST /warp/quick                               WARP quick start headless (the Au
                                                   diagnosis?,attempt?}], transports:[{name,registered,tested:[{index,
                                                   endpoint,domain,result:answered|silent|error,delay_ms?,message?}],
                                                   kept,kept_tag?,summary}], outcome:ready|partly_ready|no_working_server|
-                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?}
+                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?,
+                                                 folder_id?, shown_as_group?, note?}. shown_as_group: Directions see the
+                                                 folder as one server with that name, not the servers inside
 
 === Rules CRUD (custom routing rules, spec 030) ===
 
@@ -264,7 +269,18 @@ GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset|json
                                                  Match fields and "outbound" go at the top level:
                                                  {"name":"Ads","domain_suffixes":["ads.example.com"],"outbound":"reject"}
-                                                 — not inside "body" (that is the storage form of /state/storage).
+                                                 All match fields (inline, srs): domains, domain_suffixes,
+                                                 domain_keywords, domain_regexes, ip_cidrs, ip_is_private, ports,
+                                                 port_ranges ("1000:2000"), packages, package_regexes, protocols,
+                                                 network ["tcp"|"udp"], network_type ["wifi"|"cellular"|"ethernet"|
+                                                 "other"], network_is_expensive, wifi_ssids, wifi_bssids, inbounds,
+                                                 source_ip_cidrs, source_ip_is_private, srs_urls. Lists are arrays.
+                                                 "body" is only for condition groups and "not": sing-box conditions,
+                                                 {"type":"logical","mode":"and"|"or","rules":[...]}, "invert":true on
+                                                 any of them, rule sets in "refs":["https://….srs"]. It holds ALL the
+                                                 conditions: a match field beside it → 400; "outbound" stays outside.
+                                                 update_interval_hours = how often the rule sets are downloaded again
+                                                 (0 = never).
                                                  An unknown field, a field of another kind or a rule without
                                                  conditions → 400, nothing is written. The exit of a preset is
                                                  "vars_values": {"outbound": "vpn-1"}; a var with a closed
@@ -283,7 +299,7 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
 PATCH  /rules/{id}[?rebuild=true]              Partial update (any subset of fields, same checks as POST).
                                                  The GET answer can be sent back: id, num, srs, preset, ready and
                                                  effective_outbound are read-only and ignored; "body" (a rule with
-                                                 condition groups) is accepted only unchanged.
+                                                 condition groups) is replaced whole.
                                                  resolve, dns and vars_values are replaced whole: send
                                                  their other keys too. IPv4 only for a rule (inline/srs):
                                                  {"resolve":{"strategy":"ipv4_only"}}
@@ -347,6 +363,16 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  of a document other than outbounds/endpoints are not kept:
                                                  the response says "raw_extras_dropped": true.
                                                  raw is in the response only with reveal=true.
+                                                 replace (a folder or a subscription) = Directions and rules see one
+                                                 group instead of its servers: {"mode":"manual|auto|both","tag":
+                                                 "<name>","auto":{mode,url,interval,tolerance,idle_timeout,pool,
+                                                 pool_tolerance,sticky_hash,interrupt_exist_connections}}; sent fields
+                                                 go over the present ones, null = the servers again. A name taken by a
+                                                 Direction, chain or group → 409.
+                                                 skip_tailscale_presets (tailscale), allow_local, allow_lan,
+                                                 allow_gateway, own_routes (WireGuard, Tailscale) = switches of a
+                                                 single server; for a server of a folder — PATCH
+                                                 /folders/{id}/members/{idx}. On another protocol → 400.
                                                  url, update_interval_hours, on_update_action,
                                                  import_rules_enabled, identity apply to a subscription
                                                  only; for a server or a folder → 400. url equal to the
@@ -377,6 +403,8 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  {user_agent,send_hwid,hwid,device_os,ver_os,device_model}.
                                                  So {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables
                                                  HWID for this subscription only, leaving globals untouched.
+                                                 update_interval_hours: 0 = as the subscription itself says (24 if
+                                                 it says nothing), a number of hours = own interval, -1 = never.
                                                  tls = TLS overrides {fragment,record_fragment,fallback_delay,
                                                  mixed_case_sni}: source level for a subscription or folder,
                                                  node level for a standalone server. A missing key keeps the
@@ -434,6 +462,24 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  400). Subscription node → 409 (detour is per subscription:
                                                  PATCH /subs/{id} override_detour). No node → 404.
                                                  → {ok, tag, entry_id, kind, detour}.
+                                                 Or {"handshake_detour": same forms} — one of the two fields per
+                                                 request. Only for Cloudflare WARP over MASQUE (POST /warp/quick
+                                                 makes one): WARP opens through that server or group, then its
+                                                 traffic goes directly, and sites see that server's country. The
+                                                 value: a server, a Direction or a group of servers; a server of a
+                                                 folder or a subscription is {folder_id, tag}. 400 with the reason:
+                                                 not WARP MASQUE, HTTP/2, a detour of its own or of its folder, a
+                                                 loop, no such server, a chain, a Direction with include_block. A
+                                                 Direction where no server fits is saved with a warning: the build
+                                                 leaves WARP out. A Direction with include_direct is fine: opened
+                                                 while Direct is selected in it, WARP exits in the country of the
+                                                 phone; the answer says direct_selected: true with a note (absent =
+                                                 not known, the VPN is off). A new choice in a Direction or a group
+                                                 acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
+                                                 "handshake_detour" inside the server text (raw, input) is not
+                                                 used: raw → 400, a new server → "handshake_detour_note".
+                                                 → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
+                                                 note?, warning?}.
 
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
@@ -460,7 +506,17 @@ other → 500; the code is the first word of error.message. App routing changes 
 
 === Directions CRUD (routing directions) ===
 
-GET    /directions                               List directions (storage shape, snake_case)
+GET    /directions                               List directions (storage shape, snake_case) + read-only facts:
+                                                 (POST, and PATCH of node_filter, also answer servers_match = how
+                                                 many servers fit by the present settings, before a build, and
+                                                 warning with the reason when none does)
+                                                 exit_count, exits (tags, up to 50; up to 1000 for one
+                                                 direction) and exits_from: core = the running core, config =
+                                                 the last built config (VPN off); null = not known: the
+                                                 direction is off or no config yet. config_stale: the settings
+                                                 are newer, POST /action/rebuild-config brings the list up to
+                                                 date. auto_selected: true = its auto node is selected now,
+                                                 false = another exit; absent = VPN off or not known yet
 GET    /directions/{tag}                         Single direction (tag = the direction's outbound tag,
                                                  e.g. vpn-1 or a custom one)
 POST   /directions[?rebuild=true]                Create. Body optional: {"label":"...","tag":"..."} plus any
@@ -573,6 +629,25 @@ filters, emitted as one outbound of type "chain"). Stored as `kind: chain`
 records at the tail of `sources[]`; ORDER IS NORMATIVE — a chain may reference
 only chains declared ABOVE it, which is what rules out cycles.
 
+GET    /groups                                   Auto groups in the root of the server list (a group picks one of its
+                                                 members by itself): [{tag, enabled, group_type, members, strategy}].
+GET    /groups/{tag}                             One group (404 if unknown)
+POST   /groups[?rebuild=true]                    Create → 201. All optional: {tag, enabled, members, strategy}; no
+                                                 tag → group-N. members = [{"type":"node","tag":"<server, chain or
+                                                 group>"}, {"type":"node","folder_id":"<folder or subscription id>",
+                                                 "tag":"<raw tag there>"}, {"type":"direction","tag":"vpn-1"},
+                                                 {"type":"folder"|"subscription","folder_id":"<id>","filter"?:
+                                                 "<regex>","invert"?:true}]; a string = a root name. strategy = {mode:
+                                                 fastest|balancer|hold|failover, url, interval, tolerance,
+                                                 idle_timeout, pool, pool_tolerance, sticky_hash,
+                                                 interrupt_exist_connections}; new groups are failover (order of
+                                                 members = priority). No such member or a loop → 400; taken tag → 409.
+PATCH  /groups/{tag}[?rebuild=true]              Same fields. members is replaced whole, strategy fields go over the
+                                                 present ones. tag renames; rules, detours and chains follow.
+DELETE /groups/{tag}[?target=T&rebuild=true]     Remove; rules, route_final and DNS servers on it move to target T
+                                                 (default vpn-1), detours through it are cleared, see "healed".
+                                                 A group inside a folder: PATCH /folders/{id}/members/{idx} "group".
+
 GET    /chains                                   List chains in storage order: tag, enabled + source_chain.schema.json canon
 GET    /chains/{tag}                             Single chain (404 if unknown)
 POST   /chains[?rebuild=true]                    Create → 201. Body optional: {"tag":"..."} plus
@@ -582,7 +657,8 @@ POST   /chains[?rebuild=true]                    Create → 201. Body optional: 
                                                  with the machine reason: empty | reserved | duplicate |
                                                  auto_twin. A body without hops creates an EMPTY chain (same as
                                                  the UI: the record exists, the route is not filled in yet).
-PATCH  /chains/{tag}[?rebuild=true]              Partial update: {tag,enabled,hops,rewrite}.
+PATCH  /chains/{tag}[?rebuild=true]              Partial update: {tag,enabled,hops,rewrite,folder_id}.
+                                                 folder_id = move into that folder; null or "" = to the root list.
                                                  tag renames the chain in place (same slot in
                                                  the source list) and rewrites references to the old tag in the
                                                  same write: other chains' positions, rule outbounds and preset
@@ -675,16 +751,21 @@ DELETE /folders/{id}[?keep_servers=true&target=T&rebuild=true]
 POST   /folders/{id}/members[?rebuild=true]    Add members. Body: exactly one of
                                                  {"input":"<uri|WG-ini|JSON>", "name_fallback"?:"..."} (paste)
                                                  or {"url":"..."} (one-shot snapshot: fetch → static members,
-                                                 URL is not stored, no auto-update)
+                                                 URL is not stored, no auto-update). A list from a file: send its
+                                                 text as "input"
 PATCH  /folders/{id}/members/{idx}[?rebuild=true]
-                                               Subset {raw,enabled,detour,tls}. The whole body is checked
+                                               Subset {raw,enabled,detour,tls} and the switches of a server
+                                                 (allow_lan and others, as in PATCH /subs/{id}). An auto node
+                                                 takes {tag, group:{members:[{tag}] | members_rule:{include,
+                                                 exclude}, strategy, default, pool_badge}}: members are servers
+                                                 of this folder, strategy as in /groups. The whole body is checked
                                                  first: any refusal → nothing is changed.
                                                  raw = one node, checked as in PATCH /subs/{id}: empty,
                                                  unparsable, several nodes or refused by the core → 400;
                                                  another node type → 409 unless "force": true is in the
                                                  body; a taken name → 409 with "suggested";
                                                  "raw_extras_dropped" the same. raw for an auto node
-                                                 → 409 always: DELETE it and POST the server;
+                                                 → 409 always: change the group with "group";
                                                  tls = node-level TLS overrides of the member, same shape and
                                                  rules as PATCH /subs/{id} tls;
                                                  detour = personal member detour as a node link
@@ -797,7 +878,8 @@ GET /files/oom?name=<n>[&file=<f>]             File of an OOM snapshot; default 
 
 System-wide (inclusive observer — Live tab in Statistics):
 POST   /profiler/live/start                    startGlobalRecording — subscribes to core connections +
-                                                 DNS streams. Idempotent.
+                                                 DNS streams. Idempotent. It does not stop by itself: call
+                                                 /profiler/live/stop when the check is over.
 POST   /profiler/live/stop                     stopGlobalRecording. Idempotent.
 GET    /profiler/live/state                    {recording, started_at, buffer_count, unattributed_count, banner_active}.
 GET    /profiler/live?seconds=60               Snapshot of the global rolling buffer for the window (default 60s).
@@ -809,11 +891,10 @@ GET    /profiler/live/unattributed             Recent unattributed ring (DNS-fai
 
 === Nudges feed (§356/§357) ===
 
-GET  /nudges/state                            Raw nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds.
-POST /nudges/reset                            Wipe read/baseline/snooze/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
-POST /nudges/preview                          Body = ONE feed-format message object → immediate fullscreen show, ALL gates bypassed.
-                                                 ?dry=true (default) — buttons work but markRead/snooze are NOT persisted; ?dry=false — persisted.
-                                                 ?snooze_hours=N — snooze_active_hours of the synthetic feed (default 10). Requires UI process (409 otherwise).
+GET  /nudges/state                            Raw nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds.
+POST /nudges/reset                            Wipe read/arrived/baseline/cache — feed starts over. ?keep_active=false also zeroes the activity counter.
+POST /nudges/preview                          Body = ONE feed-format message object → opens the L×Box chat with it at once, ALL gates bypassed.
+                                                 ?dry=true (default) — not marked as read; ?dry=false — marked. Requires UI process (409 otherwise).
 
 === Usage statistics ===
 
@@ -861,7 +942,15 @@ POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, 
                                                  connection) | dns (which DNS server answered and what). app = package
                                                  whose traffic it imitates; url may be host:port or IP:port; udp = the route
                                                  of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
-                                                 group tag instead of the rules (depth full only). 409 VPN off
+                                                 group tag instead of the rules: depth full only, WITHOUT app and
+                                                 fresh, else 400. 409 VPN off
+POST /diagnostics/route                        Body {url, app?, udp?}: where it would go and by which rule, the site is not
+                                                 opened → {outcome: ok|failed|vpn_off, dns, rule {index: place in the core
+                                                 config, not in GET /rules; text, action, final: no rule matched}, route
+                                                 {direction, exit, direct, blocked}, path, rule_set: the set that matched,
+                                                 rule_sets: all sets that hold it, findings}. Asks DNS as an app does. Take it
+                                                 for the rule, set, server or DNS address; url-check with depth route — for the
+                                                 stages of the connection test
 POST /diagnostics/stun                         Body {server?, exit?}: UDP and NAT type → {external_addr, latency_ms,
                                                  nat_mapping, nat_filtering, verdict: open|restricted|symmetric|unknown,
                                                  stages}. exit absent = by the rules. ≤30 s. 409 VPN off
@@ -870,6 +959,31 @@ POST /diagnostics/network-quality              Body {config?, exit?}: speed and 
 POST /diagnostics/speed-test                   Body {server?, streams?: 1..10, upload?}: → {ping_ms, download_mbps, upload_mbps,
                                                  exit}. ≤2 min, spends up to hundreds of MB. Works without the VPN too
                                                  Path MTU: POST /action/pathmtu
+GET  /diagnostics/time[?server=host]           Phone clock against exact time → {offset_ms (minus = the clock is behind), within_limit
+                                                 (under 30 s), source: ntp|https, advice}. Asks time.cloudflare.com, time.google.com,
+                                                 pool.ntp.org, then the sites of Cloudflare, Google and Yandex
+POST /diagnostics/keys                         Body {kind: wireguard|uuid, private_key?}: new keys, not in the settings → {private_key,
+                                                 public_key} | {uuid}; with private_key → its public_key. In the AI chat a new key
+                                                 is a label: put it into the answer as it is, the person sees the real key;
+                                                 there it stays in the conversation until the person deletes it
+POST /diagnostics/rule-sets                    Body {target}: which rule sets hold a domain or an IP → matches:[{rule_set, matched_by:
+                                                 domain|ip, conditional (the set also asks for a port, app…), rules}], not_checked.
+                                                 A domain is also checked by its addresses: the core's DNS is asked, VPN off —
+                                                 the phone's, for FakeIP — Cloudflare
+POST /diagnostics/dns                          Body {name, types?, server?, system?}: answers of the phone's network past the VPN (system), of the
+                                                 core (core) and of server (https://, tls://, IP; Cloudflare by default) side by side.
+                                                 verdict: same|different (normal for big sites)|suspicious (see signs)|incomplete.
+                                                 VPN on: system is asked only with system:true (else not_asked) —
+                                                 the operator will see the name of the site
+POST /diagnostics/whois                        Body {target}: owner, registrar, dates of a domain; owner, network, country of an IP.
+                                                 The name or IP goes to its registry (server in the answer)
+POST /diagnostics/exits                        Body {url, direction?, exits?, limit?: 1..100 (20), wait?: 1..60 s (25), direct?}: opens the
+                                                 address directly and through each server; the choice of servers does not change →
+                                                 {direct, results:[{exit, outcome, failed_stage, http_status, elapsed_ms}], summary,
+                                                 not_checked}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error)
+                                                 count as summary.refused, not as opened. A few KB per server.
+                                                 VPN on: direct is tried only with direct:true (else not_asked) —
+                                                 the operator will see the name of the site
 
 === Connections, build problems, catalog ===
 
@@ -928,7 +1042,8 @@ GET /diag/pprof?profile=P&query=Q            pprof snapshot via libbox PProfServ
 PUT    /settings/route_final                   body {"outbound":"..."}
 GET|PUT /settings/node_sort                    body {"mode":"defaultOrder|latencyAsc|nameAsc|manual|", "order"?:["tag",...]};
                                                  another mode → 400
-GET|PUT /settings/enabled_groups               body {"groups":["tag",...]} (config-significant, ?rebuild)
+GET /settings/enabled_groups                   Old list, not used by the build. PUT → 409: use PATCH /directions/{tag}
+                                                 {"enabled": true|false}
 GET|PUT /settings/vpn_mode                     body partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,
                                                  system_proxy_enabled} (?rebuild); the names of the answer (proxy_auth_enabled,
                                                  proxy_username, proxy_password) are accepted too;
@@ -1003,13 +1118,18 @@ GET|PUT /settings/core_logs_verbose             §345: pass TRACE/DEBUG core lin
                                                  they are dropped for volume). body {"enabled":bool}. Applies
                                                  IMMEDIATELY (no restarts); no effect while core_logs_enabled
                                                  is off. Very chatty — enable, reproduce, grab /logs/core, disable.
+GET|PUT /settings/app                           App settings, any subset, applied at once: {auto_start: VPN on boot,
+                                                 notification_stop, notification_restart, notification_send: buttons of
+                                                 the VPN notification, memory_limit: auto|200|384|512|768 (MB, the
+                                                 core), theme: system|light|dark}.
 GET|PUT /settings/vpn/allow_bypass              VpnService.Builder.allowBypass(). body {"enabled":bool}.
                                                  Effect at next establish() — reload VPN.
 GET|PUT /settings/vpn/keep_on_exit              keep VPN running when app closed. body {"enabled":bool}.
 GET|PUT /settings/vpn/background_mode           foreground-service tunnel sleep mode.
-                                                 body {"mode":"never|lazy|always"}.
-                                                 never (default) — always-on; lazy — pause in deep Doze;
-                                                 always — pause on screen-off. Effect at next VPN connect.
+                                                 body {"mode":"never|lazy|always"} = when the tunnel sleeps.
+                                                 never (default) — it never sleeps, the VPN always works;
+                                                 lazy — pause in deep Doze; always — pause on every screen-off.
+                                                 Effect at next VPN connect.
 POST   /settings/rebuild-config                Alias /action/rebuild-config
 
 === Backup ===
@@ -1018,7 +1138,11 @@ GET  /backup/export?include=storage,vpn_settings  Pure-data snapshot for restore
                                                  `storage` carries `storage_version`. `from=v0_bak` — `storage` from lxbox_settings.json.v0.bak
                                                  (the 2.23.2-form state at migration; importable by 2.23.2); 404 when there is no copy.
 POST /backup/import?merge=false&rebuild=false  Accepts the same shape export returns (body {storage?, vpn_settings?}).
-                                                 `merge=true` — append/upsert; `rebuild=true` — auto-rebuild config after restore.
+                                                 Meant for a WHOLE export. merge=false (default) replaces everything: a
+                                                 record sent with a part of its fields loses the rest (prefix, interval,
+                                                 HWID, replace…). merge=true only adds what is missing: a subscription or
+                                                 server whose id is already here stays as it is. To change one record use
+                                                 its PATCH. `rebuild=true` — auto-rebuild config after restore.
                                                  A `storage` block without `storage_version` (2.23.2 form) is migrated first:
                                                  `applied.migrated: true` + `applied.migration` {info, warnings}.
 
@@ -1174,8 +1298,8 @@ const Map<String, dynamic> _capabilityJson = {
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
-    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. Match fields and "outbound" go at the top level, not inside "body" (the storage form). An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
-    {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" is accepted only unchanged.'},
+    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. Match fields and "outbound" go at the top level; "body" only for condition groups (and/or) and inverted conditions, sing-box form: {"type":"logical","mode":"and","rules":[{"refs":["https://….srs"]},{"domain_suffix":["example.com"],"invert":true}]}. update_interval_hours = refresh of the rule sets. An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
+    {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" (condition groups) is replaced whole.'},
     {'method': 'DELETE', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Delete'},
     {'method': 'POST', 'path': '/rules/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (all ids required). Renumbers the num axis so the order survives a reload.'},
     {'method': 'POST', 'path': '/rules/move', 'body': '{"id":"<uuid>","after":"<uuid>"|null}', 'description': '§370 — move one rule along the num axis; mirrors the UI drag (lazy neighbour shift, pinned rules refuse).'},
@@ -1197,7 +1321,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
@@ -1208,7 +1332,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/assistant/exit', 'body': '{direction (tag), exit}', 'description': 'Select the exit in the running core (until restart) → {direction, exit, changed}'},
     {'method': 'POST', 'path': '/assistant/connection', 'body': '{id, enabled}', 'description': 'Turn a WG/AWG/OpenVPN/OpenConnect/Tailscale connection on/off, rebuild, reload; on + tunnel down → headless start → {status, summary, changed, reload_pending?, vpn_started?, needs_consent?}. Errors: not_found 404, invalid_argument 400, vpn_off|busy|locked|source_off 409, other 500'},
     // Directions CRUD (routing directions)
-    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case)'},
+    {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case) + read-only facts: exit_count, exits (tags, up to 50; up to 1000 for one direction), exits_from: core = the running core, config = the last built config (VPN off); null = not known: the direction is off or no config yet; config_stale = the settings are newer, POST /action/rebuild-config brings the list up to date; auto_selected: true = its auto node is selected now, false = another exit; absent = VPN off or not known yet'},
     {'method': 'GET', 'path': '/directions/{tag}', 'description': "Single direction (tag = the direction's outbound tag, e.g. vpn-1 or a custom one)"},
     {'method': 'POST', 'path': '/directions', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"label":"...","tag":"..."} + any PATCH field', 'description': 'Create direction. No tag → first free vpn-N; a custom tag is accepted as-is. No cap on the number of directions. Rejected tag → 409 with the machine reason: empty|reserved|duplicate|auto_twin.'},
     {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},
@@ -1232,10 +1356,15 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/mixins/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids). Order = apply order.'},
     {'method': 'GET', 'path': '/mixins/{id}/preview', 'description': 'Preview as in the edit form: {id, matches, issue:{reason,message}|null, fragment:{parent_path, rows:[{marker: " "|"+"|"~"|"-", text, value}]}|null}. Base = last built config before mixins + enabled mixins above this one; 409 if nothing was built in this session.'},
     // Chains CRUD (hop chains, SPEC 110)
+    {'method': 'GET', 'path': '/groups', 'description': 'Auto groups in the root of the server list: [{tag, enabled, group_type, members, strategy}]'},
+    {'method': 'GET', 'path': '/groups/{tag}', 'description': 'One auto group (404 if unknown)'},
+    {'method': 'POST', 'path': '/groups', 'params': {'rebuild': 'true|false'}, 'body': '{"tag"?:"...","enabled"?:true,"members"?:[{"type":"node","folder_id"?:"...","tag":"..."}|{"type":"direction","tag":"vpn-1"}|{"type":"folder|subscription","folder_id":"...","filter"?:"<regex>","invert"?:true}],"strategy"?:{"mode":"fastest|balancer|hold|failover","url","interval","tolerance","idle_timeout","pool","pool_tolerance","sticky_hash","interrupt_exist_connections"}}', 'description': 'Create an auto group → 201. Default mode failover: order of members = priority. No such member or a loop → 400, taken tag → 409'},
+    {'method': 'PATCH', 'path': '/groups/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset of the POST fields', 'description': 'members is replaced whole, strategy fields go over the present ones; tag renames the group, references follow'},
+    {'method': 'DELETE', 'path': '/groups/{tag}', 'params': {'target': 'replacement target (default vpn-1)', 'rebuild': 'true|false'}, 'description': 'Remove the group; rules, route_final and DNS servers on it move to target, detours through it are cleared, see "healed"'},
     {'method': 'GET', 'path': '/chains', 'description': 'List hop chains in storage order: tag, enabled + source_chain.schema.json canon. The list order is normative: a chain may reference only chains declared above it.'},
     {'method': 'GET', 'path': '/chains/{tag}', 'description': 'Single chain (404 if unknown)'},
     {'method': 'POST', 'path': '/chains', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"tag":"..."} + any PATCH field', 'description': 'Create chain → 201. No tag → first free chain-N. Tag is checked against BOTH chains and directions; rejected → 409 with the machine reason: empty|reserved|duplicate|auto_twin. A body without hops creates an empty chain (same as the UI).'},
-    {'method': 'PATCH', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {tag,enabled,hops,rewrite}', 'description': 'Partial update. tag renames the chain in place and rewrites references to the old tag (chain positions, rules, route_final, detours, DNS); the response carries the new tag. hops = positions in PACKET order ([0] = first hop from the client), each a node link {folder_id?, tag} (a string is read as {tag}). label, idle_timeout, strip_evasion and strip were removed → 400. rewrite = RFC 7396 merge-patch per outbound type, kept verbatim. Writes pass the same gate as the edit form; a blocking finding → 400 with its code: tooFewHops|emptyHop|duplicateHop|selfReference|nestedNotFirst|forwardChainReference|tagEmpty|tagTaken.'},
+    {'method': 'PATCH', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {tag,enabled,hops,rewrite,folder_id}', 'description': 'Partial update. tag renames the chain in place and rewrites references to the old tag (chain positions, rules, route_final, detours, DNS); the response carries the new tag. hops = positions in PACKET order ([0] = first hop from the client), each a node link {folder_id?, tag} (a string is read as {tag}). label, idle_timeout, strip_evasion and strip were removed → 400. rewrite = RFC 7396 merge-patch per outbound type, kept verbatim. Writes pass the same gate as the edit form; a blocking finding → 400 with its code: tooFewHops|emptyHop|duplicateHop|selfReference|nestedNotFirst|forwardChainReference|tagEmpty|tagTaken.'},
     {'method': 'DELETE', 'path': '/chains/{tag}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove chain. Positions of other chains pointing at it are NOT cleaned (the build degrades such a chain as a whole, "chain_hop_missing"); the response lists them in "dangling_refs".'},
     {'method': 'GET', 'path': '/chains/{tag}/probe', 'params': {'url': 'probe URL (default: global ping_options)', 'timeout_ms': 'per-layer budget (default: global ping_options)'}, 'description': 'Layer-by-layer probe: measures PREFIXES of the route (layer k = path from the client through position k) via the tag the core registers for it, "<chain>#<k>" — the same scheme as the launcher (config.ChainLayerTag). A hop price is the difference of neighbouring layers, never a measurement of its own. Needs a running VPN (409 otherwise): those tags exist only in the running core. Positions come from the BUILT config; 409 if the chain is not in it (disabled, degraded, never built). Sequential — worst case positions × timeout_ms. Response: layers[{pos, tag, probe_tag, cumulative_ms?, delta_ms?, error?, not_reached?}]; the first failing layer carries the core text and everything behind it is not_reached.'},
     // Folders CRUD (server folders)
@@ -1245,7 +1374,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/folders/{id}/copy', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'optional {"name":"...","tag_prefix":"..."}', 'description': 'Copy a folder with its servers, as Duplicate in the app: the next row, disabled, name and tag prefix "X #2" by default → 201 the new folder + from'},
     {'method': 'DELETE', 'path': '/folders/{id}', 'params': {'keep_servers': 'true|false (default false)', 'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Delete folder. keep_servers=true → members become standalone single servers in place; auto nodes are deleted either way. Rules, route_final and DNS servers on deleted servers move to target (direct-out, enabled Directions, vpn-1; other → 400), see "healed"; in use and no target → 409, as in DELETE /subs/{id}.'},
     {'method': 'POST', 'path': '/folders/{id}/members', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'exactly one of {"input":"<uri|WG-ini|JSON>","name_fallback"?} (paste) or {"url":"..."} (one-shot snapshot)', 'description': 'Add members. Snapshot: fetch → static members, URL not stored.'},
-    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls}; force:true lets raw change the node type', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw = one node, checked as in PATCH /subs/{id}: empty, unparsable, several nodes or refused by the core → 400; another node type → 409 unless "force": true is in the body; a taken name → 409 with "suggested"; "raw_extras_dropped" the same; raw for an auto node → 409 always (DELETE it and POST the server); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
+    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls,allow_local,allow_lan,allow_gateway,own_routes,skip_tailscale_presets}, an auto node: {tag,group}; force:true lets raw change the node type', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw = one node, checked as in PATCH /subs/{id}: empty, unparsable, several nodes or refused by the core → 400; another node type → 409 unless "force": true is in the body; a taken name → 409 with "suggested"; "raw_extras_dropped" the same; raw for an auto node → 409 always (DELETE it and POST the server); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
     {'method': 'DELETE', 'path': '/folders/{id}/members/{idx}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove member; rules, route_final and DNS servers on it move to target, see "healed"; in use and no target → 409 (indexes shift — use the returned folder snapshot)'},
     {'method': 'POST', 'path': '/folders/{id}/members/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[old indexes in new order]}', 'description': 'Reorder members (full permutation required)'},
     {'method': 'POST', 'path': '/folders/{id}/members/{idx}/ungroup', 'params': {'rebuild': 'true|false'}, 'description': 'Member → standalone single server after the folder (personal detour → override_detour); 409 for an auto node'},
@@ -1284,9 +1413,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/profiler/live/stream', 'description': 'SSE — system-wide events live.'},
     {'method': 'GET', 'path': '/profiler/live/unattributed', 'description': 'Recent unattributed ring (DNS-fail / TCP without attribution).'},
     // Nudges feed (§356/§357)
-    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/baseline/snooze/active) + app_version + total_active_seconds'},
-    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/baseline/snooze/cache; keep_active=false also zeroes the activity counter'},
-    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false', 'snooze_hours': 'N'}, 'description': 'Body = one feed-format message → immediate fullscreen show, gates bypassed; dry=true (default) does not persist markRead/snooze'},
+    {'method': 'GET', 'path': '/nudges/state', 'description': 'nudges_state.json (read/arrived/baseline/active) + app_version + total_active_seconds'},
+    {'method': 'POST', 'path': '/nudges/reset', 'params': {'keep_active': 'true|false'}, 'description': 'Wipe read/arrived/baseline/cache; keep_active=false also zeroes the activity counter'},
+    {'method': 'POST', 'path': '/nudges/preview', 'params': {'dry': 'true|false'}, 'description': 'Body = one feed-format message → opens the L×Box chat with it at once, gates bypassed; dry=true (default) does not mark it as read'},
     // Usage statistics
     {'method': 'GET', 'path': '/usage/state', 'description': 'Switches, has_id (never the ID), next attempt, last server code and result'},
     {'method': 'POST', 'path': '/usage/send', 'params': {'skip_wait': 'true|false'}, 'description': 'Check and send now without the random delay; skip_wait=true also lifts the next-attempt time'},
@@ -1304,10 +1433,17 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/taildrop/service-files', 'params': {'reveal': 'true|false'}, 'description': 'Service-file counters since process start; last executed command {kind,at,sha256}, value with reveal'},
     // Diagnostics screen
     {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
-    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only; with app or fresh → 400). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/route', 'body': '{url, app?: package, udp?: bool}', 'description': 'Where the address would go and by which rule, without opening it. First choice for «why does it go past the VPN / through that server»; does it open at all — url-check. → {outcome: ok|failed|vpn_off, dns, rule{index: place in the core config, not in GET /rules; text, action, final: no rule matched}, route{direction,exit,direct,blocked}, path, rule_set: the set that matched, rule_sets: all sets that hold it, findings}. Asks DNS as an app does'},
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},
+    {'method': 'GET', 'path': '/diagnostics/time', 'params': {'server': 'own NTP server, host[:port]'}, 'description': 'Take it when servers refuse to connect for no clear reason, Shadowsocks 2022 first of all. Phone clock against exact time → {offset_ms (minus = behind),within_limit (under 30 s),source,advice}. Asks time.cloudflare.com, time.google.com, pool.ntp.org, then the sites of Cloudflare, Google and Yandex. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/keys', 'body': '{kind: wireguard|uuid, private_key?}', 'description': 'Take it when the person asks for a new key, UUID or WireGuard pair. New WireGuard pair or UUID, not saved in the settings, in the chat it stays in the conversation until that is deleted; with private_key → its public_key. In the chat a new key is a label: put it into the answer exactly as it is, the app shows the person the real key with a Copy button; the label also goes into a server'},
+    {'method': 'POST', 'path': '/diagnostics/rule-sets', 'body': '{target: domain or IP}', 'description': 'Take it for «which list holds this site»; which rule wins — route. Which rule sets hold it and whose rules they are → {matches:[{rule_set,matched_by,ip,conditional,rules}],not_checked}. A domain is also checked by its addresses: when a set has them: asks the DNS of the core with the VPN on, of the phone with it off, for FakeIP — Cloudflare. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/dns', 'body': '{name, types?: [A,AAAA,CNAME,MX,TXT,NS,SOA,HTTPS,CAA,PTR], server?: https://… | tls://host | IP[:port], system?: true|false}', 'description': 'Take it for DNS records or for a suspicion that an answer was replaced. DNS answers side by side: system (the network, past the VPN), core (what apps get; A, AAAA, HTTPS), server (Cloudflare by default). verdict: same|different|suspicious|incomplete. With the VPN on system is not asked (outcome not_asked): set system:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
+    {'method': 'POST', 'path': '/diagnostics/whois', 'body': '{target: domain or IP}', 'description': 'Take it for «whose site or address is this» and when a domain expires. Owner, registrar, dates; for an IP owner, network, country. The name or IP goes to its registry (server)'},
+    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60, direct?: true|false}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary:{total,checked,opened,refused,failed,not_checked},not_checked,complete}. http_status 403, 407, 429, 451 (the site refused) and 5xx (site error) count as refused, any other answer as opened: 401 and 404 mean the site was reached. The choice of servers does not change. Default: 20 servers of the selected group, 25 s. With the VPN on direct is not tried (outcome not_asked): set direct:true only when the person asks to compare with the network without the VPN, the operator will then see the name of the site'},
     // Connections, build problems, catalog
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},
@@ -1330,7 +1466,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Settings (scoped writes)
     {'method': 'PUT', 'path': '/settings/route_final', 'body': '{"outbound":"..."}', 'description': 'Set route.final outbound'},
     {'method': 'GET|PUT', 'path': '/settings/node_sort', 'body': '{"mode":"defaultOrder|latencyAsc|nameAsc|manual|","order"?:[...]}', 'description': 'Node-list sort mode + manual order; another mode → 400'},
-    {'method': 'GET|PUT', 'path': '/settings/enabled_groups', 'body': '{"groups":[...]}', 'description': 'Preset selector membership (config-significant, ?rebuild)'},
+    {'method': 'GET', 'path': '/settings/enabled_groups', 'description': 'Old list, not used by the build; a Direction is turned on and off with PATCH /directions/{tag}'},
     {'method': 'GET|PUT', 'path': '/settings/vpn_mode', 'body': 'partial {mode,proxy_protocol,proxy_port,proxy_listen,proxy_auth,proxy_user,proxy_pass,system_proxy_enabled}', 'description': 'VPN/proxy mode vpn|proxy|vpn_proxy, else 400 (config-significant, ?rebuild)'},
     {'method': 'GET|PUT', 'path': '/settings/ping_options', 'body': '{url?,timeout_ms?,concurrency?,presets?,groups?}', 'description': 'URLTest defaults; PUT replaces the whole object (groups = per-group overrides map)'},
     {'method': 'GET|PUT|DELETE', 'path': '/settings/ping_options/groups/{tag}', 'body': '{url?,timeout_ms?} (PUT, ≥1 required)', 'description': 'Per-group URLTest override; DELETE clears it'},
@@ -1360,13 +1496,15 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/config_locked', 'body': '{"locked":true|false}', 'description': 'Toggle auto-rebuild lock — true pins config from UI rebuilds'},
     {'method': 'GET', 'path': '/settings/vpn/allow_bypass', 'description': 'VpnService.Builder.allowBypass() state'},
     {'method': 'PUT', 'path': '/settings/vpn/allow_bypass', 'body': '{"enabled":true|false}', 'description': 'Toggle allowBypass — apply on next establish()'},
+    {'method': 'GET', 'path': '/settings/app', 'description': 'App settings: {auto_start, notification_stop, notification_restart, notification_send, memory_limit, theme}'},
+    {'method': 'PUT', 'path': '/settings/app', 'body': 'Any subset: {auto_start:bool, notification_stop|notification_restart|notification_send:bool, memory_limit:"auto|200|384|512|768", theme:"system|light|dark"}', 'description': 'Applied at once'},
     {'method': 'GET', 'path': '/settings/vpn/keep_on_exit', 'description': 'keep-VPN-on-app-exit state'},
     {'method': 'PUT', 'path': '/settings/vpn/keep_on_exit', 'body': '{"enabled":true|false}', 'description': 'Toggle keep-on-exit'},
     {'method': 'GET', 'path': '/settings/vpn/background_mode', 'description': 'tunnel sleep mode (never|lazy|always)'},
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from export; a storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],

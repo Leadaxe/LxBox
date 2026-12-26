@@ -1,6 +1,5 @@
 import 'dart:math' show max;
 
-import '../../builder/handshake_detour.dart' show takesHandshakeDetour;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/direction.dart' show deleteReplacementTags;
@@ -10,10 +9,19 @@ import '../../../models/node_warning.dart';
 import '../../../models/source_dialect.dart';
 import '../../../models/tls_policy.dart';
 import '../../../models/server_list.dart';
+import '../../../models/template_vars.dart';
 import '../../builder/check_payload.dart' show coreRejectionOf;
+import '../../builder/core_chain_capability.dart' show CoreVersionCache;
+import '../../builder/handshake_detour.dart'
+    show
+        handshakeRefusal,
+        kHandshakeDetourUnavailableCode,
+        sourceHandshakeDetourOf,
+        takesHandshakeDetour;
 import '../../core_duration.dart';
 import '../../detour_loops.dart';
 import '../../node_link_address.dart' show nodeAddressIn;
+import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -264,12 +272,18 @@ Future<SourceItem> checkNodeRaw(
         'expected $limit; add other nodes with a separate POST');
   }
   if (nodes.isEmpty) {
-    throw BadRequest('raw rejected: no node could be parsed, '
-        'the current one is kept',
+    throw BadRequest(
+        'raw rejected: no node could be parsed, '
+        'the current one is kept${handshakeKeyHint(dropped)}',
         dropped: [
           for (final w in dropped)
             if (w is RegistryWarning) serializeParseDrop(w),
         ]);
+  }
+  final helper = _foreignHelper(nodes);
+  if (helper != null &&
+      helper != (current == null ? null : sourceHandshakeDetourOf(current))) {
+    throw BadRequest('raw rejected: $kHandshakeKeyInText');
   }
   final was = current?.protocol;
   final now = nodes.first.protocol;
@@ -281,6 +295,9 @@ Future<SourceItem> checkNodeRaw(
   await _requireCoreAccepts(item.text, item.dialect);
   return item;
 }
+
+/// Узел текста [raw], принятого [checkNodeRaw].
+NodeSpec? nodeOfRaw(String raw) => _nodesOf(raw).nodes.firstOrNull;
 
 /// Узлы текста [raw] и число написанных — вместе с отвергнутыми записями и
 /// неразобранными строками: иначе из двух узлов негодный пропал бы молча.
@@ -325,7 +342,7 @@ void _refuseDetourBesideHelper(ServerList list, Iterable<NodeSpec> nodes) {
     if (helper.isEmpty) continue;
     throw BadRequest('Not saved: "${n.tag}" opens through a handshake detour '
         '("${helper.tag}"), and the core does not take a detour beside it. '
-        'Set Handshake detour to None in the server settings first.');
+        'Remove it first: PATCH /nodes/{tag} {"handshake_detour": null}.');
   }
 }
 
@@ -340,4 +357,143 @@ Future<void> refuseDetourLoop(SubscriptionController sub, ServerList list,
     lists: [for (final e in sub.entries) e.list],
   );
   if (why != null) throw BadRequest(why);
+}
+
+/// Ключ `handshake_detour` в тексте узла не действует, а сам узел с ним
+/// остаётся вне конфига.
+const kHandshakeKeyInText =
+    '"handshake_detour" inside the server text is not used and keeps the '
+    'server out of the config; leave it out of the text and set it with '
+    'PATCH /nodes/{tag} {"handshake_detour": ...}';
+
+/// Поле видно в ответах сервера и члена папки, меняется другим вызовом.
+const kHandshakeFieldNote = 'field "handshake_detour" is not changed here; use '
+    'PATCH /nodes/{tag} {"handshake_detour": ...}';
+
+String? _foreignHelper(Iterable<NodeSpec> nodes) =>
+    nodes.map(sourceHandshakeDetourOf).nonNulls.firstOrNull;
+
+/// Хвост отказа, когда разбор отверг узел из-за ключа в его тексте ([dropped] —
+/// причины разбора); иначе пусто.
+String handshakeKeyHint(Iterable<NodeWarning> dropped) => dropped.any((w) =>
+        w is RegistryWarning && w.code == kHandshakeDetourUnavailableCode)
+    ? '. $kHandshakeKeyInText'
+    : '';
+
+/// Поле ответа на создание узлов [nodes]: ключ в их тексте не действует.
+Map<String, Object?> handshakeKeyNote(Iterable<NodeSpec> nodes) =>
+    _foreignHelper(nodes) == null
+        ? const {}
+        : const {'handshake_detour_note': kHandshakeKeyInText};
+
+/// Помощник WARP [link] узла [node] источника [list]: те же условия, что на
+/// экране узла и у сборки. Иначе узел молча остался бы вне конфига — 400 с
+/// причиной и тем, что сделать.
+Future<void> refuseHandshakeDetour(SubscriptionController sub, ServerList list,
+    NodeSpec node, NodeLink link) async {
+  if (link.isEmpty) return;
+  if (!takesHandshakeDetour(node)) {
+    throw BadRequest('Not saved: "${node.tag}" is ${node.protocol}, and a '
+        'handshake detour works only with Cloudflare WARP over MASQUE '
+        '(POST /warp/quick adds one). For other servers use "detour".');
+  }
+  final member = list is FolderServers
+      ? list.members.where((m) => identical(m.node, node)).firstOrNull
+      : null;
+  final own = switch (list) {
+    final UserServer u => u.detourPolicy.overrideDetour,
+    _ => member?.detour ?? NodeLink.none,
+  };
+  if (own.isNotEmpty) {
+    throw BadRequest('Not saved: "${node.tag}" has a detour ("${own.tag}"), '
+        'and the core does not take a handshake detour beside it. Remove it '
+        'first: PATCH /nodes/{tag} {"detour": null}.');
+  }
+  final policy = list.detourPolicy;
+  if (member != null &&
+      policy.useDetourServers &&
+      policy.overrideDetour.isNotEmpty) {
+    throw BadRequest('Not saved: the folder of "${node.tag}" has a detour '
+        '("${policy.overrideDetour.tag}"), and the core does not take a '
+        'handshake detour beside it. Remove it first: PATCH /subs/${list.id} '
+        '{"override_detour": null}.');
+  }
+  final refusal = handshakeRefusal(
+    node.emit(TemplateVars.empty).map,
+    hasDetour: node.chained != null,
+    coreVersion: CoreVersionCache.known,
+  );
+  if (refusal != null) {
+    throw BadRequest('Not saved: "${node.tag}" cannot take a handshake '
+        'detour: ${refusal.reason}.');
+  }
+  final holder = [?nodeAddressIn(list, node)];
+  final lists = [for (final e in sub.entries) e.list];
+  final loop = await detourLoopRefusal(holder: holder, link: link, lists: lists);
+  if (loop != null) throw BadRequest(loop);
+  final fault = handshakeHelperFault(
+    link,
+    holder: holder,
+    lists: lists,
+    directions: await SettingsStorage.getDirections(),
+    linkGroups: await SettingsStorage.getLinkGroups(),
+    chains: await SettingsStorage.getChains(),
+  );
+  if (fault != null) {
+    throw BadRequest('Not saved: "${link.tag}" cannot be a handshake detour: '
+        '$fault. Use a server, a Direction or a group of servers; a server of '
+        'a folder or a subscription is {"folder_id": "<its id>", "tag": '
+        '"<its tag there>"}.');
+  }
+}
+
+/// Переключатели записи узла (Tailscale и входящие из туннеля): поле ответа →
+/// флаг.
+const kNodeFlagFields = {
+  'skip_tailscale_presets': NodeRecordFlag.skipTailscalePresets,
+  'allow_local': NodeRecordFlag.allowLocal,
+  'allow_lan': NodeRecordFlag.allowLan,
+  'allow_gateway': NodeRecordFlag.allowGateway,
+  'own_routes': NodeRecordFlag.ownRoutes,
+};
+
+/// Переключатели узла [node] из тела. Включить тот, которого у этого узла на
+/// экране нет, — 400: он ни на что бы не повлиял.
+Map<NodeRecordFlag, bool> fieldNodeFlags(
+    Map<String, dynamic> body, NodeSpec? node) {
+  final out = <NodeRecordFlag, bool>{};
+  final type = node?.emit(TemplateVars.empty).map['type'];
+  for (final MapEntry(:key, value: flag) in kNodeFlagFields.entries) {
+    final on = fieldBool(body, key);
+    if (on == null) continue;
+    final fits = flag == NodeRecordFlag.skipTailscalePresets
+        ? type == 'tailscale'
+        : kTunnelIngressNodeTypes.contains(type);
+    if (on && !fits) {
+      throw BadRequest('Not saved: "$key" has no effect on '
+          '"${node?.tag ?? ''}" ($type); it works for '
+          '${flag == NodeRecordFlag.skipTailscalePresets ? 'tailscale' : kTunnelIngressNodeTypes.join(', ')}');
+    }
+    out[flag] = on;
+  }
+  return out;
+}
+
+/// Имя сервера или группы из запроса [name] — тегом работающего конфига.
+/// Модель сжимает двойные пробелы имён провайдера: нет точного тега — берётся
+/// единственный, который отличается только пробелами.
+String coreTag(DebugContext ctx, String name) => tagIgnoringSpaces(
+    ctx.home?.state.activeModel.byTag.keys ?? const [], name);
+
+/// [name] из [tags]: буква в букву, иначе единственный с другими пробелами;
+/// не нашёлся — как назвали.
+String tagIgnoringSpaces(Iterable<String> tags, String name) {
+  if (name.isEmpty || tags.contains(name)) return name;
+  String flat(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final asked = flat(name);
+  final fit = [
+    for (final t in tags)
+      if (flat(t) == asked) t,
+  ];
+  return fit.length == 1 ? fit.single : name;
 }

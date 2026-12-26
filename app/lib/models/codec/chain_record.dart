@@ -14,6 +14,7 @@
 library;
 
 import '../../services/json_clone.dart' show deepCloneJson;
+import '../core_reject_verdict.dart';
 import '../node_link.dart';
 import '../record_codec.dart' show RecordRead;
 import '../source_chain.dart';
@@ -21,7 +22,15 @@ import 'node_link_record.dart';
 
 const String kSourceKindChain = 'chain';
 
-const Set<String> _chainKeys = {'kind', 'tag', 'enabled', 'label', 'body', 'hops'};
+const Set<String> _chainKeys = {
+  'kind',
+  'tag',
+  'enabled',
+  'label',
+  'body',
+  'hops',
+  'warnings',
+};
 
 const Set<String> _chainBodyKeys = {
   'type',
@@ -41,6 +50,7 @@ Map<String, dynamic> chainToRecord(SourceChain c) => {
         if (c.rewrite.isNotEmpty) 'rewrite': deepCloneJson(c.rewrite),
       },
       'hops': [for (final h in c.hops) nodeLinkToRecord(h)],
+      if (c.warnings.isNotEmpty) 'warnings': storedWarningsToJson(c.warnings),
     };
 
 /// Запись `sources[]` вида `chain` → цепочка LxBox. Без тега цепочка не
@@ -100,6 +110,7 @@ RecordRead<SourceChain> chainFromRecord(
       rewrite: rawRewrite is Map
           ? (deepCloneJson(rawRewrite) as Map).cast<String, dynamic>()
           : const {},
+      warnings: storedWarningsFromJson(j['warnings']),
     ),
     unknownKeys: unknown..sort(),
   );

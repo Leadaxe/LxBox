@@ -217,7 +217,7 @@ suffixes. It routes them through the selected endpoint throughout login,
 logout and outages. AWG settings and this preset use portable backup format 5.
 The app keeps the node's device identity in local storage.
 
-[Android core 1.15 implementation and validation](../../tasks/822-tailscale-awg-core-1-15-android.md)
+[Android core 1.15 implementation and validation](../../tasks/823-tailscale-awg-core-1-15-android.md)
 
 ## Controlled parameters
 

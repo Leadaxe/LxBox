@@ -149,8 +149,32 @@ Future<void> _updateChain(SourceChain chain) async {
   if (i < 0) throw StateError('chain not found: ${chain.tag}');
   // Папку меняет только перенос ([_moveChainToFolder]): редактор и Debug API
   // собирают цепочку заново и о папке не знают.
-  chains[i] = chain.copyWith(folderId: chains[i].folderId);
+  chains[i] = chain.copyWith(
+      folderId: chains[i].folderId, warnings: _keptVerdict(chains[i], chain));
   await _setChains(chains);
+}
+
+/// Вердикт ядра живёт, пока цепочка выключена и маршрут прежний (как у узла,
+/// PARSING_PRINCIPLES §9.4): включили или изменили — запись стирается.
+List<StoredWarning> _keptVerdict(SourceChain stored, SourceChain next) =>
+    next.enabled ||
+            next.copyWith(tag: stored.tag, enabled: true, folderId: '') !=
+                stored.copyWith(
+                    enabled: true, folderId: '', warnings: next.warnings)
+        ? dropVerdict(stored.warnings)
+        : stored.warnings;
+
+Future<bool> _rejectChain(String tag, String reason) async {
+  final chains = (await _getChains()).toList();
+  final i = chains.indexWhere((c) => c.tag == tag);
+  if (i < 0) return false;
+  chains[i] = chains[i].copyWith(
+    enabled: false,
+    warnings: upsertVerdict(
+        chains[i].warnings, StoredWarning.coreRejected(reason)),
+  );
+  await _setChains(chains);
+  return true;
 }
 
 /// Перенести цепочку [tag] в папку [folderId] или в корень (`''`).
@@ -234,7 +258,10 @@ Future<SourceChain> _renameChain(String oldTag, SourceChain chain) async {
   ]);
   // Папку меняет только перенос, как в [_updateChain].
   final stored = chains.firstWhere((c) => c.tag == oldTag);
-  final renamed = chain.copyWith(tag: wanted, folderId: stored.folderId);
+  final renamed = chain.copyWith(
+      tag: wanted,
+      folderId: stored.folderId,
+      warnings: _keptVerdict(stored, chain));
   if (wanted == oldTag) {
     await _updateChain(renamed);
     return renamed;

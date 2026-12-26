@@ -47,6 +47,8 @@ import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
 import 'node_successor.dart';
+import 'line_tags_gate.dart';
+import 'omit_defaults.dart';
 import 'registry_gate.dart';
 import 'tailscale_protected.dart';
 import 'rule_origins.dart';
@@ -1266,6 +1268,9 @@ Future<BuildResult?> _buildConfig({
         .putIfAbsent(d.tag, () => [])
         .add(d.warning);
   }
+  omitDefaults(config, coreVersion: settings.coreVersion);
+  final removedLines =
+      removeUnreadableLines(config, coreVersion: settings.coreVersion);
 
   handshakeDrops.addAll(dropLostHandshakes(config, handshakeCarriers));
 
@@ -1561,6 +1566,27 @@ Future<BuildResult?> _buildConfig({
       sourceBuildCodes.putIfAbsent(id, () => []).add(w);
     }
   }
+  // Контракт 1.1.271 — строки I1–I5, которые это ядро не прочтёт.
+  for (final r in removedLineCodes(removedLines,
+      sourceOf: (node) => sourceOfTag[node]?.id)) {
+    buildCodes.add(r.warning);
+    emitWarnings.add(_buildCodeLine(r.warning));
+    for (final node in r.nodes) {
+      registryReport.warningsByEmittedTag
+          .putIfAbsent(node, () => [])
+          .add(r.warning);
+    }
+    if (r.sourceId case final id?) {
+      sourceBuildCodes.putIfAbsent(id, () => []).add(r.warning);
+    }
+  }
+  // Контракт 1.1.271 — свой сервер, записанный до правила о h1–h4: разбор его
+  // узла не даёт, и отчёт обязан сказать почему.
+  for (final (id, w) in overlappedHeaders(lists)) {
+    buildCodes.add(w);
+    emitWarnings.add(_buildCodeLine(w));
+    sourceBuildCodes.putIfAbsent(id, () => []).add(w);
+  }
   // Контракт 1.1.194 — `rule_target_missing`: запись на каждое снятое
   // правило. Адресата-тега нет (правило не узел): код идёт в [buildCodes] и
   // строкой реестра в `emitWarnings`, на Home — шторка из снека.
@@ -1582,8 +1608,6 @@ Future<BuildResult?> _buildConfig({
       registryReport.warningsByEmittedTag.putIfAbsent(t, () => []).add(w);
     }
   }
-
-  omitRegistryDefaults(config, settings.coreVersion);
 
   // §704 — миксины: сырой обход последним шагом. Санитайзер реестра и
   // автоснятия их не видят, валидатор видит результат. Отказ миксина (нет
@@ -2405,6 +2429,16 @@ List<Map<String, dynamic>> _buildDirectionGroups({
     // include_direct это direct-out (юзер сам включил опцию — трафик идёт
     // мимо VPN, врать «blocked» нельзя). Пустой фильтр с 0 нод (нет
     // подписки) НЕ варним — это не вина фильтра.
+    for (final (name, filter) in [
+      ('node', c.nodeFilter),
+      ('default server', c.defaultFilter),
+    ]) {
+      if (filter.isEmpty || tryCompileRegex(filter) != null) continue;
+      emitWarnings.add(
+          'Direction "${c.displayLabel}" (${c.tag}): the $name filter is not '
+          'a valid regex and is ignored'
+          '${name == 'node' ? ', so every server is in it' : ''}. Correct it.');
+    }
     if (nodes.isEmpty &&
         filteredCounts[i] == 0 && // §393 C4 — не винить фильтр за вычет T9
         c.nodeFilter.isNotEmpty &&

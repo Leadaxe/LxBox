@@ -19,6 +19,60 @@ ConnectionTestEvent _stage(int id, int parent, String kind, int result,
     });
 
 void main() {
+  group('причина при неудачном запросе DNS одного типа', () {
+    ConnectionTestEvent s(int id, String kind, int result,
+            {int parent = 0, String? answer}) =>
+        ConnectionTestEvent.fromMap({
+          'event': 'stage', 'id': id, 'parent': parent, 'kind': kind,
+          'start_ms': id, 'result': result,
+          'attrs': [
+            if (answer != null) {'key': 'answer', 'value': answer},
+          ],
+        });
+    ConnectionTestTrace run(List<ConnectionTestEvent> stages, int cause) {
+      final t = ConnectionTestTrace();
+      stages.forEach(t.apply);
+      return t
+        ..apply(ConnectionTestEvent.fromMap(
+            {'event': 'result', 'root_cause': cause, 'elapsed_ms': 7}));
+    }
+
+    final dns = [
+      s(1, 'app_dns', 1, answer: 'x.com. A 60 192.0.2.1'),
+      s(2, 'app_dns', 2),
+      s(3, 'dns', 2, parent: 2),
+    ];
+
+    test('адрес есть — причина в соединении, самая глубокая стадия', () {
+      final t = run([
+        ...dns,
+        s(4, 'dial', 2),
+        s(5, 'lookup', 1, parent: 4),
+        s(6, 'tcp_connect', 2, parent: 4),
+        s(7, 'target_tls', 2),
+      ], 3);
+      expect([t.result!.rootCause, t.rootStage!.kind, t.result!.elapsedMs],
+          [6, 'tcp_connect', 7]);
+    });
+
+    test('вне DNS ничего не упало — причины нет', () {
+      expect(run([...dns, s(4, 'dial', 1)], 2).result!.rootCause, 0);
+    });
+
+    test('адреса нет или причина не в DNS — как сказало ядро', () {
+      expect(run([s(1, 'app_dns', 2), s(2, 'app_dns', 1), s(3, 'dial', 2)], 1)
+          .result!.rootCause, 1);
+      expect(run([...dns, s(4, 'dial', 2)], 4).result!.rootCause, 4);
+    });
+  });
+
+  test('ответ сайта: 403, 407, 429, 451 — отказ, 5xx — ошибка, прочее — открылся', () {
+    const o = SiteReply.opens, no = SiteReply.refused, bad = SiteReply.broken;
+    expect([
+      for (final c in [200, 301, 401, 403, 404, 407, 429, 451, 502]) siteReplyOf(c),
+    ], [o, o, o, no, o, no, no, no, bad]);
+  });
+
   test('stages build a tree; completion replaces the running stage', () {
     final t = ConnectionTestTrace()
       ..apply(_stage(1, 0, 'route', 0))

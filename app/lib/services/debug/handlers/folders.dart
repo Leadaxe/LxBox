@@ -1,9 +1,14 @@
 import '../../../controllers/subscription_controller.dart';
+import '../../../models/auto_select.dart';
+import '../../../models/codec/auto_group_record.dart';
 import '../../../models/codec/node_link_record.dart';
-import '../../../models/ui_msg.dart' show MainDirectionWithoutServers, ServerNameTaken;
+import '../../../models/node_spec.dart';
+import '../../../models/ui_msg.dart'
+    show MainDirectionWithoutServers, ParseInputRejectedMsg, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../copy_names.dart';
 import '../../node_link_address.dart';
+import '../../safe_regex.dart';
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
 import '../../probe/probe_runner.dart';
@@ -13,6 +18,7 @@ import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_auto.dart';
 import '_body.dart';
 import '_shared.dart';
 
@@ -249,7 +255,9 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     final err = await sub.addMembersToFolder(idx, input,
         nameFallback: fieldString(body, 'name_fallback'));
     if (err != null) {
-      throw BadRequest('add members rejected: ${err.renderEn()}');
+      final hint =
+          err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
+      throw BadRequest('add members rejected: ${err.renderEn()}$hint');
     }
   } else {
     if (url!.trim().isEmpty) throw const BadRequest('field "url" is empty');
@@ -266,11 +274,18 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     'action': 'folder-members-add',
     'added': after - before,
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
+    ...handshakeKeyNote([
+      for (final m in (entry.list as FolderServers).members.skip(before))
+        ?m.node,
+    ]),
     ...extras,
   }, status: 201);
 }
 
 const _memberFields = {'raw', 'force', 'enabled', 'detour', 'tls'};
+
+/// Только у узла автовыбора: имя и состав с параметрами.
+const _groupMemberFields = {'tag', 'group'};
 
 Future<DebugResponse> _updateMember(
   String id,
@@ -283,9 +298,21 @@ Future<DebugResponse> _updateMember(
   final i = _memberIndex(idxSeg, folder);
   final shown = [
     for (final reveal in const [false, true])
-      serializeFolderMember(folder.members[i], i, reveal: reveal),
+      serializeFolderMember(folder.members[i], i,
+          folderId: folder.id, reveal: reveal),
   ];
-  final body = strictBody(req, _memberFields, shown: shown);
+  final auto = folder.members[i].node;
+  final body = strictBody(
+      req,
+      {
+        ..._memberFields,
+        ...auto is AutoSelectSpec ? _groupMemberFields : kNodeFlagFields.keys,
+      },
+      shown: shown,
+      notes: const {
+        'handshake_detour': kHandshakeFieldNote,
+        'group': 'field "group" applies only to an auto node',
+      });
   dropShownRaw(body, shown);
 
   final rawField = fieldString(body, 'raw');
@@ -296,19 +323,23 @@ Future<DebugResponse> _updateMember(
   final detourField = fieldNodeLink(body, 'detour');
   // §636 — узловая TLS-политика члена; проверка до любых записей.
   final tlsField = fieldTlsPatch(body, folder.members[i].tls);
+  final group = auto is AutoSelectSpec ? _groupField(body, folder, i, auto) : null;
+  final hasFlags = body.keys.any(kNodeFlagFields.containsKey);
   if (rawField == null &&
       enabled == null &&
       detourField == null &&
+      group == null &&
+      !hasFlags &&
       tlsField == null) {
     throw const BadRequest('body must contain at least one of "raw", '
-        '"enabled", "detour", "tls"');
+        '"enabled", "detour", "tls" or a switch of the server');
   }
 
   // Узел автовыбора — группа со своим составом: текст сервера её бы стёр.
   final member = folder.members[i];
   if (rawField != null && member.node?.isGroup == true) {
     throw Conflict('member $i is an auto node: "raw" would replace the group '
-        'with a server; to do that, DELETE the member and POST the server to '
+        'with a server. To change the group, send "group". To replace it, DELETE the member and POST the server to '
         '/folders/{id}/members');
   }
 
@@ -332,6 +363,7 @@ Future<DebugResponse> _updateMember(
     throw const BadRequest('raw rejected: no node could be parsed, '
         'the current one is kept');
   }
+  final flags = fieldNodeFlags(body, edited.members[i].node);
   final detour = detourField == null
       ? null
       : liftSiblingLink(detourField, folder.id, containerRawTagSet(edited));
@@ -361,6 +393,10 @@ Future<DebugResponse> _updateMember(
     }
     if (err != null) throw BadRequest('raw rejected: ${err.renderEn()}');
   }
+  if (group != null) {
+    final err = await sub.updateAutoMemberAt(idx, i, group);
+    if (err != null) throw BadRequest('group rejected: ${err.renderEn()}');
+  }
   if (enabled != null) {
     await sub.setMembersEnabled(idx, {i}, enabled);
   }
@@ -373,17 +409,96 @@ Future<DebugResponse> _updateMember(
     if (err != null) throw BadRequest('tls rejected: ${err.renderEn()}');
   }
 
+  for (final MapEntry(:key, :value) in flags.entries) {
+    final err = await sub.setNodeRecordFlag(idx, i, key, value);
+    if (err != null) throw BadRequest('${key.name} rejected: ${err.renderEn()}');
+  }
+
   final reveal = req.qBool('reveal');
   final current = (entry.list as FolderServers).members[i];
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     'ok': true,
     'action': 'folder-member-update',
-    'member': serializeFolderMember(current, i, reveal: reveal),
+    'member': serializeFolderMember(current, i,
+        folderId: folder.id, reveal: reveal),
     'folder': serializeFolderEntry(entry, reveal: reveal),
     if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     ...extras,
   });
+}
+
+/// Узел автовыбора [auto] с `tag` и `group` из тела поверх нынешних; `null` —
+/// их в теле нет. Состав явный (`members`) или правилом (`members_rule`):
+/// присланное снимает другое.
+AutoSelectSpec? _groupField(Map<String, dynamic> body, FolderServers folder,
+    int i, AutoSelectSpec auto) {
+  if (!body.containsKey('tag') && !body.containsKey('group')) return null;
+  final m = folder.members[i];
+  final record = autoGroupMemberToRecord(m, auto, folder.id);
+  final now = (record['group'] as Map).cast<String, dynamic>();
+  final tag = fieldString(body, 'tag')?.trim() ?? auto.tag;
+  if (tag.isEmpty) throw const BadRequest('field "tag" must not be empty');
+  if (tag != auto.tag && containerRawTagSet(folder).contains(tag)) {
+    throw Conflict('the name "$tag" is already taken in this folder');
+  }
+  final raw = body['group'] ?? const <String, dynamic>{};
+  if (raw is! Map) {
+    throw BadRequest('field "group" must be object, got ${raw.runtimeType}');
+  }
+  final patch = raw.cast<String, dynamic>();
+  if (patch.containsKey('members') && patch.containsKey('members_rule')) {
+    throw const BadRequest('"group.members" and "group.members_rule" cannot '
+        'be sent together');
+  }
+  final next = {
+    for (final e in now.entries)
+      if (!(e.key == 'members' && patch.containsKey('members_rule')) &&
+          !(e.key == 'members_rule' && patch.containsKey('members')))
+        e.key: e.value,
+    ...patch,
+    if (patch.containsKey('strategy'))
+      'strategy': strategyPatch(
+          patch['strategy'],
+          (now['strategy'] as Map?)?.cast<String, dynamic>() ?? const {},
+          'group.strategy'),
+  };
+  final unknown = <String>[], notes = <String>[];
+  final read = autoGroupMemberFromRecord(
+      {...record, 'tag': tag, 'group': next},
+      folderId: folder.id, where: 'group', unknown: unknown, notes: notes);
+  if (unknown.isNotEmpty) {
+    throw BadRequest('unknown field(s) ${unknown.join(', ')}');
+  }
+  if (notes.isNotEmpty) throw BadRequest(notes.join('; '));
+  final node = read.member.node;
+  if (node is! AutoSelectSpec) throw const BadRequest('"group" is not a group');
+  if (node.membership case ExplicitMembers(:final members)
+      when patch.containsKey('members')) {
+    final names = containerRawTagSet(folder);
+    for (final l in members) {
+      if (l.folderId == folder.id && names.contains(l.tag) && l.tag != auto.tag) {
+        continue;
+      }
+      throw BadRequest('Not saved: "${l.tag}" is not a server of this folder');
+    }
+  }
+  if (node.membership case RuleMembers(:final include, :final exclude)) {
+    for (final r in [include, exclude]) {
+      if (r.isNotEmpty && tryCompileRegex(r, caseSensitive: false) == null) {
+        throw BadRequest('"$r" is not a valid regex');
+      }
+    }
+  }
+  return auto.copyWith(
+    tag: node.tag,
+    label: node.label,
+    membership: node.membership,
+    params: node.params,
+    poolBadge: node.poolBadge,
+    manualDefault: node.manualDefault,
+    genus: node.genus,
+  );
 }
 
 Future<DebugResponse> _removeMember(

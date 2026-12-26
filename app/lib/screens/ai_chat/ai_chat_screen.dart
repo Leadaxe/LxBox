@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' show max;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -7,10 +9,13 @@ import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/chat_store.dart';
 import '../../services/format_utils.dart' show formatDayMonthTime;
 import '../../services/l10n/locale_controller.dart';
+import '../../services/lxbox_chat/lxbox_chat.dart';
 import '../../services/nudges/nudge_nav.dart';
+import '../../services/url_launcher.dart';
 import '../../widgets/safe_bottom.dart';
 import 'ai_chat_cards.dart';
 import 'ai_chat_code_view.dart';
+import 'ai_chat_commands.dart';
 import 'ai_chat_icons.dart';
 import 'ai_chat_link_dialog.dart';
 import 'ai_chat_own_model_screen.dart';
@@ -18,10 +23,15 @@ import 'ai_chat_settings_screen.dart';
 import 'ai_chat_text.dart';
 import 'ai_chat_thinking.dart';
 import 'ai_chat_usage.dart';
+import 'ai_chats_screen.dart' show aiChatDay, askDeleteAiChat;
 
 /// AI-чат (802): ввод кода, затем разговор.
 class AiChatScreen extends StatefulWidget {
-  const AiChatScreen({super.key, required this.buildScreen, this.chat});
+  const AiChatScreen(
+      {super.key, required this.buildScreen, this.chat, this.compress = false});
+
+  /// Открыт ради «Сжать разговор»: вопрос — сразу.
+  final bool compress;
 
   /// Экран по внутренней ссылке ответа; `null` — кнопка не показывается.
   final Widget? Function(NudgeLinkAction action) buildScreen;
@@ -42,9 +52,22 @@ class _AiChatScreenState extends State<AiChatScreen> {
     _input.addListener(() {
       final had = _chat.draft.trim().isEmpty;
       _chat.draft = _input.text;
+      final commands = AiCommand.of(_input.text);
+      final typed = !listEquals(commands, _commands) || _picked != null;
       // «Стоп» и «Отправить» стоят на одном месте.
-      if (had != _input.text.trim().isEmpty) setState(() {});
+      if (typed || had != _input.text.trim().isEmpty) {
+        setState(() {
+          _commands = commands;
+          _picked = null;
+        });
+      }
     });
+    _commands = AiCommand.of(_input.text);
+    if (widget.compress) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _run(AiCommand.compact, tell: true);
+      });
+    }
     _chat.entered();
     unawaited(_chat.open().then((_) => _chat.resumeReads()));
   }
@@ -59,7 +82,59 @@ class _AiChatScreenState extends State<AiChatScreen> {
 
   bool _asking = false;
 
+  /// Команды, которые подходят к набранному; пусто — это обычные слова.
+  var _commands = const <AiCommand>[];
+
+  /// Выбранная стрелками.
+  AiCommand? _picked;
+
+  /// Её выполнит отправка: на одном «/» — ничего, пока не выбрали.
+  AiCommand? get _chosen =>
+      _picked ?? (_input.text.trim().length > 1 ? _commands.firstOrNull : null);
+
+  void _pick(int step) {
+    final n = _commands.length;
+    final at = _chosen == null
+        ? (step > 0 ? 0 : n - 1)
+        : (_commands.indexOf(_chosen!) + step) % n;
+    setState(() => _picked = _commands[at]);
+  }
+
+  /// Enter экранной клавиатуры приходит не нажатием, а переводом строки;
+  /// клавиатура Android так отдаёт и Enter внешней.
+  TextEditingValue _enterRuns(TextEditingValue was, TextEditingValue now) {
+    if (_commands.isEmpty || now.text == was.text ||
+        now.text.replaceAll('\n', '') != was.text) {
+      return now;
+    }
+    scheduleMicrotask(() {
+      if (mounted) unawaited(_send());
+    });
+    return was;
+  }
+
+  /// [tell] — причину отказа сказать строкой: списка команд на экране нет.
+  void _run(AiCommand c, {bool tell = false}) {
+    final block = c.block(_chat);
+    if (block != null) {
+      if (tell) _tell(aiCommandBlockText(block));
+      return;
+    }
+    if (_commands.isNotEmpty) _input.clear();
+    FocusManager.instance.primaryFocus?.unfocus();
+    switch (c) {
+      case AiCommand.compact:
+        unawaited(_compress());
+      case AiCommand.end:
+        _chat.finish();
+    }
+  }
+
   Future<void> _send([String? text]) async {
+    if (text == null && _commands.isNotEmpty) {
+      if (_chosen case final c?) _run(c);
+      return;
+    }
     final t = text ?? _input.text;
     if (t.trim().isEmpty || !_chat.canWrite || _asking) return;
     // Без ссылок — сразу: ждать нечего.
@@ -106,29 +181,48 @@ class _AiChatScreenState extends State<AiChatScreen> {
         : getLocalText.s("The assistant acts without asking"));
   }
 
-  Future<void> _newConversation() async {
-    // Приветствие без вопросов человека терять не жалко.
-    if (_chat.entries.any((e) => e is AiUserEntry)) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: Text(getLocalText.s("Start a new conversation?")),
-          content: Text(getLocalText.s("This one will be removed from the phone. On the server it stays for up to 30 days together with the assistant's short note about it. The changes already made stay.")),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(getLocalText.s("Cancel")),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(getLocalText.s("New conversation")),
-            ),
-          ],
-        ),
-      );
-      if (ok != true || !mounted) return;
-    }
-    _chat.newConversation();
+  /// Разговор исчезнет — исчезнет и его экран.
+  Future<void> _delete() async {
+    final id = _chat.chatId;
+    if (id == null || !await askDeleteAiChat(context) || !mounted) return;
+    Navigator.of(context).pop();
+    _chat.deleteChat(id);
+  }
+
+  Future<void> _compress() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(getLocalText.s("Compress the conversation?")),
+        content: Text([
+          getLocalText.s("The assistant will remember the main things: your task, the settings and the changes made. It will forget the details of the earlier messages and may ask again."),
+          [
+            getLocalText.s("On the screen the conversation stays whole."),
+            if (_chat.ownOn)
+              getLocalText.s("With your own model it is one request with your key."),
+          ].join(' '),
+        ].join('\n\n')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(getLocalText.s("Cancel")),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(getLocalText.s("Compress")),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) unawaited(_chat.compress());
+  }
+
+  bool get _saysClosed => _chat.entries
+      .any((e) => e is AiNoticeEntry && e.kind == AiNoticeKind.revoked);
+
+  void _startNew() {
+    _chat.closed ? _chat.enterAnotherCode() : _chat.newConversation();
+    _input.text = _chat.draft;
   }
 
   Future<void> _report(AiAnswerEntry e) async {
@@ -163,6 +257,7 @@ class _AiChatScreenState extends State<AiChatScreen> {
   Widget build(BuildContext context) {
     // Поверх чата может быть открыт другой экран — тогда ответа не видно.
     final onTop = ModalRoute.isCurrentOf(context) ?? true;
+    final canLeave = ModalRoute.canPopOf(context) ?? false;
     return ListenableBuilder(
       listenable: _chat,
       builder: (context, _) {
@@ -171,66 +266,15 @@ class _AiChatScreenState extends State<AiChatScreen> {
             if (mounted) _chat.markSeen();
           });
         }
-        final talking = _chat.active || _chat.closed;
+        // Прежние разговоры читаются и при выключенном чате.
+        final talking = _chat.active || _chat.closed || _chat.chatId != null;
         return Scaffold(
           appBar: AppBar(
+            leading: canLeave ? _back(context) : null,
+            // На 360 точках при крупном шрифте название иначе обрезается.
+            titleSpacing: canLeave ? 0 : null,
             title: Text(getLocalText.s("AI chat")),
-            actions: [
-              if (_chat.active) ...[
-                if (_chat.ownOn)
-                  // Подсказку долгое нажатие не показывает: оно открывает экран.
-                  // Для TalkBack это одна кнопка с двумя действиями.
-                  MergeSemantics(
-                    child: Tooltip(
-                      message:
-                          '${getLocalText.s("Intelligence")}: '
-                          '${aiOwnLevelLabel(_chat.ownModel!)}, '
-                          '${getLocalText.s("Own model")}',
-                      triggerMode: TooltipTriggerMode.manual,
-                      child: Semantics(
-                        onLongPressHint:
-                            getLocalText.s("open the settings of your model"),
-                        child: IconButton(
-                          icon: AiOwnLevelIcon(_chat.ownModel!),
-                          onPressed: () => pickAiOwnLevel(context, _chat),
-                          onLongPress: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                  builder: (_) =>
-                                      AiChatOwnModelScreen(chat: _chat))),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  IconButton(
-                    icon: AiLevelIcon(_chat.level),
-                    tooltip: '${getLocalText.s("Intelligence")}: '
-                        '${aiLevelLabel(_chat.level)}',
-                    onPressed: _nextLevel,
-                  ),
-                IconButton(
-                  icon: Icon(
-                      aiPermissionsIcon(bypass: _chat.permissions.bypass)),
-                  tooltip: getLocalText.s("Bypass permissions"),
-                  isSelected: _chat.permissions.bypass,
-                  onPressed: _toggleBypass,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.add_comment_outlined),
-                  tooltip: getLocalText.s("New conversation"),
-                  onPressed: _chat.entries.isEmpty || _chat.applying
-                      ? null
-                      : _newConversation,
-                ),
-                IconButton(
-                  icon: const Icon(Icons.settings_outlined),
-                  tooltip: getLocalText.s("AI chat settings"),
-                  onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                          builder: (_) => AiChatSettingsScreen(chat: _chat))),
-                ),
-              ],
-            ],
+            actions: _actions(context),
           ),
           body: !_chat.loaded
               ? const Center(child: CircularProgressIndicator())
@@ -239,13 +283,123 @@ class _AiChatScreenState extends State<AiChatScreen> {
                   : Column(children: [
                       Expanded(
                         child: _chat.entries.isEmpty && !_chat.busy
-                            ? _empty(context)
+                            ? _chat.readOnly == null
+                                ? _empty(context)
+                                : const SizedBox.shrink()
                             : _list(context),
                       ),
-                      if (!_chat.closed) _inputBar(context),
+                      // Почему чат закрыт, сказано плашкой; она одна на все
+                      // разговоры.
+                      if (_chat.closed && _saysClosed)
+                        const SizedBox.shrink()
+                      else if (_chat.readOnly case final why?)
+                        _readOnlyBar(context, why)
+                      else
+                        _inputBar(context),
                     ]),
         );
       },
+    );
+  }
+
+  /// «Назад» — в список; точка — непрочитанное в другом разговоре.
+  Widget _back(BuildContext context) => IconButton(
+        icon: ListenableBuilder(
+          listenable: LxboxChat.I,
+          builder: (context, _) => Badge(
+            isLabelVisible: _chat.unseenElsewhere ||
+                LxboxChat.I.unseen ||
+                _chat.letters.unseen,
+            smallSize: 9,
+            backgroundColor: Colors.orange,
+            child: const BackButtonIcon(),
+          ),
+        ),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: () => Navigator.of(context).maybePop(),
+      );
+
+  List<Widget> _actions(BuildContext context) => [
+        if (_chat.active) ..._mode(context),
+        IconButton(
+          icon: const Icon(Icons.delete_outline),
+          tooltip: getLocalText.s("Delete conversation"),
+          onPressed: _chat.chatId == null ? null : _delete,
+        ),
+        if (_chat.active)
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: getLocalText.s("AI chat settings"),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => AiChatSettingsScreen(chat: _chat))),
+          ),
+      ];
+
+  List<Widget> _mode(BuildContext context) {
+    final own = _chat.ownOn ? _chat.ownModel : null;
+    final bypass = _chat.permissions.bypass;
+    final level = own == null ? aiLevelLabel(_chat.level) : aiOwnLevelLabel(own);
+    return [
+      // Подсказку долгое нажатие не показывает: оно открывает экран. Для
+      // TalkBack это одна кнопка с двумя действиями.
+      MergeSemantics(
+        child: Tooltip(
+          message: [
+            '${getLocalText.s("Intelligence")}: $level',
+            if (own != null) getLocalText.s("Own model"),
+          ].join(', '),
+          triggerMode: own == null ? null : TooltipTriggerMode.manual,
+          child: Semantics(
+            onLongPressHint: own == null
+                ? null
+                : getLocalText.s("open the settings of your model"),
+            child: IconButton(
+              icon: own == null ? AiLevelIcon(_chat.level) : AiOwnLevelIcon(own),
+              onPressed:
+                  own == null ? _nextLevel : () => pickAiOwnLevel(context, _chat),
+              onLongPress: own == null
+                  ? null
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => AiChatOwnModelScreen(chat: _chat))),
+            ),
+          ),
+        ),
+      ),
+      MergeSemantics(
+        child: Tooltip(
+          message: getLocalText.s("Bypass permissions"),
+          child: Semantics(
+            toggled: bypass,
+            child: IconButton(
+              icon: Icon(aiPermissionsIcon(bypass: bypass)),
+              onPressed: _toggleBypass,
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  Widget _readOnlyBar(BuildContext context, AiReadOnly why) {
+    final theme = Theme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+            aiReadOnlyText(why),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: _startNew,
+            child: Text(getLocalText.s("Start a new one")),
+          ),
+        ]),
+      ),
     );
   }
 
@@ -304,12 +458,23 @@ class _AiChatScreenState extends State<AiChatScreen> {
     final rows = [
       for (final e in _chat.entries)
         // Части пачки — на карточке первой из них.
-        if (e is! AiRunEntry || !aiIsLaterPart(_chat, e))
+        if (e is! AiUnknownEntry &&
+            // Оценку из разговора для чтения уже не отправить.
+            (e is! AiRatingEntry || e.good != null || _chat.readOnly == null) &&
+            (e is! AiRunEntry || !aiIsLaterPart(_chat, e)))
           KeyedSubtree(key: ObjectKey(e), child: _entry(context, e)),
+      if (_chat.finished)
+        AiServiceLine(
+            text: getLocalText.s("Conversation ended"),
+            state: AiCardState.done,
+            icon: Icons.check_circle_outline),
       if (aiGuardStatus(_chat.phase) case final text?)
         AiChatThinking(status: text)
       else if (_chat.busy && !_working)
-        AiChatThinking(status: _chat.status),
+        AiChatThinking(
+            status: _chat.compressing
+                ? getLocalText.s("Compressing the conversation…")
+                : _chat.status),
     ];
     return Align(
       alignment: Alignment.topCenter,
@@ -357,11 +522,21 @@ class _AiChatScreenState extends State<AiChatScreen> {
             state: AiCardState.done,
             ok: e.error == null),
         AiSavedEntry() => AiServiceLine(
-            text: aiSavedText(e), state: AiCardState.done),
+            text: aiSavedText(e),
+            state: AiCardState.done,
+            icon: e.elsewhere ? Icons.info_outline : null),
         AiUndoneEntry() => AiUndoneLine(entry: e),
         AiLaterEntry() => _laterQuestion(context, e),
         AiRatingEntry() => AiRatingCard(entry: e, chat: _chat),
         AiNoticeEntry() => AiNoticeCard(entry: e, chat: _chat),
+        AiUnknownEntry() => const SizedBox.shrink(),
+        AiMessageEntry() => _message(context, e),
+        AiCompressedEntry() => AiServiceLine(
+            text: aiCompressedText(e.outcome),
+            state: AiCardState.done,
+            icon: e.outcome == AiCompressOutcome.done
+                ? Icons.compress
+                : Icons.info_outline),
       };
 
   Widget _copyButton(String text) => IconButton(
@@ -377,26 +552,10 @@ class _AiChatScreenState extends State<AiChatScreen> {
       );
 
   Widget _user(BuildContext context, AiUserEntry e) {
-    final cs = Theme.of(context).colorScheme;
     return Align(
       alignment: AlignmentDirectional.centerEnd,
       child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Container(
-          constraints:
-              BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: cs.primaryContainer,
-            borderRadius: const BorderRadiusDirectional.only(
-              topStart: Radius.circular(18),
-              topEnd: Radius.circular(18),
-              bottomStart: Radius.circular(18),
-              bottomEnd: Radius.circular(4),
-            ),
-          ),
-          child: SelectableText(e.text,
-              style: TextStyle(color: cs.onPrimaryContainer, fontSize: 15)),
-        ),
+        AiUserBubble(e.text),
         _copyButton(e.text),
       ]),
     );
@@ -424,33 +583,71 @@ class _AiChatScreenState extends State<AiChatScreen> {
     );
   }
 
+  /// Кнопки под текстом; `null` — открывать нечего.
+  Widget? _opens(BuildContext context,
+      List<({String label, NudgeLinkAction action})> all,
+      {AiMessageEntry? of}) {
+    final opens = [
+      for (final o in all)
+        if (widget.buildScreen(o.action) != null) o,
+      if (of?.button case (:final label, url: _, action: final a?)
+          when widget.buildScreen(a) != null)
+        (label: label, action: a),
+    ];
+    final site = switch (of?.button) {
+      (:final label, url: final url?, action: _) => (label: label, url: url),
+      _ => null,
+    };
+    if (opens.isEmpty && site == null) return null;
+    Widget button(String label, VoidCallback go) => OutlinedButton.icon(
+          icon: const Icon(Icons.open_in_new, size: 18),
+          label: Text(label),
+          onPressed: go,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final o in opens)
+          button(o.label, () {
+            final screen = widget.buildScreen(o.action);
+            if (screen == null) return;
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: (_) => screen));
+          }),
+        if (site != null)
+          button(site.label, () => unawaited(UrlLauncher.open(site.url))),
+      ]),
+    );
+  }
+
+  /// Пришло само: от команды — карточкой с подписью, от помощника — как ответ.
+  Widget _message(BuildContext context, AiMessageEntry e) {
+    final text = aiPresent(e.labels, e.text); // ссылки из него — в [opens]
+    final buttons = _opens(context, e.opens, of: e);
+    if (e.team) {
+      return AiTeamCard(
+          entry: e,
+          when: aiChatDay(e.at, _chat.now(), clock: true),
+          buttons: buttons);
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        AiChatText(text),
+        ?buttons,
+        Align(
+            alignment: AlignmentDirectional.centerEnd, child: _copyButton(text)),
+      ]),
+    );
+  }
+
   Widget _answer(BuildContext context, AiAnswerEntry e) {
     final cs = Theme.of(context).colorScheme;
-    final opens = [
-      for (final o in e.opens)
-        if (widget.buildScreen(o.action) != null) o,
-    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (e.text.isNotEmpty) AiChatText(aiPresent(e.labels, e.text)),
-        if (opens.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final o in opens)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.open_in_new, size: 18),
-                  label: Text(o.label),
-                  onPressed: () {
-                    final screen = widget.buildScreen(o.action);
-                    if (screen == null) return;
-                    Navigator.of(context).push(
-                        MaterialPageRoute<void>(builder: (_) => screen));
-                  },
-                ),
-            ]),
-          ),
+        ?_opens(context, e.opens),
         Row(children: [
           Expanded(
             child: Text(e.model ?? '',
@@ -466,7 +663,9 @@ class _AiChatScreenState extends State<AiChatScreen> {
             color: cs.onSurfaceVariant,
             icon: Icon(e.reported ? Icons.flag : Icons.flag_outlined),
             tooltip: getLocalText.s("Report this answer"),
-            onPressed: e.reported ? null : () => _report(e),
+            onPressed: e.reported || _chat.readOnly != null
+                ? null
+                : () => _report(e),
           ),
         ]),
       ]),
@@ -484,42 +683,106 @@ class _AiChatScreenState extends State<AiChatScreen> {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(getLocalText.s("Messages are sent to L×Box servers and AI services."),
-              textAlign: TextAlign.center, style: small),
-          if (used != null && !_chat.ownOn)
-            Text(getLocalText.s("Limit used: %d%%", used),
+          // Команды — на месте строк: с клавиатурой высоты мало.
+          if (_commands.isNotEmpty)
+            _commandList(context)
+          else ...[
+            Text(getLocalText.s("Messages are sent to L×Box servers and AI services."),
                 textAlign: TextAlign.center, style: small),
-          if (_chat.ownOn) AiUsageLine(chat: _chat),
+            if (used != null && !_chat.ownOn)
+              Text(getLocalText.s("Limit used: %d%%", used),
+                  textAlign: TextAlign.center, style: small),
+            if (_chat.ownOn) AiUsageLine(chat: _chat),
+          ],
           SizedBox(height: _chat.ownOn ? 2 : 8),
-          TextField(
-            controller: _input,
-            enabled: !_chat.locked,
-            minLines: 1,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              hintText: getLocalText.s("Message"),
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
-              contentPadding:
-                  const EdgeInsetsDirectional.fromSTEB(18, 12, 8, 12),
-              suffixIcon: _chat.canStop && _input.text.trim().isEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.stop),
-                      color: cs.primary,
-                      tooltip: getLocalText.s("Stop"),
-                      onPressed: _chat.stop,
-                    )
-                  : IconButton(
-                      icon: const Icon(Icons.send),
-                      color: cs.primary,
-                      tooltip: getLocalText.s("Send"),
-                      onPressed: can ? _send : null,
-                    ),
+          CallbackShortcuts(
+            bindings: {
+              if (_commands.isNotEmpty) ...{
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+                    _pick(-1),
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+                    _pick(1),
+                for (final k in const [
+                  LogicalKeyboardKey.enter,
+                  LogicalKeyboardKey.numpadEnter,
+                ])
+                  SingleActivator(k): _send,
+              },
+            },
+            child: TextField(
+              controller: _input,
+              inputFormatters: [TextInputFormatter.withFunction(_enterRuns)],
+              enabled: !_chat.locked,
+              minLines: 1,
+              maxLines: 5,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                hintText: getLocalText.s("Message or /"),
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(24)),
+                contentPadding:
+                    const EdgeInsetsDirectional.fromSTEB(18, 12, 8, 12),
+                suffixIcon: _chat.canStop && _input.text.trim().isEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.stop),
+                        color: cs.primary,
+                        tooltip: getLocalText.s("Stop"),
+                        onPressed: _chat.stop,
+                      )
+                    : IconButton(
+                        icon: const Icon(Icons.send),
+                        color: cs.primary,
+                        tooltip: getLocalText.s("Send"),
+                        onPressed: can ? _send : null,
+                      ),
+              ),
             ),
           ),
         ]),
       ),
+    );
+  }
+
+  Widget _commandList(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final media = MediaQuery.of(context);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      liveRegion: true,
+      label: getLocalText.s("Commands"),
+      child: ConstrainedBox(
+        // Боком с клавиатурой помещается одна строка, остальные — прокруткой.
+        constraints: BoxConstraints(
+            maxHeight: max(
+                64, media.size.height - media.viewInsets.bottom - 200)),
+        child: Material(
+          color: cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final c in _commands) _commandRow(context, c),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _commandRow(BuildContext context, AiCommand c) {
+    final block = c.block(_chat);
+    return ListTile(
+      dense: true,
+      leading: Icon(c.icon),
+      title: Text(c.command, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(block == null
+          ? c.says
+          : '${c.title}. ${aiCommandBlockText(block)}'),
+      enabled: block == null,
+      selected: c == _chosen,
+      selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
+      onTap: () => _run(c),
     );
   }
 }

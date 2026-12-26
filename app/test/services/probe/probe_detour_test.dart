@@ -422,9 +422,11 @@ void main() {
 
   group('помощник WARP', () {
     const core = '1.15.0-lx.1-rc.10';
-    UserServer warp(NodeLink helper, {NodeLink detour = NodeLink.none}) {
-      const raw = 'masque://cHJpdmF0ZS1rZXk%3D@162.159.198.2:443'
-          '?publickey=cHVibGljLWtleQ%3D%3D&address=172.16.0.2%2F32'
+    UserServer warp(NodeLink helper,
+        {NodeLink detour = NodeLink.none, String host = '162.159.198.2'}) {
+      final raw = 'masque://cHJpdmF0ZS1rZXk%3D@$host:443'
+          '?publickey=cHVibGljLWtleQ%3D%3D'
+          '&address=172.16.0.2%2F32%2C2001%3Adb8%3A1%3A%3A2%2F128'
           '&profile=cloudflare&vhttp=h3#warp';
       return UserServer(
         id: 'w',
@@ -464,6 +466,17 @@ void main() {
       expect(node['handshake_detour'], 'de');
       expect(node.containsKey('detour'), isFalse);
       expect(entries(cfg).map((e) => e['tag']), contains('de'));
+    });
+
+    test('сервер IPv6 — в пробе с rc.13', () {
+      final de = _server('d', _n('de'));
+      final w = warp(const NodeLink(tag: 'de'), host: '[2001:db8::2]');
+      ProbeConfig cfg(String v) => buildProbeConfig(w.nodes,
+          coreVersion: v, detourPlan: probeDetourPlanOf(w, [w, de]));
+      final node = entries(cfg('1.15.0-lx.1-rc.13'))
+          .firstWhere((e) => e['tag'] == 'warp');
+      expect(node['handshake_detour'], 'de');
+      expect(cfg('1.15.0-lx.1-rc.12').brokenByIndex, {0: kProbeNeedsVpn});
     });
 
     test('помощника в пробе нет — узел не проверяется, и не напрямую', () {

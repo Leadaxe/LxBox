@@ -135,6 +135,9 @@ class _Methods {
   /// ядро SPEC 174): статический метод, живой сервис не нужен.
   static const inspectRuleSet = 'inspectRuleSet';
 
+  /// Задача 822 — DNS-запрос серверу сети телефона мимо туннеля.
+  static const systemDnsQuery = 'systemDnsQuery';
+
   // Recovery actions (specs 030, 031)
   static const reloadVPN = 'reloadVPN';
   static const resetNetwork = 'resetNetwork';

@@ -149,7 +149,7 @@ bool coreSupportsDnsGroupHosts(String coreVersion) {
 /// `test/contract/node_core_gate_test.dart`: он падает, пока [kCoreBuildTagsPin]
 /// не совпадёт с `app/android/libbox.version`, но сам набор тегов не сверяет
 /// (биндингу его негде взять). Бамп ядра обязан перечитать список руками.
-const String kCoreBuildTagsPin = 'v1.15.0-lx.1-rc.12';
+const String kCoreBuildTagsPin = 'v1.15.0-lx.1-rc.13';
 
 const Set<String> kCoreBuildTags = {
   'with_quic',
@@ -221,6 +221,10 @@ class CoreVersionCache {
 
   /// Версия ядра, с которым собран APK, — строкой, как у `Libbox.version()`.
   static final String bundled = kCoreBuildTagsPin.substring(1);
+
+  /// То же без запроса к ядру — для экрана: ответ ядра, а пока его нет —
+  /// версия вкомпилированного.
+  static String get known => _cached.isEmpty ? bundled : _cached;
 
   /// Спросить ядро, если ещё не спрашивали. [read] — источник строки
   /// (в приложении `BoxVpnClient.getCoreVersion`, в тестах — заглушка).

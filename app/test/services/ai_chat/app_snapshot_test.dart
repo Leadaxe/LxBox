@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/core_reject_verdict.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/home_state.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/node_warning.dart';
@@ -67,6 +68,40 @@ void main() {
     final text = jsonEncode(c);
     expect(text, isNot(contains('cHJpdmF0ZUtleUJhc2U2NA==')));
     expect(text, isNot(contains('example.com/s1')));
+  });
+
+  test('снятые настройки буферов WireGuard: в хранилище есть, помощница не видит',
+      () async {
+    await SettingsStorage.setVar('wg_read_datagram_count', '2');
+    await SettingsStorage.setVar('wg_connected_socket', 'true');
+    final c = await config(1);
+    expect(c['vars'], containsPair('wg_connected_socket', 'true'));
+    expect(c['vars'], isNot(contains('wg_read_datagram_count')));
+    expect(await SettingsStorage.getAllVars(),
+        isNot(contains('wg_read_datagram_count')));
+    expect(await SettingsStorage.getVar('wg_read_datagram_count', ''), '2');
+  });
+
+  test('Направления: выходы видны и без VPN', () async {
+    await SettingsStorage.setDirections(
+        [const Direction(tag: 'vpn-1', label: 'VPN ①')]);
+    DebugRegistry.I.home!.debugSetConfigRaw(jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'vpn-1', 'outbounds': ['wg-0', 'wg-1']},
+      ],
+    }));
+    final d = ((await config(2))['directions'] as List).single as Map;
+    expect([d['label'], d['exit_count'], d['exits_from'], d['exits']],
+        ['VPN ①', 2, 'config', ['wg-0', 'wg-1']]);
+    expect(d, isNot(contains('auto_selected')));
+    DebugRegistry.I.home!.debugSetConfigRaw(jsonEncode({
+      'outbounds': [
+        {'type': 'selector', 'tag': 'vpn-1',
+         'outbounds': [for (var i = 0; i < 25; i++) 'wg-$i']},
+      ],
+    }));
+    final long = ((await config(2))['directions'] as List).single as Map;
+    expect([long['exit_count'], long['exits']], [25, hasLength(20)]);
   });
 
   test('больше 50 — коротко, но каждый сервер', () async {
@@ -261,7 +296,7 @@ void main() {
     ]);
     final urls = [for (final x in c['sources'] as List) (x as Map)['url']];
     expect(urls.first, 'https://***@h.example/list?k=1');
-    expect(urls.last, isNot(contains('s2')));
+    expect(urls.last, isNot(contains('/s2')));
     expect(jsonEncode(c), isNot(contains('pa55')));
   });
 

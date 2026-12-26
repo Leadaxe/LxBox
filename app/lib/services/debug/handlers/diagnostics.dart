@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import '../../../models/config_node.dart';
 import '../../../vpn/box_vpn_client.dart';
 import '../../../vpn/cc_channel.dart';
 import '../../diagnostics/connection_test.dart';
 import '../../diagnostics/diagnostic_check.dart';
 import '../../diagnostics/http_reply.dart';
 import '../../diagnostics/path_mtu.dart' show kPathMtuDefaultTarget;
+import '../../diagnostics/route_check.dart';
 import '../../diagnostics/speed_tester.dart';
 import '../../diagnostics/stun_test.dart';
 import '../../subscription/user_agent.dart';
@@ -15,7 +17,8 @@ import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
-import '_shared.dart' show fieldBool, fieldString;
+import '_shared.dart' show coreTag, fieldBool, fieldString;
+import 'net_tools.dart';
 
 /// Замеры дольше обычного запроса.
 const Map<String, Duration> kDiagnosticsRequestTimeouts = {
@@ -23,6 +26,12 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
   '/diagnostics/stun': Duration(seconds: 45),
   '/diagnostics/network-quality': Duration(seconds: 60),
   '/diagnostics/speed-test': Duration(seconds: 150),
+  '/diagnostics/route': Duration(seconds: 35),
+  '/diagnostics/time': Duration(seconds: 60),
+  '/diagnostics/rule-sets': Duration(seconds: 150),
+  '/diagnostics/dns': Duration(seconds: 45),
+  '/diagnostics/whois': Duration(seconds: 90),
+  '/diagnostics/exits': Duration(seconds: 75),
 };
 
 /// `/diagnostics/*` — раздел Diagnostics приложения целиком: те же тесты с теми
@@ -31,13 +40,24 @@ const Map<String, Duration> kDiagnosticsRequestTimeouts = {
 /// Провал самой проверки — не ошибка запроса: 200 и `error` в ответе.
 Future<DebugResponse> diagnosticsHandler(
     DebugRequest req, DebugContext ctx) async {
-  final method = req.path == '/diagnostics/targets' ? 'GET' : 'POST';
-  final run = switch (req.path) {
+  final method =
+      const {'/diagnostics/targets', '/diagnostics/time'}.contains(req.path)
+          ? 'GET'
+          : 'POST';
+  final Future<Map<String, Object?>> Function(DebugRequest) run =
+      switch (req.path) {
     '/diagnostics/targets' => _targets,
-    '/diagnostics/url-check' => _urlCheck,
-    '/diagnostics/stun' => _stun,
-    '/diagnostics/network-quality' => _networkQuality,
+    '/diagnostics/url-check' => (r) => _urlCheck(r, ctx),
+    '/diagnostics/stun' => (r) => _stun(r, ctx),
+    '/diagnostics/network-quality' => (r) => _networkQuality(r, ctx),
     '/diagnostics/speed-test' => _speedTest,
+    '/diagnostics/route' => (r) => _route(r, ctx),
+    '/diagnostics/time' => (r) => netToolTime(r, ctx),
+    '/diagnostics/keys' => (r) => netToolKeys(r, ctx),
+    '/diagnostics/rule-sets' => (r) => netToolRuleSets(r, ctx),
+    '/diagnostics/dns' => (r) => netToolDns(r, ctx),
+    '/diagnostics/whois' => (r) => netToolWhois(r, ctx),
+    '/diagnostics/exits' => (r) => netToolExits(r, ctx),
     _ => throw NotFound('diagnostics: ${req.path}'),
   };
   if (req.method != method) {
@@ -82,7 +102,8 @@ const _depths = {
   'dns': ConnectionTestDepth.dns,
 };
 
-Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
+Future<Map<String, Object?>> _urlCheck(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req,
       const {'url', 'app', 'depth', 'fresh', 'headers', 'exit', 'max_bytes', 'udp'});
   final link = normalizeCheckUrl(_text(body, 'url'));
@@ -91,7 +112,7 @@ Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
   if (depth == null) {
     throw BadRequest('depth: one of ${_depths.keys.join(', ')}');
   }
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   if (exit.isNotEmpty &&
       (depth != ConnectionTestDepth.http ||
           body.containsKey('app') ||
@@ -175,6 +196,61 @@ Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
   };
 }
 
+/// Задача 822 — куда пойдёт адрес, готовым ответом. Имена полей — общие с
+/// лаунчером.
+Future<Map<String, Object?>> _route(DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'url', 'app', 'udp'});
+  final url = normalizeCheckUrl(_text(body, 'url'));
+  if (url == null) throw const BadRequest('body must contain a valid "url"');
+  final got = await findRoute(url,
+      app: _text(body, 'app'),
+      udp: fieldBool(body, 'udp') ?? false,
+      config: ctx.home?.state.activeModel ?? const ParsedConfig.empty());
+  final r = got ?? const RouteCheck();
+  return {
+    'outcome': got == null
+        ? 'vpn_off'
+        : r.error.isEmpty
+            ? 'ok'
+            : 'failed',
+    'dns': {
+      'server': r.dnsServer,
+      'rule': r.dnsRule,
+      'addresses': r.addresses,
+      'error': r.dnsError,
+    },
+    'rule': r.hasRule
+        ? {
+            'index': r.ruleIndex,
+            'text': r.ruleText,
+            'action': r.action,
+            'final': r.isFinal,
+          }
+        : null,
+    'route': r.hasRule
+        ? {
+            'direction': r.direction,
+            'exit': r.exit,
+            'direct': r.direct,
+            'blocked': r.blocked,
+          }
+        : null,
+    'path': [
+      for (final h in r.path) {'tag': h.tag, 'type': h.type},
+    ],
+    'rule_set': r.ruleSet,
+    'rule_sets': r.ruleSets,
+    'findings': [
+      for (final x in r.notEvaluated)
+        // Причина раньше: имя сети Wi-Fi в тексте правила чат прячет до конца
+        // строки.
+        'rule_not_evaluated: ${x.reason}: ${x.rule}',
+    ],
+    'error': r.error,
+    'advice': got == null ? 'Turn the VPN on: the core decides.' : '',
+  };
+}
+
 Map<String, Object?> _stage(TestStage s) => {
       'id': s.id,
       if (s.parent != 0) 'parent': s.parent,
@@ -200,11 +276,12 @@ Map<String, Object?> _attrs(List<TestAttr> attrs) {
   return {'attrs': out};
 }
 
-Future<Map<String, Object?>> _stun(DebugRequest req) async {
+Future<Map<String, Object?>> _stun(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'server', 'exit'});
   final server = _text(body, 'server', kDefaultStunServer);
   if (!validStunServer(server)) throw const BadRequest('server: host:port');
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   await _needVpn();
   final cc = CcChannel.instance;
   final stages = <int, TestStage>{};
@@ -233,7 +310,8 @@ Future<Map<String, Object?>> _stun(DebugRequest req) async {
   };
 }
 
-Future<Map<String, Object?>> _networkQuality(DebugRequest req) async {
+Future<Map<String, Object?>> _networkQuality(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'config', 'exit'});
   final config = _text(body, 'config',
       (await DiagnosticTargets.load()).networkQualityConfigs.first.value);
@@ -241,7 +319,7 @@ Future<Map<String, Object?>> _networkQuality(DebugRequest req) async {
     throw const BadRequest('config: an https URL');
   }
   await _needVpn();
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   final r = await CcChannel.instance
       .networkQualityTest(configUrl: config, tag: exit);
   return {

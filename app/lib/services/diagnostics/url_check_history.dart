@@ -1,5 +1,6 @@
 import 'connection_test.dart';
 import 'diagnostics_history.dart';
+import 'route_check.dart';
 
 export 'diagnostics_history.dart' show CheckOutcome;
 
@@ -18,6 +19,8 @@ class UrlCheckRecord {
     this.packageName = '',
     this.fresh = false,
     this.trace,
+    this.route,
+    this.went,
   });
 
   /// Нормализованный адрес — тот, что ушёл в ядро.
@@ -36,7 +39,11 @@ class UrlCheckRecord {
   final bool fresh;
 
   /// Дерево стадий и находки — показываются из истории без нового запроса.
+  /// `null` — глубина «Маршрут»: соединения не было.
   final ConnectionTestTrace? trace;
+
+  /// Ответ `MatchRoute` и путь, которым пошло соединение.
+  final RouteCheck? route, went;
 }
 
 /// История проверок URL Check (общее хранилище [DiagnosticsHistory], §778).

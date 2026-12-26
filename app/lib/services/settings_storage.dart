@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/background_mode.dart';
 import '../models/codec/chain_record.dart';
+import '../models/core_reject_verdict.dart';
 import '../models/codec/link_group_record.dart';
 import '../models/codec/dns_record.dart';
 import '../models/codec/rule_record.dart';
@@ -297,8 +298,6 @@ class SettingsStorage {
     'wg_idle_suspend',
     'wg_idle_suspend_reachable',
     'wg_lazy_build',
-    'wg_read_datagram_count',
-    'wg_send_by_mtu',
   };
 
   // ---------------------------------------------------------------------------
@@ -425,7 +424,8 @@ class SettingsStorage {
 
   /// 031F — подключи `vars`, с которыми ничего не теряется: функции больше нет
   /// либо ключ в корне никогда не действовал. При импорте не применяются и
-  /// остаются в списке отброшенных (его отдаёт Debug API), но итог
+  /// остаются в списке отброшенных (его отдаёт Debug API), значение из
+  /// хранилища не отдаёт ни [getAllVars], ни снимок AI-чата, но итог
   /// восстановления их неприменёнными настройками не считает.
   ///
   /// Сюда НЕ входит ключ, за которым стоял выбор человека, даже если настройка
@@ -440,6 +440,10 @@ class SettingsStorage {
     'clash_secret', // §122
     'dns_independent_cache', // v1.6 — настройка удалена, на экране только чтение
     'hijack_dns_enabled', // §264 — живёт в правиле, в корне не действовал
+    // Ядро 1.15 (rc.12) `lx.wg.buffers` не исполняет: выбор ни на что не влиял,
+    // настройки сняты (решение владельца 25.12.2026).
+    'wg_read_datagram_count',
+    'wg_send_by_mtu',
   };
 
   /// Полный allowlist для подключей `vars` при импорте: кодовые флаги ∪ все
@@ -730,6 +734,11 @@ class SettingsStorage {
   /// Обновить цепочку по [SourceChain.tag]. Throws, если тег не найден.
   /// Позиция в общем списке источников не меняется.
   static Future<void> updateChain(SourceChain chain) => _updateChain(chain);
+
+  /// Ядро не приняло цепочку [tag]: выключить и запомнить причину. `false` —
+  /// цепочки нет.
+  static Future<bool> rejectChain(String tag, String reason) =>
+      _rejectChain(tag, reason);
 
   /// Перенести цепочку [tag] в папку [folderId] или в корень (`''`); см.
   /// [ChainMoveResult]. Ссылки на цепочку не меняются: имя остаётся прежним.

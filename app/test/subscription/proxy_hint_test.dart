@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/protocol_names.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/screens/home/node_list_presenter.dart' show protoLabel;
 import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/proxy_hint.dart';
 import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_tile.dart';
@@ -271,6 +272,30 @@ https://user:pass@naive.example:443?padding=true#N
     if (link.evaluate().isNotEmpty) await tester.tap(link);
     return taps;
   }
+
+  test('подпись SOCKS — с версией, тип и фильтр прежние', () {
+    final nodes = [
+      for (final s in ['socks', 'socks5', 'socks4', 'socks4a'])
+        parseUri('$s://h.example:1080#$s')!,
+    ];
+    expect([for (final n in nodes) n.shownProtocol],
+        ['socks5', 'socks5', 'socks4', 'socks4a']);
+    expect({for (final n in nodes) n.protocol}, {'socks'});
+    expect(detourNodeSubline(nodes.last), 'SOCKS4a · h.example:1080');
+    // Главный список: по телу из конфига; версии нет — пятая, как берёт ядро.
+    for (final (version, label) in [
+      (null, 'SOCKS5'),
+      ('5', 'SOCKS5'),
+      ('4', 'SOCKS4'),
+      ('4a', 'SOCKS4a'),
+    ]) {
+      final shown = shownTypeOfBody('socks', {'version': ?version});
+      expect(protoLabel(shown), label);
+      expect(protocolCaps(shown), label);
+      expect(protocolName(shown), label);
+    }
+    expect(protoLabel('socks'), 'SOCKS', reason: 'кнопка фильтра');
+  });
 
   test('подпись HTTPS — только у прокси по TLS, тип прежний', () {
     final tls = parseUri('proxy-https://h.example:8443#A')!;

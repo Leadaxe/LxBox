@@ -93,6 +93,10 @@ Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
     'ok': true,
     'action': 'warp-add',
     'warp_plus': account.warpPlus,
+    // Ключ прислали, а WARP+ нет: сервер добавлен бесплатный.
+    if (licenseKey != null && licenseKey.trim().isNotEmpty && !account.warpPlus)
+      'warning': 'Cloudflare did not accept the license key: the server works '
+          'without WARP+',
     'obfuscated': account.awg != null,
     'endpoint': account.endpoint,
     'address': account.clientV4,

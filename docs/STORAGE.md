@@ -209,6 +209,12 @@ files/                                      # Context.filesDir = Dart getApplica
     └── <url.hashCode>.headers
 
 no_backup/                                  # Context.noBackupFilesDir — outside the Android system backup
+├── ai_chat/                                # [device] the AI chat and the L×Box chat; in no backup, snapshot or workspace
+│   ├── state.json, state.json.bak          #   device token, promo code, own model with its key, permissions
+│   ├── chats/<key>.json                    #   one conversation with the assistant, up to 50
+│   ├── answers/                            #   answers of the steps of the open conversation
+│   ├── author.json                         #   consent, draft and letters of the L×Box chat
+│   └── conversation.json.old               #   the conversation of an earlier build, until the next start
 └── usage_stats/                            # [device] usage statistics counters, consent and ID
     ├── sessions.log                        #   tunnel journal (written by the service)
     ├── alive                               #   heartbeat of the running tunnel (service)
@@ -1984,7 +1990,10 @@ with a warning. A legacy 0.12 file carries a root `chains[]` section (contract 0
 
 Keys of `vars` the app retired without losing a user's choice are listed in
 `SettingsStorage.retiredVarKeys`. On a backup import they are dropped and named in
-`dropped_keys`, but the restore summary does not count them.
+`dropped_keys`, but the restore summary does not count them. A value still in the
+file changes nothing and is shown nowhere (`getAllVars` and the AI chat skip it).
+The latest two are `wg_read_datagram_count` and `wg_send_by_mtu`: core 1.15 does
+not use `lx.wg.buffers`.
 
 ---
 

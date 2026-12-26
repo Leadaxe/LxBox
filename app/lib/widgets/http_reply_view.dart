@@ -213,7 +213,7 @@ class _HttpReplyViewState extends State<HttpReplyView> {
               theme,
               key: const ValueKey('reply-body-toggle'),
               // l10n-exempt: объём тела
-              label: '${getLocalText.s("Body")} · ${formatBytes(reply.bodyBytes, spaced: true)}',
+              label: '${getLocalText.s("Body")} · ${formatSize(reply.bodyBytes)}',
               open: _bodyOpen,
               onTap: () => setState(() => _bodyOpen = !_bodyOpen),
             ),

@@ -160,6 +160,37 @@ void main() {
       ));
     }
 
+    testWidgets('цепочка: свой счёт, свой текст, нажатие открывает её',
+        (tester) async {
+      const chain = DisabledNode(
+          tag: 'c9',
+          reason: 'q-ss: unknown method: zzz',
+          ref: CoreRejectNodeRef(
+              sourceId: kRejectedChainSource, nodeKey: 'c9'));
+      expect(coreRejectBannerTitle(const [chain]), '1 chain disabled');
+      expect(coreRejectBannerTitle(const [chain, chain]), '2 chains disabled');
+      expect(coreRejectBannerTitle(const [...three, chain]),
+          '3 servers disabled · 1 chain disabled');
+      expect(coreRejectBannerText(const [chain]),
+          'The core rejected the chain, so it was turned off to let the VPN start: c9');
+      final opened = <String>[];
+      await tester.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => showCoreRejectList(ctx, const [chain],
+                subController: SubscriptionController(),
+                onOpenChain: opened.add),
+            child: const Text('go'),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile, 'c9'));
+      await tester.pumpAndSettle();
+      expect(opened, ['c9']);
+    });
+
     testWidgets('больше трёх имён — хвост «+N more»', (tester) async {
       await pumpBanner(tester, const [
         ...three,

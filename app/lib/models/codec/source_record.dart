@@ -103,7 +103,9 @@ Map<String, dynamic> _subscriptionToRecord(SubscriptionServers s) => {
 /// узлов — первого), исходник пишется целиком. `name` (с §243 пуст) и
 /// `origin` модели не пишутся.
 Map<String, dynamic> _serverToRecord(UserServer u) {
-  final tag = _firstNodeTag(u.nodes, u.rawBody);
+  final parsedTag = _firstNodeTag(u.nodes, u.rawBody);
+  // Узла нет — имя записи остаётся, каким было.
+  final tag = parsedTag.isEmpty ? u.nameHint : parsedTag;
   return {
     'kind': kSourceKindServer,
     'id': u.id,
@@ -154,7 +156,10 @@ Map<String, dynamic> _memberToRecord(FolderMember m, String folderId) {
   if (node is AutoSelectSpec) return autoGroupMemberToRecord(m, node, folderId);
   return {
     'kind': node == null ? kNodeKindUnsupported : kSourceKindServer,
-    if (node != null && node.tag.isNotEmpty) 'tag': node.tag,
+    if (node != null && node.tag.isNotEmpty)
+      'tag': node.tag
+    else if (node == null && m.nameHint.isNotEmpty)
+      'tag': m.nameHint,
     'enabled': m.enabled,
     // Фича 478 — вердикт ядра на члене папки: рядом с `enabled`.
     if (m.warnings.isNotEmpty) 'warnings': storedWarningsToJson(m.warnings),
@@ -291,7 +296,9 @@ String? _recordTag(Map<String, dynamic> j) {
 
 // ─── чтение ─────────────────────────────────────────────────────────────────
 
-const Set<String> _subscriptionKeys = {
+/// Поля записей. Поле, которого API не меняет, называет причину в
+/// `test/services/debug/record_fields_api_test.dart`.
+const Set<String> kRecordSubscriptionKeys = {
   'kind', 'id', 'name', 'enabled', 'url', 'tag_policy', 'identity', 'update',
   'disabled', 'warnings', 'detour', 'detour_policy', 'import_rules',
   'import_rules_enabled', 'on_update_action', 'meta', 'last_updated',
@@ -299,7 +306,7 @@ const Set<String> _subscriptionKeys = {
   'total_node_count', 'consecutive_fails', 'replace', 'group_defaults', 'tls',
 };
 
-const Set<String> _serverKeys = {
+const Set<String> kRecordServerKeys = {
   'kind', 'id', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour',
   'handshake_detour',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
@@ -311,12 +318,12 @@ const Set<String> _serverKeys = {
   'detour_policy', 'tag_policy', 'tls',
 };
 
-const Set<String> _folderKeys = {
+const Set<String> kRecordFolderKeys = {
   'kind', 'id', 'name', 'enabled', 'tag_policy', 'detour', 'detour_policy',
   'ping_url', 'ping_timeout_ms', 'created_at', 'nodes', 'replace', 'tls',
 };
 
-const Set<String> _memberKeys = {
+const Set<String> kRecordMemberKeys = {
   'kind', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour', 'reason',
   'handshake_detour',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
@@ -380,7 +387,7 @@ SubscriptionServers _subscriptionFromRecord(
   List<String> unknown,
 ) {
   final where = 'subscription "$id"';
-  _collectUnknown(j, _subscriptionKeys, '', unknown);
+  _collectUnknown(j, kRecordSubscriptionKeys, '', unknown);
   final update = j['update'];
   final interval = update is Map ? update['interval_hours'] : null;
   if (update is Map) {
@@ -438,7 +445,7 @@ UserServer _serverFromRecord(
   List<String> unknown,
 ) {
   final where = 'server "$id"';
-  _collectUnknown(j, _serverKeys, '', unknown);
+  _collectUnknown(j, kRecordServerKeys, '', unknown);
   // §722 — источник хранится в своём диалекте как есть (документ —
   // документом, §11 п.6: обрезка на входе текста, не при чтении).
   final raw = _rawOf(j, '', unknown);
@@ -459,6 +466,7 @@ UserServer _serverFromRecord(
     tls: TlsPolicy.fromJson(j['tls']),
     rawBody: raw,
     dialect: dialect,
+    nameHint: tag ?? '',
     skipTailscalePresets: _skipTailscalePresetsOf(j),
     allowLocal: _bool(j['allow_local'], false),
     allowLan: _bool(j['allow_lan'], false),
@@ -481,7 +489,7 @@ FolderServers _folderFromRecord(
   List<String> unknown,
 ) {
   final where = 'folder "$id"';
-  _collectUnknown(j, _folderKeys, '', unknown);
+  _collectUnknown(j, kRecordFolderKeys, '', unknown);
   final members = <FolderMember>[];
   final rawNodes = j['nodes'];
   if (rawNodes is List) {
@@ -544,7 +552,7 @@ FolderMember? _memberFromRecord(
     notes?.add('$where: kind "$kind" is not supported in a folder, dropped');
     return null;
   }
-  _collectUnknown(j, _memberKeys, path, unknown);
+  _collectUnknown(j, kRecordMemberKeys, path, unknown);
   // §722 — источник члена в своём диалекте как есть.
   final text = _rawOf(j, path, unknown);
   final dialect = dialectFromRecord(j, text);

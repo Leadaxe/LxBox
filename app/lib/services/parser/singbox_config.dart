@@ -296,6 +296,17 @@ List<NodeSpec> _parseOne(
       ));
       continue;
     }
+    // Контракт 1.1.272 — тип, который ядро создаёт себе само, в конфиге оно
+    // отвергает целиком вместе с конфигом.
+    if (ob['type'] case final String type
+        when ContractRegistry.I.isInternalType(type)) {
+      dropped?.add(RegistryWarning(
+        code: 'protocol_unsupported',
+        params: {'scheme': type},
+        ownerTag: rawTag,
+      ));
+      continue;
+    }
     try {
       // §454 — источник узла = оригинальный outbound (до подмены тега лейблом).
       final compact = _prettyJson(ob);

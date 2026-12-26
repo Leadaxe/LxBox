@@ -19,7 +19,7 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         out.add('${getLocalText.s("You")}:\n${e.text}');
       case AiAnswerEntry():
         if (e.text.isEmpty) continue;
-        out.add('${getLocalText.s("Assistant")}:\n${aiPresent(e.labels, e.text)}');
+        out.add('${getLocalText.s("Assistant")}:\n${aiPresent(e.labels, e.text, newKeys: false)}');
       case AiDataEntry():
         final what = [for (final k in e.what) aiDataTitle(k)].join(', ');
         out.add(e.state == AiCardState.done
@@ -30,8 +30,8 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
           for (final (i, c) in e.calls.indexed)
             [
               e.results[i]?.ok ?? false ? '✓' : '✗',
-              aiPresent(e.labels, c.label),
-              if (e.changes) aiPresent(e.labels, '${c.method} ${c.api}'),
+              aiPresent(e.labels, c.label, newKeys: false),
+              if (e.changes) aiPresent(e.labels, '${c.method} ${c.api}', newKeys: false),
               if (e.results[i] case final r? when !r.skipped) '· ${r.status}',
               if (e.state == AiCardState.cancelled)
                 '· ${getLocalText.s("Cancelled")}',
@@ -53,8 +53,16 @@ String aiChatTranscript(AiChatController chat, {DateTime? at}) {
         out.add('${getLocalText.s("Assistant")} '
             '(${getLocalText.s("asked later")}, '
             '${e.at.toString().substring(11, 16)}):\n${e.text}');
+      case AiMessageEntry():
+        out.add('${e.team ? aiTeamName() : getLocalText.s("Assistant")} '
+            '(${e.at.toString().substring(0, 16)}):\n'
+            '${aiPresent(e.labels, e.text, newKeys: false)}');
+      case AiCompressedEntry(outcome: AiCompressOutcome.done):
+        out.add('✓ ${aiCompressedText(AiCompressOutcome.done)}');
+      case AiCompressedEntry():
       case AiRatingEntry():
       case AiNoticeEntry():
+      case AiUnknownEntry():
         break;
     }
   }

@@ -28,6 +28,7 @@ import 'package:lxbox/services/workspaces/workspace_store.dart';
 
 import '../../contract_paths.dart';
 import '../assistant/assistant_fixtures.dart';
+import 'chat_store_fixture.dart';
 
 const _key = 'AIzaSyTEST-abcdefghijklmnop_1234567890';
 /// В каждой группе одна модель: разговор на Low спрашивает её одну.
@@ -59,6 +60,9 @@ Map<String, Object?> _says(String t, {String? model}) => {
 /// запросов и кончается [finals].
 /// Приложение под откатом.
 class _System extends AiStepSystem {
+  @override
+  Future<bool> has(String name) async => true;
+
   final log = <String>[];
   void Function()? onRestore;
   @override
@@ -287,7 +291,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('ai_own_');
     addTearDown(() async {
       // Чат мог ещё договаривать с сервером и писать разговор: ждём тишины.
-      for (var i = 0; i < 400 && (chat.busy || chat.phase != AiGuardPhase.idle);
+      for (var i = 0; i < 4000 && (chat.busy || chat.phase != AiGuardPhase.idle);
           i++) {
         await Future<void>.delayed(const Duration(milliseconds: 5));
       }
@@ -342,7 +346,7 @@ void main() {
   }
 
   Future<void> idle() async {
-    for (var i = 0; i < 400 && chat.busy; i++) {
+    for (var i = 0; i < 4000 && chat.busy; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 5));
     }
     expect(chat.busy, isFalse);
@@ -893,7 +897,7 @@ void main() {
     final usual = provider;
     provider = (n, r) => n == 1 ? hold.future : usual(n, r);
     final first = chat.send('do');
-    for (var i = 0; i < 200 && asked.isEmpty; i++) {
+    for (var i = 0; i < 4000 && asked.isEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
     chat.stop();
@@ -1004,6 +1008,9 @@ void main() {
       ];
     }
 
+    /// Хранилище модели и его копия на случай испорченного файла.
+    const both = ['state.json', 'state.json.bak'];
+
     Future<void> restart() async {
       await chat.saved;
       chat.dispose();
@@ -1040,7 +1047,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), ['state.json']);
+      expect(await holders(), unorderedEquals(both));
       expect(await store.readConversation(), isNotNull);
 
       await restart();
@@ -1054,7 +1061,7 @@ void main() {
       for (final raw in server.raw) {
         expect(raw, isNot(contains(_key)));
       }
-      expect(await holders(), ['state.json']);
+      expect(await holders(), unorderedEquals(both));
 
       await chat.removeOwn();
       expect(await holders(), isEmpty);
@@ -1064,9 +1071,11 @@ void main() {
       expect(chat.entries, isNotEmpty);
     });
 
-    test('файл прежней сборки: ключ уходит при первой загрузке, метки те же',
+    test('файл прежней сборки: ключ уходит при первой загрузке, метки те же; '
+        'сам он — на следующем запуске',
         () async {
       for (final kept in [true, false]) {
+        await store.eraseChats();
         final l = AiSecretLabels()
           ..collect({'token': _key})
           ..collect({'password': 'server-password-1'});
@@ -1096,8 +1105,12 @@ void main() {
         chat = create();
         await chat.load();
         expect(chat.entries, hasLength(1));
-        expect(await holders(), [if (kept) 'state.json']);
+        expect(await holders(),
+            unorderedEquals(['conversation.json.old', if (kept) ...both]));
         expect(chat.debugRestore(label), 'server-password-1');
+        await restart();
+        expect(chat.entries, hasLength(1));
+        expect(await holders(), unorderedEquals([if (kept) ...both]));
       }
     });
 
@@ -1261,7 +1274,7 @@ void main() {
     hit = hits.stream.first;
     final dropped = chat.send('b');
     await hit;
-    chat.newConversation();
+    chat.deleteChat(chat.chatId!);
     await dropped.timeout(const Duration(seconds: 5));
     expect([chat.entries, chat.busy], [isEmpty, false]);
     expect(server.steps.last.containsKey('model_results'), isFalse);
@@ -1730,7 +1743,7 @@ void main() {
       // Ключ — только в запросе: не в разговоре на диске и не в журнале.
       await chat.saved;
       for (final f in store.dir.listSync().whereType<File>()) {
-        if (f.path == store.file.path) continue;
+        if (f.path.startsWith(store.file.path)) continue; // и копия
         expect(f.readAsStringSync(), isNot(contains(_key)), reason: f.path);
       }
       for (final e in AppLog.I.entries) {

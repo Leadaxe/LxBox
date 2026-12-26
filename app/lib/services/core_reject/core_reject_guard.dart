@@ -37,7 +37,9 @@
 library;
 
 import '../../models/core_reject_verdict.dart';
+import '../../models/source_chain.dart' show kChainOutboundType;
 import 'core_error_parse.dart';
+import 'core_reject_chain.dart';
 
 /// Предел кругов, после которого автомат спрашивает человека (решение
 /// владельца: подписка на 500 узлов с пачкой негодных — норма, но длинный
@@ -103,6 +105,9 @@ final class DisabledNode {
 
   /// Источник и ключ узла в хранилище (§503); `null` у старых прогонов.
   final CoreRejectNodeRef? ref;
+
+  /// Выключена цепочка, а не сервер.
+  bool get isChain => ref?.sourceId == kRejectedChainSource;
 
   Map<String, dynamic> toJson() => {
     'tag': tag,
@@ -197,7 +202,8 @@ abstract interface class CoreRejectHost {
   /// Тихая проверка ядром без туннеля (`Libbox.checkConfig`).
   Future<CoreAttempt> check(String configJson);
 
-  /// Выключить узел с тегом [tag] и записать рядом вердикт [reason].
+  /// Выключить узел или цепочку с тегом [tag] и записать рядом вердикт
+  /// [reason].
   /// `null` — узла по этому тегу нет (служебная запись приложения) либо
   /// выключить его нечем: автоматики нет, цикл прерывается.
   Future<CoreRejectNodeRef?> disableNode(String tag, String reason);
@@ -355,7 +361,7 @@ final class CoreRejectGuard {
       }
 
       _lastCoreError = verdict.error;
-      final next = await _consume(verdict.error, tags: built.configTags);
+      final next = await _consume(verdict.error, sent: built);
       if (next == null) {
         return _finish(CoreRejectOutcome.failed, error: verdict.error);
       }
@@ -374,7 +380,7 @@ final class CoreRejectGuard {
   Future<CoreRejectRun> runAfterRefusal(String firstError) async {
     _to(CoreRejectPhase.checking);
     _lastCoreError = firstError;
-    final hit = await _consume(firstError);
+    final hit = await _consume(firstError, checked: true);
     if (hit == null) {
       return _finish(CoreRejectOutcome.failed, error: firstError);
     }
@@ -394,11 +400,19 @@ final class CoreRejectGuard {
   /// после выключения, потому что узел за тегом знает только хост. Повторный
   /// `disableNode` того же узла безвреден: вердикт замещается тем же
   /// (`upsertVerdict`), а цикл тут же прерывается.
-  Future<DisabledNode?> _consume(String error, {CoreConfigTags? tags}) async {
-    final built = tags ?? await _tagsOfCurrentConfig();
+  /// [sent] — отвергнутый конфиг; у сигнального старта своего нет — берём его
+  /// пересборкой (узлы ещё не выключены, конфиг тот же). [checked] — отказ дала
+  /// проверка ядром, а не работающая служба.
+  Future<DisabledNode?> _consume(
+    String error, {
+    RebuiltConfig? sent,
+    bool checked = false,
+  }) async {
+    final built = sent ?? await _host.rebuild();
     if (built == null) return null;
-    final hit = parseCoreRejection(error, built);
-    if (hit == null) return null;
+    final named = parseCoreRejection(error, built.configTags);
+    if (named == null) return null;
+    final hit = await _blame(named, built, checked: checked || sent != null);
     final ref = await _host.disableNode(hit.tag, hit.reason);
     if (ref == null) return null;
     if (!_seenRefs.add(ref)) return null; // тот же узел повторно
@@ -412,9 +426,34 @@ final class CoreRejectGuard {
     return d;
   }
 
-  /// Теги конфига, на котором ядро только что отказало: у сигнального старта
-  /// своего набора нет — берём его пересборкой (узлы ещё не выключены, набор
-  /// тот же).
-  Future<CoreConfigTags?> _tagsOfCurrentConfig() async =>
-      (await _host.rebuild())?.configTags;
+  /// Кто виноват: сам узел или цепочка, которая его переписывает
+  /// ([chainOver]). Ядро спрашивают о том же конфиге без цепочки: узел отвергнут
+  /// снова — дело в нём, иначе в ней. Отказ службы ([checked] `false`) одного
+  /// `detour` цепочки обвинению мало — нужен `rewrite` для типа узла; он же
+  /// решает, когда спросить нечем.
+  Future<CoreRejection> _blame(
+    CoreRejection hit,
+    RebuiltConfig built, {
+    required bool checked,
+  }) async {
+    if (hit.type == kChainOutboundType) return hit;
+    final over = chainOver(built.configJson, hit.tag);
+    if (over == null || !checked && !over.rewrites) return hit;
+    final clean = withoutChain(built.configJson, over.chain);
+    final verdict = await _host.check(clean);
+    if (verdict.bridgeDown) {
+      if (!over.rewrites) return hit;
+    } else if (!verdict.ok) {
+      final again = parseCoreRejection(verdict.error,
+          CoreConfigTags.fromConfigJson(clean, all: built.tags));
+      if (again?.tag == hit.tag) return hit;
+    }
+    return CoreRejection(
+      kind: 'outbound',
+      index: -1,
+      type: kChainOutboundType,
+      tag: over.chain,
+      reason: '${hit.tag}: ${hit.reason}',
+    );
+  }
 }

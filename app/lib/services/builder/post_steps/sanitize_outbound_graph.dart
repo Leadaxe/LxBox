@@ -389,8 +389,9 @@ bool _sanitizeEntryRefs(
       dropHandshake(e, 'a chain cannot be a handshake detour');
       return true;
     }
-    if (_hasServiceExit(helper, byTag, {blockTag, directTag})) {
-      dropHandshake(e, 'it can lead directly or to a block, not only to servers');
+    if (_hasServiceExit(helper, byTag,
+        blockTag: blockTag, directTag: directTag)) {
+      dropHandshake(e, 'it can lead to a block, or directly without a choice');
       return true;
     }
   }
@@ -555,28 +556,37 @@ bool _sanitizeEntryRefs(
   return changed;
 }
 
-/// Может ли помощник [tag] выйти напрямую или в блок: сам такой выход или
-/// группа, где вглубь есть ХОТЯ БЫ ОДИН. Селектор на старте вправе встать на
-/// `direct`, и WARP открылся бы со своей страной.
+/// Может ли помощник [tag] выйти в блок или напрямую БЕЗ выбора человека.
+/// Direct рядом с серверами в селекторе — его выбор (решение владельца
+/// 26.12.2026): WARP тогда выходит со своей страной, экран это называет.
+/// Блок — в любом месте; одни прямые выходы без серверов, прямой выход у
+/// автовыбора и в конце цепочки — тоже отказ.
 bool _hasServiceExit(
   String tag,
-  Map<String, Map<String, dynamic>> byTag,
-  Set<String> service, [
+  Map<String, Map<String, dynamic>> byTag, {
+  required String blockTag,
+  required String directTag,
   Set<String>? visited,
-]) {
-  if (service.contains(tag)) return true;
+}) {
+  bool isDirect(String t) => t == directTag || byTag[t]?['type'] == 'direct';
+  if (tag == blockTag || isDirect(tag)) return true;
   final e = byTag[tag];
   if (e == null) return false;
-  if (e['type'] == 'direct' || e['type'] == 'block') return true;
+  if (e['type'] == 'block') return true;
   final seen = visited ?? <String>{};
   if (!seen.add(tag)) return false;
+  bool deeper(String t) => _hasServiceExit(t, byTag,
+      blockTag: blockTag, directTag: directTag, visited: seen);
   // Цепочка в составе группы выходит своей последней позицией.
   if (_isChain(e)) {
     final hops = _membersOf(e);
-    return hops.isNotEmpty && _hasServiceExit(hops.last, byTag, service, seen);
+    return hops.isNotEmpty && deeper(hops.last);
   }
   if (!_isGroup(e)) return false;
-  return _membersOf(e).any((m) => _hasServiceExit(m, byTag, service, seen));
+  final members = _membersOf(e);
+  if (e['type'] != 'selector') return members.any(deeper);
+  final chosen = members.where((m) => !isDirect(m)).toList();
+  return chosen.isEmpty || chosen.any(deeper);
 }
 
 /// §393 A4 правило 4 — ведёт ли собственный `detour` узла [node] в группу
