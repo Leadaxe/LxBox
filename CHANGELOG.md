@@ -10,9 +10,10 @@
 
 ### Fixed
 
-- **The build report names a Direction with an invalid filter.** Such a filter chooses
-  nothing, and every server is in the Direction. (RU: Отчёт сборки называет направление
-  с негодным фильтром. Такой фильтр ничего не отбирает, и в направлении все серверы.)
+- **The app log names a Direction with an invalid filter** when the config is built. Such
+  a filter chooses nothing, and every server is in the Direction. (RU: Журнал приложения
+  при сборке конфига называет направление с негодным фильтром. Такой фильтр ничего не
+  отбирает, и в направлении все серверы.)
 - **The Servers list shows a group or a chain changed by the AI chat at once**, not
   after the screen is opened again. (RU: Список серверов сразу показывает группу или
   цепочку, изменённую AI-чатом, а не после повторного входа.)

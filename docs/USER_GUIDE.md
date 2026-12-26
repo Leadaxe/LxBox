@@ -3699,7 +3699,7 @@ right after, `(?=.*Premium)` — somewhere later in the name.
 - An empty field means no filter: all servers enter the direction.
 - The field flags a broken pattern with the message "Invalid regex". The config
   build ignores such a direction filter, and the direction gets all servers,
-  not zero. Since 2.27.3 the build report names it.
+  not zero. Since 2.27.3 the app log names it when the config is built.
 - If the filter finds no servers, the app shows the warning "Direction "…"
   matched no nodes": a direction without servers cannot carry traffic.
 - The filter does not hide auto nodes and service rows. Auto-selection nodes
