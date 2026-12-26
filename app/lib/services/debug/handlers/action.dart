@@ -302,6 +302,13 @@ Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
     final home = ctx.requireHome();
     if (group != home.state.selectedGroup) {
       if (tag.isEmpty) throw const BadRequest('"tag" empty');
+      // Без VPN выбор в своей ручной группе запоминается, как на экране
+      // группы, и действует со следующего включения.
+      if (!home.state.tunnelUp &&
+          await ctx.requireSub().rememberGroupMember(group, tag, live: false)) {
+        return _ok('switch-node',
+            {'tag': tag, 'group': group, 'applies': 'on the next VPN start'});
+      }
       if (!home.state.groups.contains(group)) {
         throw NotFound('group not found: "$group"');
       }

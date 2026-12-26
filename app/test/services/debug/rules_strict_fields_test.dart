@@ -349,23 +349,22 @@ void main() {
       expect(m, contains('domain_suffix'));
     });
 
-    test('условия внутри body → 400', () async {
-      expect(
-          await refused('PATCH', '/rules/inline1', {
-            'body': {
-              'domain_suffix': ['example.org'],
-            },
-          }),
-          contains('top level'));
-      // Правило с группами отдаёт `body`, но править его здесь нельзя.
+    test('body заменяет условия целиком; направление в нём → 400', () async {
       expect(
           await refused('PATCH', '/rules/group1', {
             'body': {
               'domain': ['example.org'],
-              'outbound': 'direct-out',
+              'outbound': 'block-out',
             },
           }),
-          contains('read-only'));
+          contains('top level'));
+      final r = await call('PATCH', '/rules/inline1', {
+        'body': {
+          'domain_suffix': ['example.org'],
+        },
+      });
+      expect(r['domain_suffixes'], ['example.org']);
+      expect(r.containsKey('body'), isFalse);
     });
 
     test('поле другого вида → 400', () async {

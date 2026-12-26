@@ -76,6 +76,7 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
         if (r.networkIsExpensive) 'network_is_expensive': true,
         if (!plain) 'body': ruleTreeBodyToJson(r.body),
         'outbound': r.outbound,
+        if (refs.isNotEmpty) 'update_interval_hours': r.updateIntervalHours,
         // §117 задача 3 — DNS-опция правила (DNS follows the rule).
         if (r.dns != null) 'dns': _serializeRuleDns(r.dns!),
         // §247 — resolve-опция (route action resolve) со стратегией версии

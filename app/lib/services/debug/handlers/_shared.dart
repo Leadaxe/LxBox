@@ -21,6 +21,7 @@ import '../../builder/handshake_detour.dart'
 import '../../core_duration.dart';
 import '../../detour_loops.dart';
 import '../../node_link_address.dart' show nodeAddressIn;
+import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -295,6 +296,9 @@ Future<SourceItem> checkNodeRaw(
   return item;
 }
 
+/// Узел текста [raw], принятого [checkNodeRaw].
+NodeSpec? nodeOfRaw(String raw) => _nodesOf(raw).nodes.firstOrNull;
+
 /// Узлы текста [raw] и число написанных — вместе с отвергнутыми записями и
 /// неразобранными строками: иначе из двух узлов негодный пропал бы молча.
 /// Повторы одного сервера в документе разбор схлопывает в один узел. Звено
@@ -441,4 +445,36 @@ Future<void> refuseHandshakeDetour(SubscriptionController sub, ServerList list,
         'a folder or a subscription is {"folder_id": "<its id>", "tag": '
         '"<its tag there>"}.');
   }
+}
+
+/// Переключатели записи узла (Tailscale и входящие из туннеля): поле ответа →
+/// флаг.
+const kNodeFlagFields = {
+  'skip_tailscale_presets': NodeRecordFlag.skipTailscalePresets,
+  'allow_local': NodeRecordFlag.allowLocal,
+  'allow_lan': NodeRecordFlag.allowLan,
+  'allow_gateway': NodeRecordFlag.allowGateway,
+  'own_routes': NodeRecordFlag.ownRoutes,
+};
+
+/// Переключатели узла [node] из тела. Включить тот, которого у этого узла на
+/// экране нет, — 400: он ни на что бы не повлиял.
+Map<NodeRecordFlag, bool> fieldNodeFlags(
+    Map<String, dynamic> body, NodeSpec? node) {
+  final out = <NodeRecordFlag, bool>{};
+  final type = node?.emit(TemplateVars.empty).map['type'];
+  for (final MapEntry(:key, value: flag) in kNodeFlagFields.entries) {
+    final on = fieldBool(body, key);
+    if (on == null) continue;
+    final fits = flag == NodeRecordFlag.skipTailscalePresets
+        ? type == 'tailscale'
+        : kTunnelIngressNodeTypes.contains(type);
+    if (on && !fits) {
+      throw BadRequest('Not saved: "$key" has no effect on '
+          '"${node?.tag ?? ''}" ($type); it works for '
+          '${flag == NodeRecordFlag.skipTailscalePresets ? 'tailscale' : kTunnelIngressNodeTypes.join(', ')}');
+    }
+    out[flag] = on;
+  }
+  return out;
 }

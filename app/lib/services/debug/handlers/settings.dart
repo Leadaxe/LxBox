@@ -1,5 +1,11 @@
 import '../../../models/background_mode.dart';
+import '../../../models/memory_limit_setting.dart';
+import '../../../vpn/box_vpn_client.dart';
+import '../../automation/event_emitter.dart';
+import '../../haptic_service.dart';
 import '../../l10n/locale_controller.dart';
+import '../../subscription/subscription_identity.dart';
+import '../../wifi_history_listener.dart';
 import '../../listed_values.dart';
 import '../../vpn_settings/vpn_settings_facade.dart';
 import '../../settings_storage.dart';
@@ -28,6 +34,8 @@ import 'mtu.dart';
 /// - `PUT    /settings/vars/{key}`              body `{"value":"..."}`
 /// - `DELETE /settings/vars/{key}`              — удалить var
 /// - `/settings/dns_options/*`                 — `dns_options.dart`
+/// - `GET|PUT /settings/app`                     автозапуск, кнопки уведомления,
+///                                              лимит памяти, тема
 /// - `GET|PUT /settings/vpn/allow_bypass`        body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/keep_on_exit`        body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/background_mode`     body `{"mode":"never|lazy|always"}`
@@ -97,6 +105,11 @@ Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async 
     case '/settings/mtu':
       if (req.method == 'GET') return getMtu(ctx);
       if (req.method == 'PUT') return putMtu(req, ctx);
+      throw _methodNotAllowed(req.method, path);
+
+    case '/settings/app':
+      if (req.method == 'GET') return _getApp();
+      if (req.method == 'PUT') return _putApp(req);
       throw _methodNotAllowed(req.method, path);
 
     case '/settings/vpn/allow_bypass':
@@ -333,6 +346,92 @@ final _varDeleteHooks = <String, Future<void> Function()>{
   'app_language': () => LocaleController.I.set('system'),
 };
 
+/// Настройки, которые приложение держит в памяти: после записи значение
+/// применяется сразу, как с экрана, а не со следующего запуска.
+Future<void> _applyVar(String key) async {
+  switch (key) {
+    // Тему и поворот экрана перечитывает `main.dart`.
+    case 'dynamic_color' || 'allow_rotation':
+      SettingsStorage.nativePrefsGeneration.value++;
+    case 'node_list_two_columns':
+      await SettingsStorage.getNodeListTwoColumns();
+    case HapticService.prefsKey:
+      await HapticService.I.loadFromPrefs();
+    case SubscriptionIdentity.varUserAgent ||
+          SubscriptionIdentity.varSendHwid ||
+          SubscriptionIdentity.varHwid ||
+          SubscriptionIdentity.varDeviceOs ||
+          SubscriptionIdentity.varVerOs ||
+          SubscriptionIdentity.varDeviceModel:
+      await SubscriptionIdentity.init();
+    case 'auto_record_wifi_history':
+      await WifiHistoryListener.I
+          .setEnabled(await SettingsStorage.getAutoRecordWifi());
+    case 'automation_receive_enabled':
+      await BoxVpnClient.I
+          .setAutomationEnabled(await SettingsStorage.getAutomationReceiveEnabled());
+    case _ when key.startsWith('automation_emit_'):
+      await AutomationEventEmitter.I.reload();
+  }
+}
+
+/// `GET /settings/app` — настройки приложения, которые живут вне `vars`.
+Future<DebugResponse> _getApp() async => JsonResponse(await _appSettings());
+
+Future<Map<String, Object?>> _appSettings() async => {
+      for (final MapEntry(:key, :value) in _appBools.entries)
+        key: await SettingsStorage.getNativeBool(value),
+      'memory_limit': await SettingsStorage.getNativeMemoryLimit(),
+      'theme': await SettingsStorage.getNativeThemeMode(),
+    };
+
+const _appBools = {
+  'auto_start': NativePrefsKeys.autoStart,
+  'notification_stop': NativePrefsKeys.notificationStop,
+  'notification_restart': NativePrefsKeys.notificationRestart,
+  'notification_send': NativePrefsKeys.notificationSend,
+};
+
+/// `PUT /settings/app` — любое подмножество полей ответа `GET`; действует
+/// сразу.
+Future<DebugResponse> _putApp(DebugRequest req) async {
+  final body = strictBody(req, {..._appBools.keys, 'memory_limit', 'theme'},
+      ignored: const {'ok', 'action'});
+  if (body.isEmpty) {
+    throw BadRequest('body must contain at least one of '
+        '${_appBools.keys.join(', ')}, memory_limit, theme');
+  }
+  // Всё проверяется до первой записи.
+  final bools = {
+    for (final MapEntry(:key, :value) in _appBools.entries)
+      value: ?fieldBool(body, key),
+  };
+  String? listed(String key, List<String> values) {
+    final v = fieldString(body, key);
+    if (v != null && !values.contains(v)) {
+      throw BadRequest('field "$key" must be one of: ${values.join(', ')}');
+    }
+    return v;
+  }
+
+  final memory = listed('memory_limit', MemoryLimitSetting.values);
+  final theme = listed('theme', const [
+    AppThemeModeSetting.system,
+    AppThemeModeSetting.light,
+    AppThemeModeSetting.dark,
+  ]);
+  for (final MapEntry(:key, :value) in bools.entries) {
+    await SettingsStorage.setNativeBool(key, value);
+  }
+  if (memory != null) await SettingsStorage.setNativeMemoryLimit(memory);
+  if (theme != null) {
+    await SettingsStorage.setNativeThemeMode(theme);
+    SettingsStorage.nativePrefsGeneration.value++;
+  }
+  return JsonResponse(
+      {'ok': true, 'action': 'settings-app', ...await _appSettings()});
+}
+
 /// У переменной шаблона с закрытым списком годны только его значения: чужое
 /// сборка отдаёт ядру как есть. Список тот же, что на экране настроек.
 Future<void> _checkListedValue(String key, String value) async {
@@ -359,6 +458,7 @@ Future<DebugResponse> _putVar(String key, DebugRequest req, DebugContext ctx) as
     await hook(value);
   } else {
     await SettingsStorage.setVar(key, value);
+    await _applyVar(key);
   }
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
@@ -379,6 +479,7 @@ Future<DebugResponse> _deleteVar(String key, DebugRequest req, DebugContext ctx)
     await hook();
   } else {
     await SettingsStorage.removeVar(key);
+    await _applyVar(key);
   }
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({

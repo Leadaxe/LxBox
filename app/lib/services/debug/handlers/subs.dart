@@ -6,19 +6,25 @@ import '../../../models/node_spec.dart';
 import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
 import '../../../models/codec/node_link_record.dart';
+import '../../../models/codec/source_replace_record.dart';
+import '../../../models/direction.dart';
 import '../../../models/server_list.dart';
+import '../../../models/source_replace.dart';
 import '../../../models/source_entry.dart';
 import '../../node_hash.dart' show sourceDisableKeys;
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
+import '../../server_names.dart';
+import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import '_auto.dart';
 import '_body.dart';
 import '_shared.dart';
 import 'load_wait.dart';
@@ -384,6 +390,9 @@ const _entryFields = {
   'tls',
 };
 
+/// Группа вместо серверов: у папки и подписки.
+const _replaceFields = {'replace'};
+
 /// Есть только у подписки: у сервера и папки сеттер их молча пропускает.
 const _subscriptionFields = {
   'url',
@@ -425,7 +434,11 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
   final isSubscription = list is SubscriptionServers;
   final body = strictBody(
     req,
-    isSubscription ? {..._entryFields, ..._subscriptionFields} : _entryFields,
+    {
+      ..._entryFields,
+      if (isSubscription) ..._subscriptionFields,
+      ...list is UserServer ? kNodeFlagFields.keys : _replaceFields,
+    },
     ignored: _entryComputed,
     shown: shown,
     notes: {
@@ -433,6 +446,13 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
         for (final k in _subscriptionFields)
           k: 'field "$k" applies only to a subscription; '
               '${entry.id} is a ${list is FolderServers ? 'folder' : 'server'}',
+      if (list is UserServer)
+        'replace': 'field "replace" applies only to a folder or a '
+            'subscription; ${entry.id} is a server',
+      if (list is FolderServers)
+        for (final k in kNodeFlagFields.keys)
+          k: 'field "$k" belongs to a server; for a server of this folder use '
+              'PATCH /folders/${entry.id}/members/{idx}',
       'title': 'field "title" is read-only; use "name"',
       'handshake_detour': kHandshakeFieldNote,
       'detour_policy': 'field "detour_policy" is read-only; send its fields '
@@ -493,6 +513,15 @@ Future<DebugResponse> _update(
   final identity = hasIdentity ? _identityField(body['identity']) : null;
   final tls = fieldTlsPatch(body, entry.tls); // §636
   final raw = rawField == null ? null : await _checkRaw(entry, rawField, force: force);
+  final flags = entry.list is UserServer
+      ? fieldNodeFlags(
+          body,
+          raw == null
+              ? entry.list.nodes.firstOrNull
+              : nodeOfRaw(raw.text) ?? entry.list.nodes.firstOrNull)
+      : const <NodeRecordFlag, bool>{};
+  final hasReplace = body.containsKey('replace');
+  final replace = hasReplace ? await _replaceField(body['replace'], entry, sub) : null;
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -589,6 +618,13 @@ Future<DebugResponse> _update(
     await sub.relinkServerTagPrefix(entry, prefixBefore);
   }
 
+  if (hasReplace) await sub.setSourceReplace(entry, replace);
+  for (final MapEntry(:key, :value) in flags.entries) {
+    final err = await sub.setNodeRecordFlag(
+        sub.entries.indexOf(entry), null, key, value);
+    if (err != null) throw BadRequest('${key.name} rejected: ${err.renderEn()}');
+  }
+
   final reveal = req.qBool('reveal');
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
@@ -596,6 +632,64 @@ Future<DebugResponse> _update(
     if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     ...extras,
   });
+}
+
+/// `replace` папки или подписки [entry]: `null` — серверы по отдельности,
+/// объект — поля поверх нынешней свёртки (у новой `mode` — both, `tag` — имя
+/// источника, как в редакторе). Имя, которое носит другая группа, цепочка или
+/// Направление, — 409: в конфиге оно было бы у двоих.
+Future<SourceReplace?> _replaceField(
+    Object? raw, SubscriptionEntry entry, SubscriptionController sub) async {
+  if (raw == null) return null;
+  if (raw is! Map) {
+    throw BadRequest('field "replace" must be object or null, '
+        'got ${raw.runtimeType}');
+  }
+  checkFields(raw, kReplaceRecordKeys, at: 'replace');
+  final was = entry.replace;
+  final modes = [for (final m in ReplaceMode.values) m.name];
+  final mode = raw['mode'] ?? was?.mode.name ?? ReplaceMode.both.name;
+  if (!modes.contains(mode)) {
+    throw BadRequest('field "replace.mode" must be ${modes.join('|')}, '
+        'got $mode');
+  }
+  final tag = raw.containsKey('tag') ? raw['tag'] : was?.tag ?? entry.displayName;
+  if (tag is! String || tag.trim().isEmpty) {
+    throw const BadRequest('field "replace.tag" must be a non-empty string: '
+        'the name of the group');
+  }
+  if (mode == ReplaceMode.manual.name && raw['auto'] != null) {
+    throw const BadRequest('field "replace.auto" applies only with mode auto '
+        'or both');
+  }
+  final next = sourceReplaceFromRecord({
+    'mode': mode,
+    'tag': tag,
+    if (mode != ReplaceMode.manual.name)
+      'auto': strategyPatch(
+          raw['auto'] ?? const <String, dynamic>{},
+          directionAutoToRecord(
+              was?.auto ?? const DirectionAuto(mode: kNewAutoMode)),
+          'replace.auto'),
+  })!;
+  final others = ServerNames.rootNamesOf(
+    directions: await SettingsStorage.getDirections(),
+    tags: [
+      for (final c in await SettingsStorage.getChains()) c.tag,
+      for (final g in await SettingsStorage.getLinkGroups()) g.tag,
+    ],
+    lists: [
+      for (final e in sub.entries)
+        if (!identical(e, entry)) e.list,
+    ],
+  );
+  final taken = next.names
+      .where((n) => !(was?.names.contains(n) ?? false) && others.contains(n));
+  if (taken.isNotEmpty) {
+    throw Conflict('the name "${taken.first}" is already taken by a Direction, '
+        'a chain or another group; send another "replace.tag"');
+  }
+  return next;
 }
 
 /// 031F — `raw` правит только одиночный сервер; папка и подписка — 409.

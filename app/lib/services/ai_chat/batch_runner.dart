@@ -209,11 +209,11 @@ class AiBatchRunner {
   }
 
   /// Что можно выключить вместо удаления: подписка, свой сервер, сервер в
-  /// папке, правило, направление, цепочка, правка конфига, DNS-сервер, правило
+  /// папке, правило, направление, цепочка, группа, правка конфига, DNS-сервер, правило
   /// DNS. Ответ — где прочесть, включено ли оно.
   static final _switchable = RegExp(
       r'^/(?:(subs|rules)/([^/]+)|folders/([^/]+)/members/(\d+)|'
-      r'(settings/dns_options/(?:servers|rules)|directions|chains|mixins)/'
+      r'(settings/dns_options/(?:servers|rules)|directions|chains|groups|mixins)/'
       r'([^/]+))$');
 
   /// Предложить ли «Выключить» вместо [c]: вещь есть, её можно выключить, и
