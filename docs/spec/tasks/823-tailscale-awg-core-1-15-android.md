@@ -157,3 +157,15 @@ Run named profile, backup, builder, bridge and routing checks. Install the match
   unscoped TCP and UDP/53 positive controls reached the lab on both underlays,
   and the in-app DNS fallback control answered on both. The temporary probes
   were removed and private HTTPS, UDP and VLESS were rechecked on Wi-Fi.
+
+## Shared Android JSON editor
+
+The embedded JSON editor must open anywhere the app uses it, including AWG
+parameters and raw sing-box JSON. Register the drag and long-press recognizers
+with distinct factory types so Flutter can create the native editor surface.
+Keep text selection and gesture routing between the editor, page and tabs.
+Exercise the production factory set on a Flutter platform view in the editor
+regression tests.
+
+Flutter 3.47.1 passed all 104 targeted tests, including the native platform
+surface regression, editor gestures and commands, and Tailscale profile tests.
