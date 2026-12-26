@@ -695,6 +695,10 @@ final class SocksSpec extends NodeSpec {
   String get protocol => 'socks';
 
   @override
+  String get shownProtocol =>
+      shownType(protocol, tls: false, version: version);
+
+  @override
   SingboxEntry emitRaw(TemplateVars vars) => e.emitSocks(this, vars);
 
   @override

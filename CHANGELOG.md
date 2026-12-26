@@ -31,6 +31,10 @@
 
 ### Changed
 
+- **The server list shows the SOCKS version:** SOCKS5, SOCKS4 or SOCKS4a instead of
+  SOCKS, on the server screen too. The filter by protocol is one for all, as before.
+  (RU: В списке серверов видна версия SOCKS: SOCKS5, SOCKS4 или SOCKS4a вместо SOCKS, на
+  экране сервера тоже. Фильтр по протоколу общий, как раньше.)
 - **The AI chat and the Debug API say at once that a Direction has no servers.** The
   answer to a change names how many servers fit the filter and, when none does, why:
   for example, the servers are in a folder shown as one group. (RU: AI-чат и Debug API
