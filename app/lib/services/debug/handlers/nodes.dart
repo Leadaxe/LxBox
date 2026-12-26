@@ -55,7 +55,7 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
       s[2] == 'copy') {
     return _copy(s[1], req, ctx);
   }
-  if (req.path == '/nodes/status' && req.method == 'GET') return _status(req);
+  if (req.path == '/nodes/status' && req.method == 'GET') return _status(req, ctx);
   if (req.path == kNodesTestPath && req.method == 'POST') {
     return nodesTest(req, ctx);
   }
@@ -69,8 +69,8 @@ Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
 /// `GET /nodes/status?tag=<tag>` — состояние WG/AWG-узла в работающем ядре, как в
 /// секции пиров на экране узла. Спящий узел не будится. Узел `masque-client`
 /// (тип — по работающему конфигу) отвечает состоянием туннеля.
-Future<DebugResponse> _status(DebugRequest req) async {
-  final tag = req.requiredQuery('tag');
+Future<DebugResponse> _status(DebugRequest req, DebugContext ctx) async {
+  final tag = coreTag(ctx, req.requiredQuery('tag'));
   final running = await CcChannel.instance.getOutboundConfig(tag);
   if (running?.effective['type'] == kMasqueClientType) return _masqueStatus(tag);
   final CcWireGuardStatus s;

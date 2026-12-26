@@ -24,6 +24,13 @@
 - **The Servers list shows a group or a chain changed by the AI chat at once**, not
   after the screen is opened again. (RU: Список серверов сразу показывает группу или
   цепочку, изменённую AI-чатом, а не после повторного входа.)
+- **A new Direction starts with auto-selection, not with an old server.** The core
+  remembers the chosen server by name, so a Direction deleted and created again with the
+  same name took the former choice. (RU: Новое направление начинает с автовыбора, а не со
+  старого сервера. Ядро помнит выбранный сервер по имени, и направление, удалённое и
+  созданное снова с тем же именем, брало прежний выбор.)
+- **The AI chat finds a server whose name has double spaces.** (RU: AI-чат находит
+  сервер, в имени которого двойные пробелы.)
 - **WARP: a new WARP+ license key is applied** when another one was used before, and
   the app says if Cloudflare did not accept it. Fields of WARP over MASQUE left empty
   no longer take the values of the previous server. (RU: WARP: новый ключ лицензии

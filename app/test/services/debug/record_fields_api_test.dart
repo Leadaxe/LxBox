@@ -9,6 +9,8 @@ import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/_shared.dart'
+    show tagIgnoringSpaces;
 import 'package:lxbox/services/debug/handlers/chains.dart';
 import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
@@ -281,6 +283,15 @@ void main() {
         contains('only to a folder'));
     expect((await call('PATCH', '/subs/f1', {'replace': null}))['replace'],
         isNull);
+  });
+
+  test('имя сервера с другими пробелами — тот же сервер', () {
+    const tags = ['JUMP  DE | A', 'x y', 'x  y'];
+    expect(tagIgnoringSpaces(tags, 'JUMP DE | A'), 'JUMP  DE | A');
+    expect(tagIgnoringSpaces(tags, 'x y'), 'x y');
+    // Подходят двое или никто — имя как назвали, решает ядро.
+    expect(tagIgnoringSpaces(tags, 'x   y'), 'x   y');
+    expect(tagIgnoringSpaces(tags, 'none'), 'none');
   });
 
   test('Направление без подходящих серверов: причина в ответе', () async {

@@ -17,7 +17,7 @@ import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
 import '_body.dart';
-import '_shared.dart' show fieldBool, fieldString;
+import '_shared.dart' show coreTag, fieldBool, fieldString;
 import 'net_tools.dart';
 
 /// Замеры дольше обычного запроса.
@@ -47,9 +47,9 @@ Future<DebugResponse> diagnosticsHandler(
   final Future<Map<String, Object?>> Function(DebugRequest) run =
       switch (req.path) {
     '/diagnostics/targets' => _targets,
-    '/diagnostics/url-check' => _urlCheck,
-    '/diagnostics/stun' => _stun,
-    '/diagnostics/network-quality' => _networkQuality,
+    '/diagnostics/url-check' => (r) => _urlCheck(r, ctx),
+    '/diagnostics/stun' => (r) => _stun(r, ctx),
+    '/diagnostics/network-quality' => (r) => _networkQuality(r, ctx),
     '/diagnostics/speed-test' => _speedTest,
     '/diagnostics/route' => (r) => _route(r, ctx),
     '/diagnostics/time' => (r) => netToolTime(r, ctx),
@@ -102,7 +102,8 @@ const _depths = {
   'dns': ConnectionTestDepth.dns,
 };
 
-Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
+Future<Map<String, Object?>> _urlCheck(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req,
       const {'url', 'app', 'depth', 'fresh', 'headers', 'exit', 'max_bytes', 'udp'});
   final link = normalizeCheckUrl(_text(body, 'url'));
@@ -111,7 +112,7 @@ Future<Map<String, Object?>> _urlCheck(DebugRequest req) async {
   if (depth == null) {
     throw BadRequest('depth: one of ${_depths.keys.join(', ')}');
   }
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   if (exit.isNotEmpty &&
       (depth != ConnectionTestDepth.http ||
           body.containsKey('app') ||
@@ -275,11 +276,12 @@ Map<String, Object?> _attrs(List<TestAttr> attrs) {
   return {'attrs': out};
 }
 
-Future<Map<String, Object?>> _stun(DebugRequest req) async {
+Future<Map<String, Object?>> _stun(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'server', 'exit'});
   final server = _text(body, 'server', kDefaultStunServer);
   if (!validStunServer(server)) throw const BadRequest('server: host:port');
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   await _needVpn();
   final cc = CcChannel.instance;
   final stages = <int, TestStage>{};
@@ -308,7 +310,8 @@ Future<Map<String, Object?>> _stun(DebugRequest req) async {
   };
 }
 
-Future<Map<String, Object?>> _networkQuality(DebugRequest req) async {
+Future<Map<String, Object?>> _networkQuality(
+    DebugRequest req, DebugContext ctx) async {
   final body = strictBody(req, const {'config', 'exit'});
   final config = _text(body, 'config',
       (await DiagnosticTargets.load()).networkQualityConfigs.first.value);
@@ -316,7 +319,7 @@ Future<Map<String, Object?>> _networkQuality(DebugRequest req) async {
     throw const BadRequest('config: an https URL');
   }
   await _needVpn();
-  final exit = _text(body, 'exit');
+  final exit = coreTag(ctx, _text(body, 'exit'));
   final r = await CcChannel.instance
       .networkQualityTest(configUrl: config, tag: exit);
   return {

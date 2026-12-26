@@ -478,3 +478,22 @@ Map<NodeRecordFlag, bool> fieldNodeFlags(
   }
   return out;
 }
+
+/// Имя сервера или группы из запроса [name] — тегом работающего конфига.
+/// Модель сжимает двойные пробелы имён провайдера: нет точного тега — берётся
+/// единственный, который отличается только пробелами.
+String coreTag(DebugContext ctx, String name) => tagIgnoringSpaces(
+    ctx.home?.state.activeModel.byTag.keys ?? const [], name);
+
+/// [name] из [tags]: буква в букву, иначе единственный с другими пробелами;
+/// не нашёлся — как назвали.
+String tagIgnoringSpaces(Iterable<String> tags, String name) {
+  if (name.isEmpty || tags.contains(name)) return name;
+  String flat(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ');
+  final asked = flat(name);
+  final fit = [
+    for (final t in tags)
+      if (flat(t) == asked) t,
+  ];
+  return fit.length == 1 ? fit.single : name;
+}
