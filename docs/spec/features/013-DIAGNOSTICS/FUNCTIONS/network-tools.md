@@ -30,8 +30,10 @@ The Diagnostics section is a list of tools in three blocks: Site, Network, Keys 
 - "Which server opens it" checks 20 servers at most, 3 at a time; Stop keeps what is ready.
 - Different DNS answers are not called tampering without a clear sign.
 - A set that was not read in full is named "not checked", never "no".
-- New keys are stored nowhere.
-- The screen names who receives the address.
+- The key screens store nothing; a key made in the AI chat is kept in that conversation.
+- With the VPN on, the screens that also ask the phone's network say so before the
+  check: the operator will see the name of the site. The Debug API and the assistant do
+  not ask past the VPN unless told to (`system`, `direct`).
 
 ## Boundaries
 

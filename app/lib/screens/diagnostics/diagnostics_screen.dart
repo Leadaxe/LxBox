@@ -136,7 +136,7 @@ class DiagnosticsScreen extends StatelessWidget {
         DiagnosticsTool.pathMtu => const PathMtuTab(),
         DiagnosticsTool.exits => ExitsTool(homeController: homeController),
         DiagnosticsTool.ruleSets => RuleSetsTool(homeController: homeController),
-        DiagnosticsTool.dns => const DnsTool(),
+        DiagnosticsTool.dns => DnsTool(homeController: homeController),
         DiagnosticsTool.time => const TimeTool(),
         DiagnosticsTool.wireguardKeys => const WireguardKeysTool(),
         DiagnosticsTool.uuid => const UuidTool(),

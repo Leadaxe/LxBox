@@ -137,7 +137,9 @@ class ExitScan {
 
   final List<String> exits;
   final ExitCheck check;
-  final Future<ExitCheckResult> Function() checkDirect;
+
+  /// `null` — напрямую не проверять.
+  final Future<ExitCheckResult> Function()? checkDirect;
   final int limit;
   final Duration? wait;
   final int parallel;
@@ -153,7 +155,8 @@ class ExitScan {
   }
 
   Future<ExitScanResult> run() async {
-    final queue = <String?>[null, ...exits.take(limit)];
+    final askDirect = checkDirect;
+    final queue = <String?>[if (askDirect != null) null, ...exits.take(limit)];
     final asked = queue.length;
     final done = <ExitCheckResult>[];
     ExitCheckResult? direct;
@@ -186,7 +189,7 @@ class ExitScan {
         ExitCheckResult r;
         while (true) {
           try {
-            r = exit == null ? await checkDirect() : await check(exit);
+            r = exit == null ? await askDirect!() : await check(exit);
           } catch (e) {
             r = ExitCheckResult(exit ?? '', outcome: 'failed', error: '$e');
           }

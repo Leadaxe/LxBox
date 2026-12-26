@@ -97,10 +97,20 @@ address check, it is not a tool of its own.
 
 ### Who receives the address
 
-The Debug API help names the receiver: NTP servers of Cloudflare, Google and
-pool.ntp.org and the sites of Cloudflare, Google and Yandex (time); the network's
-DNS, the core's DNS and the chosen server, Cloudflare by default (DNS); the
-registry of the zone or network (WHOIS).
+| Request | With the VPN on |
+|---|---|
+| DNS of the phone's network (`SystemDnsProbe`), "Directly" of the exit scan | always past the VPN |
+| the core's DNS, checks through the servers, `MatchRoute` | by the core, as its rules say |
+| the chosen DNS server, WHOIS and RDAP, the time, the certificate probe | the app's own traffic: through the VPN and the core's rules. L×Box left out of the VPN by the list of apps, or the proxy mode without a tunnel — past it |
+
+- The screens that ask past the VPN say it before the check: the operator will see
+  the name of the site. With the VPN off there is no such line.
+- Debug API and the assistant: with the VPN on nothing goes past it by default. The
+  untouched part has `outcome: not_asked` and empty fields; `system: true` (dns) and
+  `direct: true` (exits) ask for it. Without `system` an app outside the VPN does not
+  open the certificate probe either, its SNI names the site.
+- Rule sets: the addresses of a domain are asked only when a set has IP conditions
+  and does not hold the name itself; with the VPN on the core's DNS answers.
 
 ### Assistant
 

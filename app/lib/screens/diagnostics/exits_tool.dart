@@ -187,6 +187,7 @@ class _ExitsToolState extends State<ExitsTool> {
             onTap: running || !up ? null : _pickGroup,
           ),
         ]),
+        if (up) const PastVpnNote(),
         if (r != null || running) ...[
           if (r != null && r.opened > 0)
             ToolVerdict(

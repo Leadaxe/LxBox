@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
 
 import '../../config/consts.dart' show kDirectOutboundTag;
 import '../../models/config_node.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
+import '../../vpn/platform_channels.dart';
 import '../selector_info.dart';
 import '../subscription/user_agent.dart';
 import 'dns_lookup.dart';
@@ -34,6 +36,44 @@ Future<Set<String>?> _setsByCore(NetTarget target) async {
       : {for (final t in m['rule_sets'] as List? ?? const []) '$t'};
 }
 
+/// Адреса [domain] от DNS ядра: при включённом VPN имя не уходит мимо него.
+/// Одни адреса FakeIP — настоящие спрашиваются у сервера по умолчанию (DoH).
+Future<List<InternetAddress>> _addressesByCore(
+    String domain, List<String> fakeRanges) async {
+  final m = await CcChannel.instance.matchRoute(domain);
+  final all = [
+    for (final a in m['addresses'] as List? ?? const [])
+      ?InternetAddress.tryParse('$a'),
+  ];
+  if (all.isEmpty) {
+    final why = '${m['dns_error'] ?? ''}';
+    throw SocketException(why.isEmpty ? '${m['error'] ?? 'no addresses'}' : why);
+  }
+  final real = [
+    for (final a in all)
+      if (!fakeRanges.any((r) => ipInCidr(a, r))) a,
+  ];
+  return real.isNotEmpty ? real : resolveByDefaultServer(domain);
+}
+
+/// Свой трафик L×Box идёт мимо VPN, хотя VPN включён: приложение исключено
+/// списком «приложения через VPN» или туннеля нет вовсе (режим прокси).
+bool appOutsideVpn(Map<String, dynamic> config) {
+  final inbounds = config['inbounds'];
+  for (final i in inbounds is List ? inbounds : const []) {
+    if (i is! Map || i['type'] != 'tun') continue;
+    bool has(String key) => switch (i[key]) {
+          final List l => l.contains(PlatformChannels.packageName),
+          final String s => s == PlatformChannels.packageName,
+          _ => false,
+        };
+    final only = i['include_package'];
+    final listed = only is String ? only.isNotEmpty : only is List && only.isNotEmpty;
+    return listed && !has('include_package') || has('exclude_package');
+  }
+  return true;
+}
+
 /// В каких наборах лежит [target]. Сверяются файлы: только они говорят, имя
 /// совпало или адрес и нет ли у набора других условий; `MatchRoute` ядра
 /// отвечает за набор, который целиком не прочесть.
@@ -43,7 +83,9 @@ Future<RuleSetSearchResult> findRuleSets(
   return searchRuleSets(
     target,
     await collectRuleSets(config: config),
-    resolve: (d) => resolveRealAddresses(d, fakeIpRanges(config)),
+    resolve: (d) => up
+        ? _addressesByCore(d, fakeIpRanges(config))
+        : resolveRealAddresses(d, fakeIpRanges(config)),
     askCore: up ? _setsByCore : null,
   );
 }
@@ -120,21 +162,25 @@ Future<ExitCheckResult> _checkByCore(String url, String exit) async =>
           timeout: kExitCheckTimeout),
     );
 
-/// Обход [exits] для [url]. VPN выключен — только напрямую.
+/// Обход [exits] для [url]. VPN выключен — только напрямую. [direct] `false` —
+/// мимо VPN ничего не идёт.
 ExitScan exitScan(
   String url,
   List<String> exits, {
   required bool vpnUp,
   int limit = kExitScanLimit,
   Duration? wait,
+  bool direct = true,
   void Function(ExitScanResult partial)? onProgress,
 }) =>
     ExitScan(
       exits: vpnUp ? exits : const [],
       check: (tag) => _checkByCore(url, tag),
-      checkDirect: () => vpnUp
-          ? _checkByCore(url, kDirectOutboundTag)
-          : checkDirectWithoutCore(url),
+      checkDirect: !direct
+          ? null
+          : () => vpnUp
+              ? _checkByCore(url, kDirectOutboundTag)
+              : checkDirectWithoutCore(url),
       limit: limit,
       wait: wait,
       onProgress: onProgress,

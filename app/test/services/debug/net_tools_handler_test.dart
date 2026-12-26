@@ -13,6 +13,7 @@ import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/server.dart';
 import 'package:lxbox/services/diagnostics/exact_time.dart';
+import 'package:lxbox/services/diagnostics/tool_runs.dart' show appOutsideVpn;
 import 'package:lxbox/vpn/platform_channels.dart';
 
 import '../../parser/engine_test_setup.dart';
@@ -144,7 +145,13 @@ void main() {
     ]);
     expect(r['summary'],
         {'total': 2, 'checked': 2, 'opened': 1, 'refused': 0, 'failed': 1, 'not_checked': 0});
-    expect((r['direct'] as Map)['http_status'], 200);
+    expect(r['direct'], {
+      'outcome': 'not_asked', 'failed_stage': '', 'error': '',
+      'http_status': null, 'elapsed_ms': null, //
+    });
+    final asked = await call('POST', 'exits',
+        body: {'url': 'x.com', 'exits': ['a'], 'direct': true});
+    expect((asked['direct'] as Map)['http_status'], 200);
     // Ядру — только сами проверки: ни выбора, ни замера группы.
     expect(calls.toSet().difference({'getVpnStatus', 'ccConnectionTestOnce'}),
         isEmpty);
@@ -191,6 +198,33 @@ void main() {
     expect([r['kind'], r['dns_error']], ['ip', '']);
   });
 
+  test('dns: при включённом VPN сеть телефона — только по просьбе', () async {
+    native['systemDnsQuery'] = (_) => {'server': 's', 'error': 'x'};
+    Map system(Map r) => (r['answers'] as List).first as Map;
+    final body = {'name': 'x.com', 'types': ['MX'], 'server': '127.0.0.1:9'};
+    expect(system(await call('POST', 'dns', body: body)), {
+      'source': 'system', 'server': null, 'outcome': 'not_asked',
+      'elapsed_ms': null, 'intercepted': false, 'records': isEmpty,
+      'empty': isEmpty, 'failed': isEmpty, 'error': '', //
+    });
+    expect(calls, isNot(contains('systemDnsQuery')));
+    expect(system(await call('POST', 'dns', body: {...body, 'system': true}))['outcome'],
+        'failed');
+    native['getVpnStatus'] = (_) => 'Stopped';
+    expect(system(await call('POST', 'dns', body: body))['outcome'], 'failed');
+  });
+
+  test('L×Box вне VPN: список приложений или нет туннеля', () {
+    bool of(Map<String, Object?> tun) =>
+        appOutsideVpn({'inbounds': [{'type': 'tun', ...tun}]});
+    const own = 'com.leadaxe.lxbox';
+    expect([
+      of({}), of({'include_package': ['a']}), of({'include_package': ['a', own]}),
+      of({'exclude_package': ['a']}), of({'exclude_package': [own]}),
+      appOutsideVpn({'inbounds': [{'type': 'mixed'}]}),
+    ], [false, true, false, false, true, true]);
+  });
+
   test('неверные параметры — 400', () async {
     for (final (path, body) in <(String, Object)>[
       ('rule-sets', {'target': ''}),
@@ -198,6 +232,7 @@ void main() {
       ('dns', {'name': 'x.com', 'server': 'dns'}),
       ('whois', {'target': 'a b'}),
       ('exits', {'url': 'x.com', 'limit': 101}),
+      ('exits', {'url': 'x.com', 'direct': 'yes'}),
     ]) {
       await expectLater(call('POST', path, body: body),
           throwsA(isA<BadRequest>()), reason: '$path $body');

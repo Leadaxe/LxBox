@@ -137,6 +137,16 @@ void main() {
     expect((await run(null)).skipped.single.reason, RuleSetSkipReason.tooLarge);
   });
 
+  test('DNS не спрашивается, когда ответ есть без адресов', () async {
+    final r = await searchRuleSets(NetTarget.parse('a.com')!, [
+      RuleSetSource('names', inline: '{"rules":[{"domain":["b.com"]}]}'),
+      RuleSetSource('both',
+          inline: '{"rules":[{"domain":["a.com"]},{"ip_cidr":["10.0.0.0/8"]}]}'),
+    ], resolve: (_) => throw StateError('no'));
+    expect([[for (final m in r.matches) m.set.name], r.checked, r.dnsError],
+        [['both'], 2, '']);
+  });
+
   test('для IP DNS не спрашивается', () async {
     final r = await searchRuleSets(NetTarget.parse('142.250.0.1')!, sources,
         read: read, resolve: (_) => throw StateError('no'));

@@ -220,6 +220,20 @@ class CopyButton extends StatelessWidget {
       );
 }
 
+/// Факт до нажатия: при включённом VPN инструмент спрашивает и сеть телефона.
+class PastVpnNote extends StatelessWidget {
+  const PastVpnNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        child: BlockHint(
+            getLocalText.s(
+                "The request goes past the VPN too: your operator will see the name of the site"),
+            maxLines: 5),
+      );
+}
+
 /// Отказ или ошибка сайта словами; `null` — сайт открылся.
 String? siteRefusalText(int httpStatus) => switch (siteReplyOf(httpStatus)) {
       SiteReply.refused => getLocalText.s("The site refused: %d", httpStatus),

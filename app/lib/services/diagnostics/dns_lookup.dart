@@ -26,7 +26,8 @@ enum DnsOutcome {
   timeout('timeout'),
   busy('busy'),
   vpnOff('vpn_off'),
-  unsupported('unsupported');
+  unsupported('unsupported'),
+  notAsked('not_asked');
 
   const DnsOutcome(this.wire);
   final String wire;
@@ -310,26 +311,34 @@ class DnsLookupResult {
   final List<DnsSign> signs;
 }
 
-/// Полный запрос. [target] — домен или IP (тогда обратная запись).
+/// Полный запрос. [target] — домен или IP (тогда обратная запись). [askSystem]
+/// `false` — сеть телефона не спрашивается; [checkCertificates] `false` — к
+/// адресам, которые расходятся, приложение не подключается.
 Future<DnsLookupResult> lookupDns(
   NetTarget target, {
   List<String>? types,
   DnsServerAddress? server,
   required bool vpnUp,
   CcChannel? core,
+  bool askSystem = true,
+  bool checkCertificates = true,
   CertificateProbe probe = wrongCertificateAt,
 }) async {
   final name = target.isIp ? reverseDnsName(target.ip!) : target.value;
   final want = types ?? (target.isIp ? const ['PTR'] : kDnsLookupTypes);
   final srv = server ?? DnsServerAddress.parse(kDefaultDnsServer)!;
   final answers = await Future.wait([
-    askSystemDns(name, want),
+    askSystem
+        ? askSystemDns(name, want)
+        : Future.value(const DnsSourceAnswer(DnsSource.system,
+            outcome: DnsOutcome.notAsked)),
     _askCore(name, want, vpnUp: vpnUp, core: core),
     collectDnsAnswer(
         DnsSource.server, want, (t) => askDnsServer(srv, name, t),
         server: srv.text, intercepted: vpnUp && srv.plain),
   ]);
-  final j = await judgeDnsAnswers(name, answers, probe: probe);
+  final j = await judgeDnsAnswers(name, answers,
+      probe: checkCertificates ? probe : (_, _) async => null);
   return DnsLookupResult(target.value, answers, j.verdict, j.signs);
 }
 
@@ -365,6 +374,11 @@ Future<List<InternetAddress>> resolveRealAddresses(
       if (!fakeRanges.any((r) => ipInCidr(a, r))) a,
   ];
   if (real.isNotEmpty || fakeRanges.isEmpty) return real;
+  return resolveByDefaultServer(domain);
+}
+
+/// Адреса домена от сервера по умолчанию (DoH): имя видит только он.
+Future<List<InternetAddress>> resolveByDefaultServer(String domain) async {
   final srv = DnsServerAddress.parse(kDefaultDnsServer)!;
   final a = await collectDnsAnswer(DnsSource.server, const ['A', 'AAAA'],
       (t) => askDnsServer(srv, domain, t));

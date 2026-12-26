@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../controllers/home_controller.dart';
 import '../../services/diagnostics/dns_lookup.dart';
 import '../../services/diagnostics/dns_message.dart';
 import '../../services/diagnostics/dns_server_query.dart';
@@ -16,7 +17,9 @@ import 'tool_parts.dart';
 
 /// Задача 822 — DNS и WHOIS: ответы трёх источников рядом и владелец.
 class DnsTool extends StatefulWidget {
-  const DnsTool({super.key});
+  const DnsTool({super.key, required this.homeController});
+
+  final HomeController homeController;
 
   @override
   State<DnsTool> createState() => _DnsToolState();
@@ -34,8 +37,19 @@ class _DnsToolState extends State<DnsTool> {
   int _run = 0;
   DnsSource? _open;
 
+  void _onHome() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.homeController.addListener(_onHome);
+  }
+
   @override
   void dispose() {
+    widget.homeController.removeListener(_onHome);
     _text.dispose();
     _server.dispose();
     super.dispose();
@@ -254,6 +268,7 @@ class _DnsToolState extends State<DnsTool> {
             onSubmitted: running ? null : _start,
           ),
         ]),
+        if (widget.homeController.state.tunnelUp) const PastVpnNote(),
         BlockMainButton(
           label: running ? getLocalText.s("Asking…") : getLocalText.s("Look up"),
           onPressed: running ? null : _start,
@@ -282,9 +297,6 @@ class _DnsToolState extends State<DnsTool> {
             BlockNote(getLocalText.s("Answered by %s.", w.server)),
           ],
         ],
-        const SizedBox(height: 12),
-        BlockNote(getLocalText.s(
-            "The name goes to the DNS of your network, to the DNS of the VPN, to the chosen server and to the registry of its zone.")),
       ],
     );
   }

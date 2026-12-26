@@ -5220,60 +5220,6 @@
   "Does not open through any server": {
     "value": "所有服务器都无法打开"
   },
-  "The site refused: %d": {
-    "value": "网站拒绝：%d"
-  },
-  "Site error: %d": {
-    "value": "网站错误：%d"
-  },
-  "Failed at the step “%s”": {
-    "value": "在“%s”步骤失败"
-  },
-  "Opens · HTTP %d · %d ms": {
-    "value": "可以打开 · HTTP %d · %d 毫秒"
-  },
-  "under 1 ms": {
-    "value": "不到 1 毫秒"
-  },
-  "from cache": {
-    "value": "来自缓存"
-  },
-  "the certificate did not pass the check": {
-    "value": "证书未通过验证"
-  },
-  "connection refused": {
-    "value": "连接被拒绝"
-  },
-  "the connection was reset": {
-    "value": "连接被重置"
-  },
-  "no answer in time": {
-    "value": "未及时响应"
-  },
-  "the network is unavailable": {
-    "value": "网络不可用"
-  },
-  "the name was not found": {
-    "value": "未找到该名称"
-  },
-  "the connection was closed": {
-    "value": "连接已关闭"
-  },
-  "Blocked by a rule": {
-    "value": "已被规则拦截"
-  },
-  "Blocked by the rule “%s”": {
-    "value": "已被规则「%s」拦截"
-  },
-  "%s B": {
-    "value": "%s B"
-  },
-  "%s KB": {
-    "value": "%s KB"
-  },
-  "%s MB": {
-    "value": "%s MB"
-  },
   "Opens through %d of %d, refused: %d": {
     "value": "%d / %d 个服务器可以打开，被拒绝：%d"
   },
@@ -5466,8 +5412,8 @@
   "Answered by %s.": {
     "value": "由 %s 响应。"
   },
-  "The name goes to the DNS of your network, to the DNS of the VPN, to the chosen server and to the registry of its zone.": {
-    "value": "该名称会发送给您网络的 DNS、VPN 的 DNS、所选服务器以及其域名区的注册机构。"
+  "The request goes past the VPN too: your operator will see the name of the site": {
+    "value": "请求也会绕过 VPN：您的运营商会看到网站名称"
   },
   "Keys and time": {
     "value": "密钥与时间"

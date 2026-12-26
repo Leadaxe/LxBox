@@ -155,7 +155,7 @@ Future<Map<String, Object?>> netToolRuleSets(
 
 Future<Map<String, Object?>> netToolDns(
     DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'name', 'types', 'server'});
+  final body = strictBody(req, const {'name', 'types', 'server', 'system'});
   final target = _target(body, 'name');
   List<String>? types;
   if (body['types'] case final raw?) {
@@ -171,8 +171,14 @@ Future<Map<String, Object?>> netToolDns(
   if (text.isNotEmpty && server == null) {
     throw const BadRequest('server: https://…, tls://host, IP or IP:port');
   }
+  final up = await toolsVpnUp();
+  final system = _pastVpn(body, 'system', vpnUp: up);
   final r = await lookupDns(target,
-      types: types, server: server, vpnUp: await toolsVpnUp());
+      types: types,
+      server: server,
+      vpnUp: up,
+      askSystem: system,
+      checkCertificates: system || !appOutsideVpn(_config(ctx)));
   return {
     'outcome': r.answers.any((a) => a.outcome == DnsOutcome.ok)
         ? 'ok'
@@ -247,6 +253,15 @@ int _int(Map<String, dynamic> body, String key, int fallback, int max) {
   return v;
 }
 
+/// Запрос мимо VPN: при включённом VPN — только если просят, имя сайта увидит
+/// оператор.
+bool _pastVpn(Map<String, dynamic> body, String key, {required bool vpnUp}) =>
+    switch (body[key]) {
+      null => !vpnUp,
+      final bool v => v,
+      _ => throw BadRequest('$key: true | false'),
+    };
+
 /// Серверы запроса: названные или вся группа.
 List<String> _exitsOf(HomeController home, String direction, Object? wanted) {
   final model = home.state.activeModel;
@@ -274,7 +289,8 @@ Map<String, Object?> _exit(ExitCheckResult r) => {
 Future<Map<String, Object?>> netToolExits(
     DebugRequest req, DebugContext ctx) async {
   final body =
-      strictBody(req, const {'url', 'direction', 'exits', 'limit', 'wait'});
+      strictBody(
+          req, const {'url', 'direction', 'exits', 'limit', 'wait', 'direct'});
   final url = _url(body);
   final limit = _int(body, 'limit', kExitScanLimit, kExitScanMaxLimit);
   final wait = _int(body, 'wait', 25, 60);
@@ -287,6 +303,7 @@ Future<Map<String, Object?>> netToolExits(
   }
   final exits = _exitsOf(home, direction, body['exits']);
   final up = await toolsVpnUp();
+  final direct = _pastVpn(body, 'direct', vpnUp: up);
   final r = await exitScan(
     url,
     exits,
@@ -296,6 +313,7 @@ Future<Map<String, Object?>> netToolExits(
         ? kExitScanMaxLimit
         : limit,
     wait: Duration(seconds: wait),
+    direct: direct,
   ).run();
   final left = up ? r.notChecked : exits;
   return {
@@ -303,7 +321,11 @@ Future<Map<String, Object?>> netToolExits(
     'url': url,
     'direction': direction,
     'complete': up && r.complete,
-    'direct': r.direct == null ? null : _exit(r.direct!),
+    'direct': !direct
+        ? _exit(const ExitCheckResult('', outcome: 'not_asked'))
+        : r.direct == null
+            ? null
+            : _exit(r.direct!),
     'results': [
       for (final x in r.results) {'exit': x.exit, ..._exit(x)},
     ],

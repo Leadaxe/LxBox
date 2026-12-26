@@ -2034,9 +2034,9 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 | `GET /diagnostics/time?server=` | — | часы телефона и точное время: `{offset_ms, precision_ms, source, within_limit, advice}` |
 | `POST /diagnostics/keys` | `{kind: wireguard\|uuid, private_key?}` | `{private_key, public_key}`, `{public_key}` или `{uuid}`; нигде не сохраняется |
 | `POST /diagnostics/rule-sets` | `{target}` | наборы правил, где лежит домен или IP: `{matches, checked, not_checked, dns_error}` |
-| `POST /diagnostics/dns` | `{name, types?, server?}` | ответы сети телефона, ядра и выбранного сервера: `{answers, verdict, signs}` |
+| `POST /diagnostics/dns` | `{name, types?, server?, system?}` | ответы сети телефона, ядра и выбранного сервера: `{answers, verdict, signs}` |
 | `POST /diagnostics/whois` | `{target}` | владелец, регистратор, даты; для IP — владелец, сеть, страна |
-| `POST /diagnostics/exits` | `{url, direction?, exits?, limit?, wait?}` | через какой сервер адрес открывается: `{direct, results, summary, not_checked, complete}` |
+| `POST /diagnostics/exits` | `{url, direction?, exits?, limit?, wait?, direct?}` | через какой сервер адрес открывается: `{direct, results, summary, not_checked, complete}` |
 
 - `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
   выход, без соединения, `dns` — какой сервер ответил и что.
@@ -2061,6 +2061,10 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
   `incomplete`. `intercepted` — запрос на порт 53 при включённом VPN: ответить
   могло ядро. Имя получают все три источника, выбранный сервер по умолчанию —
   Cloudflare.
+- При включённом VPN мимо него ничего не идёт, пока не попросить: сеть телефона в
+  `dns` — `system: true`, прямая попытка в `exits` — `direct: true`; тогда имя сайта
+  увидит оператор. Не спрошенное — объект с `outcome: not_asked` и пустыми полями. При
+  выключенном VPN оба включены.
 - WHOIS: домен или IP уходит реестру его зоны (`server`).
 - Обход: по умолчанию 20 серверов выбранной группы, 25 с, по 3 разом, несколько
   килобайт на сервер. Выбор серверов не меняется; `ok` — сайт ответил по HTTP,

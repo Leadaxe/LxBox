@@ -80,30 +80,33 @@ Future<RuleSetSearchResult> searchRuleSets(
   RuleSetReader read = _readByCore,
   Future<Set<String>?> Function(NetTarget target)? askCore,
 }) async {
-  var ips = const <InternetAddress>[];
   var dnsError = '';
-  if (!target.isIp) {
-    try {
-      ips = await resolve(target.value);
-    } catch (e) {
-      dnsError = switch (e) {
-        SocketException(:final osError?) => osError.message,
-        SocketException(:final message) => message,
-        _ => 'DNS did not answer',
-      };
+  // Адреса домена спрашиваются, только когда без них ответа набора нет.
+  List<NetTarget>? asked;
+  Future<List<NetTarget>> withAddresses() async {
+    if (asked case final done?) return done;
+    var ips = const <InternetAddress>[];
+    if (!target.isIp) {
+      try {
+        ips = await resolve(target.value);
+      } catch (e) {
+        dnsError = switch (e) {
+          SocketException(:final osError?) => osError.message,
+          SocketException(:final message) => message,
+          _ => 'DNS did not answer',
+        };
+      }
     }
+    return asked = [target, for (final a in ips) NetTarget(a.address, ip: a)];
   }
-  final targets = [
-    target,
-    for (final a in ips) NetTarget(a.address, ip: a),
-  ];
+
   final live = <String, Set<String>?>{};
   // Набор прочитан не целиком: лежит ли в нём адрес, знает ядро.
   Future<(bool known, NetTarget? hit)> byCore(RuleSetSource s) async {
     final tag = s.liveTag;
     if (askCore == null || tag == null) return (false, null);
     // Домен ядро сверяет вместе с его адресами: сначала сами адреса.
-    for (final t in targets.reversed) {
+    for (final t in (await withAddresses()).reversed) {
       if (!live.containsKey(t.value)) live[t.value] = await askCore(t);
       final tags = live[t.value];
       if (tags == null) return (false, null);
@@ -130,9 +133,16 @@ Future<RuleSetSearchResult> searchRuleSets(
         continue;
       }
     }
-    final List<RuleSetVerdict> verdicts;
+    var targets = [target];
+    List<RuleSetVerdict> verdicts;
     try {
       verdicts = await _verdicts(json, targets);
+      if (verdicts.single != RuleSetVerdict.yes &&
+          (json.contains('"ip_cidr') ||
+              verdicts.single == RuleSetVerdict.tooLarge)) {
+        targets = await withAddresses();
+        if (targets.length > 1) verdicts = await _verdicts(json, targets);
+      }
     } catch (_) {
       skip(RuleSetSkipReason.unreadable);
       continue;
