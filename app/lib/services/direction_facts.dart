@@ -1,11 +1,43 @@
 import '../models/direction.dart';
 import '../models/home_state.dart';
+import '../models/server_list.dart';
+import 'builder/direction_pool_preview.dart';
 import 'settings_storage.dart';
+import 'tag_resolver.dart';
 
 /// Поля [directionFacts]: правкой не меняются.
 const kDirectionFacts = {
   'exit_count', 'exits_from', 'exits', 'config_stale', 'auto_selected',
+  'servers_match', 'warning',
 };
+
+/// Сколько серверов подходит Направлению [d] по нынешним настройкам — до
+/// сборки, тем же расчётом, что счётчик на его экране. Ни одного — `warning` с
+/// причиной: серверы папки, показанной одной группой, видны под её именем.
+Future<Map<String, Object?>> directionMatch(
+    Direction d, List<ServerList> lists) async {
+  final pool = await directionPoolPreview(lists);
+  final fit = d.filterNodeTags(pool);
+  if (fit.isNotEmpty || d.nodeFilter.isEmpty) {
+    return {'servers_match': fit.length};
+  }
+  final hidden = [
+    for (final l in lists)
+      if (l.enabled && l.replace != null)
+        for (final n in l.nodes)
+          if (d.filterNodeTags(
+              [TagResolver.displayTag(l.tagPrefix, n.tag)]).isNotEmpty)
+            '"${n.tag}" is inside "${l.name}", which Directions see as one '
+                'group "${l.replace!.tag}": filter by that name, or show its '
+                'servers with PATCH /subs/${l.id} {"replace": null}',
+  ];
+  return {
+    'servers_match': 0,
+    'warning': 'no server fits node_filter, so this Direction has no servers '
+        'and its traffic does not go through a VPN server. '
+        '${hidden.isEmpty ? 'Names it can take, for example: ${pool.take(10).join(', ')}' : hidden.take(3).join('; ')}',
+  };
+}
 
 /// Что о Направлении известно сверх настроек: какие у него выходы и выбран ли
 /// автоузел. Имена полей — общие с лаунчером.

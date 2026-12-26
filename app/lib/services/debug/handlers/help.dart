@@ -258,7 +258,9 @@ POST /warp/quick                               (transport, SNI, address and port
                                                   diagnosis?,attempt?}], transports:[{name,registered,tested:[{index,
                                                   endpoint,domain,result:answered|silent|error,delay_ms?,message?}],
                                                   kept,kept_tag?,summary}], outcome:ready|partly_ready|no_working_server|
-                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?}
+                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?,
+                                                 folder_id?, shown_as_group?, note?}. shown_as_group: Directions see the
+                                                 folder as one server with that name, not the servers inside
 
 === Rules CRUD (custom routing rules, spec 030) ===
 
@@ -491,6 +493,9 @@ other → 500; the code is the first word of error.message. App routing changes 
 === Directions CRUD (routing directions) ===
 
 GET    /directions                               List directions (storage shape, snake_case) + read-only facts:
+                                                 (POST, and PATCH of node_filter, also answer servers_match = how
+                                                 many servers fit by the present settings, before a build, and
+                                                 warning with the reason when none does)
                                                  exit_count, exits (tags, up to 50; up to 1000 for one
                                                  direction) and exits_from: core = the running core, config =
                                                  the last built config (VPN off); null = not known: the

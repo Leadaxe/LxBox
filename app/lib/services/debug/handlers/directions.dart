@@ -158,6 +158,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    ...await _match(ch, ctx),
     ...extras,
   }, status: 201);
 }
@@ -203,8 +204,18 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    // Подбор серверов считается заново, только если его меняли.
+    if (body.containsKey('node_filter') ||
+        body.containsKey('node_filter_invert'))
+      ...await _match(next, ctx),
     ...extras,
   });
+}
+
+Future<Map<String, Object?>> _match(Direction d, DebugContext ctx) async {
+  final sub = ctx.registry.sub;
+  if (sub == null) return const {};
+  return directionMatch(d, [for (final e in sub.entries) e.list]);
 }
 
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {

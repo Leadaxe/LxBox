@@ -314,6 +314,16 @@ Future<DebugResponse> _switchNode(DebugRequest req, DebugContext ctx) async {
       }
       if (!home.state.tunnelUp) throw const Conflict('tunnel not connected');
       if (!await home.selectInGroup(group, tag)) {
+        final members = home.state.ccGroups
+            .where((g) => g.tag == group && g.itemsComplete)
+            .firstOrNull
+            ?.items
+            .map((i) => i.tag);
+        if (members != null && !members.contains(tag)) {
+          throw NotFound('"$tag" is not in "$group": the name goes letter for '
+              'letter, spaces too, see exits in GET /directions/{tag}; '
+              'POST /assistant/exit also takes the name as it shows it');
+        }
         throw Conflict('node switch failed: "$tag" in "$group"');
       }
       return _ok('switch-node', {'tag': tag, 'group': group});

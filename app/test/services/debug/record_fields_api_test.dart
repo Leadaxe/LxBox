@@ -10,6 +10,7 @@ import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/chains.dart';
+import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
 import 'package:lxbox/services/debug/handlers/groups.dart';
 import 'package:lxbox/services/debug/handlers/nodes.dart';
@@ -139,6 +140,7 @@ void main() {
       'subs' => subsHandler,
       'folders' => foldersHandler,
       'chains' => chainsHandler,
+      'directions' => directionsHandler,
       'nodes' => nodesHandler,
       'rules' => rulesHandler,
       _ => settingsHandler,
@@ -270,6 +272,29 @@ void main() {
         contains('only to a folder'));
     expect((await call('PATCH', '/subs/f1', {'replace': null}))['replace'],
         isNull);
+  });
+
+  test('Направление без подходящих серверов: причина в ответе', () async {
+    final ok = await call('POST', '/directions',
+        {'tag': 'one', 'label': 'One', 'node_filter': '^m-de\$'});
+    expect(ok['servers_match'], 1);
+    expect((ok as Map).containsKey('warning'), isFalse);
+    // Папка одной группой: её серверы видны под именем группы.
+    await call('PATCH', '/subs/f1', {'replace': {'mode': 'auto', 'tag': 'EU'}});
+    final none =
+        await call('PATCH', '/directions/one', {'node_filter': '^m-de\$'});
+    expect(none['servers_match'], 0);
+    expect(none['warning'], contains('one group "EU"'));
+    expect(none['warning'], contains('/subs/f1 {"replace": null}'));
+    // Прочитанное, с ответом записи вместе, принимается обратно.
+    final eu = await call(
+        'PATCH', '/directions/one', {...none as Map, 'node_filter': '^EU\$'});
+    expect(eu['servers_match'], 1);
+    final typo =
+        await call('PATCH', '/directions/one', {'node_filter': 'nope'});
+    expect(typo['warning'], contains('for example'));
+    expect((await call('PATCH', '/directions/one', {'label': 'Two'}) as Map)
+        .containsKey('servers_match'), isFalse);
   });
 
   test('переключатели узла: сервер, член папки, чужой протокол', () async {

@@ -8,6 +8,15 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The AI chat and the Debug API say at once that a Direction has no servers.** The
+  answer to a change names how many servers fit the filter and, when none does, why:
+  for example, the servers are in a folder shown as one group. (RU: AI-чат и Debug API
+  сразу узнают, что у направления нет серверов. Ответ на изменение говорит, сколько
+  серверов подошло под фильтр, а если ни одного, то почему: например, они в папке,
+  показанной одной группой.)
+
 ## [2.27.2] — 2026-12-26
 
 ### Added

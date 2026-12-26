@@ -67,7 +67,20 @@ Future<DebugResponse> warpQuickHandler(
   _lastFolderId = flow.folderId;
   final blocked = state.outcome == QuickOutcomeKind.vpnRunning ||
       state.outcome == QuickOutcomeKind.otherVpn;
-  final json = {'ok': !blocked, ...state.toJson()};
+  // Направление видит папку по имени группы, а не её серверы.
+  final folder = sub.entries.where((e) => e.id == flow.folderId).firstOrNull;
+  final group = folder?.list.replace?.tag;
+  final json = {
+    'ok': !blocked,
+    ...state.toJson(),
+    if (folder != null) 'folder_id': folder.id,
+    if (folder != null && group != null) ...{
+      'shown_as_group': group,
+      'note': 'Directions see this folder as one server, the group "$group": '
+          'use that name in node_filter. To choose its servers one by one: '
+          'PATCH /subs/${folder.id} {"replace": null}',
+    },
+  };
   if (blocked) {
     return JsonResponse(json, status: 409);
   }
