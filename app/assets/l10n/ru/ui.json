@@ -648,6 +648,23 @@
   "1 server": {
     "value": "1 сервер"
   },
+  "1 chain disabled": {
+    "value": "Отключено цепочек: 1"
+  },
+  "%d chains disabled": {
+    "value": {
+      "one": "Отключено цепочек: %d",
+      "few": "Отключено цепочек: %d",
+      "many": "Отключено цепочек: %d",
+      "other": "Отключено цепочек: %d"
+    }
+  },
+  "The core rejected the chain, so it was turned off to let the VPN start: %s": {
+    "value": "Ядро не приняло цепочку — она выключена, чтобы VPN смог запуститься: %s"
+  },
+  "The core rejected the chain, so it was turned off to apply the new settings: %s": {
+    "value": "Ядро не приняло цепочку — она выключена, чтобы применить новые настройки: %s"
+  },
   "1 server disabled": {
     "value": "Отключено серверов: 1"
   },

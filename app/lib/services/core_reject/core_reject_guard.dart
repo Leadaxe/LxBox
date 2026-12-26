@@ -106,6 +106,9 @@ final class DisabledNode {
   /// Источник и ключ узла в хранилище (§503); `null` у старых прогонов.
   final CoreRejectNodeRef? ref;
 
+  /// Выключена цепочка, а не сервер.
+  bool get isChain => ref?.sourceId == kRejectedChainSource;
+
   Map<String, dynamic> toJson() => {
     'tag': tag,
     'reason': reason,

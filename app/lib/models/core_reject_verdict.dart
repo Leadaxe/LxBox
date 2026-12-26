@@ -34,6 +34,9 @@ const kCoreRejectedSourceParam = 'source_id';
 /// одиночного сервера / члена папки.
 const kCoreRejectedNodeKeyParam = 'node_key';
 
+/// [CoreRejectNodeRef.sourceId] цепочки: своего источника у неё нет, ключ — тег.
+const kRejectedChainSource = 'chain';
+
 /// Идентичность узла, сохранённая в вердикте страховки (§503).
 final class CoreRejectNodeRef {
   const CoreRejectNodeRef({required this.sourceId, required this.nodeKey});

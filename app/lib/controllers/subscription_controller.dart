@@ -2587,7 +2587,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       String tag, String reason) async {
     if (!await SettingsStorage.rejectChain(tag, reason)) return null;
     notifyListeners();
-    return CoreRejectNodeRef(sourceId: 'chain', nodeKey: tag);
+    return CoreRejectNodeRef(sourceId: kRejectedChainSource, nodeKey: tag);
   }
 
   /// §503 — узел из листа страховки по идентичности вердикта, не по карте

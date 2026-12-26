@@ -155,7 +155,7 @@ List<AppBanner> activeBanners(
   if (coreRejected.isNotEmpty) {
     out.add(AppBanner(
       key: 'core_rejected',
-      title: coreRejectBannerTitle(coreRejected.length),
+      title: coreRejectBannerTitle(coreRejected),
       message: coreRejectBannerText(coreRejected,
           restart: CoreRejectState.I.bannerOnRestart),
       icon: Icons.warning_amber_outlined,
