@@ -1008,12 +1008,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
       case 'speedtest':
         return DiagnosticsScreen(
           homeController: _controller,
-          initialTab: DiagnosticsTab.speedTest,
+          tool: DiagnosticsTool.speedTest,
         );
       case 'diagnostics':
         return DiagnosticsScreen(
           homeController: _controller,
-          initialTab: DiagnosticsTab.values[at],
+          tool: tab == null ? null : DiagnosticsTool.values[at],
         );
       case 'stats':
         // Как пункт drawer: без поднятого туннеля данных нет — кнопку прячем.

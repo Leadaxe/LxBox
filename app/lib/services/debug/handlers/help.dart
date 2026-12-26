@@ -876,6 +876,24 @@ POST /diagnostics/network-quality              Body {config?, exit?}: speed and 
 POST /diagnostics/speed-test                   Body {server?, streams?: 1..10, upload?}: → {ping_ms, download_mbps, upload_mbps,
                                                  exit}. ≤2 min, spends up to hundreds of MB. Works without the VPN too
                                                  Path MTU: POST /action/pathmtu
+GET  /diagnostics/time[?server=host]           Phone clock against exact time → {offset_ms (minus = the clock is behind), within_limit
+                                                 (under 30 s), source: ntp|https, advice}. Asks time.cloudflare.com, time.google.com,
+                                                 pool.ntp.org, then the sites of Cloudflare, Google and Yandex
+POST /diagnostics/keys                         Body {kind: wireguard|uuid, private_key?}: new keys, saved nowhere → {private_key,
+                                                 public_key} | {uuid}; with private_key → its public_key
+POST /diagnostics/rule-sets                    Body {target}: which rule sets hold a domain or an IP → matches:[{rule_set, matched_by:
+                                                 domain|ip, conditional (the set also asks for a port, app…), rules}], not_checked.
+                                                 A domain is also checked by its addresses: the phone's DNS is asked, for FakeIP — Cloudflare
+POST /diagnostics/dns                          Body {name, types?, server?}: answers of the phone's network past the VPN (system), of the
+                                                 core (core) and of server (https://, tls://, IP; Cloudflare by default) side by side.
+                                                 verdict: same|different (normal for big sites)|suspicious (see signs)|incomplete.
+                                                 The name goes to all three
+POST /diagnostics/whois                        Body {target}: owner, registrar, dates of a domain; owner, network, country of an IP.
+                                                 The name or IP goes to its registry (server in the answer)
+POST /diagnostics/exits                        Body {url, direction?, exits?, limit?: 1..100 (20), wait?: 1..60 s (25)}: opens the
+                                                 address directly and through each server; the choice of servers does not change →
+                                                 {direct, results:[{exit, outcome, failed_stage, http_status, elapsed_ms}], summary,
+                                                 not_checked}. A few KB per server
 
 === Connections, build problems, catalog ===
 
@@ -1315,6 +1333,12 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/speed-test', 'body': '{server?, streams?: 1..10, upload?: bool}', 'description': 'Speed Test → {ping_ms,download_mbps,upload_mbps,exit}; ≤2 min, up to hundreds of MB of traffic; works without the VPN'},
+    {'method': 'GET', 'path': '/diagnostics/time', 'params': {'server': 'own NTP server, host[:port]'}, 'description': 'Take it when servers refuse to connect for no clear reason, Shadowsocks 2022 first of all. Phone clock against exact time → {offset_ms (minus = behind),within_limit (under 30 s),source,advice}. Asks time.cloudflare.com, time.google.com, pool.ntp.org, then the sites of Cloudflare, Google and Yandex. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/keys', 'body': '{kind: wireguard|uuid, private_key?}', 'description': 'Take it when the person asks for a new key, UUID or WireGuard pair. New WireGuard pair or UUID, saved nowhere; with private_key → its public_key'},
+    {'method': 'POST', 'path': '/diagnostics/rule-sets', 'body': '{target: domain or IP}', 'description': 'Take it for «which list holds this site»; which rule wins — route. Which rule sets hold it and whose rules they are → {matches:[{rule_set,matched_by,ip,conditional,rules}],not_checked}. A domain is also checked by its addresses: asks the DNS of the phone, for FakeIP — Cloudflare. Works without the VPN'},
+    {'method': 'POST', 'path': '/diagnostics/dns', 'body': '{name, types?: [A,AAAA,CNAME,MX,TXT,NS,SOA,HTTPS,CAA,PTR], server?: https://… | tls://host | IP[:port]}', 'description': 'Take it for DNS records or for a suspicion that an answer was replaced. DNS answers side by side: system (the network, past the VPN), core (what apps get; A, AAAA, HTTPS), server (Cloudflare by default). verdict: same|different|suspicious|incomplete. The name goes to all three'},
+    {'method': 'POST', 'path': '/diagnostics/whois', 'body': '{target: domain or IP}', 'description': 'Take it for «whose site or address is this» and when a domain expires. Owner, registrar, dates; for an IP owner, network, country. The name or IP goes to its registry (server)'},
+    {'method': 'POST', 'path': '/diagnostics/exits', 'body': '{url, direction?, exits?: [tags], limit?: 1..100, wait?: 1..60}', 'description': 'Take it for «which server opens this site»; one path — url-check, server latency — /nodes/test. Opens the address directly and through each server, 3 at a time → {direct,results,summary,not_checked,complete}; the choice of servers does not change. Default: 20 servers of the selected group, 25 s'},
     // Connections, build problems, catalog
     {'method': 'GET', 'path': '/connections', 'params': {'q': 'substring', 'limit': '1..500 (default 100)'}, 'description': 'Live connections, newest first: {id,app,domain,destination,network,rule,chain,up,down,started_at}'},
     {'method': 'POST', 'path': '/connections/close', 'body': '{id} or {all: true}', 'description': 'Close one connection or all'},

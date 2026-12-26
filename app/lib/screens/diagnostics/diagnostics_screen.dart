@@ -2,74 +2,176 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../widgets/blocks.dart';
+import '../../widgets/safe_bottom.dart';
 import '../speed_test_screen.dart';
+import 'dns_tool.dart';
+import 'exits_tool.dart';
+import 'keys_tool.dart';
 import 'network_quality_tab.dart';
 import 'path_mtu_tab.dart';
+import 'rule_sets_tool.dart';
 import 'stun_tab.dart';
+import 'time_tool.dart';
 import 'url_check_tab.dart';
-import '../../widgets/focus_safe_tab_bar_view.dart';
 
-/// §687 — вкладки раздела Diagnostics в порядке показа.
-enum DiagnosticsTab { urlCheck, stun, networkQuality, speedTest, pathMtu }
+/// Инструменты раздела Diagnostics. Порядок — как у `kNudgeRouteTabs`
+/// (адреса `route:diagnostics/<имя>`), место на экране задаёт [_blocks].
+enum DiagnosticsTool {
+  urlCheck,
+  stun,
+  networkQuality,
+  speedTest,
+  pathMtu,
+  exits,
+  ruleSets,
+  dns,
+  time,
+  wireguardKeys,
+  uuid,
+}
 
-/// §687 — раздел Diagnostics: Address check | STUN [UDP] (§774) | Network Quality (§778) | Speed Test | Path MTU (§725). Вкладки держат
-/// состояние при переключении (идущий тест не обрывается).
+/// §687, задача 822 — раздел Diagnostics: список инструментов тремя блоками.
+/// С [tool] — сразу экран инструмента.
 class DiagnosticsScreen extends StatelessWidget {
-  const DiagnosticsScreen({
-    super.key,
-    required this.homeController,
-    this.initialTab = DiagnosticsTab.urlCheck,
-  });
+  const DiagnosticsScreen({super.key, required this.homeController, this.tool});
 
   final HomeController homeController;
-  final DiagnosticsTab initialTab;
+  final DiagnosticsTool? tool;
+
+  static List<(String, List<DiagnosticsTool>)> _blocks() => [
+        (
+          getLocalText.s("Site"),
+          const [
+            DiagnosticsTool.urlCheck,
+            DiagnosticsTool.exits,
+            DiagnosticsTool.ruleSets,
+            DiagnosticsTool.dns,
+          ],
+        ),
+        (
+          getLocalText.s("Network"),
+          const [
+            DiagnosticsTool.networkQuality,
+            DiagnosticsTool.speedTest,
+            DiagnosticsTool.stun,
+            DiagnosticsTool.pathMtu,
+          ],
+        ),
+        (
+          getLocalText.s("Keys and time"),
+          const [
+            DiagnosticsTool.time,
+            DiagnosticsTool.wireguardKeys,
+            DiagnosticsTool.uuid,
+          ],
+        ),
+      ];
+
+  static (IconData, String, String) _about(DiagnosticsTool t) => switch (t) {
+        DiagnosticsTool.urlCheck => (
+            Icons.web_asset,
+            getLocalText.s("Address check"),
+            getLocalText.s("Where a site or an app goes and whether it opens"),
+          ),
+        DiagnosticsTool.exits => (
+            Icons.dns_outlined,
+            getLocalText.s("Which server opens it"),
+            getLocalText.s("Tries the site through your servers"),
+          ),
+        DiagnosticsTool.ruleSets => (
+            Icons.list,
+            getLocalText.s("Which rule set holds it"),
+            getLocalText.s("Looks for the site in the downloaded lists"),
+          ),
+        DiagnosticsTool.dns => (
+            Icons.search,
+            getLocalText.s("DNS and WHOIS"),
+            getLocalText.s("DNS records and who owns the site"),
+          ),
+        DiagnosticsTool.networkQuality => (
+            Icons.network_check,
+            getLocalText.s("Network Quality"),
+            getLocalText.s("Latency and response under load"),
+          ),
+        DiagnosticsTool.speedTest => (
+            Icons.speed_outlined,
+            getLocalText.s("Speed Test"),
+            getLocalText.s("Download and upload"),
+          ),
+        DiagnosticsTool.stun => (
+            Icons.swap_vert,
+            getLocalText.s("NAT and UDP"),
+            getLocalText.s("STUN check: external address and NAT type"),
+          ),
+        DiagnosticsTool.pathMtu => (
+            Icons.straighten,
+            getLocalText.s("Packet size"),
+            getLocalText.s("Path MTU: the largest packet that gets through whole"),
+          ),
+        DiagnosticsTool.time => (
+            Icons.schedule,
+            getLocalText.s("Exact time"),
+            getLocalText.s("How far the phone clock is off"),
+          ),
+        DiagnosticsTool.wireguardKeys => (
+            Icons.key_outlined,
+            getLocalText.s("WireGuard keys"),
+            getLocalText.s("A new pair of keys"),
+          ),
+        DiagnosticsTool.uuid => (
+            Icons.pin_outlined,
+            'UUID', // l10n-exempt: a name
+            getLocalText.s("A new identifier"),
+          ),
+      };
+
+  Widget _toolBody(DiagnosticsTool t) => switch (t) {
+        DiagnosticsTool.urlCheck => UrlCheckTab(homeController: homeController),
+        DiagnosticsTool.stun => StunTab(homeController: homeController),
+        DiagnosticsTool.networkQuality =>
+          NetworkQualityTab(homeController: homeController),
+        DiagnosticsTool.speedTest =>
+          SpeedTestScreen(homeController: homeController, embedded: true),
+        DiagnosticsTool.pathMtu => const PathMtuTab(),
+        DiagnosticsTool.exits => ExitsTool(homeController: homeController),
+        DiagnosticsTool.ruleSets => RuleSetsTool(homeController: homeController),
+        DiagnosticsTool.dns => const DnsTool(),
+        DiagnosticsTool.time => const TimeTool(),
+        DiagnosticsTool.wireguardKeys => const WireguardKeysTool(),
+        DiagnosticsTool.uuid => const UuidTool(),
+      };
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: DiagnosticsTab.values.length,
-      initialIndex: initialTab.index,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(getLocalText.s("Diagnostics")),
-          // §778 — четыре вкладки не влезают даже на 411 dp: прокрутка,
-          // как у других экранов со многими вкладками.
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(
-                icon: const Icon(Icons.travel_explore),
-                text: getLocalText.s("Address check"),
-              ),
-              Tab(
-                icon: const Icon(Icons.swap_vert),
-                text: getLocalText.s("STUN [UDP]"),
-              ),
-              Tab(
-                icon: const Icon(Icons.network_check),
-                text: getLocalText.s("Network Quality"),
-              ),
-              Tab(
-                icon: const Icon(Icons.speed_outlined),
-                text: getLocalText.s("Speed Test"),
-              ),
-              Tab(
-                icon: const Icon(Icons.straighten),
-                text: getLocalText.s("Path MTU"),
-              ),
-            ],
-          ),
-        ),
-        body: FocusSafeTabBarView(
-          children: [
-            UrlCheckTab(homeController: homeController),
-            StunTab(homeController: homeController),
-            NetworkQualityTab(homeController: homeController),
-            SpeedTestScreen(homeController: homeController, embedded: true),
-            const PathMtuTab(),
+    if (tool case final t?) {
+      return Scaffold(
+        appBar: AppBar(title: Text(_about(t).$2)),
+        body: _toolBody(t),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(getLocalText.s("Diagnostics"))),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 16).withSafeBottom(context),
+        children: [
+          for (final (title, tools) in _blocks()) ...[
+            BlockTitle(title),
+            Block(children: [
+              for (final t in tools)
+                BlockLinkRow(
+                  key: ValueKey('diagnostics-${t.name}'),
+                  icon: _about(t).$1,
+                  title: _about(t).$2,
+                  subtitle: _about(t).$3,
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => DiagnosticsScreen(
+                        homeController: homeController, tool: t),
+                  )),
+                ),
+            ]),
           ],
-        ),
+        ],
       ),
     );
   }

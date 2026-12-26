@@ -873,7 +873,13 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// [packageName] с [target] (ядро SPEC 139 §3.7); соединения нет. Источник
     /// тот же, что у теста соединения: вход и пакет настоящего трафика. DNS
     /// спрашивается, как у программы за TUN: иначе правила по IP не решить.
-    fun matchRoute(target: String, packageName: String, network: String): Map<String, Any> {
+    /// [protocol] — то, что нашёл бы сниффер; пусто — ядро определяет само.
+    fun matchRoute(
+        target: String,
+        packageName: String,
+        network: String,
+        protocol: String,
+    ): Map<String, Any> {
         val client = ensureTestClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
@@ -883,6 +889,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 setInbound(ConnTestInbound.current(BoxApplication.application))
                 setAppDNS(true)
                 if (network.isNotEmpty()) setNetwork(network)
+                if (protocol.isNotEmpty()) setProtocol(protocol)
             }
             val r = client.matchRoute(request)
             mapOf(

@@ -2021,6 +2021,12 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 | `POST /diagnostics/stun` | `{server?, exit?}` | `{external_addr, latency_ms, nat_mapping, nat_filtering, verdict, stages}`, до 30 с |
 | `POST /diagnostics/network-quality` | `{config?, exit?}` | скорость и отклик под нагрузкой (RPM); ~20 с, десятки мегабайт трафика |
 | `POST /diagnostics/speed-test` | `{server?, streams?, upload?}` | `{ping_ms, download_mbps, upload_mbps, exit}`; до 2 минут, до сотен мегабайт; работает и без VPN |
+| `GET /diagnostics/time?server=` | — | часы телефона и точное время: `{offset_ms, precision_ms, source, within_limit, advice}` |
+| `POST /diagnostics/keys` | `{kind: wireguard\|uuid, private_key?}` | `{private_key, public_key}`, `{public_key}` или `{uuid}`; нигде не сохраняется |
+| `POST /diagnostics/rule-sets` | `{target}` | наборы правил, где лежит домен или IP: `{matches, checked, not_checked, dns_error}` |
+| `POST /diagnostics/dns` | `{name, types?, server?}` | ответы сети телефона, ядра и выбранного сервера: `{answers, verdict, signs}` |
+| `POST /diagnostics/whois` | `{target}` | владелец, регистратор, даты; для IP — владелец, сеть, страна |
+| `POST /diagnostics/exits` | `{url, direction?, exits?, limit?, wait?}` | через какой сервер адрес открывается: `{direct, results, summary, not_checked, complete}` |
 
 - `depth`: `full` (по умолчанию), `connect`, `route` — какое правило и какой
   выход, без соединения, `dns` — какой сервер ответил и что.
@@ -2031,7 +2037,25 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
   быть `хост:порт`. Проходит ли UDP на деле — `/diagnostics/stun`.
 - `app` — пакет, чей трафик изображает тест; `fresh` — мимо DNS-кэша; `exit` —
   узел или группа вместо правил (только `full`).
-- Без VPN — 409, кроме `speed-test` и `route`. Второй тест того же вида, пока идёт
+- Время, ключи, наборы, DNS, WHOIS, маршрут и обход серверов без VPN отвечают
+  200: чего без ядра нет, названо в `outcome: vpn_off`.
+- `offset_ms` — часы телефона минус точное время: минус — отстают. Предел —
+  30 с (`limit_ms`). Время спрашивается у `time.cloudflare.com`,
+  `time.google.com`, `pool.ntp.org`, без ответа — у сайтов Cloudflare, Google и
+  Яндекса.
+- Наборы: `matched_by` — совпал сам домен или его адрес (`ip`); `conditional` —
+  у правила набора есть и другие условия (порт, программа, сеть). Причины
+  `not_checked`: `not_downloaded`, `unreadable`, `too_large`.
+- DNS: `verdict` — `same`, `different` (у больших сайтов обычно), `suspicious`
+  (причина в `signs`: `private_address`, `stub_address`, `wrong_certificate`),
+  `incomplete`. `intercepted` — запрос на порт 53 при включённом VPN: ответить
+  могло ядро. Имя получают все три источника, выбранный сервер по умолчанию —
+  Cloudflare.
+- WHOIS: домен или IP уходит реестру его зоны (`server`).
+- Обход: по умолчанию 20 серверов выбранной группы, 25 с, по 3 разом, несколько
+  килобайт на сервер. Выбор серверов не меняется; `ok` — сайт ответил по HTTP,
+  код — в `http_status`.
+- Остальные без VPN — 409, кроме `speed-test`. Второй тест того же вида, пока идёт
   первый, — 409 (`url-check`, `speed-test`).
 
 ## Соединения, сборка, справочник настроек

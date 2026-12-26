@@ -41,7 +41,7 @@ void main() {
     test('номер вкладки совпадает с порядком на экране', () {
       expect(kNudgeRouteTabs['routing'], hasLength(RoutingTab.values.length));
       expect(kNudgeRouteTabs['diagnostics'],
-          hasLength(DiagnosticsTab.values.length));
+          hasLength(DiagnosticsTool.values.length));
       expect(kNudgeRouteTabs['stats'], hasLength(StatsTab.values.length));
       expect(nudgeRouteTabIndex('routing', 'rules'), RoutingTab.rules.index);
       expect(nudgeRouteTabIndex('routing', 'dns'), RoutingTab.dns.index);

@@ -2,20 +2,71 @@
 
 | Field | Value |
 |-------|-------|
-| Status | In progress: "Where it goes" is written; the other tools come after it |
+| Status | In progress: written; not checked on the emulator |
 | Start date | 2026-12-26 |
 | End date | — |
-| Related specs | [url-check](../features/013-DIAGNOSTICS/FUNCTIONS/url-check.md), [027-DEBUG_API](../features/027-DEBUG_API/FEATURE.md); core: SPEC 139 §3.7 `MatchRoute` |
+| Related specs | [013-DIAGNOSTICS](../features/013-DIAGNOSTICS/FEATURE.md), [027-DEBUG_API](../features/027-DEBUG_API/FEATURE.md), [url-check](../features/013-DIAGNOSTICS/FUNCTIONS/url-check.md) |
 
 ## Problem
 
-The app does not answer where a site or an app will go before it is opened: which
-rule takes it, because of which rule set, through which server.
+The app does not answer everyday questions: is the clock right, which rule set
+holds a site, who answered its DNS query and with what, where the site goes,
+through which server it opens. A new WireGuard key or UUID has to be made
+elsewhere. Owner, 2026-12-26: all six tools are needed, for a person and for the
+assistant.
 
 ## Solution
 
-The URL Check tab becomes **Address check**. The owner approved the drawing on
-2026-12-26.
+Every tool only reads. The field names are shared with the desktop launcher; the
+routes are in [`debug-api-reference.md`](../../api/debug-api-reference.md).
+
+| Tool | Route | How it works |
+|---|---|---|
+| Exact time | `GET /diagnostics/time` | NTP; no answer — the `Date` header over HTTPS, accurate to a second. 30 s and more is out of the limit |
+| Keys | `POST /diagnostics/keys` | X25519 pair, UUID v4, a public key from a private one. Nothing is stored |
+| Rule sets | `POST /diagnostics/rule-sets` | the core reads the file (`inspectRuleSet`), the app compares the address |
+| DNS | `POST /diagnostics/dns` | three answers side by side: the network's DNS past the VPN, the core, a chosen server |
+| WHOIS | `POST /diagnostics/whois` | RDAP of the registry named by IANA; no RDAP — WHOIS, port 43 |
+| Route | `POST /diagnostics/route` | the core's `MatchRoute`; the site is not opened |
+| Exits | `POST /diagnostics/exits` | the core's connection test through the tag of each server |
+
+- **Clock.** With a wrong clock no certificate is valid, and that is when the
+  check is needed. A refused certificate is forgiven only if the phone's clock is
+  outside its dates and the received date is inside them. The chain itself cannot
+  be checked at another moment: Dart has no such call.
+- **Rule sets.** A domain is compared by itself and by each of its addresses.
+  A rule of a set that also asks for a port, an app or a network gives
+  `conditional`, not "no". At most 200 000 values of a list are read; past that
+  an address that was not found gives `too_large`. FakeIP addresses are left out.
+- **DNS.** With the VPN on the core takes over port 53, so the chosen server is
+  asked over DoH by default, and a plain one is marked `intercepted`. The core
+  answers for A, AAAA and HTTPS only. Before Android 10 the network's DNS gives
+  only addresses, without TTL.
+- **"Looks like tampering"** needs a clear sign: a private or stub address the
+  chosen server does not confirm, or a certificate of another site at the address.
+  Different answers alone are not one. A private address of a name the public
+  server does not know belongs to a home device and is not a sign.
+- **Exits.** By default 20 servers of the selected group, 3 at a time (the core
+  takes 4, one place stays for the person), 10 s each, one byte of the body.
+  The selected server goes first, then by known latency. Stop and the time limit
+  return what is ready. Checks go through server tags, so no group changes its
+  choice.
+- **VPN off.** Time, keys, rule sets and WHOIS work in full; DNS lacks the core's
+  answer; the route is unknown; exits check only the direct way.
+- **Route** comes from the core's `MatchRoute` (SPEC 139 §3.7), with the inbound and
+  the package of real traffic; DNS is asked as an app behind TUN does, otherwise
+  rules by IP cannot be decided. A rule the core could not decide is named with the
+  reason; a failed call shows its text. Rule sets are still compared by file: only
+  the file tells a name from an address and shows other conditions of a set. The
+  core answers for a set that is too large to read in full.
+
+### Screens
+
+The Diagnostics section is a list in three blocks instead of a row of tabs; the
+owner approved the drawing on 2026-12-26. "Where it goes" belongs to the
+address check, it is not a tool of its own.
+
+### Address check
 
 - Nothing is asked before the check: **Where it goes** appears after "Check the
   site" or Enter, and picking an address from the list only fills the field (owner,
@@ -34,20 +85,42 @@ The URL Check tab becomes **Address check**. The owner approved the drawing on
   cause is the first failure outside the app's DNS.
 - The known reasons and finding details of the core are shown in words, an unknown
   reason as it is; unknown details stay in the copied report.
-- The answer comes from the core's `MatchRoute`, with the inbound and the package
-  of real traffic. DNS is asked as an app behind TUN does, otherwise rules and
-  sets by IP cannot be decided. The protocol and client are left to the sniffer.
-- No rule matched — "By default". A rule the core could not decide is named with
-  the reason. A failed call shows its text.
-- `POST /diagnostics/route` gives the same to the Debug API and to the AI chat (a
-  read, no card).
+- The depth, headers and "From scratch" rows stay under a result, so a check can be
+  repeated another way.
+
+### Who receives the address
+
+The Debug API help names the receiver: NTP servers of Cloudflare, Google and
+pool.ntp.org and the sites of Cloudflare, Google and Yandex (time); the network's
+DNS, the core's DNS and the chosen server, Cloudflare by default (DNS); the
+registry of the zone or network (WHOIS).
+
+### Assistant
+
+`private_key` and `uuid` reach the assistant as labels by the way the chat already
+hides config keys. All routes are of the "read" class: no card.
+
+A key made by `/diagnostics/keys` exists nowhere else, so the person sees it in
+full, in the assistant's answer and in the opened step, with a "Copy key" button.
+The server gets the label, the same one after the key is put into a server. The
+copy of the whole conversation holds the label's name, not the key. The mark
+"made in this chat" is an extra optional field of the saved label; an older build
+does not read it and shows a name.
+
+## Risks and edge cases
+
+- The registered domain is found by asking the registry for three labels, then for
+  two: there is no list of public suffixes in the app.
+- The certificate probe connects to port 443 of the address that differs.
+- A started check cannot be taken back from the core: after Stop up to three
+  finish on their own within 10 s, their answers are dropped.
 
 ## Verification
 
-Unit and widget tests: the answer of the core, no matched rule, a refusal, a failed
-call, a stopped check, the way of the connection against the answer of `MatchRoute`,
-the VPN off, a 320 dp screen with a large font.
+Unit tests: false NTP, HTTPS, DNS and registry servers, a clock two years off, the
+X25519 vector of RFC 7748, a stopped scan, an untouched choice of server, the VPN
+off, the way of the connection against the answer of `MatchRoute`, a new key through the real path of a chat message.
 
-## Unresolved / follow-up
+Not checked on the emulator: the network's DNS past the VPN (`SystemDnsProbe.kt`),
+rule sets and exits on a running core.
 
-The other tools: time, keys, rule sets, DNS and WHOIS, servers for one address.
