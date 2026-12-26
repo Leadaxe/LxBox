@@ -4986,15 +4986,6 @@
   "Opens the site and shows its answer": {
     "value": "打开网站并显示其响应"
   },
-  "Connects to the server and sends nothing to the site": {
-    "value": "只连接服务器，不向网站发送数据"
-  },
-  "The rule and the server, without a connection": {
-    "value": "只看规则和服务器，不建立连接"
-  },
-  "Only the DNS answer": {
-    "value": "仅 DNS 响应"
-  },
   "Depth": {
     "value": "深度"
   },
@@ -5013,14 +5004,8 @@
   "Check again": {
     "value": "再次检查"
   },
-  "Start VPN to see where it goes": {
-    "value": "启动 VPN 以查看路径"
-  },
   "Finding the way…": {
     "value": "正在查找路径…"
-  },
-  "Enter a site to see where it goes": {
-    "value": "输入网站以查看路径"
   },
   "Could not find the way": {
     "value": "无法确定路径"
@@ -5051,6 +5036,51 @@
   },
   "Also in: %s": {
     "value": "也在：%s"
+  },
+  "Does not open the site: only connects to the server": {
+    "value": "不打开网站：只连接服务器"
+  },
+  "Does not open the site: only the rule and the server": {
+    "value": "不打开网站：只查看规则和服务器"
+  },
+  "Does not open the site: only the DNS answer": {
+    "value": "不打开网站：只查看 DNS 响应"
+  },
+  "Server name (SNI)": {
+    "value": "服务器名称（SNI）"
+  },
+  "Checked site": {
+    "value": "检查的网站"
+  },
+  "Address of the site now": {
+    "value": "网站当前地址"
+  },
+  "DNS gave no address for this name. This rule may match or may not.": {
+    "value": "DNS 未给出该名称的地址。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the name of the site from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知网站名称，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the protocol from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知协议，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "The core learns the kind of the app from the first packets, here it is unknown. This rule may match or may not.": {
+    "value": "核心从最初的数据包得知应用类型，此处未知。此规则可能匹配，也可能不匹配。"
+  },
+  "DNS does not know this name (NXDOMAIN)": {
+    "value": "DNS 中没有该名称 (NXDOMAIN)"
+  },
+  "The DNS server could not answer (SERVFAIL)": {
+    "value": "DNS 服务器无法响应 (SERVFAIL)"
+  },
+  "The DNS server refused to answer (REFUSED)": {
+    "value": "DNS 服务器拒绝响应 (REFUSED)"
+  },
+  "%d ms": {
+    "value": "%d 毫秒"
+  },
+  "Directly": {
+    "value": "直连"
   },
   "Address from DNS": {
     "value": "DNS 返回的地址"

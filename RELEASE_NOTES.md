@@ -22,7 +22,7 @@
 
 ## ✨ Added
 
-- **Address check** in Diagnostics: type a site or an IP address with the VPN on, and see where it goes before it is opened: which rule takes it, because of which rule set, which other sets hold it, through which Direction and server. You can pick an app too. The former URL check is below on the same tab, and the AI chat can use the new one.
+- **Address check** in Diagnostics: type a site or an IP address with the VPN on and press **Check the site**. You see which rule takes it, because of which rule set, which other sets hold it, through which Direction and server it goes, and whether it opens. At the **Route** depth the site is not opened. You can pick an app too. It replaces the URL check, and the AI chat can use it.
 - **Chats** in the menu: several conversations with the AI chat side by side. An orange dot shows where something is new. The conversation you had is kept.
 - **`/end` and `/compact`** in a conversation: type `/` and pick a command. `/end` closes it, a new message opens it again; a compacted one costs less, and the messages stay on the screen. The same is in **Chats** by a long press.
 - **L×Box chat**, first in **Chats**: our news instead of pop-up screens, and a place to write to us. To write, you agree to usage statistics. An AI checks the message and rewrites rude words, a person answers.
@@ -66,7 +66,7 @@
 
 ## ✨ Добавлено
 
-- **«Проверка адреса»** в «Диагностике»: введите сайт или IP-адрес при включённом VPN, и видно, куда он пойдёт, ещё до открытия: какое правило сработает, из-за какого набора, в каких ещё наборах он есть, через какое направление и сервер. Можно выбрать и программу. Прежняя «Проверка URL» ниже на той же вкладке, а AI-чат тоже умеет пользоваться новой.
+- **«Проверка адреса»** в «Диагностике»: введите сайт или IP-адрес при включённом VPN и нажмите «Проверить». Видно, какое правило сработает, из-за какого набора, в каких ещё наборах он есть, через какое направление и сервер пойдёт и открывается ли сайт. На глубине «Маршрут» сайт не открывается. Можно выбрать и приложение. Она заменяет «Проверку URL», и AI-чат умеет ею пользоваться.
 - **«Чаты» в меню:** несколько разговоров с AI-чатом рядом. Оранжевая точка показывает, где новое. Ваш прежний разговор сохранится.
 - **Команды `/end` и `/compact`** в разговоре: наберите `/` и выберите. `/end` заканчивает его, новое сообщение откроет снова; сжатый стоит дешевле, а переписка на экране остаётся. То же есть в «Чатах» по долгому нажатию.
 - **Чат «L×Box»**, первый в «Чатах»: наши новости вместо всплывающих окон и место, где можно написать нам. Чтобы писать, нужно согласие на статистику использования. ИИ проверяет сообщение и переписывает грубое, отвечает человек.
