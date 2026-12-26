@@ -5574,14 +5574,23 @@
   "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
     "value": "При включённом VPN запросы на порт 53 перехватывает ядро: ответ мог дать не сервер, а оно."
   },
-  "The registry did not answer": {
-    "value": "Реестр не ответил"
+  "No data from the registry": {
+    "value": "Реестр не дал данных"
+  },
+  "This server takes only HTTP/2. Try its name with tls://": {
+    "value": "Этот сервер принимает только HTTP/2. Попробуйте его имя с tls://"
+  },
+  "This zone has no server that answers about names": {
+    "value": "У этой зоны нет сервера, который отвечает об именах"
+  },
+  "%s answered in a form the app does not know": {
+    "value": "%s ответил в виде, которого приложение не знает"
   },
   "Not registered: nobody owns it": {
     "value": "Не зарегистрирован, владельца нет"
   },
-  "Hidden by the registry": {
-    "value": "Реестр не показывает"
+  "The registry does not name it": {
+    "value": "Реестр его не называет"
   },
   "Registrar": {
     "value": "Регистратор"

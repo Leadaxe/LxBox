@@ -5289,14 +5289,23 @@
   "With VPN on, the core takes over queries to port 53: the answer may be its own.": {
     "value": "启用 VPN 时，核心会接管 53 端口的查询：响应可能来自核心。"
   },
-  "The registry did not answer": {
-    "value": "注册机构未响应"
+  "No data from the registry": {
+    "value": "注册局未提供数据"
+  },
+  "This server takes only HTTP/2. Try its name with tls://": {
+    "value": "此服务器仅支持 HTTP/2。请尝试使用 tls:// 加其名称"
+  },
+  "This zone has no server that answers about names": {
+    "value": "该区域没有可查询域名的服务器"
+  },
+  "%s answered in a form the app does not know": {
+    "value": "%s 的响应格式无法识别"
   },
   "Not registered: nobody owns it": {
     "value": "未注册，没有所有者"
   },
-  "Hidden by the registry": {
-    "value": "注册机构未公开"
+  "The registry does not name it": {
+    "value": "注册局未公开"
   },
   "Registrar": {
     "value": "注册商"

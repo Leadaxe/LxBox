@@ -8,6 +8,10 @@ import 'net_target.dart';
 /// Задача 822 — чей домен или адрес: RDAP реестра, нет его — WHOIS (порт 43).
 /// Адреса реестров — у IANA.
 
+/// Ошибки, которые называет само приложение: экран пишет их словами.
+const kWhoisUnknownForm = 'an answer of an unknown form';
+const kWhoisNoServer = 'the registry has no server to ask';
+
 class WhoisResult {
   const WhoisResult({
     required this.kind,
@@ -127,7 +131,7 @@ Future<WhoisResult> lookupWhois(NetTarget target,
   return WhoisResult(
     kind: target.kind,
     target: asked.last,
-    error: error.isEmpty ? 'the registry has no server to ask' : error,
+    error: error.isEmpty ? kWhoisNoServer : error,
     timedOut: timedOut,
   );
 }
@@ -218,6 +222,9 @@ Future<WhoisResult?> _rdap(
       registered: target.isIp ? null : false);
 }
 
+/// Заглушка вместо имени: владельца реестр не назвал.
+final _hiddenRe = RegExp(r'^(?:redacted|not disclosed|data protected)', caseSensitive: false);
+
 String? _some(Object? v) {
   final s = v is String ? v.trim() : '';
   return s.isEmpty ? null : s;
@@ -240,7 +247,7 @@ String? _entity(Object? entities, Set<String> roles) {
             .whereType<String>()
             .firstOrNull);
         final name = of('org') ?? of('fn');
-        if (name != null) return name;
+        if (name != null && !_hiddenRe.hasMatch(name)) return name;
       }
     }
   }
@@ -268,11 +275,10 @@ WhoisResult _rdapDomain(String name, String host, Map<String, dynamic> j) {
     created: date('registration'),
     updated: date('last changed'),
     expires: date('expiration'),
-    nameServers: [
+    nameServers: _hosts([
       for (final n in j['nameservers'] as List? ?? const [])
-        if (n is Map && n['ldhName'] is String)
-          (n['ldhName'] as String).toLowerCase(),
-    ],
+        if (n is Map && n['ldhName'] is String) n['ldhName'] as String,
+    ]),
     status: [for (final s in j['status'] as List? ?? const []) '$s'],
   );
 }
@@ -292,6 +298,11 @@ WhoisResult _rdapIp(String ip, String host, Map<String, dynamic> j) =>
       country: _some(j['country']),
     );
 
+/// Имена серверов в одном виде: строчными, без точки в конце и повторов.
+List<String> _hosts(List<String> names) => {
+      for (final n in names) n.toLowerCase().replaceFirst(RegExp(r'\.$'), ''),
+    }.toList();
+
 /// День без времени; незнакомая запись — как есть.
 String? _date(String? s) {
   if (s == null || s.trim().isEmpty) return null;
@@ -305,7 +316,7 @@ String? _date(String? s) {
 List<(String, String)> _fields(String text) => [
       for (final line in const LineSplitter().convert(text))
         if (!line.startsWith('%') && !line.startsWith('#'))
-          if (RegExp(r'^\s*([^:]{1,40}):\s*(.+?)\s*$').firstMatch(line)
+          if (RegExp(r'^\s*([^:]{1,40}):\s*(\S.*?)\s*$').firstMatch(line)
               case final m?)
             (m[1]!.trim().toLowerCase(), m[2]!),
     ];
@@ -323,7 +334,10 @@ Future<WhoisResult?> _whois43(
       ?.$2;
   if (server == null) return null;
   for (final name in asked) {
-    final text = await net.whois(server, name);
+    // DENIC без ключа отвечает одним словом о состоянии.
+    final text = await net.whois(
+        server, server == 'whois.denic.de' ? '-T dn $name' : name);
+    if (text.trim().isEmpty) throw FormatException('$server: an empty answer');
     final fields = _fields(text);
     String? of(List<String> keys) {
       for (final k in keys) {
@@ -353,9 +367,13 @@ Future<WhoisResult?> _whois43(
     }
     final created = of(['created', 'creation date', 'registered on']);
     final registrar = of(['registrar', 'registrar name']);
-    if (created == null && registrar == null) {
+    final servers = _hosts([
+      for (final n in all(const {'nserver', 'name server'})) n.split(RegExp(r'\s')).first,
+    ]);
+    final status = all(const {'state', 'domain status', 'status'});
+    if (created == null && registrar == null && servers.isEmpty) {
       if (_freeRe.hasMatch(text)) continue;
-      throw FormatException('$server: an answer of an unknown form');
+      if (status.isEmpty) throw FormatException('$server: $kWhoisUnknownForm');
     }
     return WhoisResult(
       kind: 'domain',
@@ -363,7 +381,10 @@ Future<WhoisResult?> _whois43(
       source: 'whois',
       server: server,
       registered: true,
-      owner: of(['org', 'person', 'registrant organization', 'registrant name', 'registrant']),
+      owner: switch (of(['org', 'person', 'registrant organization', 'registrant name', 'registrant'])) {
+        final o? when !_hiddenRe.hasMatch(o) => o,
+        _ => null,
+      },
       registrar: registrar,
       created: _date(created),
       updated: _date(of(['updated date', 'last updated', 'changed'])),
@@ -374,11 +395,8 @@ Future<WhoisResult?> _whois43(
         'expiry date',
         'expires',
       ])),
-      nameServers: [
-        for (final n in all(const {'nserver', 'name server'}))
-          n.split(RegExp(r'\s')).first.toLowerCase().replaceFirst(RegExp(r'\.$'), ''),
-      ],
-      status: all(const {'state', 'domain status', 'status'}),
+      nameServers: servers,
+      status: status,
     );
   }
   return WhoisResult(

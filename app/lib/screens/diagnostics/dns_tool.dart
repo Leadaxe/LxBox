@@ -118,6 +118,9 @@ class _DnsToolState extends State<DnsTool> {
           getLocalText.s("The core answers only for A, AAAA and HTTPS"),
         DnsOutcome.busy => getLocalText.s("Too many checks running, try again"),
         DnsOutcome.timeout => getLocalText.s("No answer in time"),
+        // DoH без HTTP/2 принимают не все; у таких серверов есть и tls://.
+        _ when a.error == 'HTTP 505' => getLocalText.s(
+            "This server takes only HTTP/2. Try its name with tls://"),
         _ => a.error.isEmpty ? getLocalText.s("No answer") : a.error,
       };
 
@@ -180,10 +183,17 @@ class _DnsToolState extends State<DnsTool> {
     );
   }
 
+  static String _registryError(String error) => error == kWhoisNoServer
+      ? getLocalText.s("This zone has no server that answers about names")
+      : error.endsWith(kWhoisUnknownForm)
+          ? getLocalText.s("%s answered in a form the app does not know",
+              error.split(':').first)
+          : error;
+
   List<Widget> _owner(WhoisResult w) {
     if (!w.ok) {
       return [
-        BlockRow(title: getLocalText.s("The registry did not answer"), subtitle: w.error),
+        BlockRow(title: getLocalText.s("No data from the registry"), subtitle: _registryError(w.error)),
       ];
     }
     if (w.registered == false) {
@@ -195,7 +205,7 @@ class _DnsToolState extends State<DnsTool> {
     final rows = <(String, String?)>[
       if (w.kind == 'domain') ...[
         (getLocalText.s("Domain"), w.target),
-        (getLocalText.s("Owner"), w.owner ?? getLocalText.s("Hidden by the registry")),
+        (getLocalText.s("Owner"), w.owner ?? getLocalText.s("The registry does not name it")),
         (getLocalText.s("Registrar"), w.registrar),
         (getLocalText.s("Created"), w.created),
         (getLocalText.s("Updated"), w.updated),

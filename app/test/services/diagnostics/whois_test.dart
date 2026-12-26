@@ -93,6 +93,31 @@ void main() {
     expect(r.nameServers, ['ns1.yandex.ru']);
   });
 
+  test('порт 43: пустое поле — не значение, скрытый владелец — не имя, .de', () async {
+    final net = _Net({dns: bootstrap}, {
+      'whois.iana.org ru': 'refer: whois.tcinet.ru\n',
+      'whois.tcinet.ru a.ru': 'org:           \nregistrar:     R\n'
+          'nserver: ns1.a.ru.\nnserver: NS1.a.ru\ncreated: 1999-07-12T14:34:34Z\n',
+      'whois.iana.org nl': 'refer: w.nl\n',
+      'w.nl b.nl': 'registrar: R\nregistrant: REDACTED FOR PRIVACY\n',
+      'whois.iana.org de': 'refer: whois.denic.de\n',
+      'whois.denic.de -T dn c.de':
+          'Domain: c.de\nNserver: ns.c.de 192.0.2.1\nStatus: connect\n',
+      'whois.denic.de -T dn free.de': 'Domain: free.de\nStatus: free\n',
+      'whois.iana.org gg': 'refer: w.gg\n',
+      'w.gg d.gg': 'Domain:\n   d.gg\n',
+    });
+    Future<WhoisResult> ask(String t) => lookupWhois(NetTarget.parse(t)!, net: net);
+    final ru = await ask('a.ru');
+    expect([ru.owner, ru.registrar, ru.nameServers], [null, 'R', ['ns1.a.ru']]);
+    expect((await ask('b.nl')).owner, isNull);
+    final de = await ask('c.de');
+    expect([de.registered, de.nameServers], [true, ['ns.c.de']]);
+    expect((await ask('free.de')).registered, false);
+    final gg = await ask('d.gg');
+    expect([gg.ok, gg.error], [false, 'w.gg: $kWhoisUnknownForm']);
+  });
+
   test('IP: самая узкая сеть реестра', () async {
     final net = _Net({
       'https://data.iana.org/rdap/ipv4.json': {
