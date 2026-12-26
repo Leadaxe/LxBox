@@ -1424,6 +1424,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
         conflict: _handshakeConflict(node),
         missing: _handshakeMissing,
+        group: _handshake.isRoot &&
+            (_directions.any((d) =>
+                    d.tag == _handshake.tag || d.autoTag == _handshake.tag) ||
+                _linkGroups.any((g) => g.tag == _handshake.tag) ||
+                widget.subController.entries
+                    .any((e) => e.list.replace?.tag == _handshake.tag)),
         directNow: _handshake.isRoot &&
             directSelectedNow(home, _handshake.tag) == true,
         onPick: () => unawaited(_pickHandshake()),

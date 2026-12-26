@@ -277,7 +277,9 @@ void main() {
 
   testWidgets('подпись о Direct следит за выбором, пока экран открыт',
       (tester) async {
-    const note = ValueKey('handshake-detour-direct');
+    final note = find.textContaining('Direct is selected');
+    final chosen = find.textContaining('through the server chosen in');
+    final later = find.textContaining('A new choice takes effect');
     final home = HomeController();
     DebugRegistry.I.home = home;
     addTearDown(() {
@@ -298,13 +300,17 @@ void main() {
       Direction(tag: 'vpn-1', label: 'Main', nodeFilter: 'DE', includeDirect: true),
     ]);
     expect(find.byKey(error), findsNothing);
-    expect(find.byKey(note), findsOneWidget);
+    expect(note, findsOneWidget);
+    expect(chosen, findsNothing);
+    expect(later, findsOneWidget);
     select(_de.tag);
     await tester.pumpAndSettle();
-    expect(find.byKey(note), findsNothing);
+    expect(note, findsNothing);
+    expect(chosen, findsOneWidget);
+    expect(later, findsOneWidget);
     select('direct-out');
     await tester.pumpAndSettle();
-    expect(find.byKey(note), findsOneWidget);
+    expect(note, findsOneWidget);
   });
 
   testWidgets('помощник пропал или ведёт обратно — красный текст',

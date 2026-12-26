@@ -6822,8 +6822,14 @@
   "None": {
     "value": "无"
   },
-  "Direct is selected: the next time WARP opens, it exits in your country": {
-    "value": "已选择 Direct：WARP 下次打开时将从您所在的国家/地区出口"
+  "Direct is selected: the next time WARP opens, it exits in your country.": {
+    "value": "已选择 Direct：WARP 下次打开时将从您所在的国家/地区出口。"
+  },
+  "WARP opens through the server chosen in %s, then traffic goes directly.": {
+    "value": "WARP 通过在 %s 中选择的服务器打开，之后流量直接传输。"
+  },
+  "A new choice takes effect the next time WARP opens, for example after a restart of the VPN.": {
+    "value": "新的选择会在 WARP 下次打开时生效，例如重启 VPN 之后。"
   },
   "offline": {
     "value": "离线"

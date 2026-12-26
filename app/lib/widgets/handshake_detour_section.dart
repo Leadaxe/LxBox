@@ -28,6 +28,7 @@ class HandshakeDetourSection extends StatelessWidget {
     required this.onPick,
     this.conflict,
     this.missing = false,
+    this.group = false,
     this.directNow = false,
   });
 
@@ -40,6 +41,9 @@ class HandshakeDetourSection extends StatelessWidget {
 
   /// Помощник выбран, но недоступен.
   final bool missing;
+
+  /// Помощник — Направление или группа: сервер в нём выбирают.
+  final bool group;
 
   /// В выбранном Направлении сейчас стоит Direct: со следующего открытия WARP
   /// выйдет в своей стране. Уже открытый туннель смены выбора не замечает.
@@ -90,21 +94,26 @@ class HandshakeDetourSection extends StatelessWidget {
                   text: TextSpan(text: error),
                   style: muted,
                 )
-              else if (chosen && directNow)
-                Text(
-                  getLocalText.s(
-                      "Direct is selected: the next time WARP opens, it exits in your country"),
-                  key: const ValueKey('handshake-detour-direct'),
-                  style: muted,
-                )
               else
                 Text(
-                  chosen
+                  !chosen
                       ? getLocalText.s(
-                          "WARP opens through %s, then traffic goes directly. Websites see that server's country.",
-                          helper)
-                      : getLocalText.s(
-                          "Open WARP through another server to exit in its country. Traffic then goes directly."),
+                          "Open WARP through another server to exit in its country. Traffic then goes directly.")
+                      : !group
+                          ? getLocalText.s(
+                              "WARP opens through %s, then traffic goes directly. Websites see that server's country.",
+                              helper)
+                          : [
+                              directNow
+                                  ? getLocalText.s(
+                                      "Direct is selected: the next time WARP opens, it exits in your country.")
+                                  : getLocalText.s(
+                                      "WARP opens through the server chosen in %s, then traffic goes directly.",
+                                      helper),
+                              getLocalText.s(
+                                  "A new choice takes effect the next time WARP opens, for example after a restart of the VPN."),
+                            ].join(' '),
+                  key: const ValueKey('handshake-detour-note'),
                   style: muted,
                 ),
             ],
