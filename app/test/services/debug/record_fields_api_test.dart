@@ -172,7 +172,16 @@ void main() {
     ]);
     expect(made['strategy']['mode'], 'hold');
     // Прочитанное можно отправить обратно, правится только присланное.
+    // Открытый список серверов узнаёт о правке группы и цепочки сразу.
+    var told = 0;
+    void count() => told++;
+    sub.addListener(count);
     await call('PATCH', '/groups/Best', await call('GET', '/groups/Best'));
+    expect(told, greaterThan(0));
+    told = 0;
+    await call('PATCH', '/chains/hops', {'enabled': true});
+    expect(told, greaterThan(0));
+    sub.removeListener(count);
     final next = await call('PATCH', '/groups/Best', {
       'tag': 'Top',
       'strategy': {'tolerance': 70},

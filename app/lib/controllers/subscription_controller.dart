@@ -2333,6 +2333,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     notifyListeners();
   }
 
+  /// Группу или цепочку записали мимо контроллера: открытый список источников
+  /// перечитывает [sourceEntries].
+  void sourcesWritten() => notifyListeners();
+
   /// §524 — ВЕСЬ список источников в порядке `sources[]`: подписки, серверы,
   /// папки и цепочки одним рядом. Один упорядоченный список — единственный
   /// источник истины о порядке; до §524 порядок жил `List<String>` в state

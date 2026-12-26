@@ -29,6 +29,12 @@ import '_shared.dart';
 ///                            ссылки на группу идут за ней
 /// - `DELETE /groups/{tag}[?target=T]` → удалить
 Future<DebugResponse> groupsHandler(DebugRequest req, DebugContext ctx) async {
+  final res = await _route(req, ctx);
+  if (req.method != 'GET') ctx.sub?.sourcesWritten();
+  return res;
+}
+
+Future<DebugResponse> _route(DebugRequest req, DebugContext ctx) async {
   final s = req.uri.pathSegments;
   return switch ((req.method, s.length)) {
     ('GET', 1) => JsonResponse([

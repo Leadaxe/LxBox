@@ -21,6 +21,9 @@
   named in the report of the build. (RU: Направление с негодным фильтром больше не
   сохраняется. Такой фильтр ничего не отбирал, и в направление попадали все серверы.
   Сохранённый раньше или импортированный назван в отчёте сборки.)
+- **The Servers list shows a group or a chain changed by the AI chat at once**, not
+  after the screen is opened again. (RU: Список серверов сразу показывает группу или
+  цепочку, изменённую AI-чатом, а не после повторного входа.)
 - **WARP: a new WARP+ license key is applied** when another one was used before, and
   the app says if Cloudflare did not accept it. Fields of WARP over MASQUE left empty
   no longer take the values of the previous server. (RU: WARP: новый ключ лицензии

@@ -62,6 +62,12 @@ import '_shared.dart';
 /// Все write'ы принимают `?rebuild=true`: цепочка — узел конфига, правка
 /// маршрута config-significant.
 Future<DebugResponse> chainsHandler(DebugRequest req, DebugContext ctx) async {
+  final res = await _route(req, ctx);
+  if (req.method != 'GET') ctx.sub?.sourcesWritten();
+  return res;
+}
+
+Future<DebugResponse> _route(DebugRequest req, DebugContext ctx) async {
   final path = req.path;
 
   if (path == '/chains') {
