@@ -24,7 +24,7 @@
 |---------|----------|
 | URL | комбобокс: свободный ввод (`example.com` → `https://example.com`); ▾ — готовые проверки по названиям (Cloudflare trace, Cloudflare trace (hostname), IP & location, IP info, IP & provider (ip.wtf)) и под разделителем — недавние адреса |
 | App | «Any app» или одно приложение: тест ядра идёт как трафик этого приложения |
-| Глубина | Full / Connect / Route / DNS |
+| Глубина | Full / Connection only / Route / DNS |
 | From scratch | мимо DNS-кэша и с новыми соединениями |
 
 Ответ — тот, что получил сам тест ядра: `GET`, редиректы не следуют, таймаут

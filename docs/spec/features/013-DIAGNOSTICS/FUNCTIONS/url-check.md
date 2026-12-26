@@ -24,7 +24,7 @@ stage tree; the reply block tells them apart.
 |---------|-------|
 | URL | combo box: free input (`example.com` becomes `https://example.com`); ▾ lists the ready checks by name (Cloudflare trace, Cloudflare trace (hostname), IP & location, IP info, IP & provider (ip.wtf)) and, below a divider, recent addresses |
 | App | "Any app" or one app: the core test runs as that app's traffic |
-| Depth | Full / Connect / Route / DNS |
+| Depth | Full / Connection only / Route / DNS |
 | From scratch | bypass the DNS cache and open new connections |
 
 The reply is the one the core test itself got: `GET`, redirects not followed,
