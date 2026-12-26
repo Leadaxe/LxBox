@@ -10,6 +10,14 @@
 
 ### Added
 
+- **Diagnostics → Address check: where a site goes, before it is opened.** Type a
+  site or an address with the VPN on, and you see which rule takes it, because of
+  which rule set, which other sets hold it, and through which Direction and server
+  it goes. The former *URL Check* is on the same tab, below. (RU: Диагностика →
+  «Проверка адреса»: куда пойдёт сайт, ещё до того как его открыть. Введите сайт или
+  адрес при включённом VPN, и видно, какое правило сработает, из-за какого набора
+  правил, в каких ещё наборах он есть, через какое направление и сервер пойдёт.
+  Прежняя «Проверка URL» — на той же вкладке, ниже.)
 - **AI chat: several conversations.** Menu → *Chats* keeps the last 50. A new one no
   longer erases the previous; answers come to their own conversation, with an orange
   dot at what you have not read. The settings are changed by one conversation at a
