@@ -269,13 +269,16 @@ void main() {
         'x509: certificate has expired',
         'dial wlan0 (16): dial tcp 192.0.2.1:443: something odd',
         'EOF',
+        'open connection: endpoint is not ready yet',
+        'endpoint did not wake: context deadline exceeded',
       ])
         coreErrorText(e),
     ], [
       'no answer in time', 'no answer in time', 'the network is unavailable',
       'the name was not found', 'the name was not found',
       'the certificate did not pass the check', 'something odd',
-      'the connection was closed', //
+      'the connection was closed', 'the server is not ready yet',
+      'the server did not wake up', //
     ]);
     expect(keepUnits('Opens · HTTP 200 · 1066 ms'), 'Opens · HTTP 200 · 1066\u00A0ms');
   });

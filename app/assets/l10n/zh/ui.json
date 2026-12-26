@@ -5094,6 +5094,21 @@
   "Site error: %d": {
     "value": "网站错误：%d"
   },
+  "Which server": {
+    "value": "通过哪个服务器"
+  },
+  "the server is not ready yet": {
+    "value": "服务器尚未就绪"
+  },
+  "the server did not wake up": {
+    "value": "服务器未唤醒"
+  },
+  "Stopped, checked %d of %d": {
+    "value": "已停止，已检查 %d / %d"
+  },
+  "Rule without a name": {
+    "value": "未命名的规则"
+  },
   "Failed at the step “%s”": {
     "value": "在“%s”步骤失败"
   },

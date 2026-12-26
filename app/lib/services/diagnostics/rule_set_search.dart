@@ -23,6 +23,9 @@ typedef RuleSetOwner = ({
   String? direction,
 });
 
+/// Правило конфига, у которого имени нет, в ответе Debug API.
+final unnamedRuleRe = RegExp(r'^unnamed rule \(route\[\d+\]\)$');
+
 /// Один набор: файл в кэше, [inline] — правила лежат в конфиге. Ни того, ни
 /// другого — не скачан.
 class RuleSetSource {

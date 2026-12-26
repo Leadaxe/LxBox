@@ -1107,6 +1107,10 @@ Map<UrlCheckStep, int> stepTimes(Map<UrlCheckStep, ConnectionTestTrace> steps) {
 String coreErrorText(String error) {
   final e = error.toLowerCase();
   bool has(List<String> parts) => parts.any(e.contains);
+  if (has(['is not ready yet'])) {
+    return getLocalText.s("the server is not ready yet");
+  }
+  if (has(['did not wake'])) return getLocalText.s("the server did not wake up");
   if (has(['x509', 'certificate'])) {
     return getLocalText.s("the certificate did not pass the check");
   }

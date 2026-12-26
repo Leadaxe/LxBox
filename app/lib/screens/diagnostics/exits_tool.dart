@@ -189,7 +189,11 @@ class _ExitsToolState extends State<ExitsTool> {
         ]),
         if (up) const PastVpnNote(),
         if (r != null || running) ...[
-          if (r != null && r.opened > 0)
+          if (r != null && !running && !r.complete)
+            BlockTitle(_asked == 0
+                ? getLocalText.s("Stopped")
+                : getLocalText.s("Stopped, checked %d of %d", checked, _asked))
+          else if (r != null && r.opened > 0)
             ToolVerdict(
                 r.refused > 0
                     ? getLocalText.s("Opens through %d of %d, refused: %d",
@@ -215,13 +219,15 @@ class _ExitsToolState extends State<ExitsTool> {
             const SizedBox(height: 8),
             BlockNote(getLocalText.s("Checked %d of %d", checked, _asked)),
           ],
-          Block(children: [
-            if (direct == null)
-              BlockRow(
-                title: getLocalText.s("Directly, without a server"),
-                trailing: running ? const ToolSpinner() : null,
-              )
-            else
+          if (running || direct != null || checked > 0)
+            Block(children: [
+            if (direct == null) ...[
+              if (running)
+                BlockRow(
+                  title: getLocalText.s("Directly, without a server"),
+                  trailing: const ToolSpinner(),
+                ),
+            ] else
               _row(getLocalText.s("Directly, without a server"), direct),
             for (final x in r?.results ?? const <ExitCheckResult>[])
               _row(x.exit, x),

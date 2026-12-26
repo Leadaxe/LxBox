@@ -88,8 +88,12 @@ class _RuleSetsToolState extends State<RuleSetsTool> {
         : o.direction == null
             ? null
             : _names[o.direction] ?? o.direction!;
+    // Место правила в конфиге ядра — для Debug API, человеку оно ничего не говорит.
+    final name = unnamedRuleRe.hasMatch(o.name)
+        ? getLocalText.s("Rule without a name")
+        : o.name;
     return [
-      to == null ? o.name : '${o.name} → $to',
+      to == null ? name : '$name → $to',
       if (!o.enabled) getLocalText.s("rule is off"),
     ].join(' · ');
   }

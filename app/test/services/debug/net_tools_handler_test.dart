@@ -13,6 +13,8 @@ import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/debug/transport/server.dart';
 import 'package:lxbox/services/diagnostics/exact_time.dart';
+import 'package:lxbox/services/diagnostics/rule_set_search.dart'
+    show unnamedRuleRe;
 import 'package:lxbox/services/diagnostics/tool_runs.dart' show appOutsideVpn;
 import 'package:lxbox/vpn/platform_channels.dart';
 
@@ -193,6 +195,8 @@ void main() {
         ],
       },
     ]);
+    // На экране у такого правила слова, а не место в конфиге.
+    expect(unnamedRuleRe.hasMatch('unnamed rule (route[1])'), isTrue);
     expect([for (final s in r['not_checked'] as List) (s as Map)['reason']],
         everyElement('not_downloaded'));
     expect([r['kind'], r['dns_error']], ['ip', '']);

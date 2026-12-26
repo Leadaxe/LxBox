@@ -1,4 +1,6 @@
 // Задача 822 — экраны инструментов: открываются все, узкий экран и крупный шрифт не ломают вид.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,5 +77,27 @@ void main() {
     expect(t.takeException(), isNull);
     expect(find.text('The clock is wrong'), findsOneWidget);
     expect(find.text('behind by 42 s'), findsOneWidget);
+  });
+
+  testWidgets('остановленный обход: сколько проверено, строки без ответа нет',
+      (t) async {
+    final hang = Completer<Object?>();
+    messenger.setMockMethodCallHandler(methods, (c) async => switch (c.method) {
+          'getVpnStatus' => 'Started',
+          'ccConnectionTestOnce' => await hang.future,
+          _ => null,
+        });
+    await t.pumpWidget(app(
+        DiagnosticsScreen(homeController: home, tool: DiagnosticsTool.exits)));
+    await t.enterText(find.byType(TextField).first, 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.text('Directly, without a server'), findsOneWidget);
+    await t.tap(find.text('Stop the check'));
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.text('Stopped, checked 0 of 1'), findsOneWidget);
+    expect(find.text('Directly, without a server'), findsNothing);
+    hang.complete(null);
+    await t.pump(const Duration(seconds: 11));
   });
 }

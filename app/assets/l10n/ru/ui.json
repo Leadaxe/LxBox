@@ -5379,6 +5379,21 @@
   "Site error: %d": {
     "value": "Ошибка сайта: %d"
   },
+  "Which server": {
+    "value": "Через какой сервер"
+  },
+  "the server is not ready yet": {
+    "value": "сервер ещё не готов"
+  },
+  "the server did not wake up": {
+    "value": "сервер не проснулся"
+  },
+  "Stopped, checked %d of %d": {
+    "value": "Остановлено, проверено %d из %d"
+  },
+  "Rule without a name": {
+    "value": "Правило без имени"
+  },
   "Failed at the step “%s”": {
     "value": "Сбой на этапе «%s»"
   },

@@ -146,7 +146,11 @@ class DiagnosticsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     if (tool case final t?) {
       return Scaffold(
-        appBar: AppBar(title: Text(_about(t).$2)),
+        // Полное имя рядом со стрелкой «назад» не помещается.
+        appBar: AppBar(
+            title: Text(t == DiagnosticsTool.exits
+                ? getLocalText.s("Which server")
+                : _about(t).$2)),
         body: _toolBody(t),
       );
     }
