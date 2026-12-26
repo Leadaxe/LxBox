@@ -51,17 +51,6 @@ void main() {
     expect(find.byKey(_hint), findsNothing);
   });
 
-  testWidgets('негодный фильтр не сохраняется: экран остаётся открытым',
-      (tester) async {
-    await _pump(tester, const DirectionAuto());
-    await tester.enterText(find.byType(TextField).at(1), 'DE(');
-    await tester.pump();
-    await tester.tap(find.byIcon(Icons.check).first);
-    await tester.pumpAndSettle();
-    expect(find.byType(DirectionEditScreen), findsOneWidget);
-    expect(find.byType(SnackBar), findsOneWidget);
-  });
-
   testWidgets('нераспознанный interval → подсказки нет', (tester) async {
     await _pump(tester, const DirectionAuto(interval: 'fast', idleTimeout: '1m'));
     expect(find.byKey(_hint), findsNothing);

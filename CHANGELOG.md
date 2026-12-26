@@ -10,11 +10,9 @@
 
 ### Fixed
 
-- **A Direction with an invalid filter is no longer saved.** Such a filter chose
-  nothing, and every server got into the Direction. One saved earlier or imported is
-  named in the report of the build. (RU: Направление с негодным фильтром больше не
-  сохраняется. Такой фильтр ничего не отбирал, и в направление попадали все серверы.
-  Сохранённый раньше или импортированный назван в отчёте сборки.)
+- **The build report names a Direction with an invalid filter.** Such a filter chooses
+  nothing, and every server is in the Direction. (RU: Отчёт сборки называет направление
+  с негодным фильтром. Такой фильтр ничего не отбирает, и в направлении все серверы.)
 - **The Servers list shows a group or a chain changed by the AI chat at once**, not
   after the screen is opened again. (RU: Список серверов сразу показывает группу или
   цепочку, изменённую AI-чатом, а не после повторного входа.)
