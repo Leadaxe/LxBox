@@ -22,10 +22,11 @@ void main() {
   late int port;
 
   setUp(() async {
-    // Ephemeral port: bind на 0 → OS выдаёт свободный. Читаем через
-    // server.port после start. DebugServerConfig требует конкретный port —
-    // берём любой из диапазона 40000-45000 и надеемся что свободен.
-    port = 40000 + (DateTime.now().microsecondsSinceEpoch % 5000);
+    // Свободный порт даёт система: наугад взятый бывает занят. Конфигу сервера
+    // нужен конкретный, поэтому берём и сразу отпускаем.
+    final free = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    port = free.port;
+    await free.close();
 
     await DebugServer.I.start(
       DebugServerConfig(
