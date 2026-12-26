@@ -205,7 +205,9 @@ void main() {
     test('не дошло: один повтор после подключения к VPN; остановлен — нет; '
         'свёрнуто — ждёт возврата', () async {
       Future<void> wait() =>
-          Future<void>.delayed(const Duration(milliseconds: 70));
+          Future<void>.delayed(const Duration(milliseconds: 500));
+      // Свернуть успевают раньше повтора и на занятой машине.
+      b.pollAfterVpn = const Duration(milliseconds: 250);
       await b.on();
       await b.talk('one');
       b.chat.finish();
@@ -231,7 +233,8 @@ void main() {
       b.clock = b.clock.add(const Duration(hours: 3));
       await b.restart();
       b.chat.vpnConnected();
-      await show();
+      b.chat.appShown(true);
+      await Bench.until(() => b.polls.length >= 4);
       b.chat.appShown(false);
       expect(b.polls, hasLength(4));
       await wait();

@@ -147,6 +147,9 @@ class Bench {
   FutureOr<void> Function(String talk)? onChat;
   bool up = true;
 
+  /// Через сколько после подключения VPN опрос повторится.
+  Duration pollAfterVpn = const Duration(milliseconds: 30);
+
   /// Тела запросов опроса и что на них отвечает сервер; `null` — обрыв.
   final polls = <Map<String, dynamic>>[];
   late FutureOr<Map<String, Object?>?> Function(Map<String, dynamic> body)
@@ -218,7 +221,7 @@ class Bench {
         turnStatisticsOn: () async => stats = true,
         statisticsAreOn: () async => stats,
         retryDelays: const [],
-        pollAfterVpn: const Duration(milliseconds: 30),
+        pollAfterVpn: pollAfterVpn,
         times: const AiGuardTimes(
           pingEvery: Duration(milliseconds: 1),
           pingFor: Duration(milliseconds: 5),
