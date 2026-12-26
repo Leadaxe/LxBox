@@ -757,9 +757,6 @@
   "A nested chain (%s) is only allowed at the first position — move it to the top or remove it.": {
     "value": "嵌套链路（%s）只能放在第一个位置——请把它移到最前或移除。"
   },
-  "A one-time key is consumed on the first login; the device identity then lives in the state directory. Clearing the app data registers a new device.": {
-    "value": "一次性密钥在首次登录时消耗；此后设备身份保存在状态目录中。清除应用数据会注册为一台新设备。"
-  },
   "A routing loop was found between groups. Review the loop below and break it, then start again.": {
     "value": "检测到分组之间存在路由回环。请查看下方回环并解除，然后重新启动。"
   },
@@ -1249,9 +1246,6 @@
   },
   "Auth key": {
     "value": "认证密钥"
-  },
-  "Auth key required": {
-    "value": "必须填写认证密钥"
   },
   "Auto": {
     "value": "自动"
@@ -10205,9 +10199,6 @@
   "Auth key (optional)": {
     "value": "认证密钥（可选）"
   },
-  "Leave empty to sign in interactively from the Network tab. A one-time key is consumed on first login; clearing app data registers a new device.": {
-    "value": "留空即可通过“网络”选项卡进行交互式登录。一次性密钥会在首次登录时使用；清除应用数据后将注册为新设备。"
-  },
   "Peer transport": {
     "value": "节点间传输"
   },
@@ -10219,9 +10210,6 @@
   },
   "Applied mode unavailable": {
     "value": "无法获取已应用的模式"
-  },
-  "Copy sign-in link": {
-    "value": "复制登录链接"
   },
   "Leave empty to sign in from the Network tab. A one-time key is consumed at login and the device keeps its identity in app storage.": {
     "value": "留空可在“网络”标签页登录。一次性密钥在登录时使用，设备身份保存在应用存储中。"

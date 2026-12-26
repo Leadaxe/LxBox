@@ -955,9 +955,6 @@
   "A nested chain (%s) is only allowed at the first position — move it to the top or remove it.": {
     "value": "Вложенная цепочка (%s) допустима только первой позицией — поднимите её наверх или уберите."
   },
-  "A one-time key is consumed on the first login; the device identity then lives in the state directory. Clearing the app data registers a new device.": {
-    "value": "Одноразовый ключ расходуется при первом входе; дальше идентичность устройства живёт в каталоге состояния. Очистка данных приложения регистрирует новое устройство."
-  },
   "A routing loop was found between groups. Review the loop below and break it, then start again.": {
     "value": "Обнаружена петля маршрутизации между группами. Просмотрите петлю ниже, разорвите её и запустите снова."
   },
@@ -1453,9 +1450,6 @@
   },
   "Auth key": {
     "value": "Ключ авторизации"
-  },
-  "Auth key required": {
-    "value": "Нужен ключ авторизации"
   },
   "Auto": {
     "value": "Авто"
@@ -10577,9 +10571,6 @@
   "Auth key (optional)": {
     "value": "Ключ авторизации (необязательно)"
   },
-  "Leave empty to sign in interactively from the Network tab. A one-time key is consumed on first login; clearing app data registers a new device.": {
-    "value": "Оставьте поле пустым для входа через вкладку «Сеть». Одноразовый ключ расходуется при первом входе; после очистки данных приложения регистрируется новое устройство."
-  },
   "Peer transport": {
     "value": "Транспорт между узлами"
   },
@@ -10591,9 +10582,6 @@
   },
   "Applied mode unavailable": {
     "value": "Применённый режим недоступен"
-  },
-  "Copy sign-in link": {
-    "value": "Копировать ссылку для входа"
   },
   "Leave empty to sign in from the Network tab. A one-time key is consumed at login and the device keeps its identity in app storage.": {
     "value": "Оставьте поле пустым, чтобы войти на вкладке «Сеть». Одноразовый ключ используется при входе, а идентификатор устройства сохраняется в приложении."
