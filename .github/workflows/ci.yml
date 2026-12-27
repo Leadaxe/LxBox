@@ -658,6 +658,15 @@ jobs:
           fi
           ls -la "$OUT"/app-*-release.apk
 
+      - name: Core callbacks are not merged by R8 (APK)
+        # Android 8: слитый R8 метод обратных вызовов JIT собирал с ошибкой, и
+        # соединения теряли приложение. Код у всех вариантов APK один.
+        working-directory: app
+        run: |
+          set -euo pipefail
+          APK=$(ls build/app/outputs/flutter-apk/app-*-release.apk | head -1)
+          python3 ../scripts/check-core-callbacks.py "$APK"
+
       - name: Upload APKs (release)
         # Все 4 таргета: universal + 3 per-ABI.
         uses: actions/upload-artifact@v7
@@ -699,6 +708,11 @@ jobs:
             --build-name "$VERSION_NAME" --build-number "$CODE"
           echo "::endgroup::"
           ls -la build/app/outputs/bundle/release/app-release.aab
+
+      - name: Core callbacks are not merged by R8 (AAB)
+        if: github.event.inputs.run_mode != 'build-fast'
+        working-directory: app
+        run: python3 ../scripts/check-core-callbacks.py build/app/outputs/bundle/release/app-release.aab
 
       - name: Upload AAB (release)
         if: github.event.inputs.run_mode != 'build-fast'
