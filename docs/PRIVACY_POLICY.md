@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 26 December 2026
+**Last updated:** 27 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -84,7 +84,9 @@ subscription addresses or their hashes, names and tags, rule values, Wi-Fi
 names, package names, keys, exact times or your location: the country is not
 determined from the SIM, the network or your address, only the region set in
 the phone settings is sent. **See what is sent**
-in Settings shows the exact summary that would leave now.
+in Settings shows the exact summary that would leave now. The same summary, without
+the ID and the dates, is sent along with your message in the
+[L×Box chat](#messages-to-lbox).
 If no full day has been counted yet when you turn statistics on, the first
 summary goes at once (with **Send only through the VPN or proxy** on, at the
 first VPN connection), but not sooner than the usual time between sends. It
@@ -195,6 +197,15 @@ the app version, the system, the language and a random device number are kept on
 L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
 message: it rewrites rudeness and swearing, and you see what was sent. The original
 text is then not kept. A person replies. No name, email or phone number is needed.
+
+Along with the message the app sends data about the phone: maker and model, Android
+version, processor type, core version, network type, and whether background work is
+allowed. It also sends a summary of how the app is used: which features and settings are
+on, what failed and how often things happen, with no addresses, names or keys, as
+described in [Usage statistics](#usage-statistics). This data is kept with the message for the same 30
+days under the same device number and helps us understand the problem. The statistics ID
+is not sent with the message, and messages are not matched with the records of the
+statistics server.
 
 You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
 this turns [usage statistics](#usage-statistics) on. The app asks for the answer as described in
