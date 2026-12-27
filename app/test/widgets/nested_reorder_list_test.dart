@@ -9,7 +9,8 @@ void main() {
   late List<int> order;
   late ScrollController scroll;
 
-  Future<void> pump(WidgetTester tester, {bool longPress = false}) async {
+  Future<void> pump(WidgetTester tester,
+      {bool longPress = false, double around = 100}) async {
     order = List.generate(40, (i) => i);
     scroll = ScrollController();
     addTearDown(scroll.dispose);
@@ -19,7 +20,7 @@ void main() {
           builder: (_, setState) => ListView(
             controller: scroll,
             children: [
-              const SizedBox(height: 100, child: Text('head')),
+              SizedBox(height: around, child: const Text('head')),
               NestedReorderList(
                 itemCount: order.length,
                 longPress: longPress,
@@ -34,7 +35,7 @@ void main() {
                   ]),
                 ),
               ),
-              const SizedBox(height: 100, child: Text('tail')),
+              SizedBox(height: around, child: const Text('tail')),
             ],
           ),
         ),
@@ -43,7 +44,8 @@ void main() {
   }
 
   /// Держит строку у края экрана, пока он прокручивается.
-  Future<void> dragToEdge(WidgetTester tester, int row, double y) async {
+  Future<void> dragToEdge(WidgetTester tester, int row, double y,
+      {int frames = 120}) async {
     final strip = find.descendant(
         of: find.byKey(ValueKey(row)), matching: find.byType(ReorderGrabStrip));
     final start = tester.getCenter(strip);
@@ -53,7 +55,7 @@ void main() {
       await g.moveTo(Offset(start.dx, start.dy + (y - start.dy) * i / 10));
       await tester.pump(const Duration(milliseconds: 16));
     }
-    for (var i = 0; i < 120; i++) {
+    for (var i = 0; i < frames; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     await g.up();
@@ -80,6 +82,27 @@ void main() {
     await dragToEdge(tester, 39, 5);
     expect(order.indexOf(39), lessThan(27));
     expect(order.toSet(), hasLength(40));
+  });
+
+  // Вкладка DNS: после серверов — ещё экран настроек и правила.
+  testWidgets('много другого вокруг: экран встал у края списка, строка там же',
+      (tester) async {
+    await pump(tester, around: 3000);
+    scroll.jumpTo(3000);
+    await tester.pump();
+    await dragToEdge(tester, 0, 595, frames: 600);
+    expect(order.last, 0);
+    // Список 2400 px, экран 600: его конец у нижнего края экрана.
+    expect(scroll.offset, closeTo(3000 + 2400 - 600 + 24, 1));
+
+    await dragToEdge(tester, 0, 5, frames: 600);
+    expect(order, List.generate(40, (i) => i));
+    expect(scroll.offset, closeTo(3000 - 24, 1));
+
+    // Отпустили — пальцем экран прокручивается дальше списка.
+    await tester.drag(find.text('row 2'), const Offset(0, 500));
+    await tester.pumpAndSettle();
+    expect(scroll.offset, lessThan(2700));
   });
 
   testWidgets('без края: на две строки вниз, экран стоит', (tester) async {
