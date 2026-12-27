@@ -734,6 +734,7 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 // система отдаёт приложению; чего нет — ключа нет.
                 result.success(UsageDeviceFacts.read(context))
             }
+            "getPhoneLanguages" -> result.success(UsageLocale.languages(context))
             "getNetworkFacts" -> result.success(NetworkFacts.read(context))
             "getPermissionFacts" -> result.success(PermissionFacts.read(context))
             "openBatteryOptimizationSettings" -> {

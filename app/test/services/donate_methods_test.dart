@@ -63,7 +63,7 @@ void main() {
     });
   });
 
-  group('рублёвые способы — только при русском интерфейсе', () {
+  group('рублёвые способы — тем, кто читает по-русски', () {
     late StorageSandbox box;
     late String? net; // null — сети нет
     setUp(() async {
@@ -80,6 +80,7 @@ void main() {
       LocaleController.I.resetForTesting();
       DonateMethods.I
         ..resetCacheForTesting()
+        ..phoneLanguagesForTesting = null
         ..httpClientForTesting = null;
       await box.dispose();
     });
@@ -115,6 +116,27 @@ void main() {
       // Вышедшие версии читают только `methods`.
       final old = (jsonDecode(net!) as Map)['methods'] as List;
       expect([for (final x in old) (x as Map)['id']], en);
+    });
+
+    test('русский среди языков телефона: рубли есть и без русского интерфейса',
+        () async {
+      for (final (app, phone, roubles) in [
+        ('ru', ['en'], true),
+        ('en', ['en', 'ru'], true),
+        ('en', ['en'], false),
+        ('zh', ['zh', 'ru'], true),
+      ]) {
+        net = file(ru: [
+          {'id': 'r', 'title': 'R', 'url': 'https://r'},
+        ]);
+        DonateMethods.I
+          ..resetCacheForTesting()
+          ..phoneLanguagesForTesting = () async => phone;
+        expect(await ids(app), [if (roubles) 'r', 'a'], reason: '$app $phone');
+      }
+      // Система языков не отдала — решает язык приложения.
+      DonateMethods.I.phoneLanguagesForTesting = () => throw StateError('x');
+      expect(await ids('en'), ['a']);
     });
 
     test('подпись по-русски — только при русском; нет её — общая', () async {

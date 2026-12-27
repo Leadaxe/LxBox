@@ -69,6 +69,12 @@
   most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
   приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)
 
+### Changed
+
+- **Support window: the ways to pay in roubles are also shown when Russian is among the languages
+  of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
+  и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)
+
 ## [2.27.3] — 2026-12-27
 
 ### Fixed

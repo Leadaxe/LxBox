@@ -21,6 +21,7 @@
 
 ## 🔧 Changed
 
+- **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
 - **App log:** a line when the app of a connection cannot be found because of an error.
 
 </details>
@@ -42,6 +43,7 @@
 
 ## 🔧 Изменено
 
+- **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
 - **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
 </details>
