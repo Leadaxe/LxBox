@@ -454,7 +454,7 @@ void main() {
       expect((await stored())[0].node!.protocol, 'trojan');
     });
 
-    test('ядро: отказ → 400; папка изменилась за время проверки → 409',
+    test('ядро: отказ → 422; папка изменилась за время проверки → 409',
         () async {
       const methods = MethodChannel(PlatformChannels.methods);
       final messenger =
@@ -473,7 +473,7 @@ void main() {
         await meanwhile?.call();
         return {'ok': ok, 'error': ok ? '' : 'bad port'};
       });
-      await refused<BadRequest>(
+      await refused<CoreRefused>(
           0, {'raw': raw, 'enabled': false, 'force': true});
 
       ok = true;

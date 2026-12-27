@@ -362,7 +362,7 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  changed body lifts a core_reject verdict and turns the node
                                                  back on (an explicit enabled in the same body wins). Read it
                                                  with GET /subs/{id}?reveal=true, edit, send back. Empty,
-                                                 unparsable, several nodes, or refused by the core → 400, the
+                                                 unparsable, several nodes → 400, refused by the core → 422, the
                                                  old node stays. Another node type (vless → trojan) → 409
                                                  unless "force": true is in the body. A name another own
                                                  server, direction, chain or group has → 409 with a free
@@ -769,7 +769,7 @@ PATCH  /folders/{id}/members/{idx}[?rebuild=true]
                                                  of this folder, strategy as in /groups. The whole body is checked
                                                  first: any refusal → nothing is changed.
                                                  raw = one node, checked as in PATCH /subs/{id}: empty,
-                                                 unparsable, several nodes or refused by the core → 400;
+                                                 unparsable, several nodes → 400, refused by the core → 422;
                                                  another node type → 409 unless "force": true is in the
                                                  body; a taken name → 409 with "suggested";
                                                  "raw_extras_dropped" the same. raw for an auto node

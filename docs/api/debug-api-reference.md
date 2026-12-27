@@ -791,7 +791,7 @@ curl -s -H "$HDR" "$BASE/subs/<id>?reveal=true" | jq '{raw: (.raw | fromjson
   `enabled` в том же запросе сильнее.
 - Другой тип протокола (был `vless`, прислан `trojan`) → 409, прежний узел цел;
   с `"force": true` в теле запроса узел заменяется. `force` без `raw` → 400.
-- Пустой или неразобранный текст, несколько узлов, отказ ядра → 400, прежний
+- Пустой или неразобранный текст, несколько узлов → 400, отказ ядра → 422, прежний
   узел цел. Папка или подписка → 409; член папки правится через
   `PATCH /folders/{id}/members/{idx}`.
 - Части документа вне `outbounds`/`endpoints` не хранятся — в ответе
@@ -1351,7 +1351,7 @@ credentials (URI/ключи) → по умолчанию скрыт, `?reveal=tr
 | `/folders/{id}/copy` | POST | копия папки с серверами, как Duplicate: следующей строкой, **выключена**. Тело необязательно: `{"name", "tag_prefix"}`, без них оба получают «#2». Ссылки внутри папки ведут в копию; свёртка в группу и цепочки не копируются. → 201 новая папка + `from` |
 | `/folders/{id}` | DELETE | `?keep_servers=true` — вынести членов одиночными серверами (default false — удалить совсем); `?target=T` — куда перейдут правила, `route_final` и DNS-серверы на удалённых серверах, как у `DELETE /subs/{id}` (ссылаются, а `target` нет — 409); `healed {target, tags}` в ответе |
 | `/folders/{id}/members` | POST | ровно одно из: `{"input":"<uri\|WG-ini\|JSON>","name_fallback"?}` (paste) или `{"url":"..."}` (одноразовый снапшот: URL не хранится, авто-обновления нет) |
-| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}`, переключатели узла (`allow_local`, `allow_lan`, `allow_gateway`, `own_routes`, `skip_tailscale_presets`), у узла автовыбора — `{tag, group}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов, отказ ядра → 400; занятое имя → 409 с `suggested`; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
+| `/folders/{id}/members/{idx}` | PATCH | subset `{raw,enabled,detour,tls}`, переключатели узла (`allow_local`, `allow_lan`, `allow_gateway`, `own_routes`, `skip_tailscale_presets`), у узла автовыбора — `{tag, group}` (`tls` — узловая политика, правила как у `PATCH /subs/{id}`). Запрос проверяется целиком до первой правки: любой отказ — ничего не изменено. `raw` проверяется как [у одиночного сервера](#тело-одиночного-сервера--raw): пустой или неразобранный текст, несколько узлов → 400; отказ ядра → 422; занятое имя → 409 с `suggested`; другой тип протокола → 409, пока в теле нет `"force": true`. `raw` узлу автовыбора → 409 всегда: удалите его и добавьте сервер. `skip_tailscale_presets` и `allow_*` в GET read-only, PATCH не принимает |
 | `/folders/{id}/members/{idx}` | DELETE | `?target=T` — как у `DELETE /folders/{id}`; `healed {target, tags}` в ответе |
 | `/folders/{id}/members/reorder` | POST | `{"order":[старые индексы в новом порядке]}` — полная перестановка |
 | `/folders/{id}/members/{idx}/ungroup` | POST | член → одиночный сервер сразу после папки |
