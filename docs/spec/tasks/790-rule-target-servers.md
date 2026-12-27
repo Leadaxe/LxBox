@@ -540,6 +540,15 @@ member, Through in Diagnostics. Lists of modes, types and intervals stay.
   "или узел папки"): the summary gives each server the name to use in a rule.
 - `/help` says that the name of a group works as `outbound` and DNS `detour`.
 
+- **The assistant aims at the folder, not at a Direction around it** (owner,
+  28.12.2026: "А чё создает через направление? Могла бы и через папку
+  делать."): `GET /catalog/rule_targets` lists every target with the `name` to
+  use; a folder or subscription that is one group stands next to Directions,
+  one that is not yet has `make_group`, the request that makes it one. Each
+  folder and subscription in `GET /subs`, `/folders`, the answer of `PATCH
+  /subs/{id}` and the summary for the chat carries `rule_target` or
+  `make_group`. No new screens.
+
 ### Verification of the update
 
 Unit: targets (three modes, off, empty, name conflict, subscription), turning

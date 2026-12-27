@@ -114,6 +114,7 @@ void main() {
       for (final x in c['sources'] as List)
         (x as Map)['id']: x['rule_target'],
     }, {'f-warp': 'WG', 'f-big': null, 's1': null});
+    expect((c['sources'] as List)[1]['make_group']['path'], '/subs/f-big');
     expect({
       for (final x in (c['servers'] as Map)['items'] as List)
         (x as Map)['tag']: x['rule_target'],

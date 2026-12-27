@@ -10,7 +10,8 @@ import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
 import '../direction_facts.dart';
-import '../rule_target_servers.dart' show replaceTargets, serverTargetTags;
+import '../rule_target_facts.dart';
+import '../rule_target_servers.dart' show serverTargetTags;
 import '../settings_storage.dart';
 import '../url_launcher.dart';
 import '../url_mask.dart' show publicLinkKeys;
@@ -99,11 +100,8 @@ class AiAppSnapshot {
     final allDirections = await SettingsStorage.getDirections();
     final targetOf = serverTargetTags(lists,
         groups: linkGroups, directions: allDirections);
-    final groupOf = {
-      for (final t in replaceTargets(lists,
-          groups: linkGroups, directions: allDirections))
-        t.folderId: t.tag,
-    };
+    final targets = await RuleTargetFacts.load(lists);
+    final groupOf = {for (final l in lists) l.id: targets.ofSource(l)};
     // Какие у Направления выходы, видно и без VPN: из собранного конфига.
     final facts = {
       for (final d in await SettingsStorage.getDirections())
@@ -294,10 +292,9 @@ class AiAppSnapshot {
     };
   }
 
-  static Object? _withTarget(Object? source, Map<String, String> groupOf) =>
-      source is Map && groupOf[source['id']] != null
-          ? {...source, 'rule_target': groupOf[source['id']]}
-          : source;
+  static Object? _withTarget(
+          Object? source, Map<String, Map<String, Object?>> groupOf) =>
+      source is Map ? {...source, ...?groupOf[source['id']]} : source;
 
   static Future<List<Object?>> _apps() async => [
         for (final a in await AppInfoCache.loadAllApps())

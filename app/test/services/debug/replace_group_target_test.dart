@@ -14,6 +14,7 @@ import 'package:lxbox/services/rule_target_servers.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/catalog.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
 import 'package:lxbox/services/debug/handlers/groups.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
@@ -214,5 +215,43 @@ void main() {
     expect((await create('h', ['de-1'])).body, isNot(contains('note')));
     await expectLater(groupsHandler(req('DELETE', '/groups/WARP'), ctx()),
         throwsA(isA<Conflict>()));
+  });
+
+  // 28.12.2026 — владелец: «А чё создает через направление? Могла бы и через
+  // папку делать».
+  test('список целей: папка рядом с Направлениями; ещё не группа — с запросом',
+      () async {
+    Future<List<Map>> targets([String q = '']) async {
+      final r = await catalogHandler(
+          req('GET', '/catalog/rule_targets', query: {'q': q}), ctx());
+      return (((r as JsonResponse).body as Map)['items'] as List).cast<Map>();
+    }
+
+    await boot();
+    final before = (await targets('warp')).first;
+    expect(before, isNot(contains('name')));
+    final make = before['make_group'] as Map;
+    // Запрос из списка — рабочий как есть.
+    final made = await subsHandler(
+        req(make['method'] as String, make['path'] as String,
+            body: (make['body'] as Map).cast<String, dynamic>()),
+        ctx()) as JsonResponse;
+    expect((made.body as Map)['rule_target'], 'WARP');
+    expect(made.body, isNot(contains('make_group')));
+
+    final all = await targets();
+    final kinds = [for (final t in all) t['kind']];
+    expect(kinds.lastIndexOf('direction') + 1, kinds.indexOf('folder'));
+    expect(all[kinds.indexOf('folder')]['name'], 'WARP');
+    expect(kinds, containsAll(['server', 'system']));
+    // Прочитанная папка принимается обратно.
+    final got = ((await foldersHandler(req('GET', '/folders/F'), ctx()))
+        as JsonResponse);
+    expect((got.body as Map)['rule_target'], 'WARP');
+    await subsHandler(
+        req('PATCH', '/subs/F',
+            body: (jsonDecode(jsonEncode(got.body)) as Map)
+                .cast<String, dynamic>()),
+        ctx());
   });
 }

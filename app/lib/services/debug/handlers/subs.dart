@@ -16,6 +16,7 @@ import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
+import '../../rule_target_facts.dart';
 import '../../server_names.dart';
 import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
@@ -153,11 +154,16 @@ Future<DebugResponse> _list(DebugContext ctx, DebugRequest req) async {
   final sub = ctx.requireSub();
   final reveal = req.qBool('reveal');
   final live = {for (final e in sub.entries) sourceKeyForIdOf(e.id): e};
+  final targets =
+      await RuleTargetFacts.load([for (final e in sub.entries) e.list]);
   final out = <Map<String, Object?>>[];
   for (final e in await sub.sourceEntries()) {
     final liveEntry = live[e.sourceKey];
     if (e is ContainerEntry && liveEntry == null) continue;
-    out.add(serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry));
+    out.add({
+      ...serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry),
+      if (liveEntry != null) ...targets.ofSource(liveEntry.list),
+    });
   }
   return JsonResponse(out);
 }
@@ -246,6 +252,7 @@ Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) asy
     if (e.id == id) {
       return JsonResponse({
         ...serializeSubEntry(e, reveal: reveal),
+        ...await sourceTargetFields(sub, e.list),
         if (warnings) ...{
           ...entrySourceKinds(e),
           'warnings': serializeEntryWarnings(e),
@@ -420,6 +427,9 @@ const _entryComputed = {
   'source_kind',
   'warnings',
   'raw_extras_dropped',
+  'lost_detours',
+  'rule_target',
+  'make_group',
   ...kRebuildReplyFields,
 };
 
@@ -642,6 +652,7 @@ Future<DebugResponse> _update(
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     ...serializeSubEntry(entry, reveal: reveal),
+    ...await sourceTargetFields(sub, entry.list),
     if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
     if (lostDetours.isNotEmpty) 'lost_detours': lostDetours,
     ...extras,

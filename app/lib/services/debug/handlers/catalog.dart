@@ -1,4 +1,5 @@
 import '../../../models/parser_config.dart';
+import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
 import '../context.dart';
@@ -7,7 +8,8 @@ import '../transport/request.dart';
 import '../transport/response.dart';
 
 /// `GET /catalog/{vars|presets|dns_servers}` — что вообще бывает в настройках:
-/// имена, допустимые значения и умолчания шаблона.
+/// имена, допустимые значения и умолчания шаблона; `rule_targets` — куда
+/// можно направить правило и DNS-сервер сейчас ([RuleTargetFacts]).
 Future<DebugResponse> catalogHandler(DebugRequest req, DebugContext ctx) async {
   if (req.method != 'GET') {
     throw BadRequest('catalog requires GET, got ${req.method}');
@@ -50,8 +52,15 @@ Future<DebugResponse> catalogHandler(DebugRequest req, DebugContext ctx) async {
             if (s.vars.isNotEmpty) 'vars': [for (final v in s.vars) _var(v)],
           },
       ];
+    case '/catalog/rule_targets':
+      final entries = ctx.requireSub().entries;
+      final lists = [for (final e in entries) e.list];
+      final titles = {for (final e in entries) e.id: e.displayName};
+      items = (await RuleTargetFacts.load(lists))
+          .all(lists, titleOf: (l) => titles[l.id] ?? '');
     default:
-      throw NotFound('catalog: ${req.path}; vars, presets, dns_servers');
+      throw NotFound('catalog: ${req.path}; vars, presets, dns_servers, '
+          'rule_targets');
   }
   final q = (req.q('q') ?? '').trim().toLowerCase();
   return JsonResponse({

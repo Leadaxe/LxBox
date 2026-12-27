@@ -1062,6 +1062,11 @@ GET  /build                                    What the last config build left o
 GET  /catalog/vars[?q=][&reveal=true]                        Variables of VPN Settings: name, type, default, value, options, title, tooltip
 GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled, locked, vars
 GET  /catalog/dns_servers[?q=]                 Ready-made DNS servers: tag, description, default_enabled, vars
+GET  /catalog/rule_targets[?q=]                Where a rule or a DNS server can go: name (put it in "outbound" /
+                                               "detour" as is), kind, title. A folder or a subscription replaced with
+                                               a group is one target, next to Directions; one that is not yet has no
+                                               name but "make_group", the request that makes it one. The same
+                                               "rule_target" / "make_group" are in GET /subs/{id} and /folders
 GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled}. POST {"enabled": bool,
                                                  "nodes"?: [names]} — without nodes all of them
 POST /action/clear-dns-cache                   Drop cached DNS answers of the running core; connections stay. 409 VPN off
@@ -1491,6 +1496,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/build', 'description': 'What the last config build left out and why: nodes, sources, chains, rules, route_final, dns_servers, directions_without_nodes, template'},
     {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
     {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled, locked, vars'},
+    {'method': 'GET', 'path': '/catalog/rule_targets', 'params': {'q': 'substring'}, 'description': 'Where a rule (outbound) or a DNS server (detour) can go: [{name, kind: direction|folder|subscription|auto_group|chain|server|tailscale|system, title}]; a folder or subscription that is not one group yet has make_group {method, path, body} instead of name'},
     {'method': 'GET', 'path': '/catalog/dns_servers', 'params': {'q': 'substring'}, 'description': 'Ready-made DNS servers: tag, description, default_enabled, vars'},
     {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled}'},
     {'method': 'POST', 'path': '/subs/{id}/nodes', 'params': {'rebuild': 'true|false'}, 'body': '{enabled: bool, nodes?: [names as in GET]}', 'description': 'Turn nodes of a subscription on or off; without nodes all of them'},

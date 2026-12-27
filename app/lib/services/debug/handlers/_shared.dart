@@ -25,6 +25,7 @@ import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
+import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -506,3 +507,11 @@ String tagIgnoringSpaces(Iterable<String> tags, String name) {
   ];
   return fit.length == 1 ? fit.single : name;
 }
+
+/// 790 — имя цели для правила или запрос, которым папка [list] станет группой.
+Future<Map<String, Object?>> sourceTargetFields(
+        SubscriptionController sub, ServerList list) async =>
+    list is UserServer
+        ? const {}
+        : (await RuleTargetFacts.load([for (final e in sub.entries) e.list]))
+            .ofSource(list);
