@@ -1057,6 +1057,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                   tagPrefix: entry.tagPrefix,
                   // §615 — тела в кэше нет: Update вместо «No nodes found».
                   notLoaded: entry.nodesNotLoaded,
+                  emptyReason: entry.lastUpdateStatus == UpdateStatus.failed
+                      ? entry.status
+                      : null,
                   onUpdate: _refreshNow,
                   // §734 — файла на устройстве нет: выбрать заново.
                   fileMissing: entry.fileNeedsRepick,

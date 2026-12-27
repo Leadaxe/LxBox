@@ -44,6 +44,7 @@ class SubscriptionNodeList extends StatelessWidget {
     this.probeThresholds = ProbeThresholds.defaults,
     this.tagPrefix = '',
     this.notLoaded = false,
+    this.emptyReason,
     this.onUpdate,
     this.fileMissing = false,
     this.onChooseFile,
@@ -78,6 +79,10 @@ class SubscriptionNodeList extends StatelessWidget {
   /// §615 — узлы не загружены (тела в кэше не было на старте, а прошлое
   /// обновление узлы видело): вместо «No nodes found» — подсказка и Update.
   final bool notLoaded;
+
+  /// Почему узлов нет: строка статуса из списка серверов. `null` — «No nodes
+  /// found».
+  final UiMsg? emptyReason;
 
   /// §615 — ручное обновление подписки (тот же путь, что Refresh now).
   final VoidCallback? onUpdate;
@@ -214,7 +219,10 @@ class SubscriptionNodeList extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(getLocalText.s("No nodes found")),
+          child: Text(
+            emptyReason?.render() ?? getLocalText.s("No nodes found"),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }

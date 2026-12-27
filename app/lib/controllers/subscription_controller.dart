@@ -3344,7 +3344,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           // ответ объясняет себя там же, где и удачный (узлы остаются от
           // прошлого, кэш тела не перезаписан — после перезапуска сводку
           // восстановит разбор кэша).
-          dropped: summaryDropped(result.dropped),
+          // Пустое тело — не отброшенная запись.
+          dropped: hint == kEmptyResponseHint
+              ? const []
+              : summaryDropped(result.dropped),
         ));
         try {
           // §331 (ревью) — keepDirtyFlag: фейл-статус — метаданные, состав

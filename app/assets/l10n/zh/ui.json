@@ -2579,6 +2579,9 @@
   "Empty folder": {
     "value": "空文件夹"
   },
+  "Empty response from server": {
+    "value": "服务器返回空响应"
+  },
   "Empty reuses the condition pattern": {
     "value": "留空则复用条件中的表达式"
   },

@@ -10,6 +10,10 @@
 
 ### Fixed
 
+- **The subscription screen says why a subscription did not load**, with the line of the
+  server list, instead of “No nodes found”. An empty answer is not counted as a dropped
+  entry. (RU: Экран подписки говорит, почему подписка не загрузилась, той же строкой, что
+  список серверов, а не «Узлы не найдены». Пустой ответ не считается отброшенной записью.)
 - **A wrong setting in a chain turns off the chain, not a healthy server.** When the core
   rejects a server because of what a chain changes in it, the app asks the core about the
   same config without the chain. Before, the server was turned off and stayed off after

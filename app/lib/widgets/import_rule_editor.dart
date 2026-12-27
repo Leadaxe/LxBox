@@ -432,18 +432,18 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
           segments: [
             ButtonSegment(
               value: ImportRuleAction.disable,
-              label: Text(getLocalText.s("Disable")),
+              label: _oneLine(getLocalText.s("Disable")),
               icon: const Icon(Icons.block, size: 18),
             ),
             // §332 — Enable: снять disable-отметку (включая ручную).
             ButtonSegment(
               value: ImportRuleAction.enable,
-              label: Text(getLocalText.s("Enable")),
+              label: _oneLine(getLocalText.s("Enable")),
               icon: const Icon(Icons.check_circle_outline, size: 18),
             ),
             ButtonSegment(
               value: ImportRuleAction.replace,
-              label: Text(getLocalText.s("Replace")),
+              label: _oneLine(getLocalText.s("Replace")),
               icon: const Icon(Icons.find_replace, size: 18),
             ),
           ],
@@ -677,6 +677,12 @@ class _RuleEditorScreenState extends State<ImportRuleEditorScreen> {
       ),
     );
   }
+
+  /// Подпись кнопки одной строкой: длинная сжимается, а не рвётся по букве.
+  Widget _oneLine(String text) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false),
+      );
 
   /// Поле пути. С подсказками ([ImportRuleEditorScreen.paths]) — комбобокс:
   /// то же текстовое поле с ▾, любой путь можно набрать руками.

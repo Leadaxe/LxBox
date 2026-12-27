@@ -2828,6 +2828,9 @@
   "Empty folder": {
     "value": "Пустая папка"
   },
+  "Empty response from server": {
+    "value": "пустой ответ сервера"
+  },
   "Empty reuses the condition pattern": {
     "value": "Пусто — берётся шаблон из условия"
   },
