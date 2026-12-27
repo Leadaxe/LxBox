@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart' show mergeSort;
+
 import '../vpn/cc_channel.dart';
 import 'config_node.dart';
 import 'debug_entry.dart';
@@ -504,7 +506,8 @@ class HomeState {
         // rest в pristine config order (без сортировки).
         break;
       case NodeSortMode.latencyAsc:
-        rest.sort(_compareLatency);
+        // Узлы без замера и с равным — в порядке конфига.
+        mergeSort(rest, compare: _compareLatency);
       case NodeSortMode.nameAsc:
         rest.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
       case NodeSortMode.manual:

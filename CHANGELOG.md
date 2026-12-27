@@ -43,6 +43,11 @@
   carried past the visible part in one move. (RU: Строка, поднесённая к краю экрана,
   прокручивает список в Routing, DNS, цепочках, группах, добавках к конфигу и замене в папке,
   как в Servers. Раньше унести её дальше видимой части за раз было нельзя.)
+- **More than 32 DNS servers: the DNS tab shows them in their order.** It mixed them up, and a
+  dragged server landed next to a wrong one. The same for servers sorted by latency: those
+  without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
+  показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
+  То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
 
 ### Added
 
