@@ -23,14 +23,14 @@
   </url>
   <url>
     <loc>https://leadaxe.github.io/LxBox/cases/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/cases/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/cases/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/cases/"/>
   </url>
   <url>
     <loc>https://leadaxe.github.io/LxBox/ru/cases/</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/cases/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/cases/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/cases/"/>
@@ -258,6 +258,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/openvpn-wireguard-vless-one-app-android/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/openvpn-wireguard-vless-one-app-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/adguard-vpn-servers-android/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/adguard-vpn-servers-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/adguard-vpn-servers-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/adguard-vpn-servers-android/"/>
+  </url>
+  <url>
+    <loc>https://leadaxe.github.io/LxBox/ru/adguard-vpn-servers-android/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://leadaxe.github.io/LxBox/adguard-vpn-servers-android/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://leadaxe.github.io/LxBox/ru/adguard-vpn-servers-android/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://leadaxe.github.io/LxBox/adguard-vpn-servers-android/"/>
   </url>
   <url>
     <loc>https://leadaxe.github.io/LxBox/amneziawg-wireguard-obfuscation-android/</loc>
