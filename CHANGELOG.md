@@ -10,6 +10,13 @@
 
 ### Fixed
 
+- **Android 8: connections no longer lose their app, so rules by app keep working and Unknown
+  traffic does not take them.** R8 merged the callbacks of the core into one large method, and
+  the compiler of Android 8 built it wrong within a minute of work. Since 2.27.0. CI now checks
+  the code of the release build. (RU: Android 8: соединения больше не теряют приложение,
+  правила по приложениям работают, Unknown traffic их не забирает. R8 сливал обратные вызовы
+  ядра в один большой метод, и компилятор Android 8 за минуту работы собирал его с ошибкой.
+  Так с 2.27.0. CI теперь проверяет код готовой сборки.)
 - **A change made on a server screen no longer lands in another server.** When the AI chat or
   the Debug API deleted or moved servers while the screen was open, Save wrote into the server
   that took its place. The screen now follows its own server, also into another folder, shows
