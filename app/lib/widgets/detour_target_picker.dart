@@ -453,7 +453,7 @@ Future<DetourTarget?> showDetourTargetPicker(
           ReplaceMode.auto => getLocalText.s("Auto"),
           ReplaceMode.both => getLocalText.s("Both"),
         },
-        if (g.source.isNotEmpty && g.source != g.tag) g.source,
+        if (g.source != g.tag) g.tag,
       ].join(' · ');
   // Группа, из которой путь ведёт обратно к носителю, — приглушена.
   bool replaceLoops(ReplaceGroupTarget g) {
@@ -549,7 +549,7 @@ Future<DetourTarget?> showDetourTargetPicker(
       )
           case (final b, final g) when b != null || g != null)
         (
-          title: g?.tag ?? '${b!.name} (${b.rows.length})',
+          title: g?.source ?? '${b!.name} (${b.rows.length})',
           group: g,
           loops: g != null && replaceLoops(g),
           items: [
@@ -612,7 +612,7 @@ Future<DetourTarget?> showDetourTargetPicker(
             PickerSection(title: f.title, items: [
               if (f.group case final g?)
                 PickerItem(
-                  search: [g.tag, replaceSub(g)],
+                  search: [g.source, g.tag, replaceSub(g)],
                   build: (ctx) => branch(ctx, f, withItems: false),
                 ),
               ...f.items,

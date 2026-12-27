@@ -677,8 +677,8 @@ POST   /groups[?rebuild=true]                    Create → 201. All optional: {
                                                  idle_timeout, pool, pool_tolerance, sticky_hash,
                                                  interrupt_exist_connections}; new groups are failover (order of
                                                  members = priority). No such member or a loop → 400; taken tag → 409.
-                                                 All servers of a source that is already one group → 409 naming it
-                                                 ("force": true creates a second one).
+                                                 All servers of a source that is already one group: "note" in the
+                                                 answer names the ready one; use it instead of a second group.
 PATCH  /groups/{tag}[?rebuild=true]              Same fields. members is replaced whole, strategy fields go over the
                                                  present ones. tag renames; rules, detours and chains follow.
 DELETE /groups/{tag}[?target=T&rebuild=true]     Remove; rules, route_final and DNS servers on it move to target T

@@ -481,8 +481,9 @@ with the mockups: "да мне нравится. оба ответа да".
 - **Row.** The folder row itself is the target: a tap on it picks the group,
   the arrow on the right expands the servers of the folder. The right side is
   the auto mode and the number of servers ("🎯 fastest · 2"); Manual shows
-  "manual · N", Both "both · N". A group named differently from its source shows
-  the source name under it. A subscription has no arrow: its nodes are not targets.
+  "manual · N", Both "both · N". The row is titled with the
+  name of the folder or subscription; a group name that differs is small on the
+  right, search finds both (as in the launcher, AI PM 27.12.2026). A subscription has no arrow: its nodes are not targets.
 - A folder that is not replaced only expands, as before. Servers of a replaced
   folder stay targets.
 - **Off or empty folder**: the rule goes to `route.final`, as for a link group.
@@ -528,7 +529,8 @@ member, Through in Diagnostics. Lists of modes, types and intervals stay.
   group_type, replaces: {folder_id, kind, name, mode}, members, strategy}`.
   PATCH and DELETE of such a tag → 409 naming `PATCH /subs/{id} {"replace"}`.
 - `POST /groups` with all the servers of one source that is already replaced
-  → 409 naming the ready group; `"force": true` creates a second one.
+  creates it; `note` in the answer names the ready group (not a refusal, as in
+  the launcher, AI PM 27.12.2026).
 - `PATCH /subs/{id} {"replace": null}` and the deletion of the source with
   references → 409 with the list; `?target=` moves them.
 - A rule can be pointed at one server of a folder as well (owner, 27.12.2026:

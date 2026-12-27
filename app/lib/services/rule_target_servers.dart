@@ -56,6 +56,10 @@ class RuleTargetServer {
   final String folderId;
   final String folderName;
 
+  /// Имя для показа: у заменённого источника — имя папки или подписки, имя
+  /// группы стоит рядом с видом, если отличается (паритет с лаунчером).
+  String get title => kind == RuleTargetKind.replace ? folderName : tag;
+
   @override
   bool operator ==(Object other) =>
       other is RuleTargetServer &&

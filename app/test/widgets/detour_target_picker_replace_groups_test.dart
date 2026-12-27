@@ -75,14 +75,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Replace groups'), findsNothing);
-    expect(find.text('GroupManual'), findsOneWidget);
-    expect(find.text('GroupAuto'), findsOneWidget);
-    expect(find.text('GroupBoth'), findsOneWidget);
-    expect(find.text('GroupSelf'), findsNothing);
-    expect(find.text('GroupOff'), findsNothing);
+    expect(find.text('Manual · GroupManual'), findsOneWidget);
+    expect(find.text('Auto · GroupAuto'), findsOneWidget);
+    expect(find.text('Both · GroupBoth'), findsOneWidget);
+    expect(find.textContaining('GroupSelf'), findsNothing);
+    expect(find.textContaining('GroupOff'), findsNothing);
     expect(find.text('vpn-2'), findsNothing);
 
-    await tester.tap(find.text('GroupManual'));
+    await tester.tap(find.text('Sub s-manual'));
     await tester.pumpAndSettle();
     expect(result?.link, const NodeLink(tag: 'GroupManual'));
   });

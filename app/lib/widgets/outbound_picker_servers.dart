@@ -27,8 +27,10 @@ String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   },
   // l10n-exempt: chain kind term, Latin in every locale
   RuleTargetKind.chain => 'chain · ${s.count}',
-  // 565F — папка или подписка, заменённая группой.
-  RuleTargetKind.replace => switch ((s.replaceMode, s.mode)) {
+  // 565F — папка или подписка, заменённая группой; своё имя группы — первым.
+  RuleTargetKind.replace =>
+    (s.title == s.tag ? '' : '${s.tag} · ') +
+    switch ((s.replaceMode, s.mode)) {
     (_, final m?) => '${_modeWord(m)} · ${s.count}',
     // l10n-exempt: replace mode term, Latin in every locale
     (ReplaceMode.both, _) => 'both · ${s.count}',
@@ -169,7 +171,7 @@ class ServerAwareTargetField extends StatelessWidget {
         children: [
           Flexible(
             child: Text(
-              s.tag,
+              s.title,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: fontSize),
             ),
@@ -204,11 +206,11 @@ class ServerAwareTargetField extends StatelessWidget {
           ),
         );
     PickerItem serverItem(RuleTargetServer s) => PickerItem(
-          search: [s.tag, ruleTargetKindText(s)],
+          search: [s.title, s.tag, ruleTargetKindText(s)],
           build: (ctx) => PickerTargetRow(
             key: s.tag == value ? current : null,
             selected: s.tag == value,
-            title: Text(s.tag,
+            title: Text(s.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: fontSize)),
@@ -249,16 +251,12 @@ class ServerAwareTargetField extends StatelessWidget {
           if (branches.isNotEmpty) const Divider(height: 9),
           for (final b in branches)
             PickerBranch(
-              title: b.head?.tag ??
+              title: b.head?.title ??
                   (b.folder == null
                       ? getLocalText.s("Servers (%s)", '${b.servers.length}')
                       : '${b.folder} (${b.servers.length})'),
               folder: b.folder != null,
               expanded: b.servers.any((s) => s.tag == value),
-              // Имя группы бывает своё — тогда рядом имя источника.
-              subtitle: b.head != null && b.folder != b.head!.tag
-                  ? b.folder
-                  : null,
               trailing: b.head == null
                   ? null
                   : RuleTargetKindLabel(b.head!, fontSize: fontSize),

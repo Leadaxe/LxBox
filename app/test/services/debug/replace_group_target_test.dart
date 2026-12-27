@@ -191,26 +191,24 @@ void main() {
     });
   }
 
-  test('вторая группа из тех же серверов — 409 с именем готовой; force', () async {
+  test('вторая группа из тех же серверов создаётся, заметка называет готовую',
+      () async {
     await boot(replace: auto);
-    Future<DebugResponse> create([Map<String, dynamic> extra = const {}]) =>
-        groupsHandler(
+    Future<JsonResponse> create(String tag, List<String> tags) async =>
+        await groupsHandler(
             req('POST', '/groups', body: {
-              'tag': 'g',
+              'tag': tag,
               'members': [
-                {'type': 'node', 'folder_id': 'F', 'tag': 'de-1'},
-                {'type': 'node', 'folder_id': 'F', 'tag': 'de-2'},
+                for (final t in tags)
+                  {'type': 'node', 'folder_id': 'F', 'tag': t},
               ],
-              ...extra,
             }),
-            ctx());
-    await expectLater(
-        create(),
-        throwsA(isA<Conflict>()
-            .having((e) => e.message, 'message', contains('"WARP"'))));
-    expect((await create({'force': true}) as JsonResponse).status, 201);
-    await expectLater(
-        groupsHandler(req('DELETE', '/groups/WARP'), ctx()),
+            ctx()) as JsonResponse;
+    final whole = await create('g', ['de-1', 'de-2']);
+    expect(whole.status, 201);
+    expect((whole.body as Map)['note'], contains('"WARP"'));
+    expect((await create('h', ['de-1'])).body, isNot(contains('note')));
+    await expectLater(groupsHandler(req('DELETE', '/groups/WARP'), ctx()),
         throwsA(isA<Conflict>()));
   });
 }

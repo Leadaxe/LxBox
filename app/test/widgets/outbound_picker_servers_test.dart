@@ -221,10 +221,10 @@ void main() {
     await tester.tap(find.text('vpn-1'));
     await tester.pumpAndSettle();
     expect(find.text('🎯 fastest · 2'), findsOneWidget);
-    expect(find.text('both · 200'), findsOneWidget);
-    // Имя группы своё — источник назван рядом; у подписки стрелки нет.
+    // Первым — имя источника, своё имя группы — справа; у подписки стрелки нет.
     expect(find.text('My sub'), findsOneWidget);
-    expect(find.byKey(const ValueKey('picker-branch-expand-Provider')),
+    expect(find.text('Provider · both · 200'), findsOneWidget);
+    expect(find.byKey(const ValueKey('picker-branch-expand-My sub')),
         findsNothing);
     expect(find.text('WARP AWG'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('picker-branch-expand-WARP')));
@@ -234,6 +234,19 @@ void main() {
     await tester.tap(find.text('WARP'));
     await tester.pumpAndSettle();
     expect(picked, 'WARP');
+
+    // Поиск — по имени источника и по имени группы.
+    for (final q in ['my sub', 'provider']) {
+      await pump(tester, 'vpn-1', list: list, onChanged: (v) => picked = v);
+      await tester.tap(find.text('vpn-1'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byKey(const ValueKey('picker-search-field')), q);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Provider · both · 200'));
+      await tester.pumpAndSettle();
+      expect(picked, 'Provider', reason: q);
+    }
 
     // Закрытое поле называет группу и её вид.
     await pump(tester, 'WARP', list: list);

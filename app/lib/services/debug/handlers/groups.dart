@@ -126,23 +126,23 @@ Future<void> _refuseReplaced(String tag, DebugContext ctx) async {
   }
 }
 
-/// Новая группа ровно из всех серверов источника, который уже заменён
-/// группой, — вторая такая же: называется готовая.
-Future<void> _refuseTwin(LinkGroup g, DebugContext ctx) async {
+/// Новая группа из всех серверов источника, который уже заменён группой, —
+/// вторая такая же: заметка называет готовую (не отказ, паритет с лаунчером).
+Future<String?> _twinNote(LinkGroup g, DebugContext ctx) async {
   final ids = {for (final m in g.members) m.link.folderId};
-  if (ids.length != 1 || g.members.any((m) => m.hasFilter)) return;
+  if (ids.length != 1 || g.members.any((m) => m.hasFilter)) return null;
   for (final (t, l) in await _replaced(ctx)) {
     if (l.id != ids.single) continue;
-    final picked = {for (final m in g.members) m.link.tag};
-    final whole = g.members.any((m) => m.type.isContainer) ||
-        picked.length >= t.count;
-    if (!whole) return;
-    throw Conflict('nothing created: all servers of the ${_kindOf(l)} '
-        '"${t.folderName}" are already one group, "${t.tag}" (mode '
-        '${l.replace!.mode.name}). Use "${t.tag}" as "outbound" of a rule or '
-        '"detour" of a DNS server; its settings: PATCH /subs/${l.id} '
-        '{"replace": {...}}. A second group all the same: "force": true');
+    if (!g.members.any((m) => m.type.isContainer) &&
+        g.members.length < t.count) {
+      return null;
+    }
+    return 'The servers of the ${_kindOf(l)} "${t.folderName}" already are '
+        'one group, "${t.tag}" (mode ${l.replace!.mode.name}): it works as '
+        '"outbound" of a rule and "detour" of a DNS server, a second group is '
+        'not needed. Its settings: PATCH /subs/${l.id} {"replace": {...}}';
   }
+  return null;
 }
 
 Future<LinkGroup> _group(String tag) async =>
@@ -152,18 +152,20 @@ Future<LinkGroup> _group(String tag) async =>
     (throw NotFound('group: $tag'));
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {..._fields, 'force'});
+  final body = strictBody(req, _fields);
   final next = await _applied(
       LinkGroup(tag: fieldString(body, 'tag')?.trim() ?? ''), body, ctx);
-  if (!(fieldBool(body, 'force') ?? false)) await _refuseTwin(next, ctx);
   final LinkGroup saved;
   try {
     saved = await SettingsStorage.addLinkGroup(next);
   } on StateError catch (e) {
     throw Conflict(e.message);
   }
+  final note = await _twinNote(saved, ctx);
   final extras = await maybeRebuild(req, ctx);
-  return JsonResponse({...serializeGroup(saved), ...extras}, status: 201);
+  return JsonResponse(
+      {...serializeGroup(saved), 'note': ?note, ...extras},
+      status: 201);
 }
 
 Future<DebugResponse> _update(
