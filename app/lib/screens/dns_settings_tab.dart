@@ -23,6 +23,7 @@ import '../services/rule_set_contents.dart' show RuleSetContents;
 import '../services/settings_storage.dart';
 import '../vpn/cc_channel.dart';
 import '../widgets/outbound_picker.dart';
+import '../widgets/nested_reorder_list.dart';
 import 'dns_server_edit_screen.dart';
 import 'dns_settings_screen/dns_server_catalog_screen.dart';
 import 'dns_settings_screen/dns_server_copy.dart';
@@ -956,10 +957,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
         // §042: единый render через 3-tier merged list. §117 задача 4:
         // тайл — только switch + тап→полноэкранный редактор.
         // §710: перестановка перетаскиванием за полосу слева, как у правил.
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
+        NestedReorderList(
           itemCount: displayed.length,
           onReorderStart: (_) => listInHand = true,
           onReorderEnd: (_) => listInHand = false,
@@ -1026,10 +1024,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
         else
           // §117 (решение №6): display-модель — standalone-записи +
           // атомарная mirror-группа одним элементом (см. _ruleDisplayRows).
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            buildDefaultDragHandles: false,
+          NestedReorderList(
             itemCount: rows.length,
             onReorderStart: (_) => listInHand = true,
             onReorderEnd: (_) => listInHand = false,

@@ -38,6 +38,11 @@
   restored; an empty `storage` erased all the settings. (RU: Debug API: пустая копия получает
   400 и ничего не меняет. Тело без `storage` и `vpn_settings` отвечало 200, и AI-чат говорил,
   что всё вернул; пустой `storage` стирал все настройки.)
+- **A row dragged to the edge of the screen scrolls the list** in Routing, DNS, chains, groups,
+  config mixins and Find & Replace of a folder, as in Servers. Before, a row could not be
+  carried past the visible part in one move. (RU: Строка, поднесённая к краю экрана,
+  прокручивает список в Routing, DNS, цепочках, группах, добавках к конфигу и замене в папке,
+  как в Servers. Раньше унести её дальше видимой части за раз было нельзя.)
 
 ### Added
 

@@ -37,6 +37,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../widgets/nested_reorder_list.dart';
 import '../services/detour_loops.dart' show detourGroupLoopCheck;
 import '../widgets/urltest_mode_picker.dart' show urltestModeLabel;
 import '../services/chains/chain_form_validation.dart';
@@ -521,10 +522,7 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
     // Вложенный в скроллируемую форму список — как таб правил
     // ([routing_tabs.dart]) и список DNS-правил: shrinkWrap + отключённый
     // собственный скролл, drag-старт только с grab-strip.
-    return ReorderableListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      buildDefaultDragHandles: false,
+    return NestedReorderList(
       itemCount: _hops.length,
       onReorderItem: _reorderHop,
       itemBuilder: (ctx, i) =>

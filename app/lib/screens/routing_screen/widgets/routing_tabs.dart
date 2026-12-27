@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/nested_reorder_list.dart';
 
 /// Таб "Directions": proxy-groups + Auto tuning. Все тайлы
 /// собираются в экране и приходят сюда готовыми списками — поведение
@@ -48,10 +49,7 @@ class RoutingDirectionsTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
+        NestedReorderList(
           itemCount: directionCount,
           onReorderItem: onReorder,
           onReorderStart: onReorderStart,
@@ -154,10 +152,7 @@ class RoutingRulesTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
+        NestedReorderList(
           itemCount: itemCount,
           onReorderItem: onReorder,
           onReorderStart: onReorderStart,

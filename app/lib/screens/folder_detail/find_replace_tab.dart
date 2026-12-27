@@ -15,6 +15,7 @@ import '../../services/folder_find_replace.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/server_names.dart';
 import '../../widgets/import_rule_editor.dart';
+import '../../widgets/nested_reorder_list.dart';
 
 class FolderFindReplaceTab extends StatefulWidget {
   const FolderFindReplaceTab({
@@ -284,10 +285,8 @@ class _FolderFindReplaceTabState extends State<FolderFindReplaceTab>
               : ListView(
                   padding: EdgeInsets.zero, // bottom-inset: handled — ниже bottom bar с SafeArea
                   children: [
-                    ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: EdgeInsets.zero, // bottom-inset: handled — вложен в список над bottom bar
+                    NestedReorderList(
+                      longPress: true,
                       itemCount: rules.length,
                       onReorderItem: _reorder,
                       itemBuilder: (context, i) => ImportRuleTile(

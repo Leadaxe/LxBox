@@ -13,6 +13,7 @@
 - **A change on a server screen could land in another server** when the AI chat deleted or moved servers at the same time. Now the screen follows its own server, shows the changes of the chat at once, and closes if the server is deleted.
 - **Routing, DNS, Tunnel apps and VPN mode no longer erase what the AI chat changed** while the screen was open. The same goes for rules added from a link. If the chat has deleted what you are editing, the app says so and does not bring it back.
 - **AI chat and Debug API:** an empty backup is refused and changes nothing. Before, the chat could say that everything was restored.
+- **Long lists:** drag a rule, a Direction or a DNS server to the edge of the screen and the list scrolls.
 
 ## 🔧 Changed
 
@@ -29,6 +30,7 @@
 - **Правка на экране сервера могла попасть в другой сервер,** если AI-чат в это время удалял или переставлял серверы. Теперь экран держится за свой сервер, сразу показывает изменения чата и закрывается, если сервер удалён.
 - **Routing, DNS, Tunnel apps и VPN mode больше не стирают то, что AI-чат изменил** при открытом экране. То же с правилами, добавленными по ссылке. Если чат удалил то, что вы правите, приложение об этом скажет и удалённое не вернёт.
 - **AI-чат и Debug API:** пустая копия получает отказ и ничего не меняет. Раньше чат мог сказать, что всё вернул.
+- **Длинные списки:** поднесите правило, Направление или DNS-сервер к краю экрана, и список прокрутится сам.
 
 ## 🔧 Изменено
 
