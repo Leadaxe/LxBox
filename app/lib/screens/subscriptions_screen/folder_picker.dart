@@ -253,8 +253,9 @@ Future<String?> confirmFolderTargets(BuildContext context,
   final index = controller.entries.indexOf(entry);
   if (index < 0) return null;
   // Серверы остаются одиночными — уходит только группа папки (565F).
+  final replaceTags = await controller.replaceTagsAt(index);
   final tags = keepServers
-      ? await controller.replaceTagsAt(index)
+      ? replaceTags
       : await controller.serverTargetTagsAt(index);
   if (!context.mounted) return null;
   return confirmTargetDelete(
@@ -263,6 +264,7 @@ Future<String?> confirmFolderTargets(BuildContext context,
     lead: getLocalText.s("Remove \"%s\"?", entry.displayName),
     message: '',
     tags: tags,
+    replaceTags: replaceTags,
     plain: () async => true,
   );
 }

@@ -530,6 +530,11 @@ Future<DebugResponse> _update(
       : const <String>[];
   final ungroupTo =
       await deleteTarget(req, ungrouped, nothing: 'nothing changed');
+  // Detour через группу перевести не на что: узел пойдёт без него.
+  final lostDetours = {
+    for (final t in ungrouped)
+      ...(await SettingsStorage.linkGroupDeleteImpact(t)).detours,
+  }.toList();
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -638,6 +643,7 @@ Future<DebugResponse> _update(
   return JsonResponse({
     ...serializeSubEntry(entry, reveal: reveal),
     if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
+    if (lostDetours.isNotEmpty) 'lost_detours': lostDetours,
     ...extras,
   });
 }

@@ -22,7 +22,9 @@ Future<T?> showPickerWindow<T>({
       context: context,
       builder: (ctx) => Dialog(
         clipBehavior: Clip.antiAlias,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        insetPadding: EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: MediaQuery.sizeOf(ctx).height < 480 ? 6 : 16),
         child: builder(ctx),
       ),
     );
@@ -129,6 +131,13 @@ class _PickerWindowState extends State<PickerWindow> {
 
   void _searchFor(String query) => setState(() => _ctl.text = query);
 
+  Widget _closeButton(BuildContext context) => IconButton(
+        key: const ValueKey('picker-close'),
+        tooltip: getLocalText.s("Close"),
+        icon: const Icon(Icons.close),
+        onPressed: () => Navigator.pop(context),
+      );
+
   Widget _header(BuildContext context) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
         child: Row(
@@ -139,19 +148,12 @@ class _PickerWindowState extends State<PickerWindow> {
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium),
             ),
-            IconButton(
-              key: const ValueKey('picker-close'),
-              tooltip: getLocalText.s("Close"),
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.pop(context),
-            ),
+            _closeButton(context),
           ],
         ),
       );
 
-  Widget _field() => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: TextField(
+  Widget _field() => TextField(
           key: const ValueKey('picker-search-field'),
           controller: _ctl,
           textInputAction: TextInputAction.search,
@@ -173,7 +175,6 @@ class _PickerWindowState extends State<PickerWindow> {
                 const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           style: const TextStyle(fontSize: 14),
-        ),
       );
 
   Widget _results(BuildContext context) {
@@ -229,27 +230,49 @@ class _PickerWindowState extends State<PickerWindow> {
       constraints: BoxConstraints(maxHeight: maxH, maxWidth: 480),
       // С запросом высота не скачет при каждой букве: окно держит максимум
       // (над клавиатурой — сколько осталось).
-      child: Column(
-        mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _header(context),
-          _field(),
-          const Divider(height: 1),
-          if (_searching)
-            Expanded(child: _results(context))
-          else
-            Flexible(
-              child: switch (widget.idle) {
-                final idle? => _idle(idle),
-                null => _flat(widget.sections, shrinkWrap: true),
-              },
+      child: LayoutBuilder(builder: (context, box) {
+        // Телефон боком с клавиатурой: заголовок уступает место списку, ×
+        // встаёт рядом с полем.
+        final tight = box.maxHeight < 260;
+        return Column(
+          mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!tight) _header(context),
+            Padding(
+              padding: tight
+                  ? const EdgeInsets.fromLTRB(12, 4, 4, 4)
+                  : const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Row(children: [
+                Expanded(child: _field()),
+                if (tight) _closeButton(context),
+              ]),
             ),
-        ],
-      ),
+            const Divider(height: 1),
+            if (_searching)
+              Expanded(child: _results(context))
+            else
+              Flexible(
+                child: switch (widget.idle) {
+                  final idle? => _idle(idle),
+                  null => _flat(widget.sections, shrinkWrap: true),
+                },
+              ),
+          ],
+        );
+      }),
     );
   }
 }
+
+/// Место вида справа: по содержимому, но не больше половины строки, — имя
+/// забирает остальное.
+Widget _kindSlot(BuildContext context, Widget child) => ConstrainedBox(
+      constraints: BoxConstraints(
+          maxWidth:
+              (MediaQuery.sizeOf(context).width - 32).clamp(0, 480) * 0.45),
+      child: child,
+    );
 
 /// Строка окна: имя, вид справа, ✓ у выбранной.
 class PickerTargetRow extends StatelessWidget {
@@ -276,11 +299,7 @@ class PickerTargetRow extends StatelessWidget {
             Expanded(child: title),
             if (trailing case final t?) ...[
               const SizedBox(width: 12),
-              Flexible(
-                  child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      heightFactor: 1,
-                      child: t)),
+              _kindSlot(context, t),
             ],
             if (selected) ...[
               const SizedBox(width: 8),
@@ -366,11 +385,7 @@ class _PickerBranchState extends State<PickerBranch> {
               ),
               if (w.trailing case final t?) ...[
                 const SizedBox(width: 12),
-                Flexible(
-                  child: Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      heightFactor: 1,
-                      child: t)),
+                _kindSlot(context, t),
               ],
               if (w.selected) ...[
                 const SizedBox(width: 8),

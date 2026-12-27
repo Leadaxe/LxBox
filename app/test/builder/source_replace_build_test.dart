@@ -71,13 +71,15 @@ void main() {
     List<ServerList> lists, {
     List<CustomRule> rules = const [],
     String routeFinal = '',
+    List<Direction> more = const [],
   }) =>
       buildConfig(
         lists: lists,
         template: template(),
         settings: BuildSettings(
-          directions: const [
-            Direction(tag: 'vpn-1', label: 'VPN', auto: DirectionAuto()),
+          directions: [
+            const Direction(tag: 'vpn-1', label: 'VPN', auto: DirectionAuto()),
+            ...more,
           ],
           customRules: rules,
           routeFinal: routeFinal,
@@ -134,6 +136,25 @@ void main() {
     expect(sel['outbounds'], ['A', 'B']);
     expect(sel.containsKey('default'), isFalse);
     expect(byTag(r, 'Pick-auto'), isNull);
+  });
+
+  // 790 — группа, взятая галкой, и есть выход: звать чинить фильтр незачем.
+  test('группа опцией: без «filter matched no nodes»; источник выключен — причина',
+      () async {
+    const more = [
+      Direction(tag: 'vpn-2', label: 'Aux', nodeFilter: '^A\$', include: ['Pick']),
+    ];
+    const r1 = SourceReplace(mode: ReplaceMode.auto, tag: 'Pick');
+    final on = await build([sub(r1)], more: more);
+    expect(byTag(on, 'vpn-2')!['outbounds'], ['Pick']);
+    expect(on.emitWarnings, isNot(contains(contains('matched no nodes'))));
+    expect(on.directionsWithoutNodes, isEmpty);
+    final off =
+        await build([sub(r1).copyWith(enabled: false), loose()], more: more);
+    expect(off.emitWarnings,
+        contains(contains('its folder or subscription is off')));
+    expect(off.emitWarnings,
+        isNot(contains(contains('must be another direction'))));
   });
 
   test('auto: автовыбор под самим tag', () async {

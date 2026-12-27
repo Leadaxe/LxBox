@@ -12,9 +12,11 @@ import '../models/source_chain.dart';
 import '../models/source_replace.dart';
 import '../services/detour_loops.dart';
 import '../services/node_link_address.dart';
+import '../services/rule_target_servers.dart' show replaceTargets;
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
+import 'outbound_picker_servers.dart' show RuleTargetKindLabel, ruleTargetKindText;
 import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
 
@@ -447,14 +449,12 @@ Future<DetourTarget?> showDetourTargetPicker(
         ),
       ),
   ];
-  String replaceSub(ReplaceGroupTarget g) => [
-        switch (g.mode) {
-          ReplaceMode.manual => getLocalText.s("Manual"),
-          ReplaceMode.auto => getLocalText.s("Auto"),
-          ReplaceMode.both => getLocalText.s("Both"),
-        },
-        if (g.source != g.tag) g.tag,
-      ].join(' · ');
+  // Вид группы — той же подписью, что в окне цели правила.
+  final replaceKinds = {
+    for (final t in replaceTargets([for (final e in controller.entries) e.list],
+        groups: linkGroups, directions: directions))
+      t.folderId: t,
+  };
   // Группа, из которой путь ведёт обратно к носителю, — приглушена.
   bool replaceLoops(ReplaceGroupTarget g) {
     if (holder.isEmpty) return false;
@@ -577,10 +577,10 @@ Future<DetourTarget?> showDetourTargetPicker(
           {bool withItems = true}) =>
       PickerBranch(
         title: f.title,
-        subtitle: switch (f.group) {
+        subtitle: f.loops ? getLocalText.s("leads back here") : null,
+        trailing: switch (replaceKinds[f.group?.sourceId]) {
+          final k? => RuleTargetKindLabel(k, fontSize: 15),
           null => null,
-          _ when f.loops => getLocalText.s("leads back here"),
-          final g => replaceSub(g),
         },
         enabled: !f.loops,
         onPick: f.group == null ? null : () => pickReplace(ctx, f.group!),
@@ -612,7 +612,12 @@ Future<DetourTarget?> showDetourTargetPicker(
             PickerSection(title: f.title, items: [
               if (f.group case final g?)
                 PickerItem(
-                  search: [g.source, g.tag, replaceSub(g)],
+                  search: [
+                    g.source,
+                    g.tag,
+                    if (replaceKinds[g.sourceId] case final k?)
+                      ruleTargetKindText(k),
+                  ],
                   build: (ctx) => branch(ctx, f, withItems: false),
                 ),
               ...f.items,

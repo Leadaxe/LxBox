@@ -705,7 +705,12 @@ class _RoutingScreenState extends State<RoutingScreen>
     final all = _nodePool;
     if (all == null) return -1;
     // §604 — тот же фильтр, что у сборки (с инверсией «Exclude matching»).
-    return direction.filterNodeTags(all).length;
+    final own = direction.filterNodeTags(all).toSet();
+    // 790 — и группы источников, взятые галкой мимо фильтра.
+    return own.union({
+      for (final t in all)
+        if (direction.include.contains(t)) t,
+    }).length;
   }
 
   /// §674 — пересчитать пул кандидатов Направлений по хранилищу (сборщик,

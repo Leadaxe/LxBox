@@ -386,6 +386,7 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  Direction, chain or group → 409. The group joins the Directions its
                                                  servers were in. null while rules, route_final or DNS servers use the
                                                  group → 409 with the list; repeat with ?target=<replacement>.
+                                                 "lost_detours" = who had the group as detour and now goes without it.
                                                  skip_tailscale_presets (tailscale), allow_local, allow_lan,
                                                  allow_gateway, own_routes (WireGuard, Tailscale) = switches of a
                                                  single server; for a server of a folder — PATCH

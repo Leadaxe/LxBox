@@ -178,9 +178,14 @@ void main() {
       expect(t.takeException(), isNull);
       await t.tap(find.byKey(const ValueKey('picker-close')));
       await t.pumpAndSettle();
-      await open(t, size: const Size(800, 360), keyboard: 180);
-      await t.enterText(field, 'e');
+      // Телефон боком: результат виден целиком и над клавиатурой.
+      await open(t, size: const Size(800, 360), keyboard: 200);
+      await t.enterText(field, 'frank');
       await t.pump();
+      final row = t.getRect(find.byKey(const ValueKey('row-de-frankfurt')));
+      expect(row.top, greaterThanOrEqualTo(t.getRect(field).bottom));
+      expect(row.top + 24, lessThan(160));
+      expect(find.byKey(const ValueKey('picker-close')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   });

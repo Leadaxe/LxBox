@@ -813,6 +813,7 @@ Future<BuildResult?> _buildConfig({
     chainHops: chainHops,
     // Фича 565 фаза B — имена свёрток — законные опции `include`.
     includeTargets: replaceBuild.emitted,
+    droppedReplaces: replaceBuild.dropped,
     // Фича 033 — группа, ведущая в Направление, в его состав не идёт.
     linkGroupTags: linkBuild.emitted,
     passEdges: {...detourEdges, ...chainHops, ...linkBuild.members},
@@ -2216,6 +2217,8 @@ List<Map<String, dynamic>> _buildDirectionGroups({
   // Фича 565 фаза B (§74 п.5) — эмитированные имена свёрток: опции `include`
   // наравне с Направлениями выше по списку.
   Set<String> includeTargets = const {},
+  // 790 — объявленные, но не написанные группы источников (выключен, пуст).
+  Set<String> droppedReplaces = const {},
   // Фича 033 — написанные группы из ссылок. Пусто — блок колец через
   // Направление прежний (только цепочки по их позициям).
   Set<String> linkGroupTags = const {},
@@ -2355,6 +2358,12 @@ List<Map<String, dynamic>> _buildDirectionGroups({
         if (!includeTags.contains(t)) includeTags.add(t);
         continue;
       }
+      if (droppedReplaces.contains(t)) {
+        emitWarnings.add('Direction "${c.displayLabel}" (${c.tag}): option '
+            '"$t" is left out: its folder or subscription is off or has no '
+            'servers that are on.');
+        continue;
+      }
       emitWarnings.add(
           'Direction "${c.displayLabel}" (${c.tag}): option "$t" dropped — '
           'it must be another direction listed above this one (and enabled).');
@@ -2424,6 +2433,8 @@ List<Map<String, dynamic>> _buildDirectionGroups({
     if (nodes.isEmpty &&
         filteredCounts[i] == 0 && // §393 C4 — не винить фильтр за вычет T9
         c.nodeFilter.isNotEmpty &&
+        // 790 — группа папки, стоящая опцией, и есть выход Направления.
+        !includeTags.any(includeTargets.contains) &&
         selectorTags.isNotEmpty) {
       final effective =
           emptyFallback ? kBlockOutboundTag : selectorOutbounds.first;

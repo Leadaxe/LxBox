@@ -491,6 +491,8 @@ with the mockups: "да мне нравится. оба ответа да".
 - **Turning the replacement off, deleting the folder or subscription** (with
   or without keeping its servers) while a rule, `route.final` or a DNS server
   uses the group: the task 783 confirmation with one replacement target.
+  Detours, chains and groups that lose the link are named in the same
+  question, also when no rule uses the group (`lost_detours` in the API).
   Changing the mode asks nothing.
 - `Default traffic` and the replacement choice still offer no groups and servers.
 

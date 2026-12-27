@@ -27,9 +27,8 @@ String ruleTargetKindText(RuleTargetServer s) => switch (s.kind) {
   },
   // l10n-exempt: chain kind term, Latin in every locale
   RuleTargetKind.chain => 'chain · ${s.count}',
-  // 565F — папка или подписка, заменённая группой; своё имя группы — первым.
+  // 565F — папка или подписка, заменённая группой.
   RuleTargetKind.replace =>
-    (s.title == s.tag ? '' : '${s.tag} · ') +
     switch ((s.replaceMode, s.mode)) {
     (_, final m?) => '${_modeWord(m)} · ${s.count}',
     // l10n-exempt: replace mode term, Latin in every locale
@@ -65,11 +64,25 @@ class RuleTargetKindLabel extends StatelessWidget {
     final emoji = mode != null
         ? '${urltestModeEmoji(mode)} '
         : '';
-    return Text(
+    final style = TextStyle(fontSize: fontSize - 1, color: color);
+    final kind = Text(
       '$emoji${ruleTargetKindText(server)}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(fontSize: fontSize - 1, color: color),
+      style: style,
+    );
+    if (server.title == server.tag) return kind;
+    // Своё имя группы сжимается первым: режим и число видны целиком.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(server.tag,
+              maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+        ),
+        Text(' · ', style: style),
+        kind,
+      ],
     );
   }
 }
