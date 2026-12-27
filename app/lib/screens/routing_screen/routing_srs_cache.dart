@@ -18,6 +18,7 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
   set _routeFinal(String value);
   set _loading(bool value);
   void _markDirty();
+  Future<List<String>> _refreshNodePool();
   SelectableRule? _presetFor(String presetId);
   List<PresetRemoteRuleSet> _remoteRuleSetsOf(
     SelectableRule preset, [
@@ -92,12 +93,38 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         ..addAll(normalized);
       await SettingsStorage.saveCustomRules(_customRules);
     }
+    await rememberStored();
 
     await _refreshSrsCache();
 
     setState(() {
       _loading = false;
     });
+  }
+
+  @override
+  List<String> get stagedSections =>
+      const ['directions', 'route_final', 'rules'];
+
+  @override
+  Future<void> rereadBuffers() async {
+    final directions = await SettingsStorage.getDirections();
+    final storedFinal = await SettingsStorage.getRouteFinal();
+    final rules = await SettingsStorage.getCustomRules();
+    if (!mounted || rereadOutdated) return;
+    setState(() {
+      _directions
+        ..clear()
+        ..addAll(directions);
+      _invalidateOutboundOptions();
+      _routeFinal = storedFinal.isNotEmpty ? storedFinal : 'vpn-1';
+      _customRules
+        ..clear()
+        ..addAll(sortRulesByNum(rules));
+    });
+    unawaited(_refreshNodePool());
+    await _refreshSrsCache();
+    if (mounted) setState(() {});
   }
 
   /// §107: staging — буфер экрана в `_cache` на каждую мутацию; дисковый

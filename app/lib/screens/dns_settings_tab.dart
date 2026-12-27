@@ -215,10 +215,33 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
 
   void _onSubControllerChanged() {
     final mark = widget.subController.replaceRenameMark;
-    if (mark == _replaceRenameMark) return;
-    _replaceRenameMark = mark;
-    unawaited(_load());
+    if (mark != _replaceRenameMark) {
+      _replaceRenameMark = mark;
+      unawaited(_load());
+      return;
+    }
+    // Настройки сменили мимо экрана (AI-чат, Debug API): то же уведомление.
+    _outside?.cancel();
+    _outside = Timer(const Duration(milliseconds: 300), _followOutside);
   }
+
+  Timer? _outside;
+  bool _dragging = false;
+
+  void _followOutside() {
+    if (!mounted || _loading) return;
+    if (_dragging) {
+      _outside = Timer(const Duration(milliseconds: 300), _followOutside);
+      return;
+    }
+    unawaited(followOutside());
+  }
+
+  @override
+  List<String> get stagedSections => const ['dns', 'vars', 'rules'];
+
+  @override
+  Future<void> rereadBuffers() => _load();
 
   @override
   void initState() {
@@ -230,6 +253,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   @override
   void dispose() {
     widget.subController.removeListener(_onSubControllerChanged);
+    _outside?.cancel();
     _cacheCapacityCtl.dispose();
     super.dispose();
   }
@@ -266,7 +290,20 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   }
 
   // §085 R4 — alias: сохраняет существующие call-sites `_markDirty()`.
-  void _markDirty() => markDirty();
+  // Routing ждёт запись вкладки до конца, со сверкой.
+  void _markDirty({Map<String, Object?>? since}) {
+    markDirty(since: since);
+    if (staging case final s?) _track(s);
+  }
+
+  /// Вкладка правила и сами правила маршрута: пишутся той же записью.
+  bool _rulesEdited = false;
+
+  void _markRulesDirty({Map<String, Object?>? since}) {
+    _rulesEdited = true;
+    _markDirty(since: since);
+    _track(flushNow());
+  }
 
   /// §655 — запись, которую Routing дождётся перед перечитыванием буферов.
   void _track(Future<void> write) {
@@ -279,11 +316,13 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   }
 
   Future<void> _load() async {
+    beginReread();
     // §300 — вся read+derive-логика вынесена в DnsController.load() (тело
     // verbatim + типизация краёв §294). Экран только присваивает snapshot.
     // §578/§643 — узлы для пресетов с обходом узлов: тот же отбор, что у
     // строки пресета на экране маршрутов.
     final template = await TemplateLoader.load();
+    final read = await readStored();
     final s = await DnsController.load(
       presetNodes: presetNodesForView(
         [for (final e in widget.subController.entries) e.list],
@@ -291,9 +330,10 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
         lastEmittedTagMap: widget.subController.lastEmittedTagMap,
       ),
     );
-    if (!mounted) return;
+    if (!mounted || rereadOutdated) return;
     setState(() {
       _servers = s.servers;
+      _rulesEdited = false;
       _templateByTag = s.templateByTag;
       _presetServersByTag = s.presetServersByTag;
       _rules = s.rules;
@@ -318,6 +358,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       _cacheCapacityCtl.text = s.cacheCapacity;
       _loading = false;
     });
+    await rememberStored(read: read);
     unawaited(_loadRuleSetContents());
     // §121: исчезнувший resolver-tag сброшен → persist (config dirty).
     if (s.resolverReset) _markDirty();
@@ -326,13 +367,12 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   /// §107: staging — буфер экрана в `_cache` на каждую мутацию; дисковый
   /// flush — mixin'ом (flushToDisk) на dispose/paused.
   @override
-  Future<void> stageChanges() {
-    final staging = _stage();
-    widget.writes?.track(staging);
-    return staging;
-  }
+  Future<void> stageChanges() => _stage();
 
   Future<void> _stage() async {
+    if (_rulesEdited) {
+      await SettingsStorage.saveCustomRules(_customRules, flush: false);
+    }
     // §300 D3 — staged-запись через DnsController.stage (byte-identical).
     // custom_rules НЕ входит (это §295, device). §076: configDirty уже true.
     await DnsController.stage(
@@ -511,6 +551,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       }
     }
     if (resolved == null) return; // orphan/malformed — нечего редактировать
+    final opened = storedNow;
 
     final canonicalDescription = switch (resolved.kind) {
       ServerKind.template =>
@@ -550,14 +591,20 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       await _addServer(initial: dup);
       return;
     }
+    // Список под окном могли изменить: сервер ищем заново.
+    final at = _servers.indexWhere((s) => s.tag == tag);
+    if (at < 0 && result.copy == null) {
+      if (result.saved != null) tellGone(tag);
+      return;
+    }
     setState(() {
       if (result.copy case final copy?) {
         // §682 — «Save as copy»: оригинал и ссылки на него не трогаются.
         _servers.add(copy);
       } else if (result.wasDeleted) {
-        _servers.removeAt(idx);
+        _servers.removeAt(at);
       } else if (result.saved != null) {
-        _servers[idx] = result.saved!;
+        _servers[at] = result.saved!;
         // §117 задача 4b: rename → каскад по ссылкам, чтобы не орфанить
         // (DNS-правила, resolvers, domain_resolver'ы, DNS-опции правил).
         final newTag = result.saved!.tag;
@@ -576,16 +623,14 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           final renamed = renameRuleDnsServerTag(_customRules, tag, newTag);
           if (!identical(renamed, _customRules)) {
             _customRules = renamed;
-            // custom_rules — чужой этой вкладке storage (routing), staged
-            // персистом LazyPersistMixin не покрывается — пишем сразу;
             // Routing перечитает буфер после ухода с вкладки (§655).
-            _track(SettingsStorage.saveCustomRules(renamed));
+            _rulesEdited = true;
           }
         }
       } else {
         return;
       }
-      _markDirty();
+      _markDirty(since: opened);
     });
   }
 
@@ -844,13 +889,25 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     });
   }
 
+  /// Где сейчас правило [r], стоявшее на месте [was]: список могли изменить,
+  /// пока висело окно. -1 — его больше нет.
+  int _ruleAt(DnsRuleRef r, int was) {
+    if (was < _rules.length && identical(_rules[was], r)) return was;
+    final name = _ruleIdentity(r);
+    return _rules.indexWhere(
+        (x) => x.runtimeType == r.runtimeType && _ruleIdentity(x) == name);
+  }
+
   Future<void> _showUserRuleEditor(int index) async {
     final isNew = index < 0;
     // Редактор открывается только у inline-тайла (DnsRuleTile).
     final existing = isNew ? null : _rules[index] as DnsRuleInline;
     // §626 ревизия 2 — полноэкранный редактор вместо шторки.
+    final opened = storedNow;
     final entry = await openUserRuleEditor(context, existing: existing);
     if (entry == null || !mounted) return;
+    final at = existing == null ? -1 : _ruleAt(existing, index);
+    if (!isNew && at < 0) return tellGone(existing!.name);
     setState(() {
       if (isNew) {
         // Default order: user > preset > template — новые user
@@ -858,9 +915,9 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
         // перетащить в любое место drag-handle'ом).
         _rules.insert(0, entry);
       } else {
-        _rules[index] = entry;
+        _rules[at] = entry;
       }
-      _markDirty();
+      _markDirty(since: opened);
     });
     unawaited(_loadRuleSetContents());
   }
@@ -912,6 +969,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
           itemCount: displayed.length,
+          onReorderStart: (_) => _dragging = true,
+          onReorderEnd: (_) => _dragging = false,
           onReorderItem: (o, n) => _onReorderServers(displayed, o, n),
           itemBuilder: (ctx, i) {
             final entry = displayed[i];
@@ -980,6 +1039,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: rows.length,
+            onReorderStart: (_) => _dragging = true,
+            onReorderEnd: (_) => _dragging = false,
             onReorderItem: _onReorderRules,
             itemBuilder: (ctx, i) {
               final row = rows[i];
@@ -1249,9 +1310,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     };
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
-      _markDirty();
+      _markRulesDirty();
     });
-    _track(SettingsStorage.saveCustomRules(_customRules));
   }
 
   /// §683: ✕ у строки Fixed IP — Answer → Default: адреса `fixedIps`
@@ -1267,9 +1327,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     if (identical(updated, cr)) return;
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
-      _markDirty();
+      _markRulesDirty();
     });
-    _track(SettingsStorage.saveCustomRules(_customRules));
   }
 
   /// §755: ✕ у строки Block HTTPS — пишет `RuleDns.blockHttps` тем же
@@ -1295,9 +1354,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     );
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
-      _markDirty();
+      _markRulesDirty();
     });
-    _track(SettingsStorage.saveCustomRules(_customRules));
   }
 
   /// Запись `RuleDns` правила; пустой объект снимается целиком (clearDns).
@@ -1313,9 +1371,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     if (identical(updated, cr)) return;
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
-      _markDirty();
+      _markRulesDirty();
     });
-    _track(SettingsStorage.saveCustomRules(_customRules));
   }
 
   /// §257: свитч DNS-блока пресета — пишет магическую var `dns_enable` в
@@ -1333,9 +1390,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
       _presetDnsEnable = {..._presetDnsEnable, presetId: value};
-      _markDirty();
+      _markRulesDirty();
     });
-    _track(SettingsStorage.saveCustomRules(_customRules));
     // §266 — dns_enable-тумблер входит в формулу on_change (@rule_enable AND
     // @dns_enable) → каскад (FakeIP DNS off → resolve_enabled возвращается).
     _track(() async {
@@ -1351,16 +1407,19 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   /// восстановить из шаблона, как template/preset), поэтому через confirm.
   Future<void> _deleteRule(int index) async {
     if (index < 0 || index >= _rules.length) return;
-    final name = _ruleIdentity(_rules[index]);
+    final rule = _rules[index];
+    final name = _ruleIdentity(rule);
     final confirmed = await showDeleteConfirmDialog(
       context,
       title: getLocalText.s("Delete rule?"),
       message: getLocalText.s("Remove \"%s\" permanently?", name),
     );
     if (confirmed != true || !mounted) return;
-    // Список мог укоротиться, пока висел диалог, — проверяем индекс повторно.
+    // Список мог измениться, пока висел диалог.
+    final at = _ruleAt(rule, index);
+    if (at < 0) return;
     setState(() {
-      if (index < _rules.length) _rules.removeAt(index);
+      _rules.removeAt(at);
       _markDirty();
     });
   }

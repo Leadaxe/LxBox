@@ -119,6 +119,8 @@ class RoutingRulesTab extends StatelessWidget {
     required this.bottomPad,
     required this.itemCount,
     required this.onReorder,
+    required this.onReorderStart,
+    required this.onReorderEnd,
     required this.itemKey,
     required this.itemBuilder,
     required this.onAdd,
@@ -128,6 +130,8 @@ class RoutingRulesTab extends StatelessWidget {
   final double bottomPad;
   final int itemCount;
   final ReorderCallback onReorder;
+  final void Function(int index) onReorderStart;
+  final void Function(int index) onReorderEnd;
   final Key Function(int index) itemKey;
   final Widget Function(int index) itemBuilder;
   final VoidCallback onAdd;
@@ -156,6 +160,8 @@ class RoutingRulesTab extends StatelessWidget {
           buildDefaultDragHandles: false,
           itemCount: itemCount,
           onReorderItem: onReorder,
+          onReorderStart: onReorderStart,
+          onReorderEnd: onReorderEnd,
           itemBuilder: (ctx, i) =>
               KeyedSubtree(key: itemKey(i), child: itemBuilder(i)),
         ),

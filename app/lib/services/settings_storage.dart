@@ -573,6 +573,24 @@ class SettingsStorage {
     await _save();
   }
 
+  /// Разделы хранилища [keys] как записаны, копией: с чем сравнивать правку
+  /// экрана ([mergeSections]).
+  static Future<Map<String, Object?>> sections(Iterable<String> keys) async {
+    final data = await _load();
+    return jsonDecode(jsonEncode({
+      for (final k in keys)
+        if (data.containsKey(k)) k: data[k],
+    })) as Map<String, Object?>;
+  }
+
+  /// Записать разделы, прочитанные [sections]; на диск — [flushToDisk].
+  static Future<void> putSections(Map<String, Object?> sections) async {
+    final data = await _load();
+    data.addAll(jsonDecode(jsonEncode(sections)) as Map<String, dynamic>);
+    _cache = data;
+    markConfigDirty();
+  }
+
   // ---------------------------------------------------------------------------
   // Vars
   // ---------------------------------------------------------------------------

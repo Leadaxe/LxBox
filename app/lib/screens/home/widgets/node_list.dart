@@ -19,6 +19,7 @@ import '../../../widgets/node_view_item.dart';
 import '../../../widgets/reorder_grab_strip.dart';
 import '../../../services/builder/direction_pool_preview.dart';
 import '../../direction_edit_screen.dart';
+import '../../lazy_persist_mixin.dart' show tellRecordGone;
 import '../node_actions.dart';
 import '../node_filter_view_model.dart';
 import '../../../models/auto_select.dart';
@@ -920,8 +921,11 @@ class HomeNodeList extends StatelessWidget {
     // §275 — DirectionMutations зеркалит detour-heal в _entries: generateConfig
     // ниже идёт от in-memory контроллера, без ресинка он воскресил бы
     // вылеченный storage.
-    final saved = subController.followReplaceRenames(result.saved!,
-        since: renameMark);
+    final saved = await DirectionMutations.overCurrent(
+        direction,
+        subController.followReplaceRenames(result.saved!, since: renameMark));
+    if (!context.mounted) return;
+    if (saved == null) return tellRecordGone(context, direction.displayLabel);
     final healed = await DirectionMutations.update(saved, subController);
     // Задача 811 — сервер по умолчанию сменился: ядро держит члена из
     // `cache.db`, новый `default` ждёт старта или перезагрузки ядра парой.
