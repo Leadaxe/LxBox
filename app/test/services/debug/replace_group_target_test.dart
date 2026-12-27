@@ -14,9 +14,9 @@ import 'package:lxbox/services/rule_target_servers.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
-import 'package:lxbox/services/debug/handlers/catalog.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
 import 'package:lxbox/services/debug/handlers/groups.dart';
+import 'package:lxbox/services/debug/handlers/rules.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
@@ -219,39 +219,45 @@ void main() {
 
   // 28.12.2026 — владелец: «А чё создает через направление? Могла бы и через
   // папку делать».
-  test('список целей: папка рядом с Направлениями; ещё не группа — с запросом',
-      () async {
-    Future<List<Map>> targets([String q = '']) async {
-      final r = await catalogHandler(
-          req('GET', '/catalog/rule_targets', query: {'q': q}), ctx());
-      return (((r as JsonResponse).body as Map)['items'] as List).cast<Map>();
-    }
-
+  test('папка сама говорит, как стать целью; правило — той же пачкой', () async {
     await boot();
-    final before = (await targets('warp')).first;
-    expect(before, isNot(contains('name')));
+    Future<Map> folder() async =>
+        ((await foldersHandler(req('GET', '/folders/F'), ctx()))
+            as JsonResponse)
+            .body as Map;
+    // Имя папки занято Направлением: в запросе — свободное.
+    // ignore: invalid_use_of_visible_for_testing_member
+    await SettingsStorage.setDirections(const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(tag: 'WARP', label: 'Other'),
+    ]);
+    final before = await folder();
+    expect(before['rule_target'], isNull);
     final make = before['make_group'] as Map;
-    // Запрос из списка — рабочий как есть.
+    final name = ((make['body'] as Map)['replace'] as Map)['tag'];
+    expect(name, 'WARP #2');
+    // Запрос — рабочий как есть, имя цели — ровно обещанное.
     final made = await subsHandler(
         req(make['method'] as String, make['path'] as String,
             body: (make['body'] as Map).cast<String, dynamic>()),
         ctx()) as JsonResponse;
-    expect((made.body as Map)['rule_target'], 'WARP');
+    expect((made.body as Map)['rule_target'], name);
     expect(made.body, isNot(contains('make_group')));
-
-    final all = await targets();
-    final kinds = [for (final t in all) t['kind']];
-    expect(kinds.lastIndexOf('direction') + 1, kinds.indexOf('folder'));
-    expect(all[kinds.indexOf('folder')]['name'], 'WARP');
-    expect(kinds, containsAll(['server', 'system']));
+    final added = await rulesHandler(
+        req('POST', '/rules', body: {
+          'name': 'YouTube',
+          'domain_suffixes': ['youtube.com'],
+          'outbound': name,
+        }),
+        ctx()) as JsonResponse;
+    expect(added.status, 201);
+    expect(await ruleOut(), name);
     // Прочитанная папка принимается обратно.
-    final got = ((await foldersHandler(req('GET', '/folders/F'), ctx()))
-        as JsonResponse);
-    expect((got.body as Map)['rule_target'], 'WARP');
     await subsHandler(
         req('PATCH', '/subs/F',
-            body: (jsonDecode(jsonEncode(got.body)) as Map)
+            body: (jsonDecode(jsonEncode(await folder())) as Map)
                 .cast<String, dynamic>()),
         ctx());
+    expect((await folder())['rule_target'], name);
   });
 }

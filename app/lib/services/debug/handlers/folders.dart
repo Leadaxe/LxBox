@@ -12,7 +12,6 @@ import '../../safe_regex.dart';
 import '../../probe/probe_controller.dart' show ProbeController;
 import '../../probe/probe_detour.dart';
 import '../../probe/probe_runner.dart';
-import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -157,8 +156,7 @@ int _memberIndex(String seg, FolderServers folder) {
 Future<DebugResponse> _list(DebugRequest req, DebugContext ctx) async {
   final sub = ctx.requireSub();
   final reveal = req.qBool('reveal');
-  final targets =
-      await RuleTargetFacts.load([for (final e in sub.entries) e.list]);
+  final targets = await ruleTargetFacts(sub);
   return JsonResponse([
     for (final e in sub.entries)
       if (e.list is FolderServers)

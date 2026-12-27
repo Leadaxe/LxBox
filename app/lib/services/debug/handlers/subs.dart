@@ -16,7 +16,6 @@ import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
-import '../../rule_target_facts.dart';
 import '../../server_names.dart';
 import '../../settings_storage.dart';
 import '../../tag_resolver.dart';
@@ -154,8 +153,7 @@ Future<DebugResponse> _list(DebugContext ctx, DebugRequest req) async {
   final sub = ctx.requireSub();
   final reveal = req.qBool('reveal');
   final live = {for (final e in sub.entries) sourceKeyForIdOf(e.id): e};
-  final targets =
-      await RuleTargetFacts.load([for (final e in sub.entries) e.list]);
+  final targets = await ruleTargetFacts(sub);
   final out = <Map<String, Object?>>[];
   for (final e in await sub.sourceEntries()) {
     final liveEntry = live[e.sourceKey];

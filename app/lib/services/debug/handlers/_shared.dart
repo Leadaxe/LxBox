@@ -513,5 +513,10 @@ Future<Map<String, Object?>> sourceTargetFields(
         SubscriptionController sub, ServerList list) async =>
     list is UserServer
         ? const {}
-        : (await RuleTargetFacts.load([for (final e in sub.entries) e.list]))
-            .ofSource(list);
+        : (await ruleTargetFacts(sub)).ofSource(list);
+
+Future<RuleTargetFacts> ruleTargetFacts(SubscriptionController sub) =>
+    RuleTargetFacts.load(
+      [for (final e in sub.entries) e.list],
+      titles: {for (final e in sub.entries) e.id: e.displayName},
+    );

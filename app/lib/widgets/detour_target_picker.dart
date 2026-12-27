@@ -80,7 +80,12 @@ String detourLinkDisplay(
   FolderServers? folder,
 }) {
   if (link.isEmpty) return '';
-  if (link.isRoot) return detourDirectionDisplay(link.tag, directions);
+  if (link.isRoot) {
+    final direction = detourDirectionDisplay(link.tag, directions);
+    return direction != link.tag
+        ? direction
+        : _replacedSourceTitle(link.tag, controller) ?? link.tag;
+  }
   if (folder != null && folder.id == link.folderId) return link.tag;
   for (final e in controller?.entries ?? const <SubscriptionEntry>[]) {
     if (e.list.id == link.folderId) {
@@ -88,6 +93,17 @@ String detourLinkDisplay(
     }
   }
   return link.tag;
+}
+
+/// 790 — имя папки или подписки, группа которой зовётся [tag] (как в окне
+/// выбора и в цели правила); `null` — такой группы сборка не выпустит.
+String? _replacedSourceTitle(String tag, SubscriptionController? controller) {
+  for (final e in controller?.entries ?? const <SubscriptionEntry>[]) {
+    if (e.list.enabled && e.list.replace?.tag.trim() == tag) {
+      return e.displayName;
+    }
+  }
+  return null;
 }
 
 /// §252 — разворот сохранённой detour-ссылки в цепочку хопов «как пакет
@@ -149,6 +165,11 @@ List<String> detourPathHops(
     final directionText = detourDirectionDisplay(current.tag, directions);
     if (directionText != current.tag) {
       hops.add(directionText);
+      break;
+    }
+    // 790 — группа источника: выбор в ней динамический, дальше не идём.
+    if (_replacedSourceTitle(current.tag, controller) case final title?) {
+      hops.add(title);
       break;
     }
     // 3) Свободная одиночка по финальному тегу → её личный detour.

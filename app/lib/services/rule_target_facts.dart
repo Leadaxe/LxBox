@@ -1,103 +1,71 @@
-import '../config/consts.dart' show kBlockOutboundTag, kDirectOutboundTag;
-import '../models/custom_rule.dart' show kOutboundReject;
-import '../models/direction.dart';
-import '../models/link_group.dart';
 import '../models/server_list.dart';
-import '../models/source_chain.dart';
+import 'copy_names.dart' show nextCopyLabel;
 import 'rule_target_servers.dart';
+import 'server_names.dart';
 import 'settings_storage.dart';
 
-/// Имена, которые ставятся в `outbound` правила и `detour` DNS-сервера, — для
-/// API и сводки AI-чата (790, 28.12.2026): то же, что окно выбора цели, и у
-/// папки, ещё не ставшей группой, готовый запрос, которым она ею станет.
+/// Папка и подписка как цель правила и DNS — для API и сводки AI-чата (790,
+/// 28.12.2026): имя её группы либо готовый запрос, которым она станет одной
+/// группой. Стоит в тех же ответах, где помощница видит Направления: имя,
+/// которое надо искать отдельно, она обходила через Направление.
 class RuleTargetFacts {
-  RuleTargetFacts._(this._directions, this._targets);
+  RuleTargetFacts._(this._groupOf, this._taken, this._titles);
 
-  static Future<RuleTargetFacts> load(List<ServerList> lists) async {
+  /// [titles] — имя источника на экране по его id (у подписки без имени —
+  /// адрес): так зовётся и группа, которую предлагает редактор.
+  static Future<RuleTargetFacts> load(
+    List<ServerList> lists, {
+    Map<String, String> titles = const {},
+  }) async {
     final directions = await SettingsStorage.getDirections();
-    final List<LinkGroup> groups = await SettingsStorage.getLinkGroups();
-    final List<SourceChain> chains = await SettingsStorage.getChains();
+    final groups = await SettingsStorage.getLinkGroups();
     return RuleTargetFacts._(
-      directions,
-      collectRuleTargetServers(
-        lists: lists,
-        chains: chains,
-        groups: groups,
-        directions: directions,
-      ),
+      {
+        for (final t
+            in replaceTargets(lists, groups: groups, directions: directions))
+          t.folderId: t.tag,
+      },
+      ServerNames.of(
+        lists,
+        rootNames: ServerNames.rootNamesOf(
+          directions: directions,
+          tags: [
+            for (final g in groups) g.tag,
+            for (final c in await SettingsStorage.getChains()) c.tag,
+          ],
+          lists: lists,
+        ),
+      ).all,
+      titles,
     );
   }
 
-  final List<Direction> _directions;
-  final List<RuleTargetServer> _targets;
+  final Map<String, String> _groupOf;
+  final Set<String> _taken;
+  final Map<String, String> _titles;
 
-  /// Поля папки или подписки: `rule_target` — имя её группы, `make_group` —
-  /// как её включить. Источник выключен, пуст или его имя занято — пусто.
+  /// `rule_target` — имя цели, `null` — папка целиком сейчас не цель; тогда
+  /// `make_group`, если группой её можно сделать: имя в нём свободно, и
+  /// правило на него ставится в той же пачке. Одиночный сервер — пусто.
   Map<String, Object?> ofSource(ServerList l) {
     if (l is UserServer) return const {};
-    if (l.replace != null) {
-      final group = _targets
-          .where((t) => t.kind == RuleTargetKind.replace && t.folderId == l.id)
-          .firstOrNull;
-      return {'rule_target': ?group?.tag};
-    }
-    if (!l.enabled || !l.nodes.any((n) => !n.isGroup)) return const {};
+    final can = l.replace == null && l.enabled && l.nodes.any((n) => !n.isGroup);
     return {
-      'make_group': {
-        'method': 'PATCH',
-        'path': '/subs/${l.id}',
-        'body': {
-          'replace': {'mode': 'auto'},
+      'rule_target': _groupOf[l.id],
+      if (can)
+        'make_group': {
+          'method': 'PATCH',
+          'path': '/subs/${l.id}',
+          'body': {
+            'replace': {'mode': 'auto', 'tag': _freeName(l)},
+          },
         },
-      },
     };
   }
 
-  /// Весь список целей: Направления, папки и подписки (группой или с тем, как
-  /// ею стать), автогруппы, цепочки, серверы, служебные. [titleOf] — имя
-  /// источника на экране.
-  List<Map<String, Object?>> all(
-    List<ServerList> lists, {
-    required String Function(ServerList list) titleOf,
-  }) {
-    Map<String, Object?> target(RuleTargetServer t) => {
-          'name': t.tag,
-          'kind': switch (t.kind) {
-            RuleTargetKind.group => 'auto_group',
-            final k => k.name,
-          },
-          if (t.protocol.isNotEmpty) 'protocol': t.protocol,
-          if (t.mode case final m?) 'mode': m.name,
-          if (t.count > 0) 'members_count': t.count,
-          if (t.folderName.isNotEmpty) 'folder': t.folderName,
-        };
-    bool isServer(RuleTargetServer t) =>
-        t.kind == RuleTargetKind.server || t.kind == RuleTargetKind.tailscale;
-    return [
-      for (final d in _directions)
-        if (d.enabled || d.isRequired)
-          {'name': d.tag, 'kind': 'direction', 'title': d.displayLabel},
-      for (final l in lists)
-        if (ofSource(l) case final f when f.isNotEmpty)
-          {
-            'name': ?f['rule_target'],
-            'kind': l is SubscriptionServers ? 'subscription' : 'folder',
-            'title': titleOf(l),
-            if (l.replace case final r?) 'mode': r.mode.name,
-            'members_count': ?_targets
-                .where((t) =>
-                    t.kind == RuleTargetKind.replace && t.folderId == l.id)
-                .firstOrNull
-                ?.count,
-            'make_group': ?f['make_group'],
-          },
-      for (final t in _targets)
-        if (!isServer(t) && t.kind != RuleTargetKind.replace) target(t),
-      for (final t in _targets)
-        if (isServer(t)) target(t),
-      {'name': kDirectOutboundTag, 'kind': 'system'},
-      {'name': kBlockOutboundTag, 'kind': 'system'},
-      {'name': kOutboundReject, 'kind': 'system', 'only': 'rules'},
-    ];
+  String _freeName(ServerList l) {
+    final title = (_titles[l.id] ?? l.name).trim();
+    final name = title.isEmpty ? 'Group' : title;
+    return _taken.contains(name) ? nextCopyLabel(name, _taken.contains) : name;
   }
 }

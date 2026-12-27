@@ -47,6 +47,16 @@ void main() {
         ['GroupManual', 'GroupAuto', 'GroupBoth']);
   });
 
+  test('закрытое поле называет источник, а не его группу', () {
+    final c = SubscriptionController()..debugSetEntries(entries);
+    String shown(String tag) => detourLinkDisplay(NodeLink(tag: tag),
+        directions: directions, controller: c);
+    expect(shown('GroupAuto'), 'Sub s-auto');
+    // Имя занято Направлением или источник выключен — как записано.
+    expect(shown('vpn-2'), 'Second');
+    expect(shown('GroupOff'), 'GroupOff');
+  });
+
   testWidgets('строка источника: выбор даёт корневую ссылку на имя группы',
       (tester) async {
     final controller = SubscriptionController();

@@ -542,12 +542,13 @@ member, Through in Diagnostics. Lists of modes, types and intervals stay.
 
 - **The assistant aims at the folder, not at a Direction around it** (owner,
   28.12.2026: "А чё создает через направление? Могла бы и через папку
-  делать."): `GET /catalog/rule_targets` lists every target with the `name` to
-  use; a folder or subscription that is one group stands next to Directions,
-  one that is not yet has `make_group`, the request that makes it one. Each
-  folder and subscription in `GET /subs`, `/folders`, the answer of `PATCH
-  /subs/{id}` and the summary for the chat carries `rule_target` or
-  `make_group`. No new screens.
+  делать."): no new command, the answers it reads
+  first say it. `GET /assistant/overview` has `sources` next to `directions`;
+  there, in `GET /subs`, `/folders`, the answer of `PATCH /subs/{id}` and the
+  summary for the chat each folder and subscription has `rule_target`: the name
+  to use, or null with `make_group` {method, path, body}. The name in
+  `make_group` is free, so the replacement and the rule go in one batch, with
+  one consent. No new screens.
 
 ### Verification of the update
 

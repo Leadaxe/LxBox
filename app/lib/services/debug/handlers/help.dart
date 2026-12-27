@@ -281,8 +281,11 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  conditions: a match field beside it → 400; "outbound" stays outside.
                                                  "outbound" (and "detour" of a DNS server) = direct-out, block, reject
                                                  (a rule), a Direction, or any name of GET /groups, a chain, a single
-                                                 server, a server of a folder. A folder or a subscription replaced with
-                                                 a group is ONE target under the name of the group ("replaces" there).
+                                                 server, a server of a folder. A whole folder or subscription is ONE
+                                                 target: its "rule_target" in GET /assistant/overview ("sources"),
+                                                 /subs and /folders. null there = it is not one group yet: send its
+                                                 "make_group" first; the rule can go in the same batch, under the tag
+                                                 of that request.
                                                  update_interval_hours = how often the rule sets are downloaded again
                                                  (0 = never).
                                                  An unknown field, a field of another kind or a rule without
@@ -516,7 +519,10 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
 GET    /assistant/overview                       {vpn_status, default_route, directions:[{tag,name,exit_count,
-                                                 current_exit}], connections:[{id,name,type,enabled,state}]}
+                                                 current_exit}], connections:[{id,name,type,enabled,state}],
+                                                 sources:[{kind: folder|subscription, title, enabled,
+                                                 rule_target, make_group?}]}; rule_target = the name to put
+                                                 in "outbound" of a rule, null = send make_group first
 GET    /assistant/exits?direction=<tag>[&q=sub]  Exit names of a direction as written (flag, city), q = case-
                                                  insensitive substring → {direction, exits[≤200], total, truncated}
 POST   /assistant/check-url                      Body {url, app?}: URL Check to depth http, fresh, as package app;
@@ -1062,11 +1068,6 @@ GET  /build                                    What the last config build left o
 GET  /catalog/vars[?q=][&reveal=true]                        Variables of VPN Settings: name, type, default, value, options, title, tooltip
 GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled, locked, vars
 GET  /catalog/dns_servers[?q=]                 Ready-made DNS servers: tag, description, default_enabled, vars
-GET  /catalog/rule_targets[?q=]                Where a rule or a DNS server can go: name (put it in "outbound" /
-                                               "detour" as is), kind, title. A folder or a subscription replaced with
-                                               a group is one target, next to Directions; one that is not yet has no
-                                               name but "make_group", the request that makes it one. The same
-                                               "rule_target" / "make_group" are in GET /subs/{id} and /folders
 GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled}. POST {"enabled": bool,
                                                  "nodes"?: [names]} — without nodes all of them
 POST /action/clear-dns-cache                   Drop cached DNS answers of the running core; connections stay. 409 VPN off
@@ -1367,7 +1368,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
     {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"sni": "<domain>"|null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
     // Assistant (§750)
-    {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},
+    {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
     {'method': 'POST', 'path': '/assistant/check-url', 'body': '{url, app?}', 'description': 'URL Check (depth http, fresh) as package app; waits ≤20 s → {outcome, failed_stage, error, http_status, elapsed_ms, route, findings, advice}'},
     {'method': 'POST', 'path': '/assistant/check-exit', 'body': '{direction (tag)}', 'description': 'Actual exit of a direction via 1.1.1.1/cdn-cgi/trace → {outcome, country, ip, exit, error}'},
@@ -1496,7 +1497,6 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/build', 'description': 'What the last config build left out and why: nodes, sources, chains, rules, route_final, dns_servers, directions_without_nodes, template'},
     {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
     {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled, locked, vars'},
-    {'method': 'GET', 'path': '/catalog/rule_targets', 'params': {'q': 'substring'}, 'description': 'Where a rule (outbound) or a DNS server (detour) can go: [{name, kind: direction|folder|subscription|auto_group|chain|server|tailscale|system, title}]; a folder or subscription that is not one group yet has make_group {method, path, body} instead of name'},
     {'method': 'GET', 'path': '/catalog/dns_servers', 'params': {'q': 'substring'}, 'description': 'Ready-made DNS servers: tag, description, default_enabled, vars'},
     {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled}'},
     {'method': 'POST', 'path': '/subs/{id}/nodes', 'params': {'rebuild': 'true|false'}, 'body': '{enabled: bool, nodes?: [names as in GET]}', 'description': 'Turn nodes of a subscription on or off; without nodes all of them'},

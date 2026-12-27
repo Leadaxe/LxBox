@@ -100,7 +100,10 @@ class AiAppSnapshot {
     final allDirections = await SettingsStorage.getDirections();
     final targetOf = serverTargetTags(lists,
         groups: linkGroups, directions: allDirections);
-    final targets = await RuleTargetFacts.load(lists);
+    final targets = await RuleTargetFacts.load(lists, titles: {
+      for (final e in sub?.entries ?? const <SubscriptionEntry>[])
+        e.id: e.displayName,
+    });
     final groupOf = {for (final l in lists) l.id: targets.ofSource(l)};
     // Какие у Направления выходы, видно и без VPN: из собранного конфига.
     final facts = {
