@@ -39,6 +39,14 @@ curl -s "$BASE/help?format=json" | jq   # machine-readable для auto-tooling
 - Любой write опционально принимает `?rebuild=true` — после успешного write'а регенерирует sing-box конфиг через `SubscriptionController.generateConfig()` + `HomeController.saveParsedConfig()`. Ответ расширяется `rebuilt:bool + config_bytes:N` (или `rebuild_error:str`).
 - **Правка, с которой ядро не примет конфиг, не сохраняется** — см. [ниже](#правка-которую-ядро-не-примет).
 
+## Подписка взята не целиком
+
+Серверов в приложении не больше бюджета узлов (`/settings/node_budget`). Не
+вошла подписка целиком — рядом с `nodes_count` стоят `nodes_total` (сколько
+прислал провайдер) и `nodes_cut` (почему взяты не все и где предел). Поля есть
+в ответах `POST /subs`, `GET /subs`, `GET /subs/{id}` и загрузки с `wait`;
+подписка вошла вся — их нет.
+
 ## Правка, которую ядро не примет
 
 Правка настроек выполняется на копии. Из копии собирается весь конфиг, и ядро

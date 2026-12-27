@@ -10,6 +10,13 @@
 
 ### Fixed
 
+- **The Debug API and the AI chat say when a subscription is taken only in part** because of
+  the node budget: `nodes_total` and `nodes_cut`. (RU: Debug API и AI-чат говорят, когда
+  из-за бюджета узлов подписка взята не целиком: `nodes_total` и `nodes_cut`.)
+- **Texts:** “1 entry dropped”, “1 day left” and other forms of one on the subscription screens;
+  the “Find & replace” tab of a folder is not cut; the text over a JSON rule is translated.
+  (RU: Тексты: английские формы единственного числа на экранах подписки; вкладка папки
+  «Найти и заменить» не обрезана; заголовок и пояснение JSON-правила переведены.)
 - **The subscription screen says why a subscription did not load**, with the line of the
   server list, instead of “No nodes found”. An empty answer is not counted as a dropped
   entry. (RU: Экран подписки говорит, почему подписка не загрузилась, той же строкой, что

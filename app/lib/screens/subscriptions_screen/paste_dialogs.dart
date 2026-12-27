@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'clipboard_analysis.dart';
 import '../subscription_detail_screen/widgets/node_warnings_sheet.dart'
     show showNodeWarningsSheet;
+import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
 
 /// Dialog «Unknown format» — показывает обрезанный текст clipboard'а.
@@ -99,8 +100,11 @@ Future<bool?> showConfirmAddDialog(
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      getLocalText.plural("%d entries will be skipped",
-                          analysis.dropped.length),
+                      countLabel(
+                          analysis.dropped.length,
+                          getLocalText.plural("%d entries will be skipped",
+                              analysis.dropped.length),
+                          getLocalText.s("1 entry will be skipped")),
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),

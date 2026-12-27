@@ -18,6 +18,7 @@ import '../../contract/registry_warning.dart';
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../url_mask.dart';
+import '../../settings_storage.dart';
 
 export '../../url_mask.dart' show maskSubscriptionUrl;
 
@@ -83,6 +84,21 @@ Map<String, Object?> _serializeChainAsSource(
       'hops_count': chain.hops.length,
     };
 
+/// Подписка обрезана бюджетом узлов: сколько серверов в ней на самом деле и
+/// почему взяты не все. Взяты все — пусто.
+Map<String, Object?> nodeCutFields(SubscriptionEntry e) {
+  final cut = e.budgetCut;
+  if (cut == null) return const {};
+  return {
+    'nodes_total': cut.total,
+    'nodes_cut': 'only ${cut.kept} of ${cut.total} servers are taken: the app '
+        'holds at most ${SettingsStorage.nodeBudget.value} in all (node '
+        'budget). Manual servers and folders come first, enabled subscriptions '
+        'share the rest. The limit: PUT /settings/node_budget {"value": N}; '
+        'above ${SettingsStorage.nodeBudgetDefault} the app may freeze',
+  };
+}
+
 /// Почему последнее обновление подписки не дало серверов; `null` — дало.
 /// Адрес остаётся сохранённым и без них.
 String? subProblem(SubscriptionEntry e) {
@@ -128,6 +144,7 @@ Map<String, Object?> serializeSubEntry(
     'enabled': e.enabled,
     'tag_prefix': e.tagPrefix,
     'nodes_count': e.nodeCount,
+    ...nodeCutFields(e),
     'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
     'last_update_status': e.lastUpdateStatus.name,
     'problem': ?subProblem(e),

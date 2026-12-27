@@ -2828,6 +2828,33 @@
   "Empty folder": {
     "value": "Пустая папка"
   },
+  "1 entry dropped": {
+    "value": "1 запись отброшена"
+  },
+  "1 duplicate merged into 1 node": {
+    "value": "1 повтор объединён (узлов: 1)"
+  },
+  "1 day": {
+    "value": "1 день"
+  },
+  "1 day left": {
+    "value": "остался 1 день"
+  },
+  "1 hour left": {
+    "value": "остался 1 час"
+  },
+  "(1 fail)": {
+    "value": "(1 сбой)"
+  },
+  "1 entry will be skipped": {
+    "value": "1 запись будет пропущена"
+  },
+  "Rule body": {
+    "value": "Тело правила"
+  },
+  "A raw sing-box route rule as a JSON object, or an array of rules that go into the config in a row. Each rule carries its own action (route / route-options / reject / sniff / resolve …).": {
+    "value": "Правило маршрутизации sing-box как объект JSON или массив правил, которые идут в конфиг подряд. Действие у каждого правила своё (route / route-options / reject / sniff / resolve …)."
+  },
   "Empty response from server": {
     "value": "пустой ответ сервера"
   },

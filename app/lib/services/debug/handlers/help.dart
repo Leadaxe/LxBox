@@ -344,6 +344,9 @@ POST   /subs[?rebuild=true]                    Create. Body {"input":"<url|URI|W
                                                  → 201 {id, kind, tags, nodes_count, last_update_status, problem?}
                                                  (one entry) or {ids, count, tags}. 201 only means the address is
                                                  saved: check nodes_count. problem says why there are no servers;
+                                                 nodes_total and nodes_cut: the provider sent more than the app
+                                                 took (node budget) and why — tell the person. Same in GET /subs,
+                                                 GET /subs/{id} and after a refresh with wait;
                                                  GET /subs/{id} has it too. A rule set (.srs) is not a subscription,
                                                  use POST /rules with srs_url. tags = final
                                                  config tags of the created nodes. An impair outbound keeps its tag as written.

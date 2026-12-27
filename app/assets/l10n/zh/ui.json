@@ -2579,6 +2579,33 @@
   "Empty folder": {
     "value": "空文件夹"
   },
+  "1 entry dropped": {
+    "value": "已丢弃 1 条记录"
+  },
+  "1 duplicate merged into 1 node": {
+    "value": "1 个重复项已合并到 1 个节点"
+  },
+  "1 day": {
+    "value": "1 天"
+  },
+  "1 day left": {
+    "value": "剩余 1 天"
+  },
+  "1 hour left": {
+    "value": "剩余 1 小时"
+  },
+  "(1 fail)": {
+    "value": "（1 次失败）"
+  },
+  "1 entry will be skipped": {
+    "value": "将跳过 1 个条目"
+  },
+  "Rule body": {
+    "value": "规则正文"
+  },
+  "A raw sing-box route rule as a JSON object, or an array of rules that go into the config in a row. Each rule carries its own action (route / route-options / reject / sniff / resolve …).": {
+    "value": "以 JSON 对象形式书写的 sing-box 路由规则，或按顺序写入配置的规则数组。每条规则都带有自己的动作（route / route-options / reject / sniff / resolve …）。"
+  },
   "Empty response from server": {
     "value": "服务器返回空响应"
   },
