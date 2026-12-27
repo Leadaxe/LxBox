@@ -25,6 +25,7 @@
 
 - **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
 - **Messages to the L×Box chat** come with your phone model and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
+- **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
 - **App log:** a line when the app of a connection cannot be found because of an error.
 
 </details>
@@ -50,6 +51,7 @@
 
 - **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
 - **С сообщениями в чат L×Box** приходят модель телефона и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md).
+- **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
 - **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
 </details>

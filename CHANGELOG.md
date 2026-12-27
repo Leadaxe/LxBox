@@ -10,6 +10,9 @@
 
 ### Fixed
 
+- **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to
+  open the original sing-box. (RU: «О приложении» → «Ядро VPN» открывает sing-box-lx, ядро
+  приложения, и называет его; раньше открывался исходный sing-box.)
 - **Android 8: connections no longer lose their app, so rules by app keep working and Unknown
   traffic does not take them.** R8 merged the callbacks of the core into one large method, and
   the compiler of Android 8 built it wrong within a minute of work. Since 2.27.0. CI now checks

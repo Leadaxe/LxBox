@@ -4118,11 +4118,11 @@
   "Server copied": {
     "value": "Сервер скопирован"
   },
-  "sing-box %s · via libbox": {
-    "value": "sing-box %s · через libbox"
+  "sing-box-lx %s · via libbox": {
+    "value": "sing-box-lx %s · через libbox"
   },
-  "sing-box (version unknown)": {
-    "value": "sing-box (версия неизвестна)"
+  "sing-box-lx (version unknown)": {
+    "value": "sing-box-lx (версия неизвестна)"
   },
   "Stream": {
     "value": "Поток"
