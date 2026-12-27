@@ -197,14 +197,15 @@ tunnel has to open again.
    right under Handshake detour. When it is on, WARP first makes a connection over the
    direct path and only then moves to it. It is on by default: turn it off, and if that
    does not help, turn it on again.
-2. **Change the name in the SNI field.** Take a name WARP opens with for you without
+2. **Change the name in the SNI line** on the same screen: pick one from the list or type
+   your own. Take a name WARP opens with for you without
    Handshake detour, for example `2gis.com`. To find one, set Handshake detour to
-   **None** and let Get WARP → **Auto** pick a server: the name is in its SNI field.
+   **None** and let Get WARP → **Auto** pick a server: the name is in its SNI line.
 3. **Send a report to support:** Debug → **Share dump**. Say which of the steps
    you tried.
 
-The switch is in L×Box 2.27.3 and newer, with the core 1.15.0-lx.1-rc.14 and newer. The AI
-chat and the Debug API can change it too.
+The switch and the SNI line are in L×Box 2.27.3 and newer; the switch needs the core
+1.15.0-lx.1-rc.14 or newer. The AI chat and the Debug API can change both.
 
 ## Questions and answers
 

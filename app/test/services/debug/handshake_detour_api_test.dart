@@ -341,4 +341,27 @@ void main() {
       await expectLater(set('none', false), throwsA(isA<NotFound>()));
     });
   });
+
+  test('sni: в ссылке меняется только имя, null снимает; чужое — отказ',
+      () async {
+    String raw() => server('warp').rawBody;
+    final was = raw();
+    expect((await patch('warp', {'sni': 'max.ru'}))['sni'], 'max.ru');
+    expect(raw().replaceFirst('&sni=max.ru', ''), was);
+    await patch('warp', {'sni': 'a.example'});
+    expect(raw().replaceFirst('&sni=a.example', ''), was);
+    await patch('warp', {'sni': null});
+    expect(raw(), was);
+    await patch('m-warp', {'sni': 'max.ru'});
+    expect((folder().members.first.node as MasqueSpec).sni, 'max.ru');
+    // Тело JSON: прочие ключи TLS остаются.
+    await patch('warp', {'handshake_detour_warmup': false});
+    await patch('warp', {'sni': 'max.ru'});
+    final body = jsonDecode(raw()) as Map;
+    expect([body['handshake_detour_warmup'], (body['tls'] as Map)['server_name']],
+        [false, 'max.ru']);
+    for (final (tag, sni) in [('de', 'a.example'), ('warp', 'https://a b')]) {
+      await expectLater(patch(tag, {'sni': sni}), throwsA(isA<BadRequest>()));
+    }
+  });
 }

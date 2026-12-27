@@ -1,5 +1,6 @@
 import '../../builder/handshake_detour.dart'
-    show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
+    show handshakeWarmupOf, kHandshakeWarmupKey;
+import '../../warp/masque_sni.dart' show isWarpMasque, masqueSniOf;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/link_group_record.dart'
     show groupMemberToRecord;
@@ -159,7 +160,7 @@ Map<String, Object?> serializeSubEntry(
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
     if (e.list case final UserServer u) ...{
       'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
-      ..._warmup(u.nodes.firstOrNull),
+      ..._warp(u.nodes.firstOrNull),
     },
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
@@ -409,7 +410,7 @@ Map<String, Object?> serializeFolderMember(
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
       'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
-      ..._warmup(m.node),
+      ..._warp(m.node),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,
@@ -436,8 +437,10 @@ Map<String, Object?> serializeTlsPolicy(TlsPolicy p) => p.isEmpty
         'mixed_case_sni': p.mixedCaseSni,
       };
 
-/// Прогрев прямой линии: только у узла, который его знает.
-Map<String, bool> _warmup(NodeSpec? node) =>
-    node == null || !takesHandshakeDetour(node)
-        ? const {}
-        : {kHandshakeWarmupKey: handshakeWarmupOf(node)};
+/// Поля узла WARP по MASQUE, которые ставит `PATCH /nodes/{tag}`.
+Map<String, Object?> _warp(NodeSpec? node) => node == null || !isWarpMasque(node)
+    ? const {}
+    : {
+        kHandshakeWarmupKey: handshakeWarmupOf(node),
+        'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
+      };

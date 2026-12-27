@@ -2327,8 +2327,11 @@
   "Warm up the direct path": {
     "value": "预热直连线路"
   },
-  "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.": {
-    "value": "WARP 在切换到直连线路之前，先通过它建立连接。已连接但网站打不开时，请切换此项。"
+  "If WARP is connected but sites do not open, switch this.": {
+    "value": "如果 WARP 已连接但网站打不开，请切换此项。"
+  },
+  "Empty: the core uses %s.": {
+    "value": "留空：核心使用 %s。"
   },
   "Handshake detour": {
     "value": "握手 Detour"

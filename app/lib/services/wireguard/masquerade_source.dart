@@ -197,7 +197,7 @@ bool masqueradeKeysPresent(String raw, {SourceDialect? dialect}) {
       }
       return false;
     default:
-      final q = _splitLink(t).query;
+      final q = splitLink(t).query;
       return q != null && q.split('&').any((p) => _masqueradeKeyOf(p) != null);
   }
 }
@@ -336,7 +336,7 @@ String? _value(Masquerade m, String k) => switch (k) {
 // --- ссылка ---
 
 /// Ссылка на части: до `?`, query (`null` — `?` нет), фрагмент с `#`.
-({String head, String? query, String fragment}) _splitLink(String t) {
+({String head, String? query, String fragment}) splitLink(String t) {
   final hash = t.indexOf('#');
   final main = hash < 0 ? t : t.substring(0, hash);
   final fragment = hash < 0 ? '' : t.substring(hash);
@@ -360,7 +360,7 @@ String? _masqueradeKeyOf(String pair) {
 /// Правка query на уровне строки: `Uri.queryParameters` и пересборка `Uri`
 /// перекодируют прочие параметры и съедают сырой `+` (§421).
 String _withLink(String t, Masquerade m) {
-  final parts = _splitLink(t);
+  final parts = splitLink(t);
   final pairs = parts.query == null || parts.query!.isEmpty
       ? <String>[]
       : parts.query!.split('&');

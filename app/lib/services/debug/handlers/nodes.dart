@@ -3,7 +3,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/ui_msg.dart' 
-    show CopyNameTaken, MainDirectionWithoutServers;
+    show CopyNameTaken, MainDirectionWithoutServers, UiMsg;
 import '../../../models/node_link.dart';
 import '../../../models/server_list.dart';
 import '../../../vpn/cc_channel.dart';
@@ -11,11 +11,13 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../builder/handshake_detour.dart'
-    show kHandshakeWarmupKey, takesHandshakeDetour;
+    show kHandshakeWarmupKey;
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
 import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../settings_storage.dart';
+import '../../warp/masque_sni.dart' show isWarpMasque;
+import '../../wireguard/masquerade_source.dart' show masqueradeDomainError;
 import '../../tag_resolver.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -39,7 +41,7 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
 ///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
-///   `handshake_detour_warmup`: true | false.
+///   `handshake_detour_warmup`: true | false, или `sni`: имя | null.
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
@@ -208,14 +210,29 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
   final body = strictBody(
-      req, const {'detour', 'handshake_detour', kHandshakeWarmupKey});
+      req, const {'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni'});
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
         '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" (true or '
-        'false) required');
+        'false), "sni" (name or null) required');
   }
   if (body.containsKey(kHandshakeWarmupKey)) {
-    return _setWarmup(tag, fieldBool(body, kHandshakeWarmupKey), req, ctx);
+    final on = fieldBool(body, kHandshakeWarmupKey);
+    if (on == null) {
+      throw const BadRequest(
+          'field "$kHandshakeWarmupKey" must be true or false');
+    }
+    return _editWarp(tag, kHandshakeWarmupKey, on, req, ctx,
+        (sub, i, member) => sub.setHandshakeWarmup(i, member, on));
+  }
+  if (body.containsKey('sni')) {
+    final sni =
+        body['sni'] == null ? '' : fieldString(body, 'sni')!.trim();
+    if (masqueradeDomainError('dns', sni) != null) {
+      throw const BadRequest('field "sni" must be a domain name or null');
+    }
+    return _editWarp(tag, 'sni', sni.isEmpty ? null : sni, req, ctx,
+        (sub, i, member) => sub.setMasqueSni(i, member, sni));
   }
   final handshake = body.containsKey('handshake_detour');
   final field = handshake ? 'handshake_detour' : 'detour';
@@ -340,13 +357,16 @@ Future<DebugResponse> _copy(
   throw NotFound('node by tag: $tag');
 }
 
-/// `handshake_detour_warmup` узла WARP MASQUE: `false` пишется в тело узла,
-/// `true` ключ снимает.
-Future<DebugResponse> _setWarmup(
-    String tag, bool? on, DebugRequest req, DebugContext ctx) async {
-  if (on == null) {
-    throw const BadRequest('field "$kHandshakeWarmupKey" must be true or false');
-  }
+/// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`true`
+/// ключ снимает) или `sni` (`null` снимает).
+Future<DebugResponse> _editWarp(
+    String tag,
+    String field,
+    Object? value,
+    DebugRequest req,
+    DebugContext ctx,
+    Future<UiMsg?> Function(SubscriptionController sub, int index, int? member)
+        edit) async {
   final sub = ctx.requireSub();
   for (var idx = 0; idx < sub.entries.length; idx++) {
     final e = sub.entries[idx];
@@ -366,25 +386,24 @@ Future<DebugResponse> _setWarmup(
       throw Conflict('node "$tag" belongs to a subscription; copy it first '
           '(POST /nodes/{tag}/copy) and change the copy');
     }
-    if (!takesHandshakeDetour(node)) {
-      throw const BadRequest('"$kHandshakeWarmupKey" works only for Cloudflare '
-          'WARP over MASQUE');
+    if (!isWarpMasque(node)) {
+      throw BadRequest('"$field" works only for Cloudflare WARP over MASQUE');
     }
     if (node.chained != null || list is UserServer && list.nodes.length > 1) {
       throw Conflict('the source of "$tag" holds several nodes: change the '
           'key in its text');
     }
-    final err = await sub.setHandshakeWarmup(idx, member, on);
+    final err = await edit(sub, idx, member);
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest(err.renderEn());
     final extras = await maybeRebuild(req, ctx);
     return JsonResponse({
       'ok': true,
-      'action': 'node-warmup',
+      'action': 'node-edit',
       'tag': tag,
       'entry_id': e.id,
       'kind': member == null ? 'UserServer' : 'FolderServers',
-      kHandshakeWarmupKey: on,
+      field: value,
       ...extras,
     });
   }

@@ -52,7 +52,9 @@ import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
+import '../services/warp/masque_sni.dart';
 import '../services/warp/warp_endpoint_picker.dart';
+import '../widgets/masque_sni_field.dart';
 import '../services/wireguard/masquerade_source.dart';
 import '../services/wireguard/wg_ini_export.dart';
 import '../widgets/masquerade_fields.dart';
@@ -531,7 +533,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
-    if (node is WireguardSpec && _picker == null) {
+    if (_picker == null &&
+        (node is WireguardSpec || isWarpMasque(node))) {
       try {
         _picker = await WarpEndpointPicker.load();
       } catch (_) {
@@ -634,10 +637,28 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     setState(() => _handshakeMissing = missing);
   }
 
-  Future<void> _setHandshakeWarmup(bool on) async {
+  Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
+      .subController
+      .setHandshakeWarmup(widget.index, widget.memberIndex, on));
+
+  Future<void> _pickSni(String current) async {
     if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
-    final err = await widget.subController
-        .setHandshakeWarmup(widget.index, widget.memberIndex, on);
+    final picked = await showMasqueSniDialog(
+      context,
+      current: current,
+      pool: _picker?.masqueSniPool ?? const [],
+      recommended: _picker?.recommendedMasqueSni ?? '',
+      random: _picker?.randomMasqueSni,
+    );
+    if (picked == null || picked == current || !mounted) return;
+    await _editNode(() => widget.subController
+        .setMasqueSni(widget.index, widget.memberIndex, picked));
+  }
+
+  /// Правка текста узла с этого экрана: пишется сразу, экран перечитывается.
+  Future<void> _editNode(Future<UiMsg?> Function() edit) async {
+    if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
+    final err = await edit();
     if (!mounted) return;
     if (err != null) return _snack(err.render());
     await _load();
@@ -1411,6 +1432,19 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         if (_node case final node?
             when takesHandshakeDetour(node) || _handshake.isNotEmpty)
           _buildHandshake(node),
+        // Запись из нескольких узлов правят вкладкой Source.
+        if (_node case final node?
+            when _recordNodes.length == 1 && isWarpMasque(node))
+          ListTile(
+            key: const ValueKey('masque-sni'),
+            leading: const Icon(Icons.language, size: 20),
+            title: const Text('SNI'), // l10n-exempt: protocol term
+            subtitle: Text(masqueSniOf(node).isEmpty
+                ? getLocalText.s("Empty: the core uses %s.", kMasqueCoreSni)
+                : masqueSniOf(node)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(_pickSni(masqueSniOf(node))),
+          ),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),
         ..._buildTlsSection(theme),

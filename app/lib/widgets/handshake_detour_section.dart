@@ -133,7 +133,7 @@ class HandshakeDetourSection extends StatelessWidget {
             secondary: const Icon(Icons.whatshot_outlined, size: 20),
             title: Text(getLocalText.s("Warm up the direct path")),
             subtitle: Text(getLocalText.s(
-                "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.")),
+                "If WARP is connected but sites do not open, switch this.")),
             value: warmup,
             onChanged: onWarmup,
           ),

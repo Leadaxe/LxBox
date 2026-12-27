@@ -1600,7 +1600,8 @@ a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 Whether the tunnel is open and through which server is shown while the VPN is on:
 long press the server on Home → **View details** → the **Tunnel** section. If WARP
 does not connect, the reason is there too; pick another jump server. If it is connected
-but sites do not open, switch **Warm up the direct path** under Handshake detour;
+but sites do not open, switch **Warm up the direct path** under Handshake detour, then try another name in the
+**SNI** line;
 [the next steps](explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
 
 Why the country stays, what it costs in speed, how to check it and what the error texts

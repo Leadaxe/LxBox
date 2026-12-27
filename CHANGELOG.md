@@ -70,6 +70,10 @@
   Handshake detour: переключатель «Прогрев прямой линии» (`handshake_detour_warmup`,
   контракт 1.1.277, ядро 1.15.0-lx.1-rc.14). По умолчанию включён. Ядро старше ключа не
   получает.)
+- **WARP over MASQUE: the SNI is changed on the server screen**, from the list of Get WARP or
+  by typing; the rest of the source stays. `PATCH /nodes/{tag}` takes `sni` too. (RU: WARP по
+  MASQUE: имя SNI меняется на экране сервера, из списка Get WARP или своё; прочее в источнике
+  остаётся. `PATCH /nodes/{tag}` тоже принимает `sni`.)
 - **AI chat, your own model: a custom address works without a key.** Such requests carry no
   `Authorization`. (RU: AI-чат, своя модель: свой адрес работает без ключа, запросы идут без
   `Authorization`.)

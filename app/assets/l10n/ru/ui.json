@@ -2567,8 +2567,11 @@
   "Warm up the direct path": {
     "value": "Прогрев прямой линии"
   },
-  "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.": {
-    "value": "Перед переходом на прямую линию WARP сначала устанавливает по ней соединение. Подключено, а сайты не открываются — переключите."
+  "If WARP is connected but sites do not open, switch this.": {
+    "value": "Если WARP подключён, а сайты не открываются, переключите."
+  },
+  "Empty: the core uses %s.": {
+    "value": "Пусто: ядро возьмёт %s."
   },
   "Handshake detour": {
     "value": "Detour рукопожатия"

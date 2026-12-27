@@ -54,6 +54,7 @@ import '../services/url_mask.dart';
 import '../services/builder/handshake_detour.dart'
     show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
 import '../services/tailscale_network.dart' show withBodyFields;
+import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/builder/build_config.dart';
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;

@@ -1610,7 +1610,29 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
   /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
-  Future<UiMsg?> setHandshakeWarmup(int index, int? memberIndex, bool on) async {
+  Future<UiMsg?> setHandshakeWarmup(int index, int? memberIndex, bool on) =>
+      _editNodeText(index, memberIndex, (raw, node) {
+        if (handshakeWarmupOf(node) == on) return null;
+        return withBodyFields(
+            sourceKindOf(raw) == SourceKind.singboxOutbound
+                ? raw
+                : jsonEncode(node.emit(TemplateVars.empty).map),
+            {kHandshakeWarmupKey: on ? null : false});
+      });
+
+  /// Имя SNI узла WARP по MASQUE; пустое снимает ключ. Возвращает null при
+  /// успехе.
+  Future<UiMsg?> setMasqueSni(int index, int? memberIndex, String sni) =>
+      _editNodeText(
+          index,
+          memberIndex,
+          (raw, node) =>
+              masqueSniOf(node) == sni ? null : withMasqueSni(raw, node, sni));
+
+  /// Правка текста узла: одиночный сервер или член папки [memberIndex].
+  /// [edit] отдаёт новый текст; `null` — менять нечего.
+  Future<UiMsg?> _editNodeText(int index, int? memberIndex,
+      String? Function(String raw, NodeSpec node) edit) async {
     final list = index < 0 || index >= _entries.length
         ? null
         : _entries[index].list;
@@ -1624,16 +1646,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
       _ => (null, ''),
     };
     if (node == null) return const ErrMsg(ErrKey.serverNotFound);
-    if (handshakeWarmupOf(node) == on) return null;
-    final text = withBodyFields(
-        sourceKindOf(raw) == SourceKind.singboxOutbound
-            ? raw
-            : jsonEncode(node.emit(TemplateVars.empty).map),
-        {kHandshakeWarmupKey: on ? null : false});
+    final text = edit(raw, node);
+    if (text == null) return null;
     return list is FolderServers
-        ? updateMemberAt(index, memberIndex!, text,
-            dialect: SourceDialect.singbox)
-        : updateConnectionAt(index, [text], dialect: SourceDialect.singbox);
+        ? updateMemberAt(index, memberIndex!, text)
+        : updateConnectionAt(index, [text]);
   }
 
   /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она

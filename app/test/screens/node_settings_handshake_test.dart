@@ -10,6 +10,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
@@ -394,5 +395,44 @@ void main() {
   testWidgets('без помощника строки прогрева нет', (tester) async {
     await open(tester, [_server('s1', _warp())]);
     expect(find.byKey(const ValueKey('handshake-warmup')), findsNothing);
+  });
+
+  testWidgets('SNI: список имён и свой ввод, пустое убирает', (tester) async {
+    const row = ValueKey('masque-sni'), ok = ValueKey('masque-sni-ok');
+    final c = await open(tester, [_server('s1', _warp())]);
+    String sni() => (c.entries.first.list.nodes.first as MasqueSpec).sni;
+    Finder inRow(String t) =>
+        find.descendant(of: find.byKey(row), matching: find.text(t));
+    Future<void> openDialog() async {
+      await tester.ensureVisible(find.byKey(row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(row));
+      await tester.pumpAndSettle();
+    }
+
+    expect(inRow('Empty: the core uses www.cloudflare.com.'), findsOneWidget);
+    final field = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await openDialog();
+    await tester.tap(find.byIcon(Icons.arrow_drop_down).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('www.microsoft.com').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ok));
+    await settle(tester, () => sni() == 'www.microsoft.com');
+    await settle(tester, () => inRow('www.microsoft.com').evaluate().isNotEmpty);
+    await openDialog();
+    await tester.enterText(field, 'https://a b');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(ok)).onPressed, isNull);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ok));
+    await settle(tester, () => sni().isEmpty);
+  });
+
+  testWidgets('SNI: у узла не WARP строки нет', (tester) async {
+    await open(tester, [_server('s1', _vless('DE'))], warp: false);
+    expect(find.byKey(const ValueKey('masque-sni')), findsNothing);
   });
 }
