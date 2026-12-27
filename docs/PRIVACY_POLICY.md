@@ -178,9 +178,9 @@ address you entered yourself, under that key: from the phone or, if you turned o
 **Go through the L×Box server**, from the chat server, and then the key passes through
 it. Keys, passwords and the secret part of subscription links in the settings are
 replaced with labels before sending; when a subscription link is sent open, the
-[AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
-30 days after its last message, and the developer can read it. Conversation data may be
-used to improve the quality of the service.
+[AI Policy](AI_POLICY.md) says. Conversations are usually kept on the server
+and available to the developer for up to 30 days after the last message, and may be used to
+improve the quality of the service.
 
 If you have used the AI chat or written to L×Box, the app asks the L×Box server for new
 messages when you start it and once a day while it is open, and more often while a conversation is
