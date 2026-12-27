@@ -48,14 +48,16 @@
   without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
   показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
   То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
-- **A pasted WARP server with `handshake_detour` in its text says what to do:** remove it, paste
-  the server again, choose Handshake detour on its screen. Before, the message said that the
-  other server was missing. Debug API: such a new server gets 400 with the call that sets the
-  link; one written as `masque-client` used to be added and stayed out of the config. (RU:
-  Вставленный сервер WARP с `handshake_detour` в тексте говорит, что сделать: убрать ключ,
-  вставить снова, выбрать Handshake detour на экране. Раньше сообщение винило другой сервер.
-  Debug API: такой новый сервер получает 400 и вызов, которым ставится связь; записанный как
-  `masque-client` раньше добавлялся и оставался вне конфига.)
+- **Pasted JSON with `detour` or `handshake_detour` is always added.** If the server the link names
+  is in the same text, both are added and the link is kept; if it is not, the link is dropped and
+  the server is added. Such a server used to be refused, and pasting what “Copy server + detour”
+  had copied added only the detour and lost the server. Debug API names the dropped links in
+  `links_removed`. Subscriptions work as before. (RU: Вставленный JSON с `detour` или
+  `handshake_detour` добавляется всегда. Сервер, на который указывает связь, есть в том же
+  тексте — добавляются оба, связь остаётся; нет — связь убирается, сервер добавляется. Раньше
+  такой сервер отбрасывался, а вставка скопированного через «Copy server + detour» добавляла
+  только detour и теряла сам сервер. Debug API называет убранные связи в `links_removed`.
+  Подписки работают как прежде.)
 
 ### Added
 

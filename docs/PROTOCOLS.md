@@ -1615,6 +1615,9 @@ backup, `POST /subs`. The registry entry is `masque-client.json` (contract
   of the config works, and the node carries `masque_core_unsupported`.
 - Detour and Handshake detour work as for `masque`; the latter needs the profile
   and no `version` 1 or 2.
+- `detour` and `handshake_detour` in pasted JSON of any type: the named server is in
+  the same text — both are added, linked; it is not — the link is dropped and the
+  server is added (contract, `PARSING_PRINCIPLES.md` §11.1).
 
 ## 9.7 Tailscale (endpoint)
 

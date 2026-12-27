@@ -12,6 +12,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   // --- surface, предоставляемая SubscriptionController ---
   List<SubscriptionEntry> get _entries;
   set _busy(bool value);
+  List<RemovedLink> get _lastRemovedLinks;
+  set _lastRemovedLinks(List<RemovedLink> value);
   http.Client? get httpClientForTesting;
   List<ServerList> _lists();
   Future<void> _persist();
@@ -960,19 +962,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return index + 1;
   }
 
-  /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
-  /// 1:1 по нодам. [nameFallback] — имя для нод без собственного (имя
-  /// файла); коллизии внутри вызова получают суффикс « 2», « 3»…
-  /// Возвращает '' при успехе, иначе текст ошибки.
-  Future<UiMsg?> addMembersToFolder(int index, String input,
-      {String? nameFallback}) async {
-    if (index < 0 || index >= _entries.length) {
-      return const ErrMsg(ErrKey.folderNotFound);
-    }
-    final entry = _entries[index];
-    final folder = entry.list;
-    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
-
+  /// Члены папки из одного текста вставки и их имена, как записаны в нём.
+  ({List<FolderMember> members, List<String> tags, UiMsg? refusal}) _membersOf(
+      FolderServers folder, String input,
+      {required String? nameFallback, required Set<String> usedNames}) {
     List<NodeSpec> nodes;
     // §506 — причины отбраковки записей: без них «серверов не найдено» не
     // отличалось от пустого ввода.
@@ -986,12 +979,18 @@ mixin _FolderOpsMixin on ChangeNotifier {
           decoded is ProfileConfig;
       nodes = parseForFolder(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
-      return humanizeError(e);
+      return (members: const [], tags: const [], refusal: humanizeError(e));
     }
     if (nodes.isEmpty) {
       final sorted = maskSecretDropWarnings(sortedDropWarnings(dropped));
-      if (sorted.isEmpty) return const ErrMsg(ErrKey.noServersFoundInInput);
-      return ParseInputRejectedMsg(
+      if (sorted.isEmpty) {
+        return (
+          members: const [],
+          tags: const [],
+          refusal: const ErrMsg(ErrKey.noServersFoundInInput)
+        );
+      }
+      final refusal = ParseInputRejectedMsg(
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
@@ -999,6 +998,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         // текст кода отказа.
         refusalText: records,
       );
+      return (members: const [], tags: const [], refusal: refusal);
     }
 
     // §741 (контракт 1.1.172) — голое тело JSON с комментариями — один член
@@ -1015,7 +1015,6 @@ mixin _FolderOpsMixin on ChangeNotifier {
       }
     }
 
-    final usedNames = <String>{};
     final added = <FolderMember>[];
     for (final n in nodes) {
       if (typed != null) {
@@ -1044,10 +1043,79 @@ mixin _FolderOpsMixin on ChangeNotifier {
       added.add(FolderMember(raw: raw, nameHint: name));
     }
     added.setAll(0, _bindAutoMembers(added, nodes, folder.id));
+    return (
+      members: added,
+      tags: [for (final n in nodes) n.tag],
+      refusal: null,
+    );
+  }
+
+  /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
+  /// 1:1 по нодам. [nameFallback] — имя для нод без собственного (имя
+  /// файла); коллизии внутри вызова получают суффикс « 2», « 3»…
+  /// Возвращает '' при успехе, иначе текст ошибки.
+  Future<UiMsg?> addMembersToFolder(int index, String input,
+      {String? nameFallback}) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.folderNotFound);
+    }
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
+
+    final links = resolvePastedLinks(input);
+    _lastRemovedLinks = links.removed;
+    final added = <FolderMember>[];
+    final tags = <String>[]; // имена как во вставке, до разведения тёзок
+    final usedNames = <String>{};
+    UiMsg? refusal;
+    Future<int?> take(String text) async {
+      final r = _membersOf(folder, text,
+          nameFallback: nameFallback, usedNames: usedNames);
+      if (r.refusal != null) {
+        refusal ??= r.refusal;
+        return null;
+      }
+      added.addAll(r.members);
+      tags.addAll(r.tags);
+      return added.length - r.members.length;
+    }
+
+    for (final t in links.texts) {
+      await take(t);
+    }
+    final warps = <(int, PastedWarp)>[];
+    for (final w in links.linked) {
+      final at = await take(w.text);
+      if (at != null) warps.add((at, w));
+    }
+    for (final (_, w) in warps) {
+      if (!tags.contains(w.helper) && w.helperText != null) {
+        await take(w.helperText!);
+      }
+    }
+    if (added.isEmpty) return refusal;
     final before = _lists();
     entry._replaceList(folder.copyWith(members: [...folder.members, ...added]));
     entry.nodeCount = entry.list.nodes.length;
     await _persistAdded(before);
+    for (final (at, w) in warps) {
+      final helper = tags.indexOf(w.helper);
+      final now = entry.list;
+      if (now is! FolderServers) break;
+      final to = helper < 0
+          ? null
+          : folderMemberAddress(now, folder.members.length + helper);
+      if (to == null) {
+        _lastRemovedLinks = [
+          ..._lastRemovedLinks,
+          (tag: tags[at], field: 'handshake_detour', target: w.helper),
+        ];
+      } else {
+        await setMemberHandshakeDetour(
+            _entries.indexOf(entry), folder.members.length + at, to);
+      }
+    }
     notifyListeners();
     AppLog.I.info('Folder "${folder.name}": +${added.length} servers');
     return null;

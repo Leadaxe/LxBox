@@ -14,8 +14,8 @@ import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../builder/core_chain_capability.dart' show CoreVersionCache;
 import '../../builder/handshake_detour.dart'
     show
+        kHandshakeDetourUnavailableCode,
         handshakeRefusal,
-        kHandshakeDetourInTextCode,
         sourceHandshakeDetourOf,
         takesHandshakeDetour;
 import '../../core_duration.dart';
@@ -373,12 +373,26 @@ const kHandshakeFieldNote = 'field "handshake_detour" is not changed here; use '
 String? _foreignHelper(Iterable<NodeSpec> nodes) =>
     nodes.map(sourceHandshakeDetourOf).nonNulls.firstOrNull;
 
-/// Хвост отказа, когда разбор отверг узел из-за ключа в его тексте ([dropped] —
-/// причины разбора); иначе пусто.
+/// Хвост отказа правке текста, когда разбор отверг узел из-за ключа в нём
+/// ([dropped] — причины разбора); иначе пусто.
 String handshakeKeyHint(Iterable<NodeWarning> dropped) => dropped.any((w) =>
-        w is RegistryWarning && w.code == kHandshakeDetourInTextCode)
+        w is RegistryWarning && w.code == kHandshakeDetourUnavailableCode)
     ? '. $kHandshakeKeyInText'
     : '';
+
+/// Поле ответа на вставку: ссылки, убранные из текста, — серверов с такими
+/// тегами в нём не было.
+Map<String, Object?> removedLinksField(SubscriptionController sub) =>
+    sub.lastRemovedLinks.isEmpty
+        ? const {}
+        : {
+            'links_removed': [
+              for (final l in sub.lastRemovedLinks)
+                {'server': l.tag, 'field': l.field, 'target': l.target},
+            ],
+            'links_note': 'no such servers in the pasted text; set a link with '
+                'PATCH /nodes/{tag} {"detour": ...} or {"handshake_detour": ...}',
+          };
 
 /// Помощник WARP [link] узла [node] источника [list]: те же условия, что на
 /// экране узла и у сборки. Иначе узел молча остался бы вне конфига — 400 с

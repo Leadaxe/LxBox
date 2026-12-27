@@ -8,6 +8,7 @@ import '../../services/lxbox_links.dart';
 import '../../services/parser/body_decoder.dart';
 import '../../services/parser/engine/section_loader.dart';
 import '../../services/parser/parse_all.dart';
+import '../../services/parser/pasted_links.dart';
 import '../../services/subscription/input_helpers.dart';
 
 /// Result of analyzing clipboard text before adding it as a server/sub.
@@ -196,6 +197,8 @@ ClipboardAnalysis analyzeClipboard(String text) {
   // «Outbound JSON» там, где импорт отказывал.
   // §585/§741 — комментарии `//`, `/* */`, `#` снимает сам `decode`, как у
   // импорта (`addFromInput`).
+  // Ссылки на серверы, которых в тексте нет, импорт уберёт: о них превью молчит.
+  text = resolvePastedLinks(text).preview;
   final decoded = decode(text);
   if (decoded is JsonConfig) {
     final analysis = _analyzeJson(decoded);

@@ -284,18 +284,30 @@ void main() {
       });
     }
 
-    test('новый сервер, старая и новая форма: 400 и чем это ставится', () async {
+    test('новый сервер, старая и новая форма: ссылка убрана и названа',
+        () async {
       for (final type in ['masque', 'masque-client']) {
-        await expectLater(
-            subsHandler(
-                req('POST', '/subs', {'input': body(type, 'w3')}), ctx()),
-            says);
-        await expectLater(
-            foldersHandler(
-                req('POST', '/folders/f1/members', {'input': body(type, 'w3')}),
-                ctx()),
-            says);
+        for (final r in [
+          map(await subsHandler(
+              req('POST', '/subs', {'input': body(type, 'w-$type')}), ctx())),
+          map(await foldersHandler(
+              req('POST', '/folders/f1/members',
+                  {'input': body(type, 'w-$type')}),
+              ctx())),
+        ]) {
+          expect(r['links_removed'], [
+            {
+              'server': 'w-$type',
+              'field': 'handshake_detour',
+              'target': 'de',
+            },
+          ]);
+          expect(r['links_note'], contains('PATCH /nodes/{tag}'));
+        }
       }
+      final plain = map(await subsHandler(
+          req('POST', '/subs', {'input': _vless('us')}), ctx()));
+      expect(plain.containsKey('links_removed'), isFalse);
     });
   });
 

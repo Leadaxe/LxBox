@@ -32,9 +32,6 @@ const String kHandshakeWarmupKey = 'handshake_detour_warmup';
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
 
-/// Ключ пришёл в тексте узла (контракт 1.1.278): узел не добавляется.
-const String kHandshakeDetourInTextCode = 'handshake_detour_in_text';
-
 /// Ключ несовместим с самим узлом: свой detour, HTTP/2, профиль, адрес IPv6 (на
 /// ядре старше порога реестра или без своего IPv6).
 const String kHandshakeDetourConflictCode = 'handshake_detour_conflict';
