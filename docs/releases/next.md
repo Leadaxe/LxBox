@@ -1,0 +1,37 @@
+# L×Box, the next release (draft)
+
+**On Android 8 the VPN could start sending a part of the traffic directly within a minute after it was turned on. Fixed. If you have Android 8 and L×Box 2.27.0–2.27.3, update.**
+
+**На Android 8 VPN мог через минуту после включения начать пускать часть трафика напрямую. Исправлено. Если у вас Android 8 и L×Box 2.27.0–2.27.3, обновитесь.**
+
+<details open>
+<summary><h2>🇬🇧 English</h2></summary>
+
+## 🐞 Fixed
+
+- **Android 8: traffic past the VPN.** After a while the app stopped seeing which app a connection belongs to. Such connections went by the **Unknown traffic** rule, which can send them directly, and rules by app did not work. Nothing has to be changed in the settings.
+- **A change on a server screen could land in another server** when the AI chat deleted or moved servers at the same time. Now the screen follows its own server, shows the changes of the chat at once, and closes if the server is deleted.
+- **Routing, DNS, Tunnel apps and VPN mode no longer erase what the AI chat changed** while the screen was open. The same goes for rules added from a link. If the chat has deleted what you are editing, the app says so and does not bring it back.
+- **AI chat and Debug API:** an empty backup is refused and changes nothing. Before, the chat could say that everything was restored.
+
+## 🔧 Changed
+
+- **App log:** a line when the app of a connection cannot be found because of an error.
+
+</details>
+
+<details open>
+<summary><h2>🇷🇺 Русский</h2></summary>
+
+## 🐞 Исправлено
+
+- **Android 8: трафик мимо VPN.** Через некоторое время L×Box переставал видеть, какому приложению принадлежит соединение. Такие соединения шли по правилу **«Неизвестный трафик»**, а оно может пускать их напрямую, и правила по приложениям не работали. В настройках ничего менять не нужно.
+- **Правка на экране сервера могла попасть в другой сервер,** если AI-чат в это время удалял или переставлял серверы. Теперь экран держится за свой сервер, сразу показывает изменения чата и закрывается, если сервер удалён.
+- **Routing, DNS, Tunnel apps и VPN mode больше не стирают то, что AI-чат изменил** при открытом экране. То же с правилами, добавленными по ссылке. Если чат удалил то, что вы правите, приложение об этом скажет и удалённое не вернёт.
+- **AI-чат и Debug API:** пустая копия получает отказ и ничего не меняет. Раньше чат мог сказать, что всё вернул.
+
+## 🔧 Изменено
+
+- **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
+
+</details>

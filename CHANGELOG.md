@@ -33,6 +33,17 @@
   это время изменили AI-чат, Debug API или правила из ссылки: пишется только изменённое
   человеком, изменения извне видны сразу. Так же у цепочки, группы и Направления, открытого
   с главного экрана. Правка уже удалённой записи её не возвращает, приложение об этом говорит.)
+- **Debug API: an empty backup is refused, 400, and changes nothing.** A body without `storage`
+  and `vpn_settings` used to answer 200, and the AI chat told the person everything was
+  restored; an empty `storage` erased all the settings. (RU: Debug API: пустая копия получает
+  400 и ничего не меняет. Тело без `storage` и `vpn_settings` отвечало 200, и AI-чат говорил,
+  что всё вернул; пустой `storage` стирал все настройки.)
+
+### Added
+
+- **The app log says when the lookup of the app of a connection fails**, at once and then at
+  most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
+  приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)
 
 ## [2.27.3] — 2026-12-27
 

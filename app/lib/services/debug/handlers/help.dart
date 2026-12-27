@@ -1165,7 +1165,8 @@ POST /backup/import?merge=false&rebuild=false  Accepts the same shape export ret
                                                  record sent with a part of its fields loses the rest (prefix, interval,
                                                  HWID, replace…). merge=true only adds what is missing: a subscription or
                                                  server whose id is already here stays as it is. To change one record use
-                                                 its PATCH. `rebuild=true` — auto-rebuild config after restore.
+                                                 its PATCH. Nothing in the body (no storage and no vpn_settings, or an
+                                                 empty storage) → 400, nothing changes. `rebuild=true` — auto-rebuild config after restore.
                                                  A `storage` block without `storage_version` (2.23.2 form) is migrated first:
                                                  `applied.migrated: true` + `applied.migration` {info, warnings}.
 
@@ -1527,7 +1528,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. Nothing in the body (no storage and no vpn_settings, or an empty storage) → 400, nothing changes. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],
