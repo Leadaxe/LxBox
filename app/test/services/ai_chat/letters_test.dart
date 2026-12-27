@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/ai_chat/chat_controller.dart';
+import 'package:lxbox/services/ai_chat/letter_details.dart';
 import 'package:lxbox/services/app_log.dart';
 
 import '../../contract_paths.dart';
@@ -70,6 +71,37 @@ void main() {
     expect([letters().agreed, b.stats], [true, true]);
     await b.restart();
     expect(letters().agreed, isTrue);
+  });
+
+  test('с письмом уходят телефон и сводка без номера и дат', () async {
+    b.details = letterDetails(device: {
+      'manufacturer': 'Google', 'model': 'Pixel 8', 'android_version': '16',
+      'sdk_int': 36, 'device': 'shiba', 'abi': 'arm64-v8a', //
+      'core_version': '', 'network_type': 'wifi',
+      'is_ignoring_battery_optimizations': false,
+    }, stats: {
+      'p': 'm', 'id': 'secret', 're': 1, 'v': '2.28.0', 'inst': '2026-12-01',
+      'from': '2026-12-26', 'to': '2026-12-26', 'days': 1, 'act': '1', //
+      'active_days': 1, 'f': {'600': 11},
+    });
+    await wrote();
+    expect(b.letters.single['device'], {
+      'manufacturer': 'Google', 'model': 'Pixel 8', 'android_version': '16',
+      'abi': 'arm64-v8a', 'network_type': 'wifi', //
+      'is_ignoring_battery_optimizations': false,
+    });
+    expect(b.letters.single['stats'], {
+      'p': 'm', 'v': '2.28.0', 'days': 1, 'active_days': 1, //
+      'f': {'600': 11},
+    });
+  });
+
+  test('узнать ничего не удалось: письмо уходит без них', () async {
+    b.details = await readLetterDetails(); // в тесте платформы нет
+    expect(b.details.containsKey('device'), isFalse);
+    await wrote();
+    expect(b.letters.single['text'], 'hello');
+    expect(b.letters.single.containsKey('device'), isFalse);
   });
 
   test('связь выключена или устройство заглушено: до согласия — строка до '

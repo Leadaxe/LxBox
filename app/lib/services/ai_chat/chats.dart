@@ -41,6 +41,7 @@ class AiChatController extends ChangeNotifier {
     Future<AiChatStore> Function()? store,
     Future<void> Function()? turnStatisticsOn,
     Future<bool> Function()? statisticsAreOn,
+    this.letterDetails = readLetterDetails,
     AiBatchRunner Function(AiSecretLabels, Future<void> Function())? runner,
     this.system = const AiStepSystem(),
     this.times = const AiGuardTimes(),
@@ -79,6 +80,9 @@ class AiChatController extends ChangeNotifier {
   final Future<AiChatStore> Function() _store;
   final Future<void> Function() _statisticsOn;
   final Future<bool> Function() statisticsAreOn;
+
+  /// Телефон и сводка использования к письму.
+  final Future<Map<String, Object?>> Function() letterDetails;
 
   /// Своя модель: у каждого разговора своя очередь запросов и отдельно
   /// «Проверить».

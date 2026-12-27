@@ -76,6 +76,10 @@
 
 ### Changed
 
+- **A message to the L×Box chat carries the phone model and a summary of usage.** The summary has no
+  statistics ID and no dates. The policies say what is sent and how long it is kept. (RU: С сообщением
+  в чат L×Box уходят модель телефона и сводка об использовании, без номера статистики и дат. Что
+  уходит и сколько хранится, описано в политиках.)
 - **Support window: the ways to pay in roubles are also shown when Russian is among the languages
   of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
   и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)

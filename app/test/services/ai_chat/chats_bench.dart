@@ -184,6 +184,9 @@ class Bench {
   /// Статистика использования.
   bool stats = false;
 
+  /// Что телефон добавляет к письму.
+  Map<String, Object?> details = {};
+
   /// Прямого пути нет, ретранслятор отвечает.
   bool relayOnly = false;
 
@@ -220,6 +223,7 @@ class Bench {
         store: () async => store,
         turnStatisticsOn: () async => stats = true,
         statisticsAreOn: () async => stats,
+        letterDetails: () async => details,
         retryDelays: const [],
         pollAfterVpn: pollAfterVpn,
         times: const AiGuardTimes(

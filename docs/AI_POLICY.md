@@ -1,7 +1,7 @@
 # AI Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 26 December 2026
+**Last updated:** 27 December 2026
 
 > Русская версия: [AI_POLICY.ru.md](AI_POLICY.ru.md)
 
@@ -182,6 +182,15 @@ the app version, the system, the language and a random device number are kept on
 L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
 message: it rewrites rudeness and swearing, and you see what was sent. The original
 text is then not kept. A person replies. No name, email or phone number is needed.
+
+Along with the message the app sends data about the phone: maker and model, Android
+version, processor type, core version, network type, and whether background work is
+allowed. It also sends a summary of how the app is used: which features and settings are
+on, what failed and how often things happen, with no addresses, names or keys, as
+described in the [Privacy Policy](PRIVACY_POLICY.md#usage-statistics). This data is kept with the message for the same 30
+days under the same device number and helps us understand the problem. The statistics ID
+is not sent with the message, and messages are not matched with the records of the
+statistics server.
 
 To write you press **Write** and agree; this turns usage statistics on. Keys and links in
 these messages are not cut out: a person reads them. A message to a conversation with the
