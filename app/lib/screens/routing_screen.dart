@@ -360,6 +360,15 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   bool _draggingRule = false;
 
+  @override
+  void onOtherScreenWrote() {
+    if (_dragDirectionIndex != null || _draggingRule) {
+      _onSubControllerChanged(); // дождётся конца перетаскивания
+    } else {
+      unawaited(followOutside());
+    }
+  }
+
   /// §578/§643 — узлы источников для пресетов с обходом узлов (строка
   /// пресета и превью редактора), см. [presetNodesForView].
   List<PresetNode> _presetViewNodes() => presetNodesForView(

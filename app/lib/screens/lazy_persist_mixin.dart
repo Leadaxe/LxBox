@@ -147,7 +147,18 @@ mixin LazyPersistMixin<T extends StatefulWidget>
           _stored = mine;
         }
         lost.forEach(tellGone);
-      });
+      }).then((_) => _written.value++);
+
+  /// Записал один из таких экранов: другой, открытый под ним, перечитывает
+  /// своё. Второй Routing встаёт поверх первого по ссылке с правилами.
+  static final _written = ValueNotifier<int>(0);
+
+  /// Настройки сменил другой экран.
+  void onOtherScreenWrote() => unawaited(followOutside());
+
+  void _onWritten() {
+    if (mounted && _stored != null) onOtherScreenWrote();
+  }
 
   /// Настройки сменили мимо экрана — показать их.
   Future<void> followOutside() => _inTurn(() async {
@@ -178,11 +189,13 @@ mixin LazyPersistMixin<T extends StatefulWidget>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (stagedSections.isNotEmpty) _written.addListener(_onWritten);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _written.removeListener(_onWritten);
     // write-on-exit: Navigator.pop → dispose → flush. dispose не await'ит —
     // unawaited; write атомарен (§072), corrupt-state невозможен.
     if (_lazyPending) unawaited(_flush());

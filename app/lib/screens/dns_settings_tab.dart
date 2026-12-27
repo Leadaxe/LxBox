@@ -229,6 +229,9 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   Timer? _outside;
   bool _dragging = false;
 
+  @override
+  void onOtherScreenWrote() => _followOutside();
+
   void _followOutside() {
     if (!mounted || _loading) return;
     if (_dragging) {

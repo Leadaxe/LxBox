@@ -2,6 +2,7 @@
 @Timeout(Duration(seconds: 180))
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -410,5 +411,47 @@ void main() {
     expect(find.text('“group-1” was deleted. The change is not saved.'), findsOneWidget);
     expect(await tester.runAsync(SettingsStorage.getLinkGroups), isEmpty);
     await unmount(tester);
+  });
+
+  testWidgets('второй Routing поверх первого: его правка видна в первом',
+      (tester) async {
+    await pumpScreen(tester);
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(nav.push(MaterialPageRoute<void>(
+        builder: (_) => RoutingScreen(
+            subController: sub,
+            homeController: home,
+            initialTab: RoutingTab.directions))));
+    await steps(tester);
+    // «Second» выключили во втором.
+    await tester.tap(find
+        .descendant(
+            of: find.byType(RoutingDirectionTile).at(1),
+            matching: find.byType(Switch))
+        .first);
+    await steps(tester, 10);
+    nav.pop();
+    await steps(tester);
+    expect(
+        tester
+            .widget<Switch>(find
+                .descendant(
+                    of: find.byType(RoutingDirectionTile).at(1),
+                    matching: find.byType(Switch))
+                .first)
+            .value,
+        isFalse);
+    // Правка в первом её не стирает.
+    await tester.tap(find
+        .descendant(
+            of: find.byType(RoutingDirectionTile).at(2),
+            matching: find.byType(Switch))
+        .first);
+    await steps(tester, 10);
+    await unmount(tester);
+    final dirs = await tester.runAsync(SettingsStorage.getDirections);
+    expect([for (final d in dirs!) d.enabled], [true, false, false]);
   });
 }
