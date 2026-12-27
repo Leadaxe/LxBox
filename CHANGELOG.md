@@ -10,6 +10,27 @@
 
 ### Fixed
 
+- **A change made on a server screen no longer lands in another server.** When the AI chat or
+  the Debug API deleted or moved servers while the screen was open, Save wrote into the server
+  that took its place. The screen now follows its own server, also into another folder, shows
+  outside changes at once, and closes when the server is deleted. (RU: Правка на экране
+  сервера больше не попадает в соседний сервер. Если AI-чат или Debug API удалили или
+  переставили серверы при открытом экране, «Сохранить» писало в тот, что встал на его место.
+  Теперь экран держится за свой сервер, в том числе в другой папке, сразу показывает
+  изменения извне и закрывается, если сервер удалён.)
+- **An edit on Routing, DNS, Tunnel apps and VPN mode no longer erases what the AI chat, the
+  Debug API or rules from a link changed meanwhile.** Only what the person changed is written;
+  outside changes are shown at once. The same for a chain, a group and a Direction edited from
+  the home screen. An edit of a record that is already deleted does not bring it back, the app
+  says so. (RU: Правка на Routing, DNS, Tunnel apps и VPN mode больше не стирает то, что за
+  это время изменили AI-чат, Debug API или правила из ссылки: пишется только изменённое
+  человеком, изменения извне видны сразу. Так же у цепочки, группы и Направления, открытого
+  с главного экрана. Правка уже удалённой записи её не возвращает, приложение об этом говорит.)
+
+## [2.27.3] — 2026-12-27
+
+### Fixed
+
 - **WARP through a jump server (Handshake detour) works on networks where the tunnel
   connected but sites did not open.** Core v1.15.0-lx.1-rc.14 makes a whole handshake with
   WARP on the direct line before the move. (RU: WARP через jump-сервер (Handshake detour)
