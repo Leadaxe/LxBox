@@ -12,7 +12,8 @@
 ///
 /// Политика: деградируем только по положительному свидетельству. Теги сборки
 /// неизвестны (`null`) — гейт по тегу не применяется; версия неизвестна
-/// (пустая строка) — гейт по версии не применяется.
+/// (пустая строка) — гейт по версии не применяется, кроме типа с
+/// `unknown_version` (контракт 1.1.278).
 library;
 
 import 'body_sanitizer.dart' show coreAtLeast;
@@ -80,7 +81,11 @@ CoreRefusal? nodeCoreRefusal(
   if (schema == null) return null;
   final top = schema.onCoreUnsupported;
   if (top != null && top.dropsNode) {
-    final reason = core.unmet(schema.buildTag, schema.minCore, scheme);
+    final reason = core.unmet(schema.buildTag, schema.minCore, scheme) ??
+        (top.unknownVersion && core.version.trim().isEmpty
+            ? 'the version of the core is unknown, $scheme needs '
+                '${schema.minCore} or newer'
+            : null);
     if (reason != null) return CoreRefusal(code: top.code, reason: reason);
   }
   // Старую форму этому ядру не написать, а новой узел не выразить.

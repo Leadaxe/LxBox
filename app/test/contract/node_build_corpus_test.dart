@@ -17,7 +17,11 @@ import '../parser/engine_test_setup.dart';
 // (`core/contract_node_build_test.go`).
 
 /// Исходы, о которых сборка L×Box говорит строкой отчёта, а не кодом.
-const _linesOnly = {'source_detour_cycle', 'chain_detour_ring_detour'};
+const _linesOnly = {
+  'source_detour_cycle',
+  'chain_detour_ring_detour',
+  'masque_core_unsupported',
+};
 
 /// Кейсы, к L×Box неприменимые: сервер типа `direct` / `block` он не заводит
 /// (разбор такого узла не даёт), а выход, приехавший иначе, граф узнаёт по типу.

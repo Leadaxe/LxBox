@@ -345,7 +345,6 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'problem': ?subProblem(added.first),
         ...nodeCutFields(added.first),
       },
-      ...handshakeKeyNote(added.first.list.nodes),
       ...extras,
     }, status: 201);
   }
@@ -355,7 +354,6 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     'ids': added.map((e) => e.id).toList(),
     'count': added.length,
     'tags': [for (final e in added) ..._finalTags(e, sub)],
-    ...handshakeKeyNote([for (final e in added) ...e.list.nodes]),
     ...extras,
   }, status: 201);
 }

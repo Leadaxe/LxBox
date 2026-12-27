@@ -488,7 +488,7 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  not known, the VPN is off). A new choice in a Direction or a group
                                                  acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
                                                  "handshake_detour" inside the server text (raw, input) is not
-                                                 used: raw → 400, a new server → "handshake_detour_note".
+                                                 used: 400, for raw and for a new server.
                                                  → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
                                                  note?, warning?}.
                                                  Or {"handshake_detour_warmup": true|false}, default true, only

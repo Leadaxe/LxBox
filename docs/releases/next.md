@@ -7,6 +7,10 @@
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
+## ✨ New
+
+- **MASQUE servers in the new form of the core** (`"type": "masque-client"`) can be pasted: one server, a whole config or a subscription. Before, the app said “Unknown node type”.
+
 ## 🐞 Fixed
 
 - **Android 8: traffic past the VPN.** After a while the app stopped seeing which app a connection belongs to. Such connections went by the **Unknown traffic** rule, which can send them directly, and rules by app did not work. Nothing has to be changed in the settings.
@@ -23,6 +27,10 @@
 
 <details open>
 <summary><h2>🇷🇺 Русский</h2></summary>
+
+## ✨ Новое
+
+- **Серверы MASQUE в новой форме ядра** (`"type": "masque-client"`) можно вставлять: один сервер, целый конфиг или подписку. Раньше приложение отвечало «Unknown node type».
 
 ## 🐞 Исправлено
 

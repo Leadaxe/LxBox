@@ -379,6 +379,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       'https': 'HTTPS',
       'wireguard': 'WireGuard',
       'masque': 'MASQUE',
+      'masque-client': 'MASQUE',
       'tailscale': 'Tailscale',
       'openconnect': 'OpenConnect',
       'openvpn-client': 'OpenVPN',

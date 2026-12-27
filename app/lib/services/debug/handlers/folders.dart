@@ -274,10 +274,6 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     'action': 'folder-members-add',
     'added': after - before,
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
-    ...handshakeKeyNote([
-      for (final m in (entry.list as FolderServers).members.skip(before))
-        ?m.node,
-    ]),
     ...extras,
   }, status: 201);
 }

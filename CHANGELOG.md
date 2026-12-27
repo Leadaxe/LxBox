@@ -51,6 +51,12 @@
 
 ### Added
 
+- **A MASQUE server in the form of core 1.15** (`"type": "masque-client"`): paste the JSON of one
+  server, a whole config or a subscription. It was added as an “Unknown node type” or skipped.
+  The text is kept as written; a core older than `1.15.0-lx.1-rc.6` does not get the server.
+  Contract 1.1.278. (RU: Сервер MASQUE в форме ядра 1.15: вставьте JSON одного сервера, целый
+  конфиг или подписку. Раньше он добавлялся как «Unknown node type» или пропускался. Текст
+  хранится как написан; ядро старше `1.15.0-lx.1-rc.6` такой сервер не получает.)
 - **The app log says when the lookup of the app of a connection fails**, at once and then at
   most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
   приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)

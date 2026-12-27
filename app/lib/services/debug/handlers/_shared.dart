@@ -380,12 +380,6 @@ String handshakeKeyHint(Iterable<NodeWarning> dropped) => dropped.any((w) =>
     ? '. $kHandshakeKeyInText'
     : '';
 
-/// Поле ответа на создание узлов [nodes]: ключ в их тексте не действует.
-Map<String, Object?> handshakeKeyNote(Iterable<NodeSpec> nodes) =>
-    _foreignHelper(nodes) == null
-        ? const {}
-        : const {'handshake_detour_note': kHandshakeKeyInText};
-
 /// Помощник WARP [link] узла [node] источника [list]: те же условия, что на
 /// экране узла и у сборки. Иначе узел молча остался бы вне конфига — 400 с
 /// причиной и тем, что сделать.
