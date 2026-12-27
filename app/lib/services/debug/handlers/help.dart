@@ -312,6 +312,14 @@ POST   /rules/move                             Body: {"id":"<uuid>","after":"<uu
 
 `?rebuild=true` on any write method → automatically triggers rebuild-config.
 
+A change the core does not accept is not saved: 422 {error:{code:core_refused,
+message:<the core's words>}, field?}. Not asked: deleting, switching off,
+reordering, loading subscriptions, restoring a backup. Saved all the same, with
+a note in the answer: core_error_before (the config was not accepted before the
+change either), core_check (the core did not answer in 10 s), core_rejected
+(some of the servers added or switched on are refused: they are saved switched
+off, {tag, reason} each).
+
 === Subscriptions CRUD (user servers + subscriptions) ===
 
 GET    /subs[?reveal=true]                     alias /state/subs. reveal=true → unmasked URLs

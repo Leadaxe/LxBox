@@ -40,6 +40,14 @@
 
 ### Changed
 
+- **AI chat and Debug API: a change the core does not accept is refused at once**, with
+  the core's reason (422 `core_refused`), and is not saved. Changes the AI chat makes in a
+  row are judged and saved together. If the config was not accepted before the change
+  either, the change is saved and the old error is named. (RU: AI-чат и Debug API: правка,
+  с которой ядро не примет конфиг, сразу получает отказ с его причиной (422
+  `core_refused`) и не сохраняется. Правки, которые AI-чат делает подряд, проверяются и
+  сохраняются вместе. Если конфиг не принимался и до правки, она сохраняется, а старая
+  ошибка названа.)
 - **Handshake detour takes a Direction with Direct.** Such a WARP server used to be left
   out of the VPN. If Direct is selected there when WARP opens, WARP exits in your country,
   and the line under the setting says so. A Direction with Block still does not fit.
