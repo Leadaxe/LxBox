@@ -17,6 +17,33 @@
   правила по приложениям работают, Unknown traffic их не забирает. R8 сливал обратные вызовы
   ядра в один большой метод, и компилятор Android 8 за минуту работы собирал его с ошибкой.
   Так с 2.27.0. CI теперь проверяет код готовой сборки.)
+- **A change made on a server screen no longer lands in another server.** When the AI chat or
+  the Debug API deleted or moved servers while the screen was open, Save wrote into the server
+  that took its place. The screen now follows its own server, also into another folder, shows
+  outside changes at once, and closes when the server is deleted. (RU: Правка на экране
+  сервера больше не попадает в соседний сервер. Если AI-чат или Debug API удалили или
+  переставили серверы при открытом экране, «Сохранить» писало в тот, что встал на его место.
+  Теперь экран держится за свой сервер, в том числе в другой папке, сразу показывает
+  изменения извне и закрывается, если сервер удалён.)
+- **An edit on Routing, DNS, Tunnel apps and VPN mode no longer erases what the AI chat, the
+  Debug API or rules from a link changed meanwhile.** Only what the person changed is written;
+  outside changes are shown at once. The same for a chain, a group and a Direction edited from
+  the home screen. An edit of a record that is already deleted does not bring it back, the app
+  says so. (RU: Правка на Routing, DNS, Tunnel apps и VPN mode больше не стирает то, что за
+  это время изменили AI-чат, Debug API или правила из ссылки: пишется только изменённое
+  человеком, изменения извне видны сразу. Так же у цепочки, группы и Направления, открытого
+  с главного экрана. Правка уже удалённой записи её не возвращает, приложение об этом говорит.)
+- **Debug API: an empty backup is refused, 400, and changes nothing.** A body without `storage`
+  and `vpn_settings` used to answer 200, and the AI chat told the person everything was
+  restored; an empty `storage` erased all the settings. (RU: Debug API: пустая копия получает
+  400 и ничего не меняет. Тело без `storage` и `vpn_settings` отвечало 200, и AI-чат говорил,
+  что всё вернул; пустой `storage` стирал все настройки.)
+
+### Added
+
+- **The app log says when the lookup of the app of a connection fails**, at once and then at
+  most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
+  приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)
 
 ## [2.27.3] — 2026-12-27
 

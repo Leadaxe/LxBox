@@ -3,6 +3,7 @@ import 'dart:async' show unawaited;
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import 'l10n/locale_controller.dart';
+import 'outside_edits.dart';
 import 'pending_group_picks.dart';
 import 'settings_storage.dart';
 import 'link_groups/link_group_texts.dart';
@@ -68,6 +69,20 @@ class DirectionMutations {
     final healed = await SettingsStorage.updateDirection(direction);
     _resync(healed, direction.tag, sub);
     return healed;
+  }
+
+  /// Правка [edited], начатая с [opened], поверх записанного сейчас: чего
+  /// человек не трогал, остаётся как есть. `null` — Направления больше нет.
+  static Future<Direction?> overCurrent(
+      Direction opened, Direction edited) async {
+    final now = (await SettingsStorage.getDirections())
+        .where((d) => d.tag == edited.tag)
+        .firstOrNull;
+    if (now == null) return null;
+    final base = opened.toJson(), theirs = now.toJson();
+    if (sameStored(base, theirs)) return edited;
+    final merged = mergeOutside(base, edited.toJson(), theirs);
+    return Direction.fromJson((merged! as Map).cast<String, dynamic>());
   }
 
   /// Удалить Направление + зеркальный ресинк. [to] — цель замены для правил,

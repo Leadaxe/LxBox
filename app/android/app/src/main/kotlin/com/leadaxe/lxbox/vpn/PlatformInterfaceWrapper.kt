@@ -3,6 +3,7 @@ package com.leadaxe.lxbox.vpn
 import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.system.OsConstants
 import io.nekohasekai.libbox.ConnectionOwner
 import io.nekohasekai.libbox.InterfaceTypeCellular
@@ -20,6 +21,21 @@ import java.net.InterfaceAddress
 import java.net.NetworkInterface
 import io.nekohasekai.libbox.NetworkInterface as LibboxNetworkInterface
 import io.nekohasekai.libbox.findConnectionOwner as findConnectionOwnerByProcFs
+
+private val ownerLookupWarning = RareWarning(
+    nowMs = { SystemClock.elapsedRealtime() },
+    write = { BoxService.appLogWarning(it) },
+)
+
+/// Поиск приложения сломался: без строки в журнале это выглядело как «правила
+/// по приложениям не работают». «Не найден» — обычный ответ поиска по procfs.
+private fun warnOwnerLookup(e: Exception) {
+    if (e.message?.endsWith("not found") == true) return
+    ownerLookupWarning.report {
+        "the lookup of the app of a connection failed, rules by app do not " +
+            "match it: ${e.javaClass.simpleName}: ${e.message}"
+    }
+}
 
 interface PlatformInterfaceWrapper : PlatformInterface {
 
@@ -61,6 +77,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
             }
         } catch (e: Exception) {
             android.util.Log.w("PIW", "findConnectionOwner: getConnectionOwnerUid failed: ${e.message}")
+            warnOwnerLookup(e)
             Process.INVALID_UID
         }
         if (uid == Process.INVALID_UID) {

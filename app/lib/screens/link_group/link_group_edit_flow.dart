@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
+import '../../models/codec/link_group_record.dart';
 import '../../models/link_group.dart';
 import '../../models/server_list.dart';
 import '../../services/builder/node_link_pool.dart';
+import '../../services/outside_edits.dart';
 import '../../services/settings_storage.dart';
 import '../../services/tag_resolver.dart';
 import '../chain_edit/chain_edit_flow.dart' show refreshChainEditorSnapshot;
+import '../lazy_persist_mixin.dart' show tellRecordGone;
 import '../link_group_edit_screen.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/app_bottom_sheet.dart';
@@ -65,7 +68,10 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
   // удаление узла), а буфер вызывающего об этом не знает: экран открывается
   // свежей записью, иначе Save вернул бы старые члены.
   final fresh = groups.where((g) => g.tag == group.tag).firstOrNull;
-  if (fresh == null) return null;
+  if (fresh == null) {
+    if (context.mounted) tellRecordGone(context, group.tag);
+    return null;
+  }
   group = fresh;
   final taken = await linkGroupTakenTags(subController, selfTag: group.tag);
   if (!context.mounted) return null;
@@ -101,13 +107,32 @@ Future<LinkGroupEditOutcome?> editLinkGroupAndPersist(
   }
   final saved = result.saved;
   if (saved == null) return null;
-  final written = await SettingsStorage.renameLinkGroup(group.tag, saved);
+  final edited = await _overCurrent(group, saved);
+  if (edited == null) {
+    if (context.mounted) tellRecordGone(context, group.tag);
+    return null;
+  }
+  final written = await SettingsStorage.renameLinkGroup(group.tag, edited);
   // Переименование переписало detour в хранении — контроллер зеркалит, как
   // у цепочки (`syncDetourRefsRetargeted`).
   if (written.tag != group.tag) {
     subController.syncDetourRefsRetargeted({group.tag: written.tag});
   }
   return const LinkGroupEditOutcome(deleted: false);
+}
+
+/// Правка [edited], начатая с [opened], поверх записанной сейчас. `null` —
+/// группы больше нет.
+Future<LinkGroup?> _overCurrent(LinkGroup opened, LinkGroup edited) async {
+  final now = (await SettingsStorage.getLinkGroups())
+      .where((g) => g.tag == opened.tag)
+      .firstOrNull;
+  if (now == null) return null;
+  final base = linkGroupToRecord(opened), theirs = linkGroupToRecord(now);
+  if (sameStored(base, theirs)) return edited;
+  final merged = mergeOutside(base, linkGroupToRecord(edited), theirs);
+  return linkGroupFromRecord((merged! as Map).cast<String, dynamic>()).value ??
+      edited;
 }
 
 /// Удаление группы после подтверждения — одно на экран группы и долгое

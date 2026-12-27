@@ -3,7 +3,7 @@ import 'dart:convert' show utf8;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart' show FileType;
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -305,6 +305,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     _customRules
       ..clear()
       ..addAll(rules);
+    await rememberStored(only: const ['route_final', 'rules']);
     // vars (`_userVars`) и кэш наборов — по обновлённым правилам.
     await _refreshSrsCache();
     if (!mounted) return;
@@ -382,7 +383,7 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   // §085 R4 — alias: сохраняет существующие call-sites `_markDirty()`.
   @override
-  void _markDirty() => markDirty();
+  void _markDirty({Map<String, Object?>? since}) => markDirty(since: since);
 
   /// См. [RoutingHelpers.remoteRuleSetsOf].
   @override
@@ -476,8 +477,14 @@ class _RoutingScreenState extends State<RoutingScreen>
             directionCount: _directions.length,
             // §673 — перестановка тем же bulk-путём, что Debug API reorder.
             onReorder: _onReorderDirection,
-            onReorderStart: (i) => setState(() => _dragDirectionIndex = i),
-            onReorderEnd: (_) => setState(() => _dragDirectionIndex = null),
+            onReorderStart: (i) {
+              listInHand = true;
+              setState(() => _dragDirectionIndex = i);
+            },
+            onReorderEnd: (_) {
+              listInHand = false;
+              setState(() => _dragDirectionIndex = null);
+            },
             itemKey: (i) => ValueKey('direction-${_directions[i].tag}'),
             itemBuilder: (i) => _buildDirectionTile(_directions[i], i),
             // §393 A3 — лимита на количество Направлений больше нет
@@ -498,6 +505,8 @@ class _RoutingScreenState extends State<RoutingScreen>
             bottomPad: bottomPad,
             itemCount: _customRules.length,
             onReorder: _onReorderCustomRule,
+            onReorderStart: (_) => listInHand = true,
+            onReorderEnd: (_) => listInHand = false,
             itemKey: (i) => ValueKey(_customRules[i].id),
             itemBuilder: _buildCustomRuleTile,
             onAdd: _addCustomRule,
@@ -605,9 +614,9 @@ class _RoutingScreenState extends State<RoutingScreen>
       _directions.insert(newIndex, moved);
       _invalidateOutboundOptions();
     });
-    await DirectionMutations.bulkReplace(_directions);
-    if (!mounted) return;
     _markDirty();
+    await flushNow();
+    if (!mounted) return;
     await widget.homeController.refreshDirectionLabels();
   }
 
@@ -617,7 +626,12 @@ class _RoutingScreenState extends State<RoutingScreen>
   /// буферов: stageChanges (markDirty) тогда пишет в кэш уже вылеченные
   /// значения, а не затирает их устаревшим буфером экрана.
   Future<void> _toggleDirection(Direction direction, bool val) async {
-    final next = direction.copyWith(enabled: val);
+    final next = await DirectionMutations.overCurrent(
+        direction, direction.copyWith(enabled: val));
+    if (next == null) {
+      await followOutside();
+      return tellGone(direction.displayLabel);
+    }
     final healed = await DirectionMutations.update(next, widget.subController);
     if (!mounted) return;
     await _resyncHealedRefs(healed);
@@ -646,6 +660,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     _customRules
       ..clear()
       ..addAll(await SettingsStorage.getCustomRules());
+    await rememberStored(only: const ['route_final', 'rules']);
   }
 
   /// §248 Q3 — heal молчаливым не бывает: SnackBar со счётчиками вылеченных
@@ -695,6 +710,7 @@ class _RoutingScreenState extends State<RoutingScreen>
 
   /// §674 — пересчитать пул кандидатов Направлений по хранилищу (сборщик,
   /// без побочных эффектов). Возвращает тот же future, что получит редактор.
+  @override
   Future<List<String>> _refreshNodePool() {
     final gen = ++_nodePoolGen;
     final f = directionPoolPreview(
@@ -750,6 +766,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     // прямо в наборе кандидатов, а не в проверке после выбора.
     final idx = _directions.indexWhere((c) => c.tag == direction.tag);
     final renameMark = widget.subController.replaceRenameMark;
+    final opened = storedNow;
     final result = await openDirectionEditor(
       context,
       initial: direction,
@@ -763,6 +780,21 @@ class _RoutingScreenState extends State<RoutingScreen>
       ]),
     );
     if (result == null || !mounted) return;
+    final edited = switch (result.saved) {
+      null => null,
+      final s => await DirectionMutations.overCurrent(
+          direction,
+          widget.subController.followReplaceRenames(s, since: renameMark)),
+    };
+    final gone = result.saved != null
+        ? edited == null
+        : await DirectionMutations.overCurrent(direction, direction) == null;
+    if (!mounted) return;
+    if (gone) {
+      await followOutside();
+      if (result.saved != null) tellGone(direction.displayLabel);
+      return;
+    }
     if (result.wasDeleted) {
       // deleteDirection в storage лечит ссылки: правила, route_final и DNS →
       // цель, выбранная в подтверждении (задача 783), detour-ссылки → None
@@ -792,9 +824,8 @@ class _RoutingScreenState extends State<RoutingScreen>
       });
       _markDirty();
       _refreshNodePool(); // §674 — тег Направления больше не зарезервирован
-    } else if (result.saved != null) {
-      final saved = widget.subController
-          .followReplaceRenames(result.saved!, since: renameMark);
+    } else if (edited != null) {
+      final saved = edited;
       // §202/§248/§274 — persist Направления: disable лечит оба рода ссылок,
       // flag-unset — detour-ссылки; счётчики — в SnackBar ниже.
       // §275 — DirectionMutations зеркалит detour-heal в _entries контроллера.
@@ -811,7 +842,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         if (i >= 0) _directions[i] = saved;
         _invalidateOutboundOptions();
       });
-      _markDirty();
+      _markDirty(since: opened);
       // §274 — rules-ссылки лечатся только при disable (flag-set больше не
       // heal-триггер: detour-флаг — разрешение, Направление остаётся целью
       // правил). ruleLead поэтому один; detours-часть (flag-unset) свою
@@ -821,7 +852,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     // §125 — обновить tag→label кеш для home-dropdown (label мог измениться,
     // Направление мог удалиться). stageChanges уже застейджила directions; здесь только
     // освежаем labels в HomeState. Persist Направления — flushToDisk на dispose.
-    await DirectionMutations.bulkReplace(_directions, flush: true);
+    await flushNow();
     await widget.homeController.refreshDirectionLabels();
   }
 
@@ -1386,20 +1417,24 @@ class _RoutingScreenState extends State<RoutingScreen>
           unawaited(_enableAfterDownload(rule));
           return;
         }
+        final at = _customRules.indexWhere((r) => r.id == rule.id);
+        if (at < 0) return;
         setState(() {
-          _customRules[index] = rule.withEnabled(v);
+          _customRules[at] = rule.withEnabled(v);
           _markDirty();
         });
         // §266 — toggle пресета меняет @rule_enable → каскад on_change
         // (напр. FakeIP вкл → resolve_enabled off).
-        final updated = _customRules[index];
+        final updated = _customRules[at];
         if (updated is CustomRulePreset && preset != null) {
           unawaited(applyPresetOnChange(preset, updated));
         }
       },
       onOutboundChanged: (val) {
+        final at = _customRules.indexWhere((r) => r.id == rule.id);
+        if (at < 0) return;
         setState(() {
-          _customRules[index] = rule.withOutbound(val);
+          _customRules[at] = rule.withOutbound(val);
           _markDirty();
         });
       },
@@ -1464,7 +1499,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         final i = _customRules.indexWhere((r) => r.id == rule.id);
         if (i >= 0) {
           setState(() {
-            _customRules[i] = rule.withEnabled(false);
+            _customRules[i] = _customRules[i].withEnabled(false);
             _markDirty();
           });
         } else {
@@ -1477,10 +1512,12 @@ class _RoutingScreenState extends State<RoutingScreen>
   /// srs живёт в редакторе (long-press на cloud ☁).
   Future<void> _showRuleContextMenu(int index, Offset pos) async {
     if (index < 0 || index >= _customRules.length) return;
+    final id = _customRules[index].id;
     final action = await showRuleContextMenu(context, pos);
     if (!mounted) return;
-    if (action == 'delete') {
-      unawaited(_confirmDeleteCustomRule(index));
+    final at = _customRules.indexWhere((r) => r.id == id);
+    if (action == 'delete' && at >= 0) {
+      unawaited(_confirmDeleteCustomRule(at));
     }
   }
 
@@ -1493,7 +1530,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     );
     if (ok != true || !mounted) return;
     setState(() {
-      _customRules.removeAt(index);
+      _customRules.removeWhere((r) => r.id == rule.id);
       _srsCached.remove(rule.id);
       _markDirty();
     });
@@ -1553,6 +1590,7 @@ class _RoutingScreenState extends State<RoutingScreen>
   Future<void> _openCustomRuleEditor(int index) async {
     if (index < 0 || index >= _customRules.length) return;
     final current = _customRules[index];
+    final opened = storedNow;
     // §279 — дедуп по видимым именам (live-label'ы пресетов + снапшоты).
     final existing = visibleRuleNames(
       _customRules,
@@ -1581,9 +1619,15 @@ class _RoutingScreenState extends State<RoutingScreen>
           : null,
     );
     if (result == null || !mounted) return;
+    // Список под окном могли изменить: правило ищем заново.
+    final at = _customRules.indexWhere((r) => r.id == current.id);
+    if (at < 0) {
+      if (result.saved != null) tellGone(result.saved!.name);
+      return;
+    }
     if (result.wasDeleted) {
       setState(() {
-        _customRules.removeAt(index);
+        _customRules.removeAt(at);
         _markDirty();
       });
       unawaited(flushNow()); // удаление из окна правила — тоже явное действие
@@ -1600,7 +1644,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         final next = (urlChanged || kindChanged)
             ? saved.withEnabled(false)
             : saved;
-        _customRules[index] = next;
+        _customRules[at] = next;
         // 814 — «Allow moving this rule» выключили: правило возвращается
         // наверх сразу, а не при следующем открытии экрана.
         if (pinRequiredRuleNums(
@@ -1611,7 +1655,7 @@ class _RoutingScreenState extends State<RoutingScreen>
             ..addAll(sorted);
         }
         if (urlChanged || kindChanged) _srsCached.remove(current.id);
-        _markDirty();
+        _markDirty(since: opened);
       });
       // Save в окне правила — запись на диск сразу, не при уходе с экрана.
       unawaited(flushNow());

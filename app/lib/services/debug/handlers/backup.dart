@@ -6,6 +6,7 @@ import '../../../controllers/subscription_controller.dart';
 import '../../l10n/locale_controller.dart';
 import '../../record_vars.dart';
 import '../../settings_storage.dart';
+import '../../settings_storage_keys.dart';
 import '../../storage_migration/migrate_storage.dart';
 import '../../template_loader.dart';
 import '../../workspaces/workspace_controller.dart';
@@ -118,7 +119,15 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
   if (vpn != null && vpn is! Map<String, dynamic>) {
     throw const BadRequest('vpn_settings must be a JSON object');
   }
-  final wrote = storage != null || vpn != null;
+  // Пустая копия — не «верни как было»: без storage менять нечего, а пустой
+  // storage стёр бы все настройки.
+  if (storage is Map && storage.keys.every((k) => k == kStorageVersionKey)) {
+    throw const BadRequest('nothing to restore: storage is empty');
+  }
+  if (storage == null && (vpn is! Map || vpn.isEmpty)) {
+    throw const BadRequest('nothing to restore: the body has neither storage '
+        'nor vpn_settings');
+  }
 
   // §748/781 — запись идёт мимо контроллеров главного экрана: общий вход
   // делает их `stale` до записи, поднимает `configDirty` и пересоздаёт сцену
@@ -191,16 +200,14 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
     }
   }
 
-  if (wrote) {
-    await WorkspaceController.I.runExternalWrite(write);
-    applied['remounted'] = true;
-  }
+  await WorkspaceController.I.runExternalWrite(write);
+  applied['remounted'] = true;
 
   if (rebuild) {
     // §748 — старый контроллер после remount устарел: собрал бы конфиг из
     // прежнего снимка. Ждём новый (регистрируется при initState нового
     // HomeScreen; в фоне кадров нет — тогда честный `rebuilt: false`).
-    final sub = wrote ? await _awaitRemountedSub(ctx, oldSub) : ctx.sub;
+    final sub = await _awaitRemountedSub(ctx, oldSub);
     final home = ctx.home;
     if (sub != null && home != null) {
       final json = await sub.generateConfig();
@@ -211,7 +218,7 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
         applied['rebuilt'] = false;
         applied['rebuild_error'] = buildFailure(sub);
       }
-    } else if (wrote) {
+    } else {
       applied['rebuilt'] = false;
       applied['rebuild_error'] = 
           'the main screen has not reopened with the new settings yet; bring '

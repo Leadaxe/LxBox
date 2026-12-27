@@ -60,7 +60,8 @@ class _TunAppsTabState extends State<TunAppsTab>
 
   Future<void> _load() async {
     final cfg = await SettingsStorage.getTunApps();
-    if (!mounted) return;
+    await rememberStored();
+    if (!mounted || rereadOutdated) return;
     setState(() {
       _cfg = cfg;
       _loading = false;
@@ -76,6 +77,12 @@ class _TunAppsTabState extends State<TunAppsTab>
   /// mixin'ом (flushToDisk) на dispose/paused. `configDirty` уже set'нут в
   /// `markDirty()` синхронно — не трогаем.
   @override
+  List<String> get stagedSections => const ['tun_apps'];
+
+  @override
+  Future<void> rereadBuffers() => _load();
+
+  @override
   Future<void> stageChanges() async {
     await SettingsStorage.setTunApps(_cfg, flush: false);
   }
@@ -88,6 +95,7 @@ class _TunAppsTabState extends State<TunAppsTab>
   }
 
   Future<void> _pickApps() async {
+    final opened = storedNow;
     final result = await Navigator.push<AppPickerResult>(
       context,
       MaterialPageRoute(
@@ -99,7 +107,7 @@ class _TunAppsTabState extends State<TunAppsTab>
     setState(() {
       _cfg = _cfg.copyWith(packages: newPackages);
     });
-    markDirty();
+    markDirty(since: opened);
   }
 
   void _removeApp(String pkg) {
