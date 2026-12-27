@@ -2,7 +2,7 @@
 
 | Field | Value |
 |-------|-------|
-| Status | Done: written, tested, checked on the emulator; refusal of a change from the API — on the emulator not checked yet |
+| Status | Done: written, tested, checked on the emulator |
 | Start date | 2026-12-20 |
 | End date | 2026-12-20; nodes on restart 2026-12-21; background update 2026-12-22 |
 | Related specs | [478F](478F-core-rejected-node-auto-disable/spec.md) protects Start; [817](817-strict-core-options.md) |
@@ -103,6 +103,15 @@ core's reason, and is not saved.
 - `app/test/controllers/reload_checks_config_test.dart`.
 - Changes from the API and the chat: `app/test/services/debug/core_gate_test.dart`,
   `app/test/services/ai_chat/batch_runner_test.dart`.
+- The same on the emulator, 2026-12-27: a wrong variable, JSON rule, mixin, DNS
+  server and server key are refused with 422 and leave the settings as they were
+  (80–200 ms); two downloads of 99 MB finish intact during 13 changes, the VPN
+  does not restart; what a person changes in the window during 135 changes from
+  the API stays. With 1000 nodes a change takes 150 ms, 247 ms with
+  `?rebuild=true`, a refusal 238 ms. A field of a JSON rule the build does not
+  know is dropped by the build, so the core has nothing to refuse.
+- Not checked: groups of changes of the AI chat with a real model (tests only);
+  a phone.
 - Emulator, 2026-12-20, `v1.15.0-lx.1-rc.6`: with a shadowsocks node whose key
   is too short the VPN stays on after Reload, a tap on the button, the Debug API
   and the automatic restart, the reason is on the screen, and a 109 MB download
