@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 27 December 2026
+**Last updated:** 28 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -179,7 +179,8 @@ address you entered yourself, under that key: from the phone or, if you turned o
 it. Keys, passwords and the secret part of subscription links in the settings are
 replaced with labels before sending; when a subscription link is sent open, the
 [AI Policy](AI_POLICY.md) says. The conversation is kept on the server for
-30 days after its last message, and the developer can read it.
+30 days after its last message, and the developer can read it. Conversation data may be
+used to improve the quality of the service.
 
 If you have used the AI chat or written to L×Box, the app asks the L×Box server for new
 messages when you start it and once a day while it is open, and more often while a conversation is
