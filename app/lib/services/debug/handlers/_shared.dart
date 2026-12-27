@@ -388,7 +388,7 @@ Map<String, Object?> removedLinksField(SubscriptionController sub) =>
         : {
             'links_removed': [
               for (final l in sub.lastRemovedLinks)
-                {'server': l.tag, 'field': l.field, 'target': l.target},
+                {'tag': l.tag, 'field': l.field, 'target': l.target},
             ],
             'links_note': 'no such servers in the pasted text; set a link with '
                 'PATCH /nodes/{tag} {"detour": ...} or {"handshake_detour": ...}',

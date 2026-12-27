@@ -297,7 +297,7 @@ void main() {
         ]) {
           expect(r['links_removed'], [
             {
-              'server': 'w-$type',
+              'tag': 'w-$type',
               'field': 'handshake_detour',
               'target': 'de',
             },

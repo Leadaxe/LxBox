@@ -490,7 +490,7 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  "handshake_detour" inside raw → 400. In input (a new server) it
                                                  and "detour" follow the pasted text: the server they name is
                                                  there → the link is kept, it is not → the link is dropped, the
-                                                 answer has links_removed:[{server, field, target}].
+                                                 answer has links_removed:[{tag, field, target}].
                                                  → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
                                                  note?, warning?}.
                                                  Or {"handshake_detour_warmup": true|false}, default true, only

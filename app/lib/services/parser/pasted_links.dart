@@ -110,7 +110,7 @@ PastedLinks resolvePastedLinks(String text) {
       preview,
       removed: removed,
       linked: d.linked(),
-    ).orSame(text);
+    );
   }
 
   // Массив конфигов: каждый сам по себе.
@@ -129,12 +129,6 @@ PastedLinks resolvePastedLinks(String text) {
     removed: removed,
     linked: [for (final (_, d) in docs) ...d.linked()],
   );
-}
-
-extension on PastedLinks {
-  /// Добавлять нечего (кольцо detour): отказ с причиной даёт обычный разбор.
-  PastedLinks orSame(String text) =>
-      texts.isEmpty && linked.isEmpty ? PastedLinks([text], text) : this;
 }
 
 /// Записи одного документа: ссылки разрешаются только внутри него.
@@ -178,7 +172,11 @@ final class _Scope {
         if (target is! String || target.isEmpty) continue;
         if (key == _kDetour && _exits.contains(target)) continue; // напрямую
         final server = _servers[target];
-        if (server != null && !identical(server, e)) {
+        if (server != null &&
+            (key == _kDetour
+                ? !_closesRing(e, server)
+                : ContractRegistry.I
+                    .describesRootField('${e['type']}', _kHandshake))) {
           if (key == _kDetour) continue; // цепочка узла, её собирает разбор
           _helpers[e] = target;
         } else {
@@ -187,8 +185,24 @@ final class _Scope {
         e.remove(key);
         changed = true;
       }
+      _settled.add(e);
     }
   }
+
+  /// Ведёт ли detour от [target] обратно к [e]. Записи идут по порядку, и
+  /// снимается ссылка, на которой кольцо замкнулось: остальные остаются.
+  bool _closesRing(Map<String, dynamic> e, Map<String, dynamic> target) {
+    Map<String, dynamic>? at = target;
+    while (!identical(at, e)) {
+      // Ссылки ещё не разобранных записей проверятся в свою очередь.
+      if (at == null || !_settled.contains(at)) return false;
+      at = serverOf(at[_kDetour]);
+    }
+    return true;
+  }
+
+  /// Записи, чей detour уже разобран.
+  final _settled = Set<Map<String, dynamic>>.identity();
 
   List<PastedWarp> linked() {
     final hops = detourTargets;

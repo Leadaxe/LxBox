@@ -3,11 +3,15 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/config/consts.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/screens/subscriptions_screen/clipboard_analysis.dart';
+import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/node_link_address.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
@@ -158,5 +162,66 @@ void main() {
         (e) => e.list.nodes.single.server == '192.0.2.2');
     expect(w.handshakeDetour, nodeAddressIn(added.list, added.list.nodes.single));
     expect(added.list.nodes.single.tag, isNot('de'));
+  });
+
+  test('HTTP/2 вместе с handshake_detour: добавлен, в конфиг не идёт, прочие '
+      'работают', () async {
+    Map<String, Object?> tr(String tag, String host) => {
+          'type': 'trojan', 'tag': tag, 'server': host, //
+          'server_port': 443, 'password': 'p',
+        };
+    Map<String, Object?> warp(String type, String tag, Object http2) => {
+          'type': type, 'tag': tag, 'server': '162.159.198.2', //
+          'server_port': 443, 'profile': 'cloudflare',
+          'private_key': 'cHJpdmF0ZS1rZXk=', 'public_key': 'cHVibGljLWtleQ==',
+          if (type == 'masque') ...{'ip': '172.16.0.2/32', 'vhttp': http2},
+          if (type != 'masque') ...{
+            'address': ['172.16.0.3/32'],
+            'version': http2,
+          },
+          'handshake_detour': 'de',
+        };
+    await sub.addFromInput(jsonEncode([
+      warp('masque', 'old', 'h2'),
+      warp('masque-client', 'new', 2),
+      tr('de', '192.0.2.1'),
+      tr('nl', '192.0.2.2'),
+    ]));
+    expect(links(sub), {
+      'old': {'handshake_detour': 'de'},
+      'new': {'handshake_detour': 'de'},
+      'de': <String, Object?>{},
+      'nl': <String, Object?>{},
+    });
+    final r = await buildConfig(
+      lists: [for (final e in sub.entries) e.list],
+      template: WizardTemplate(
+        groupTemplates: GroupTemplates(),
+        vars: const [],
+        varSections: const [],
+        config: {
+          'outbounds': [
+            {'tag': kDirectOutboundTag, 'type': 'direct'},
+          ],
+          'route': {'rules': <dynamic>[]},
+        },
+        selectableRules: const [],
+        dnsOptions: const {},
+        pingOptions: const {},
+        speedTestOptions: const {},
+      ),
+      settings: const BuildSettings(
+        directions: [Direction(tag: 'vpn-1', label: 'VPN')],
+        coreVersion: '1.15.0-lx.1-rc.14',
+      ),
+    );
+    final tags = {
+      for (final k in ['outbounds', 'endpoints'])
+        for (final o in (r.config[k] as List?) ?? const []) (o as Map)['tag'],
+    };
+    expect(tags, containsAll(['de', 'nl']));
+    expect(tags, isNot(anyElement(isIn(['old', 'new']))));
+    expect([for (final w in r.buildCodes) w.code],
+        ['handshake_detour_conflict', 'handshake_detour_conflict']);
   });
 }
