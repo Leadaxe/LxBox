@@ -464,3 +464,76 @@ Tests: `app/test/subscription/unique_server_names_test.dart`,
 - `docs/api/debug-api-reference.md`: `DELETE /chains/{tag}?target=`, `DELETE /subs/{id}?target=`.
 - Release notes draft: `docs/releases/next-draft-rule-target-servers.md`.
 - `CHANGELOG.md`, `ARCHITECTURE.md`: none (the draft goes into the release notes at release time).
+
+## Update 2026-12-27: a replaced folder is a target; the target window
+
+Owner, 27.12.2026: "самое главное, что в рулах нельзя выбрать"; "так автоузел
+надо же к папке привязять , может ее выбираемой сделать?"; "выбор направления /
+узла и прочее мы в лаунчере в центр экрана перенесли из выпадашки"; approved
+with the mockups: "да мне нравится. оба ответа да".
+
+### A replaced folder or subscription (565F, `replace`)
+
+- **Offered** in every list of rule targets and DNS detours, all three modes
+  (Manual, Auto, Both), when its source is on, has at least one server that is
+  on, and the build gives the group its name (no `replace_tag_conflict`). The
+  target is the group name. The twin `<tag>-auto` of Both is not offered.
+- **Row.** The folder row itself is the target: a tap on it picks the group,
+  the arrow on the right expands the servers of the folder. The right side is
+  the auto mode and the number of servers ("🎯 fastest · 2"); Manual shows
+  "manual · N", Both "both · N". A group named differently from its source shows
+  the source name under it. A subscription has no arrow: its nodes are not targets.
+- A folder that is not replaced only expands, as before. Servers of a replaced
+  folder stay targets.
+- **Off or empty folder**: the rule goes to `route.final`, as for a link group.
+- **Rename**: references follow (task 820).
+- **Turning the replacement off, deleting the folder or subscription** (with
+  or without keeping its servers) while a rule, `route.final` or a DNS server
+  uses the group: the task 783 confirmation with one replacement target.
+  Changing the mode asks nothing.
+- `Default traffic` and the replacement choice still offer no groups and servers.
+
+### Directions
+
+- A group the node filter already lets in is shown ticked and greyed under
+  Replace groups: "already in by the node filter". Nothing is stored.
+- Turning a replacement on (it was off): the group is added to `include` of
+  each Direction that had a server of this source by its filter and whose
+  filter does not let the group name in. Other Directions do not change;
+  stored settings are not migrated.
+- Turning it off or deleting the source removes the group name from `include`,
+  unless another root name carries it.
+
+### Target window
+
+One centred window replaces the drop-down lists and the bottom sheets that
+choose an exit: rule and preset targets, DNS detour, Default traffic, the
+replacement on delete, Direction on Home, detour, chain position, group
+member, Through in Diagnostics. Lists of modes, types and intervals stay.
+
+- Title, ×, a search field (no autofocus) and the list. At most 3/4 of the
+  screen high; only the list scrolls. Above the keyboard it shrinks; on a low
+  screen it takes the height there is.
+- Folders are collapsed; the branch of the current target is open and the
+  list is scrolled to it. The current target has a check mark.
+- Search goes over all sections, collapsed ones too.
+
+### API and the assistant
+
+- `GET /groups` also lists replaced sources that are targets: `{tag, enabled,
+  group_type, replaces: {folder_id, kind, name, mode}, members, strategy}`.
+  PATCH and DELETE of such a tag → 409 naming `PATCH /subs/{id} {"replace"}`.
+- `POST /groups` whose only member is a whole source that is already replaced
+  → 409 naming the ready group.
+- `PATCH /subs/{id} {"replace": null}` and the deletion of the source with
+  references → 409 with the list; `?target=` moves them.
+- `/help` says that the name of a group works as `outbound` and DNS `detour`.
+
+### Verification of the update
+
+Unit: targets (three modes, off, empty, name conflict, subscription), turning
+on and off with Directions and references, API set and unset. Widget: pick the
+folder, expand it, search, a list longer than the screen, open keyboard.
+Emulator: a rule through the group carries traffic; deletion with a rule;
+chain positions over a subscription of several hundred servers; the assistant
+asked for "an auto node on WARP" makes no second group.
