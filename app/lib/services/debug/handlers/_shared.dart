@@ -15,7 +15,7 @@ import '../../builder/core_chain_capability.dart' show CoreVersionCache;
 import '../../builder/handshake_detour.dart'
     show
         handshakeRefusal,
-        kHandshakeDetourUnavailableCode,
+        kHandshakeDetourInTextCode,
         sourceHandshakeDetourOf,
         takesHandshakeDetour;
 import '../../core_duration.dart';
@@ -376,7 +376,7 @@ String? _foreignHelper(Iterable<NodeSpec> nodes) =>
 /// Хвост отказа, когда разбор отверг узел из-за ключа в его тексте ([dropped] —
 /// причины разбора); иначе пусто.
 String handshakeKeyHint(Iterable<NodeWarning> dropped) => dropped.any((w) =>
-        w is RegistryWarning && w.code == kHandshakeDetourUnavailableCode)
+        w is RegistryWarning && w.code == kHandshakeDetourInTextCode)
     ? '. $kHandshakeKeyInText'
     : '';
 
