@@ -10,6 +10,11 @@
 
 ### Fixed
 
+- **WARP through a jump server (Handshake detour) works on networks where the tunnel
+  connected but sites did not open.** Core v1.15.0-lx.1-rc.14 makes a whole handshake with
+  WARP on the direct line before the move. (RU: WARP через jump-сервер (Handshake detour)
+  работает в сетях, где туннель подключался, а сайты не открывались: ядро
+  v1.15.0-lx.1-rc.14 перед переездом проводит на прямой линии целое рукопожатие с WARP.)
 - **The Debug API and the AI chat say when a subscription is taken only in part** because of
   the node budget: `nodes_total` and `nodes_cut`. (RU: Debug API и AI-чат говорят, когда
   из-за бюджета узлов подписка взята не целиком: `nodes_total` и `nodes_cut`.)
