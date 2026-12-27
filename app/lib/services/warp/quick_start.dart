@@ -1,5 +1,5 @@
 // WARP quick start (spec 015-WARP/FUNCTIONS/empty-screen-quick-start.md,
-// P19–P25): two registrations (cache first), 10 candidates per transport
+// P19–P25): two registrations (cache first), up to 15 candidates per transport
 // tested one after another, the first that answers is kept, the kept nodes go
 // into the folder `WARP` with the auto-select view. UI-agnostic: the state is
 // an immutable snapshot published through [WarpQuickStart] (ChangeNotifier);
@@ -186,7 +186,7 @@ class QuickTransportState {
       );
 
   /// The transport's line after the test, e.g.
-  /// `AWG: #3 answered (120 ms), #1–#2 silent` / `MASQUE: none of 10 answered`.
+  /// `AWG: #3 answered (120 ms), #1–#2 silent` / `MASQUE: none of 15 answered`.
   /// '' while nothing was tested.
   String get summary {
     if (results.isEmpty) return '';
@@ -671,7 +671,7 @@ class WarpQuickStart extends ChangeNotifier {
   }
 
   /// `Try again` for one transport: registers it if it has no account yet,
-  /// then a new set of 10 (candidate 1 the defaults again, 2–10 redrawn).
+  /// then a new set (the fixed candidates again, the rest redrawn).
   /// Kept nodes go into the folder of the same run.
   Future<QuickStartState> retry(QuickTransport t) async {
     if (_state.running) return _state;

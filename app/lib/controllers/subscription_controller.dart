@@ -21,6 +21,7 @@ import '../models/source_replace.dart';
 import '../models/source_entry.dart';
 import '../models/ui_msg.dart';
 import '../models/subscription_meta.dart';
+import '../models/template_vars.dart';
 import '../models/tls_policy.dart';
 import '../models/tunnel_status.dart';
 import '../models/validation.dart';
@@ -50,7 +51,9 @@ import '../services/settings_storage/node_link_registry.dart';
 import '../services/tailscale_state/state_keys.dart';
 import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
-import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
+import '../services/builder/handshake_detour.dart'
+    show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
+import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/builder/build_config.dart';
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
@@ -3730,6 +3733,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   ///
   /// Имя занято другим своим сервером, папкой или корнем — запись не
   /// пишется, возвращается [ServerNameTaken] (NODE_LINK §3).
+  @override
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect}) async {
     if (index < 0 || index >= _entries.length) {

@@ -52,15 +52,27 @@
 ### Changed
 
 - **WARP over MASQUE: the name of a new server (SNI) is picked by country.** A known site of
-  the country comes first (`2gis.com` for Russia; Belarus, Kazakhstan, China, Iran and Turkey
-  have their own), `www.microsoft.com` elsewhere, the names of Cloudflare are the last. The
-  automatic setup tries them in this order, the manual one starts with the first, a field
-  left empty gets it too. WireGuard and the servers already added are unchanged. (RU: WARP
-  по MASQUE: имя нового сервера (SNI) подбирается по стране. Первым идёт известный сайт
-  страны (для России `2gis.com`; свои есть у Беларуси, Казахстана, Китая, Ирана и Турции),
-  в остальных — `www.microsoft.com`, имена Cloudflare последние. Автоматическая настройка
-  пробует их в этом порядке, ручная начинает с первого, его же получает пустое поле.
-  WireGuard и уже добавленные серверы не изменились.)
+  the country (`2gis.com` for Russia; Belarus, Kazakhstan, China, Iran and Turkey have their
+  own), `www.apple.com` elsewhere. The manual setup starts with it, a field left empty gets
+  it too. WireGuard and the servers already added are unchanged. (RU: WARP по MASQUE: имя
+  нового сервера (SNI) подбирается по стране. Это известный сайт страны (для России
+  `2gis.com`; свои есть у Беларуси, Казахстана, Китая, Ирана и Турции), в остальных —
+  `www.apple.com`. Ручная настройка начинает с него, его же получает пустое поле. WireGuard
+  и уже добавленные серверы не изменились.)
+- **Get WARP, Auto: up to 15 tries per transport instead of 10.** MASQUE tries
+  `www.apple.com`, `www.microsoft.com`, two names of the country and `www.cloudflare.com` on
+  the recommended address, then random addresses, ports and names. (RU: Get WARP, Auto: до
+  15 попыток на транспорт вместо 10. MASQUE пробует `www.apple.com`, `www.microsoft.com`,
+  два имени страны и `www.cloudflare.com` на рекомендованном адресе, потом случайные адреса,
+  порты и имена.)
+- **Handshake detour: a switch “Warm up the direct path”** (`handshake_detour_warmup`, contract
+  1.1.277, core 1.15.0-lx.1-rc.14). On by default. An older core does not get the key. (RU:
+  Handshake detour: переключатель «Прогрев прямой линии» (`handshake_detour_warmup`,
+  контракт 1.1.277, ядро 1.15.0-lx.1-rc.14). По умолчанию включён. Ядро старше ключа не
+  получает.)
+- **AI chat, your own model: a custom address works without a key.** Such requests carry no
+  `Authorization`. (RU: AI-чат, своя модель: свой адрес работает без ключа, запросы идут без
+  `Authorization`.)
 - **AI chat and Debug API: a change the core does not accept is refused at once**, with
   the core's reason (422 `core_refused`), and is not saved. Changes the AI chat makes in a
   row are judged and saved together. If the config was not accepted before the change

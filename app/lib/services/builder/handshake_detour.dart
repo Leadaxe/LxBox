@@ -18,6 +18,7 @@ import 'dart:io' show InternetAddress, InternetAddressType;
 
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
+import '../../models/template_vars.dart';
 import '../contract/body_sanitizer.dart'
     show coreAtLeast, coreKnownAtLeast, managedConflictOf;
 import '../contract/registry.dart';
@@ -25,6 +26,9 @@ import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag
 import '../l10n/locale_controller.dart';
 
 const String kHandshakeDetourKey = 'handshake_detour';
+
+/// Соединение по прямой линии до перехода на неё; в записи только `false`.
+const String kHandshakeWarmupKey = 'handshake_detour_warmup';
 
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
@@ -53,6 +57,10 @@ bool isMasqueBody(Map<String, dynamic> body) =>
 /// Действует ли на узле помощник: MASQUE своей моделью или телом новой формы.
 bool takesHandshakeDetour(NodeSpec node) =>
     node is MasqueSpec || (node is UnknownTypeSpec && node.type == _newType);
+
+/// Включён ли прогрев прямой линии: ключа нет — включён.
+bool handshakeWarmupOf(NodeSpec node) =>
+    node.emit(TemplateVars.empty).map[kHandshakeWarmupKey] != false;
 
 /// Значение ключа в записи конфига; `null` — не задан.
 String? handshakeDetourOf(Map<String, dynamic> body) {

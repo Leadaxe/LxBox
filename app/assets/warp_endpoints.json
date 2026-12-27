@@ -53,7 +53,11 @@
   "masque": {
     "hosts_preset": ["162.159.198.2", "162.159.199.2"],
     "recommended_host": "162.159.198.2",
-    "quick_start": { "host": "162.159.198.2", "port": 443 },
+    "quick_start": {
+      "host": "162.159.198.2",
+      "port": 443,
+      "sni": ["www.apple.com", "www.microsoft.com", "www.cloudflare.com"]
+    },
     "h3": {
       "hosts_extra": ["162.159.198.1", "162.159.199.1"],
       "ports": [443, 500, 1701, 4500, 4443, 8443, 8095]
@@ -63,9 +67,9 @@
       "exclude": ["162.159.198.1", "162.159.199.1"],
       "ports": [443, 500, 1701, 4500, 4443, 8443, 8095]
     },
-    "recommended_sni": "www.microsoft.com",
+    "recommended_sni": "www.apple.com",
     "sni_pool": [
-      "www.microsoft.com", "www.google.com", "www.bing.com", "www.apple.com",
+      "www.apple.com", "www.microsoft.com", "www.google.com", "www.bing.com",
       "www.wikipedia.org", "cdn.jsdelivr.net", "aws.amazon.com", "deepseek.com",
       "www.cloudflare.com", "consumer-masque.cloudflareclient.com"
     ]
@@ -81,10 +85,16 @@
         ]
       },
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "2gis.com", "max.ru",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "2gis.com",
         "sni_pool": [
-          "2gis.com", "yandex.ru", "telemost.yandex.ru", "ozon.ru", "rutube.ru",
-          "gosuslugi.ru", "mail.ru", "max.ru", "vk.ru", "www.microsoft.com",
+          "2gis.com", "max.ru", "yandex.ru", "telemost.yandex.ru", "ozon.ru",
+          "rutube.ru", "gosuslugi.ru", "mail.ru", "vk.ru", "www.microsoft.com",
           "www.google.com", "www.bing.com", "www.apple.com", "www.wikipedia.org",
           "cdn.jsdelivr.net", "aws.amazon.com", "deepseek.com", "www.cloudflare.com",
           "consumer-masque.cloudflareclient.com"
@@ -93,6 +103,12 @@
     },
     "by": {
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "www.onliner.by", "www.kufar.by",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "www.onliner.by",
         "sni_pool": [
           "www.onliner.by", "www.kufar.by", "www.21vek.by", "belta.by",
@@ -104,6 +120,12 @@
     },
     "kz": {
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "kolesa.kz", "krisha.kz",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "kolesa.kz",
         "sni_pool": [
           "kolesa.kz", "krisha.kz", "www.zakon.kz", "tengrinews.kz",
@@ -115,6 +137,12 @@
     },
     "cn": {
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "www.baidu.com", "www.qq.com",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "www.baidu.com",
         "sni_pool": [
           "www.baidu.com", "www.qq.com", "www.bilibili.com", "www.taobao.com",
@@ -126,6 +154,12 @@
     },
     "ir": {
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "www.digikala.com", "www.aparat.com",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "www.digikala.com",
         "sni_pool": [
           "www.digikala.com", "www.aparat.com", "divar.ir", "snapp.ir",
@@ -137,6 +171,12 @@
     },
     "tr": {
       "masque": {
+        "quick_start": {
+          "sni": [
+            "www.apple.com", "www.microsoft.com", "www.trendyol.com", "www.hepsiburada.com",
+            "www.cloudflare.com"
+          ]
+        },
         "recommended_sni": "www.trendyol.com",
         "sni_pool": [
           "www.trendyol.com", "www.hepsiburada.com", "www.sahibinden.com",

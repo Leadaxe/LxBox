@@ -112,7 +112,7 @@ void main() {
 
   test('MASQUE: имя по стране — своё первым, Cloudflare последними', () async {
     final root = await WarpEndpointPicker.load(region: '');
-    expect(root.recommendedMasqueSni, 'www.microsoft.com');
+    expect(root.recommendedMasqueSni, 'www.apple.com');
     final regions = await WarpEndpointPicker.availableRegions();
     expect(regions, containsAll(['ru', 'by', 'kz', 'cn', 'ir', 'tr']));
     for (final cc in ['', 'us', ...regions]) {
@@ -122,6 +122,14 @@ void main() {
       expect(pool.toSet(), hasLength(pool.length), reason: cc);
       final cf = [for (final s in pool) s.contains('cloudflare')];
       expect(cf.indexOf(true), pool.length - 2, reason: cc);
+      // Автоматический мастер: два общих имени, два своих, Cloudflare.
+      final own = regions.contains(cc);
+      expect(p.scan!.masqueQuickSnis, [
+        'www.apple.com',
+        'www.microsoft.com',
+        if (own) ...pool.take(2),
+        'www.cloudflare.com',
+      ], reason: cc);
       // Своё раньше международного.
       final world = [for (final s in pool) root.masqueSniPool.contains(s)];
       expect(world.lastIndexOf(false), lessThan(world.indexOf(true)),

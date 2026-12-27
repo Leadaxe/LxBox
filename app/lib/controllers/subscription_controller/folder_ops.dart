@@ -26,6 +26,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
     NodeLinkSubject? subject,
   });
 
+  Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
+      {String? nameHint, SourceDialect? dialect});
   Future<List<String>> serverTargetTagsAt(int index, {Set<int>? members});
   Future<void> _checkReplacement(List<String> targets, String to);
   Future<void> _retargetDeleted(List<String> targets, String to);
@@ -1603,6 +1605,35 @@ mixin _FolderOpsMixin on ChangeNotifier {
     await _persist();
     notifyListeners();
     return null;
+  }
+
+  /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
+  /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
+  /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
+  Future<UiMsg?> setHandshakeWarmup(int index, int? memberIndex, bool on) async {
+    final list = index < 0 || index >= _entries.length
+        ? null
+        : _entries[index].list;
+    final (NodeSpec? node, String raw) = switch (list) {
+      FolderServers(:final members)
+          when memberIndex != null &&
+              memberIndex >= 0 &&
+              memberIndex < members.length =>
+        (members[memberIndex].node, members[memberIndex].raw),
+      UserServer() => (list.nodes.firstOrNull, list.rawBody),
+      _ => (null, ''),
+    };
+    if (node == null) return const ErrMsg(ErrKey.serverNotFound);
+    if (handshakeWarmupOf(node) == on) return null;
+    final text = withBodyFields(
+        sourceKindOf(raw) == SourceKind.singboxOutbound
+            ? raw
+            : jsonEncode(node.emit(TemplateVars.empty).map),
+        {kHandshakeWarmupKey: on ? null : false});
+    return list is FolderServers
+        ? updateMemberAt(index, memberIndex!, text,
+            dialect: SourceDialect.singbox)
+        : updateConnectionAt(index, [text], dialect: SourceDialect.singbox);
   }
 
   /// Отказ личного detour [detour] члена [memberIndex] папки [folder] (как она

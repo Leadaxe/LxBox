@@ -10,6 +10,8 @@ import '../../../vpn/cc_channel.dart';
 import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
+import '../../builder/handshake_detour.dart'
+    show kHandshakeWarmupKey, takesHandshakeDetour;
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
 import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
@@ -36,7 +38,8 @@ import 'vpn_wait.dart' show kNodesTestPath;
 /// - `PATCH /nodes/{tag}[?rebuild=true]` → `{"detour": <tag | {folder_id?,
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
-///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE.
+///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
+///   `handshake_detour_warmup`: true | false.
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
@@ -204,10 +207,15 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 /// поле: вместе они у узла не живут.
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, const {'detour', 'handshake_detour'});
+  final body = strictBody(
+      req, const {'detour', 'handshake_detour', kHandshakeWarmupKey});
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
-        'required (tag, {folder_id?, tag} or null)');
+        '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" (true or '
+        'false) required');
+  }
+  if (body.containsKey(kHandshakeWarmupKey)) {
+    return _setWarmup(tag, fieldBool(body, kHandshakeWarmupKey), req, ctx);
   }
   final handshake = body.containsKey('handshake_detour');
   final field = handshake ? 'handshake_detour' : 'detour';
@@ -328,6 +336,57 @@ Future<DebugResponse> _copy(
       'enabled': false,
       ...extras,
     }, status: 201);
+  }
+  throw NotFound('node by tag: $tag');
+}
+
+/// `handshake_detour_warmup` узла WARP MASQUE: `false` пишется в тело узла,
+/// `true` ключ снимает.
+Future<DebugResponse> _setWarmup(
+    String tag, bool? on, DebugRequest req, DebugContext ctx) async {
+  if (on == null) {
+    throw const BadRequest('field "$kHandshakeWarmupKey" must be true or false');
+  }
+  final sub = ctx.requireSub();
+  for (var idx = 0; idx < sub.entries.length; idx++) {
+    final e = sub.entries[idx];
+    final base = TagResolver.stripPrefix(tag, e.tagPrefix);
+    bool hit(NodeSpec? n) => n != null && (n.tag == base || n.tag == tag);
+    final list = e.list;
+    final member = list is FolderServers
+        ? list.members.indexWhere((m) => hit(m.node))
+        : null;
+    final node = member == null
+        ? list.nodes.where(hit).firstOrNull
+        : member < 0
+            ? null
+            : (list as FolderServers).members[member].node;
+    if (node == null) continue;
+    if (list is! UserServer && list is! FolderServers) {
+      throw Conflict('node "$tag" belongs to a subscription; copy it first '
+          '(POST /nodes/{tag}/copy) and change the copy');
+    }
+    if (!takesHandshakeDetour(node)) {
+      throw const BadRequest('"$kHandshakeWarmupKey" works only for Cloudflare '
+          'WARP over MASQUE');
+    }
+    if (node.chained != null || list is UserServer && list.nodes.length > 1) {
+      throw Conflict('the source of "$tag" holds several nodes: change the '
+          'key in its text');
+    }
+    final err = await sub.setHandshakeWarmup(idx, member, on);
+    if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
+    if (err != null) throw BadRequest(err.renderEn());
+    final extras = await maybeRebuild(req, ctx);
+    return JsonResponse({
+      'ok': true,
+      'action': 'node-warmup',
+      'tag': tag,
+      'entry_id': e.id,
+      'kind': member == null ? 'UserServer' : 'FolderServers',
+      kHandshakeWarmupKey: on,
+      ...extras,
+    });
   }
   throw NotFound('node by tag: $tag');
 }

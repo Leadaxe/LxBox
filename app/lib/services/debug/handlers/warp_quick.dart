@@ -7,15 +7,15 @@ import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
 
-/// Request limit of `POST /warp/quick` (two registrations plus up to 10 test
+/// Request limit of `POST /warp/quick` (two registrations plus up to 15 test
 /// rounds of [kQuickProbeTimeoutMs]).
-const kWarpQuickRequestTimeout = Duration(seconds: 180);
+const kWarpQuickRequestTimeout = Duration(seconds: 240);
 
 /// Folder of the last `POST /warp/quick` run (in memory) — `retry` adds there.
 String? _lastFolderId;
 
 /// `POST /warp/quick` — the WARP quick start headless (the `Auto` tab of the
-/// Get WARP wizard): registrations (cache first), 10 candidates per
+/// Get WARP wizard): registrations (cache first), 15 candidates per
 /// transport tested in order, kept nodes into a new folder `WARP`. Does not
 /// start the VPN. Synchronous: answers with the final state.
 ///

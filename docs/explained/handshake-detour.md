@@ -19,6 +19,7 @@ since 2.27.1.
 - [Who sees what](#who-sees-what)
 - [How to check it](#how-to-check-it)
 - [If WARP does not connect](#if-warp-does-not-connect)
+- [If it is connected but sites do not open](#if-it-is-connected-but-sites-do-not-open)
 - [Questions and answers](#questions-and-answers)
 
 ## How to turn it on
@@ -185,6 +186,25 @@ The reason is shown in the **Tunnel** section and in the core log:
 If the line under Handshake detour says that the server is not available, WARP was left out
 of the VPN: the jump server is deleted or turned off, or it is a Direction with Block or
 without servers. Pick another one or **None**.
+
+## If it is connected but sites do not open
+
+WARP opened through the jump server, but nothing comes over the direct path. Go step by
+step and check a website after each step. Every change needs a VPN restart, because the
+tunnel has to open again.
+
+1. **Switch “Warm up the direct path”.** The switch is on the screen of the WARP server,
+   right under Handshake detour. When it is on, WARP first makes a connection over the
+   direct path and only then moves to it. It is on by default: turn it off, and if that
+   does not help, turn it on again.
+2. **Change the name in the SNI field.** Take a name WARP opens with for you without
+   Handshake detour, for example `2gis.com`. To find one, set Handshake detour to
+   **None** and let Get WARP → **Auto** pick a server: the name is in its SNI field.
+3. **Send a report to support:** Debug → **Share dump**. Say which of the steps
+   you tried.
+
+The switch is in L×Box 2.27.3 and newer, with the core 1.15.0-lx.1-rc.14 and newer. The AI
+chat and the Debug API can change it too.
 
 ## Questions and answers
 

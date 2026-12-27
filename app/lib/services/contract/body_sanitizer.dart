@@ -1007,12 +1007,30 @@ final class _Ctx {
     // эмиттер опускает. Кода нет намеренно — узел жив и в порядке, причина
     // уходит в лог сборки, а не в ⚠ пользователю.
     if (!applyCoreGates) return false;
-    final minCore = f.minCore;
-    if (minCore != null && !coreAtLeast(coreVersion, minCore)) return true;
+    if (_belowMinCore(f)) {
+      // Ядро отвергло бы ключом весь конфиг, поэтому снимается и у дословного
+      // тела владельца.
+      hardPaths.add(path);
+      return true;
+    }
     // `platform` — то же самое: kTLS вне Linux валит весь конфиг.
     final plat = f.platform;
     if (plat != null && plat != platform) return true;
     return false;
+  }
+
+  /// Ядро ключа не знает. Версия неизвестна — гейт не действует, кроме поля,
+  /// которое появилось не раньше новой формы узла (контракт 1.1.277): сборка
+  /// тогда пишет старую форму, а она такого ключа не знает.
+  bool _belowMinCore(FieldSchema f) {
+    final minCore = f.minCore;
+    if (minCore == null) return false;
+    if (!coreAtLeast(coreVersion, minCore)) return true;
+    if (coreKnownAtLeast(coreVersion, minCore)) return false;
+    final next = ContractRegistry.I.schemaFor(scheme)?.successor;
+    return next != null &&
+        f.onCoreUnsupported == null &&
+        coreAtLeast(minCore, next.minCore);
   }
 
   _Value _sanitizeValue(Object? value, FieldSchema f, String path) {

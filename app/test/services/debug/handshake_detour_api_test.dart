@@ -8,7 +8,9 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/services/ai_chat/api_call_class.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
@@ -311,5 +313,32 @@ void main() {
 
   test('в AI-чате это изменение, которое откат возвращает', () {
     expect(aiUndoReturns('PATCH', '/nodes/warp'), isTrue);
+  });
+
+  group('handshake_detour_warmup', () {
+    Future<Map<String, dynamic>> set(String tag, Object? on) =>
+        patch(tag, {'handshake_detour_warmup': on});
+
+    test('сервер и член папки: false хранится, true снимает ключ', () async {
+      for (final tag in ['warp', 'm-warp']) {
+        NodeSpec node() => [for (final e in sub.entries) ...e.list.nodes]
+            .firstWhere((n) => n.tag == tag);
+        Object? key() =>
+            node().emit(TemplateVars.empty).map['handshake_detour_warmup'];
+        expect(key(), isNull);
+        await set(tag, false);
+        expect(key(), false, reason: tag);
+        sub = await boot(); // прочитано с диска
+        expect(key(), false, reason: tag);
+        await set(tag, true);
+        expect(key(), isNull, reason: tag);
+      }
+    });
+
+    test('не WARP, не логическое и нет узла — отказ', () async {
+      await expectLater(set('de', false), throwsA(isA<BadRequest>()));
+      await expectLater(set('warp', 'no'), throwsA(isA<BadRequest>()));
+      await expectLater(set('none', false), throwsA(isA<NotFound>()));
+    });
   });
 }

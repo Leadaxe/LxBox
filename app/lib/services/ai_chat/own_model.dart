@@ -299,9 +299,14 @@ final class AiOwnModel {
       AiOwnModel(
           provider: p, key: key, level: level, on: on, viaServer: viaServer);
 
-  /// Есть всё, чтобы спрашивать: адрес, ключ и хотя бы одна модель Low.
+  /// Своему адресу ключ не обязателен: модель в домашней сети живёт без него.
+  /// Сервер L×Box спрашивает только известные сервисы, а им ключ нужен.
+  bool get needsKey => !provider.custom || serverAsks;
+
+  /// Есть всё, чтобы спрашивать: адрес, ключ, если он нужен, и хотя бы одна
+  /// модель Low.
   bool get complete =>
-      key.isNotEmpty &&
+      (key.isNotEmpty || !needsKey) &&
       aiOrigin(provider.baseUrl).isNotEmpty &&
       !(provider.custom && aiIsPlainHttp(provider.baseUrl)) &&
       provider.modelsOf(AiLevel.low).isNotEmpty;
@@ -345,7 +350,7 @@ final class AiOwnModel {
   static AiOwnModel? fromJson(Object? j, {bool draft = false}) {
     if (j is! Map) return null;
     final key = j['key'];
-    if (key is! String || key.isEmpty && !draft) return null;
+    if (key is! String) return null;
     for (final p in aiProviders) {
       if (p.id == j['provider']) {
         final own = AiOwnModel(
@@ -372,6 +377,10 @@ final class AiOwnModel {
     }
     return Uri.parse('${provider.baseUrl.replaceFirst(RegExp(r'/+$'), '')}/$path');
   }
+
+  /// Без ключа заголовка нет: пустой сервис может и отвергнуть.
+  Map<String, String> get _auth =>
+      key.isEmpty ? const {} : {'authorization': 'Bearer $key'};
 
   static const _minSecret = 8;
 
@@ -721,7 +730,7 @@ class AiModelCaller {
           ..followRedirects = false // ключ — только по своему адресу
           ..headers['content-type'] = 'application/json'
           ..headers['user-agent'] = resolveAppUserAgent()
-          ..headers['authorization'] = 'Bearer ${own.key}'
+          ..headers.addAll(own._auth)
           ..body = body;
         final r = await () async {
           return http.Response.fromStream(await client.send(post));
@@ -815,7 +824,7 @@ Future<AiModelList> aiListModels(
   final none = (models: const <AiListedModel>[], url: base, refused: false);
   final refused = (models: const <AiListedModel>[], url: base, refused: true);
   var guessed = none;
-  if (origin.isEmpty || own.key.isEmpty) return none;
+  if (origin.isEmpty || own.key.isEmpty && own.needsKey) return none;
   final c = (client ?? _ModelClient.new)();
   final clock = Stopwatch()..start();
   try {
@@ -827,7 +836,7 @@ Future<AiModelList> aiListModels(
           'GET', Uri.parse('${url.replaceFirst(RegExp(r'/+$'), '')}/models'))
         ..followRedirects = false
         ..headers['user-agent'] = resolveAppUserAgent()
-        ..headers['authorization'] = 'Bearer ${own.key}';
+        ..headers.addAll(own._auth);
       final r = await () async {
         return http.Response.fromStream(await c.send(get));
       }()

@@ -625,13 +625,13 @@ void main() {
     expect(tester.widget<TextField>(url).readOnly, isTrue);
     await service('Google', 'Custom address');
     expect([text(url), text(keyField)], ['', '']);
-    await sees(tester, find.textContaining('sees your key'), findsOneWidget);
+    await sees(tester, find.textContaining('of this address sees'), findsOneWidget);
     final plain = find.textContaining('Only https:// addresses work');
     expect(plain, findsNothing);
     await tester.enterText(url, 'http://192.168.1.5:11434/v1');
     await tester.pump();
     expect(plain, findsOneWidget);
-    await sees(tester, find.textContaining('sees your key'), findsOneWidget);
+    await sees(tester, find.textContaining('of this address sees'), findsOneWidget);
     await tester.enterText(url, 'https://one.example/v1/chat/completions');
     await tester.pump();
     expect(plain, findsNothing);
@@ -640,7 +640,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     await quiet(tester);
     expect(text(url), 'https://one.example/v1');
-    expect(asked, ['https://one.example/v1 key-one-123']);
+    expect(asked, ['https://one.example/v1 ', 'https://one.example/v1 key-one-123']);
     await sees(tester, find.text('The service sent a list: 2 models'), findsOneWidget);
     // Отвечает прежний, пока у нового нет модели.
     expect(chat.ownModel!.key, 'AIza-12345678');
@@ -681,7 +681,7 @@ void main() {
     expect([text(keyField), chat.ownModel!.provider.title],
         ['', 'one.example']);
     // Прежний список к новому адресу не относится.
-    await sees(tester, find.textContaining('The service sent a list'), findsNothing);
+    expect(asked.last, 'https://two.example/v1 ');
     // Назад — ключ на месте; к Google — тоже.
     await tester.enterText(url, 'https://one.example/v1');
     await tester.testTextInput.receiveAction(TextInputAction.next);
@@ -701,12 +701,7 @@ void main() {
     await quiet(tester);
     await sees(tester, find.text('Delete the key'), findsNothing); // ключа нет
     // Без моделей новый адрес не дописан: отвечает прежний.
-    await scroll(-600);
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.byIcon(Icons.close).first);
-      await tester.pumpAndSettle();
-    }
-    await scroll(1500);
+    expect(chat.ownModel!.provider.title, 'one.example');
     await tester.enterText(keyField, 'key-two-456');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await quiet(tester);
@@ -726,9 +721,48 @@ void main() {
     for (final a in asked) {
       expect(
           a,
-          anyOf('https://one.example/v1 key-one-123',
-              'https://two.example/v1 key-two-456'));
+          anyOf('https://one.example/v1 key-one-123', 'https://one.example/v1 ',
+              'https://two.example/v1 key-two-456', 'https://two.example/v1 '));
     }
+  });
+
+  testWidgets('свой адрес без ключа: подключается с моделью и удаляется',
+      (tester) async {
+    aiProviders = [aiProviders.first, kAiProviders.last];
+    await start(tester,
+        permissions: const AiPermissions(),
+        own: AiOwnModel(provider: aiProviders.first, key: 'AIza-12345678'));
+    final home = AiOwnModel(
+        provider: kAiProviders.last.at('https://home.example/v1').withModels({
+          AiLevel.low: ['llama'],
+        }),
+        key: '');
+    await tester.runAsync(() => chat.keepOwn(home));
+    expect([chat.ownModel!.provider.title, chat.ownModel!.key],
+        ['home.example', '']);
+    await tester.runAsync(() => chat.keepOwn(AiOwnModel(provider: aiProviders.first, key: 'AIza-1')));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.byType(AiOwnLevelIcon));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Custom address').last);
+    await quiet(tester);
+    // Готовый адрес без ключа подключился; отвечает снова Google.
+    expect(chat.ownModel!.provider.title, 'home.example');
+    await sees(tester, find.textContaining('Leave empty if this address'), findsOneWidget);
+    await sees(tester, find.text('The owner of this address sees the conversation'), findsOneWidget);
+    await sees(tester, find.text('Delete the address'), findsOneWidget);
+    await tester.runAsync(() => chat.keepOwn(AiOwnModel(provider: aiProviders.first, key: 'AIza-1')));
+    await quiet(tester);
+    await tester.ensureVisible(find.text('Delete the address'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete the address'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await quiet(tester);
+    expect(chat.savedFor(home.provider), isNull);
+    expect(chat.ownModel!.key, 'AIza-1');
   });
 
   testWidgets('своя модель до Connect: введённое — черновик', (tester) async {

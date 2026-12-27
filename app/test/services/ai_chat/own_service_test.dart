@@ -360,10 +360,27 @@ void main() {
       expect(other, isEmpty);
     });
 
-    test('без ключа и без адреса не спрашивает', () async {
-      await aiListModels(_own(at('/v1'), key: ''));
+    test('без ключа: свой адрес спрашивают без заголовка, известный — нет',
+        () async {
+      final auth = <String?>[];
+      answer = (r) {
+        auth.add(r.headers.value('authorization'));
+        reply(r, 200, {'data': [{'id': 'a'}]});
+      };
+      final own = _own(at('/v1'), key: '');
+      expect((await aiListModels(own)).models, hasLength(1));
+      await AiModelCaller(retryDelays: const [])
+          .ask(own, {'id': 'q', 'path': 'chat/completions', 'body': {'x': 1}});
+      expect(auth, [null, null]);
       await aiListModels(_own(''));
-      expect(got, isEmpty);
+      expect(auth, hasLength(2));
+
+      AiOwnModel at0(String url) => _own(url, key: '');
+      expect(at0('https://a.example/v1').complete, isTrue);
+      expect(AiOwnModel.fromJson(at0('https://a.example/v1').toJson()),
+          isNotNull);
+      expect(at0('https://api.openai.com/v1').withVia(true).complete, isFalse);
+      expect(AiOwnModel(provider: _google, key: '').complete, isFalse);
     });
   });
 

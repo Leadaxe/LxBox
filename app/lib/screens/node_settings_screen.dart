@@ -634,6 +634,15 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     setState(() => _handshakeMissing = missing);
   }
 
+  Future<void> _setHandshakeWarmup(bool on) async {
+    if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
+    final err = await widget.subController
+        .setHandshakeWarmup(widget.index, widget.memberIndex, on);
+    if (!mounted) return;
+    if (err != null) return _snack(err.render());
+    await _load();
+  }
+
   /// Что в узле несовместимо с помощником (переведённая причина).
   String? _handshakeConflict(NodeSpec node) {
     final folderDetour = _detour.isEmpty && _underDetour;
@@ -1441,6 +1450,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         directNow: _handshake.isRoot &&
             directSelectedNow(home, _handshake.tag) == true,
         onPick: () => unawaited(_pickHandshake()),
+        warmup: handshakeWarmupOf(node),
+        // В записи из нескольких узлов ключ ставится вкладкой Source.
+        onWarmup: _recordNodes.length > 1
+            ? null
+            : (v) => unawaited(_setHandshakeWarmup(v)),
       );
 
   /// §636 — узловая TLS-политика: член папки — `FolderMember.tls`, одиночный

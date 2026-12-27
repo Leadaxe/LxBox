@@ -11,6 +11,7 @@ import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
@@ -364,5 +365,34 @@ void main() {
       expect(find.byKey(error), findsNothing, reason: host);
       expect(find.text('Fix'), findsNothing, reason: host);
     }
+  });
+
+  for (final (where, list) in [
+    ('сервер', _server('s1', _warp(), helper: _de)),
+    ('член папки', _folder(_warp(), helper: _de)),
+  ]) {
+    testWidgets('$where: прогрев виден с помощником, выключенный хранится',
+        (tester) async {
+      const warmup = ValueKey('handshake-warmup');
+      final c = await open(tester, [list, _server('s2', _vless('DE Frankfurt'))]);
+      Object? key() => c.entries.first.list.nodes.first
+          .emit(TemplateVars.empty)
+          .map['handshake_detour_warmup'];
+      bool on() => tester.widget<SwitchListTile>(find.byKey(warmup)).value;
+      expect(on(), isTrue);
+      expect(key(), isNull);
+      for (final next in [false, true]) {
+        await tester.ensureVisible(find.byKey(warmup));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(warmup));
+        await settle(tester, () => on() == next);
+        expect(key(), next ? isNull : false);
+      }
+    });
+  }
+
+  testWidgets('без помощника строки прогрева нет', (tester) async {
+    await open(tester, [_server('s1', _warp())]);
+    expect(find.byKey(const ValueKey('handshake-warmup')), findsNothing);
   });
 }

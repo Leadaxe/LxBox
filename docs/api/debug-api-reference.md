@@ -917,7 +917,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 |---|---|---|
 | `/nodes/link?tag=<tag>` | GET | экспорт узла ссылкой — ровно то, что кладёт в буфер `Copy link` (`NodeSpec.toUri()`) |
 | `/nodes/{tag}/copy` | POST | копия сервера, как Duplicate в меню: следующей строкой, **выключена**, имя «X #2» или `{"name":"..."}` (занято → 409). Узел подписки — одиночным сервером. → 201 `{tag, entry_id, member?, kind, enabled:false}`. Включить: `PATCH /subs/{id}` или `/folders/{id}/members/{idx}` `{"enabled":true}`. Ссылка с ключом не нужна и в ответ не попадает |
-| `/nodes/{tag}` | PATCH | `{"detour": "<tag>" \| {folder_id?, tag} \| null}`: detour узла по тегу. Одиночный сервер — его `override_detour`, член папки — `detour` члена (self / цикл → 400); узел подписки → 409 (detour общий у подписки: `PATCH /subs/{id}`); узла нет → 404. Ответ `{ok, tag, entry_id, kind, detour}`, `?rebuild=true`. Вместо `detour` — `handshake_detour` в том же виде (за запрос одно поле): через кого открывается WARP по MASQUE — сервер, Направление или группа серверов. Другой протокол, HTTP/2, свой detour или detour папки, петля, нет такого сервера, цепочка, Направление с Direct или Block → 400 с причиной; узел подписки → 409. Ключ `handshake_detour` в тексте узла не действует: `raw` с ним → 400, новый сервер добавляется, в ответе `handshake_detour_note` |
+| `/nodes/{tag}` | PATCH | `{"detour": "<tag>" \| {folder_id?, tag} \| null}`: detour узла по тегу. Одиночный сервер — его `override_detour`, член папки — `detour` члена (self / цикл → 400); узел подписки → 409 (detour общий у подписки: `PATCH /subs/{id}`); узла нет → 404. Ответ `{ok, tag, entry_id, kind, detour}`, `?rebuild=true`. Вместо `detour` — `handshake_detour` в том же виде (за запрос одно поле): через кого открывается WARP по MASQUE — сервер, Направление или группа серверов. Другой протокол, HTTP/2, свой detour или detour папки, петля, нет такого сервера, цепочка, Направление с Block → 400 с причиной; узел подписки → 409. Третье поле — `handshake_detour_warmup` (true \| false, по умолчанию true): прогрев прямой линии узла WARP по MASQUE. `false` пишется в тело узла (запись-ссылка становится JSON), `true` ключ снимает; ядро старше 1.15.0-lx.1-rc.14 ключа не получает. Ключ `handshake_detour` в тексте узла не действует: `raw` с ним → 400, новый сервер добавляется, в ответе `handshake_detour_note` |
 
 ```bash
 curl -s -H "$HDR" "$BASE/nodes/link?tag=vpn-1-node-7&reveal=true" | jq
@@ -1592,10 +1592,10 @@ curl -H "$HDR" "$BASE/warp/last-attempt"
 
 ### Быстрый старт — `/warp/quick`
 
-То же, что вкладка `Auto` мастера Get WARP: регистрации (сначала кеш), по 10 кандидатов на
+То же, что вкладка `Auto` мастера Get WARP: регистрации (сначала кеш), по 15 кандидатов на
 транспорт (AmneziaWG и MASQUE) проверяются по очереди, ответившие узлы ложатся в новую папку
 `WARP` (` 2`, ` 3`…, если имя занято). VPN не запускает. Синхронный: отвечает итогом, лимит
-запроса 180 с.
+запроса 240 с.
 
 | Endpoint | Метод | Body |
 |---|---|---|

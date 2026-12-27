@@ -2324,6 +2324,12 @@
   "Detour only": {
     "value": "仅 detour"
   },
+  "Warm up the direct path": {
+    "value": "预热直连线路"
+  },
+  "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.": {
+    "value": "WARP 在切换到直连线路之前，先通过它建立连接。已连接但网站打不开时，请切换此项。"
+  },
   "Handshake detour": {
     "value": "握手 Detour"
   },
@@ -9960,6 +9966,24 @@
   },
   "Choose another server.": {
     "value": "请选择其他服务器。"
+  },
+  "Delete the address": {
+    "value": "删除地址"
+  },
+  "Delete the address?": {
+    "value": "删除地址？"
+  },
+  "The owner of this address sees the conversation": {
+    "value": "该地址的所有者能看到对话"
+  },
+  "Leave empty if this address needs no key.": {
+    "value": "如果该地址不需要密钥，请留空。"
+  },
+  "The chat does not use this address, the conversation stays.": {
+    "value": "聊天未使用该地址，对话会保留。"
+  },
+  "Without this address the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "没有该地址，AI 聊天将关闭，所有对话会从此设备删除。服务器上最多保留 30 天。"
   },
   "Delete the key": {
     "value": "删除密钥"

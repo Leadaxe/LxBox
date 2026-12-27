@@ -1,3 +1,5 @@
+import '../../builder/handshake_detour.dart'
+    show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/link_group_record.dart'
     show groupMemberToRecord;
@@ -155,8 +157,10 @@ Map<String, Object?> serializeSubEntry(
     // дополнительно группируем в nested object для полного view'а.
     // §439 (D-112) — ссылка на узел `{folder_id?, tag}`, нет — null.
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
-    if (e.list case final UserServer u)
+    if (e.list case final UserServer u) ...{
       'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
+      ..._warmup(u.nodes.firstOrNull),
+    },
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
       'register_detour_in_auto': e.registerDetourInAuto,
@@ -405,6 +409,7 @@ Map<String, Object?> serializeFolderMember(
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
       'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
+      ..._warmup(m.node),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,
@@ -430,3 +435,9 @@ Map<String, Object?> serializeTlsPolicy(TlsPolicy p) => p.isEmpty
         'fallback_delay': p.fallbackDelay,
         'mixed_case_sni': p.mixedCaseSni,
       };
+
+/// Прогрев прямой линии: только у узла, который его знает.
+Map<String, bool> _warmup(NodeSpec? node) =>
+    node == null || !takesHandshakeDetour(node)
+        ? const {}
+        : {kHandshakeWarmupKey: handshakeWarmupOf(node)};

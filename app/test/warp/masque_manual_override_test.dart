@@ -114,7 +114,7 @@ void main() {
     expect([a!.sni, a.idleTimeout, a.keepAlive], ['2gis.com', '', '']);
     expect((c.entries.last.list.nodes.single as MasqueSpec).sni, '2gis.com');
     await SettingsStorage.setRegion(SettingsStorage.regionNone);
-    expect((await c.addMasque(sni: ''))!.sni, 'www.microsoft.com');
+    expect((await c.addMasque(sni: ''))!.sni, 'www.apple.com');
     // Не заданное вызывающим (null) остаётся, как было.
     final b = await c.addMasque(sni: 'new.example');
     expect((await c.addMasque())!.sni, b!.sni);

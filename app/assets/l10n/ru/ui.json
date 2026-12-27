@@ -2564,6 +2564,12 @@
   "Detour only": {
     "value": "Только detour"
   },
+  "Warm up the direct path": {
+    "value": "Прогрев прямой линии"
+  },
+  "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.": {
+    "value": "Перед переходом на прямую линию WARP сначала устанавливает по ней соединение. Подключено, а сайты не открываются — переключите."
+  },
   "Handshake detour": {
     "value": "Detour рукопожатия"
   },
@@ -10326,6 +10332,24 @@
   },
   "Choose another server.": {
     "value": "Выберите другой сервер."
+  },
+  "Delete the address": {
+    "value": "Удалить адрес"
+  },
+  "Delete the address?": {
+    "value": "Удалить адрес?"
+  },
+  "The owner of this address sees the conversation": {
+    "value": "Владелец адреса видит переписку"
+  },
+  "Leave empty if this address needs no key.": {
+    "value": "Оставьте пустым, если этому адресу ключ не нужен."
+  },
+  "The chat does not use this address, the conversation stays.": {
+    "value": "Чат этим адресом не пользуется, разговор останется."
+  },
+  "Without this address the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "Без этого адреса AI-чат выключается, и все разговоры стираются с этого устройства. На сервере они хранятся до 30 дней."
   },
   "Delete the key": {
     "value": "Удалить ключ"

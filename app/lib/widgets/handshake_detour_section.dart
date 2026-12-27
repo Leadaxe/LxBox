@@ -30,6 +30,8 @@ class HandshakeDetourSection extends StatelessWidget {
     this.missing = false,
     this.group = false,
     this.directNow = false,
+    this.warmup = true,
+    this.onWarmup,
   });
 
   /// Подпись выбранного помощника; пусто — не выбран.
@@ -50,6 +52,12 @@ class HandshakeDetourSection extends StatelessWidget {
   final bool directNow;
 
   final VoidCallback onPick;
+
+  /// Прогрев прямой линии. Строка видна, только когда помощник выбран.
+  final bool warmup;
+
+  /// `null` — строки нет: в такую запись ключ не пишется.
+  final ValueChanged<bool>? onWarmup;
 
   @override
   Widget build(BuildContext context) {
@@ -119,6 +127,16 @@ class HandshakeDetourSection extends StatelessWidget {
             ],
           ),
         ),
+        if (chosen && onWarmup != null)
+          SwitchListTile(
+            key: const ValueKey('handshake-warmup'),
+            secondary: const Icon(Icons.whatshot_outlined, size: 20),
+            title: Text(getLocalText.s("Warm up the direct path")),
+            subtitle: Text(getLocalText.s(
+                "Before moving to the direct path, WARP first makes a connection over it. Connected but sites do not open: switch this.")),
+            value: warmup,
+            onChanged: onWarmup,
+          ),
       ],
     );
   }

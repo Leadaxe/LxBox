@@ -1599,7 +1599,9 @@ a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 
 Whether the tunnel is open and through which server is shown while the VPN is on:
 long press the server on Home → **View details** → the **Tunnel** section. If WARP
-does not connect, the reason is there too; pick another jump server.
+does not connect, the reason is there too; pick another jump server. If it is connected
+but sites do not open, switch **Warm up the direct path** under Handshake detour;
+[the next steps](explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
 
 Why the country stays, what it costs in speed, how to check it and what the error texts
 mean is explained in
@@ -2424,7 +2426,7 @@ Diagnostics tab.
 
 **Usage region** sets the country for which Get WARP picks SNI domains for
 WARP servers. A new server over MASQUE starts with a known site of the country, and
-the automatic setup then tries other names. Tapping the row opens a list:
+the automatic setup tries well-known names first, then two names of the country, then others. Tapping the row opens a list:
 
 | Choice | What it does |
 |---|---|
@@ -3370,7 +3372,7 @@ that cut plain WireGuard.
 
 The wizard opens on the **Auto** tab; the rest of this section describes the
 **Manual** tab. **Get WARP** on the Auto tab registers the device with
-Cloudflare, tests up to 10 candidates per transport and keeps one working
+Cloudflare, tests up to 15 candidates per transport and keeps one working
 AmneziaWG node and one working MASQUE node in a new `WARP` folder with
 auto-select. The test needs the VPN off. The empty home screen and the
 empty Servers screen have a **Get free WARP servers** button that opens the
@@ -3737,7 +3739,8 @@ There are two ways to connect the chat:
 
 - **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
   key, or pick **Custom address** and enter the address, the key and the models of any
-  service with an OpenAI-compatible API; the address must start with `https://`. **Check connection** tells whether each model fits: it
+  service with an OpenAI-compatible API; the address must start with `https://`. Leave
+  the key empty if the address needs none. **Check connection** tells whether each model fits: it
   has to be able to call functions. The models are tried from top to bottom: if the
   first one does not answer, the request goes to the next.
   If Google does not answer from your country, turn on **Go through the L×Box

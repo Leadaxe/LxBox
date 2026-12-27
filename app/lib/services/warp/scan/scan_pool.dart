@@ -42,7 +42,7 @@ class ScanPool {
     this.wgQuickDomain = '',
     this.masqueQuickHost = '',
     this.masqueQuickPort = 0,
-    this.masqueQuickSni = '',
+    this.masqueQuickSnis = const [],
   });
 
   // --- WireGuard / AWG ---
@@ -120,8 +120,8 @@ class ScanPool {
   /// SNI для MASQUE (МОЖЕТ содержать cloudflare-домены — трафик и так идёт в CF).
   /// Включает родной `consumer-masque.cloudflareclient.com` — см. [wgSniPool]
   /// про DPI по несовпадению SNI. Порядок значит: свои имена страны, потом
-  /// международные, имена Cloudflare последними; запасные кандидаты
-  /// автоматического мастера берутся по нему.
+  /// международные, имена Cloudflare последними; с чего начинает автоматический
+  /// мастер, говорит [masqueQuickSnis].
   final List<String> masqueSniPool;
 
   /// Имя нового узла, если человек его не задал (ключ `recommended_sni`):
@@ -136,15 +136,15 @@ class ScanPool {
 
   /// WARP quick start — candidate 1 (the defaults) per transport, keys
   /// `wireguard.quick_start {endpoint, domain}` and
-  /// `masque.quick_start {host, port, sni}`; without `sni` the MASQUE candidate
-  /// takes [masqueRecommendedSni]. A `loc.<cc>` section may override
+  /// `masque.quick_start {host, port, sni[]}`: MASQUE opens with one candidate
+  /// per name of `sni`, all on this address. A `loc.<cc>` section may override
   /// them. Empty / 0 (old asset, JSON override without the key) → the quick
   /// start takes its built-in defaults.
   final String wgQuickEndpoint;
   final String wgQuickDomain;
   final String masqueQuickHost;
   final int masqueQuickPort;
-  final String masqueQuickSni;
+  final List<String> masqueQuickSnis;
 
   /// §420 — все h3-хосты: общие + h3-only, без дублей, порядок сохранён.
   List<String> get masqueH3Hosts {
@@ -278,7 +278,7 @@ class ScanPool {
       wgQuickDomain: str(wgQuick, 'domain'),
       masqueQuickHost: str(mqQuick, 'host'),
       masqueQuickPort: intOr0(mqQuick, 'port'),
-      masqueQuickSni: str(mqQuick, 'sni'),
+      masqueQuickSnis: strs(mqQuick, 'sni'),
     );
     return pool.hasData ? pool : null;
   }

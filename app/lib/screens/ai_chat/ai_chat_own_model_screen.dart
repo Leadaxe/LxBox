@@ -233,7 +233,9 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
   /// Поставить на экран то, что человек вводил для этого сервиса раньше.
   void _load(AiOwnModel? m) {
     _key.text = m?.key ?? '';
-    if (m != null) _service = _service.withModels(m.provider.groups);
+    // У нового адреса модели выбирают заново: ключ ему не обязателен, и с
+    // чужими моделями чат ушёл бы на него, едва адрес набран.
+    _service = _service.withModels(m?.provider.groups ?? const {});
   }
 
   void _pickService(AiProvider p) {
@@ -267,7 +269,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
         _listing = false;
       });
     }
-    if (own.key.isEmpty ||
+    if (own.key.isEmpty && own.needsKey ||
         aiOrigin(own.provider.baseUrl).isEmpty ||
         _busy ||
         !_modelsOpen ||
@@ -361,29 +363,45 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
   bool get _connected =>
       widget.chat.ownModel?.provider.place == _service.place;
 
-  /// Есть что удалять: у сервиса на экране сохранён ключ. Пока правят адрес,
-  /// чей это ключ, ещё не решено.
-  bool get _hasSavedKey =>
-      !_urlFocus.hasFocus &&
-      (widget.chat.savedFor(_service)?.key.isNotEmpty ?? false);
+  /// Что удалять: у сервиса на экране сохранён ключ или готовый адрес без
+  /// ключа. Пока правят адрес, чей это ключ, ещё не решено.
+  AiOwnModel? get _stored {
+    final m = _urlFocus.hasFocus ? null : widget.chat.savedFor(_service);
+    return m != null && (m.key.isNotEmpty || m.complete) ? m : null;
+  }
 
-  Future<void> _deleteKey() async {
+  Future<void> _delete(AiOwnModel saved) async {
     final chat = widget.chat;
+    final address = saved.key.isEmpty; // ключа нет — удаляется адрес
+    final title = address
+        ? getLocalText.s("Delete the address?")
+        : getLocalText.s("Delete the key?");
     if (!_connected) {
       final ok = await showDeleteConfirmDialog(context,
-          title: getLocalText.s("Delete the key?"),
-          message: getLocalText.s("The chat does not use this key, the conversation stays."));
+          title: title,
+          message: address
+              ? getLocalText.s("The chat does not use this address, the conversation stays.")
+              : getLocalText.s("The chat does not use this key, the conversation stays."));
       if (ok != true || !mounted) return;
-      _edited(() => _key.clear());
+      _edited(() {
+        _key.clear();
+        if (!address) return;
+        _url.clear();
+        _service = _service.preset;
+        _keyPlace = _service.place;
+      });
+      if (address) unawaited(chat.forgetOwn(saved));
       _keep();
       _askList();
       return;
     }
     final ok = await showDeleteConfirmDialog(context,
-        title: getLocalText.s("Delete the key?"),
+        title: title,
         message: chat.hasPromo
             ? getLocalText.s("The chat will go on with the promo code, the conversation stays.")
-            : getLocalText.s("Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days."));
+            : address
+                ? getLocalText.s("Without this address the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.")
+                : getLocalText.s("Without the key the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days."));
     if (ok != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
@@ -507,7 +525,11 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
             onChanged: (_) => _edited(() {}),
           ),
           if (_service.custom)
-            _warning(cs, getLocalText.s("The owner of this address sees your key and the conversation")),
+            _warning(
+                cs,
+                own.key.isEmpty
+                    ? getLocalText.s("The owner of this address sees the conversation")
+                    : getLocalText.s("The owner of this address sees your key and the conversation")),
           const SizedBox(height: 16),
           TextField(
             controller: _key,
@@ -521,9 +543,13 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               labelText: getLocalText.s("API key"),
               border: const OutlineInputBorder(),
               // Свой адрес: «ключ остаётся на устройстве» было бы неправдой.
-              helperText: !own.canViaServer
+              helperText: [
+                if (_service.custom && !own.needsKey && own.key.isEmpty)
+                  getLocalText.s("Leave empty if this address needs no key."),
+                !own.canViaServer
                   ? getLocalText.s("The key does not go to our server. The conversation is kept there for 30 days.")
                   : getLocalText.s("The key stays on this device unless “Go through the L×Box server” is on. The conversation is kept on our server for 30 days."),
+              ].join(' '),
               helperMaxLines: 5,
               suffixIcon: IconButton(
                 tooltip: _showKey
@@ -570,7 +596,7 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
               child: Text(
                   aiOrigin(own.provider.baseUrl).isEmpty
                       ? getLocalText.s("Enter the API address.")
-                      : own.key.isEmpty
+                      : own.key.isEmpty && own.needsKey
                           ? getLocalText.s("Enter the key to connect the model.")
                           : getLocalText.s("Add at least one model to Low."),
                   style: small),
@@ -598,13 +624,15 @@ class _AiChatOwnModelScreenState extends State<AiChatOwnModelScreen>
                               ? getLocalText.s("Connect anyway")
                               : getLocalText.s("Connect")),
                 ),
-              if (_hasSavedKey)
+              if (_stored case final saved?)
                 TextButton(
                   style: TextButton.styleFrom(foregroundColor: cs.error),
-                  onPressed: _busy ? null : _deleteKey,
+                  onPressed: _busy ? null : () => _delete(saved),
                   child: _connecting && _connected
                       ? spinner
-                      : Text(getLocalText.s("Delete the key")),
+                      : Text(saved.key.isEmpty
+                          ? getLocalText.s("Delete the address")
+                          : getLocalText.s("Delete the key")),
                 ),
             ],
           ),
