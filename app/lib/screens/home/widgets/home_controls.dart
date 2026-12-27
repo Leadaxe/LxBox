@@ -385,10 +385,12 @@ class HomeControls extends StatelessWidget {
   }
 
   String _defaultReloadLabel(HomeState state, bool dirty) {
-    if (!state.tunnelUp) return 'Rebuild config + connect';
+    if (!state.tunnelUp) return getLocalText.s("Rebuild config + connect");
     // §030: default tap теперь делает in-place reload (легче чем reconnect).
     // Long-press menu всё ещё даёт явный 'Reconnect' для full restart.
-    return dirty ? 'Rebuild config + reconnect' : 'Reload';
+    return dirty
+        ? getLocalText.s("Rebuild config + reconnect")
+        : getLocalText.s("Reload");
   }
 
   void _runDefaultReload(HomeState state) {
