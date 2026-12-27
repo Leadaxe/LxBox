@@ -216,29 +216,9 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
 
   void _onSubControllerChanged() {
     final mark = widget.subController.replaceRenameMark;
-    if (mark != _replaceRenameMark) {
-      _replaceRenameMark = mark;
-      unawaited(_load());
-      return;
-    }
-    // Настройки сменили мимо экрана (AI-чат, Debug API): то же уведомление.
-    _outside?.cancel();
-    _outside = Timer(const Duration(milliseconds: 300), _followOutside);
-  }
-
-  Timer? _outside;
-  bool _dragging = false;
-
-  @override
-  void onOtherScreenWrote() => _followOutside();
-
-  void _followOutside() {
-    if (!mounted || _loading) return;
-    if (_dragging) {
-      _outside = Timer(const Duration(milliseconds: 300), _followOutside);
-      return;
-    }
-    unawaited(followOutside());
+    if (mark == _replaceRenameMark) return;
+    _replaceRenameMark = mark;
+    unawaited(_load());
   }
 
   @override
@@ -257,7 +237,6 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
   @override
   void dispose() {
     widget.subController.removeListener(_onSubControllerChanged);
-    _outside?.cancel();
     _cacheCapacityCtl.dispose();
     super.dispose();
   }
@@ -982,8 +961,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
           physics: const NeverScrollableScrollPhysics(),
           buildDefaultDragHandles: false,
           itemCount: displayed.length,
-          onReorderStart: (_) => _dragging = true,
-          onReorderEnd: (_) => _dragging = false,
+          onReorderStart: (_) => listInHand = true,
+          onReorderEnd: (_) => listInHand = false,
           onReorderItem: (o, n) => _onReorderServers(displayed, o, n),
           itemBuilder: (ctx, i) {
             final entry = displayed[i];
@@ -1052,8 +1031,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: rows.length,
-            onReorderStart: (_) => _dragging = true,
-            onReorderEnd: (_) => _dragging = false,
+            onReorderStart: (_) => listInHand = true,
+            onReorderEnd: (_) => listInHand = false,
             onReorderItem: _onReorderRules,
             itemBuilder: (ctx, i) {
               final row = rows[i];

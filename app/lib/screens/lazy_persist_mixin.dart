@@ -66,8 +66,12 @@ mixin LazyPersistMixin<T extends StatefulWidget>
   /// Перед заменой буферов — проверить [rereadOutdated].
   Future<void> rereadBuffers() async {}
 
+  /// Правки буфера: сколько сделано, сколько записано и с какой начато
+  /// перечитывание.
   int _edits = 0;
+  int _staged = 0;
   int _rereadAt = 0;
+  bool _rereading = false;
 
   /// Пока перечитывали, человек поправил буфер: заменять его нельзя, его
   /// правка ляжет на свежие настройки сама.
@@ -75,7 +79,20 @@ mixin LazyPersistMixin<T extends StatefulWidget>
 
   /// Буферы читаются заново с этого места.
   @protected
-  void beginReread() => _rereadAt = _edits;
+  void beginReread() {
+    if (!_rereading) _rereadAt = _edits;
+  }
+
+  /// Перечитать буферы, в которых записаны правки до [edits] включительно.
+  Future<void> _reread(int edits) async {
+    _rereadAt = edits;
+    _rereading = true;
+    try {
+      if (mounted && !rereadOutdated) await rereadBuffers();
+    } finally {
+      _rereading = false;
+    }
+  }
 
   /// Запись последней правки, вместе со сверкой.
   Future<void>? get staging => _stagingInFlight;
@@ -126,9 +143,16 @@ mixin LazyPersistMixin<T extends StatefulWidget>
           {Map<String, Object?>? since}) =>
       _inTurn(() async {
         final base = since ?? _stored;
-        if (stagedSections.isEmpty || base == null) return write();
+        if (stagedSections.isEmpty || base == null) {
+          final edits = _edits;
+          await write();
+          _staged = edits;
+          return;
+        }
         final theirs = await SettingsStorage.sections(stagedSections);
+        final edits = _edits;
         await write();
+        _staged = edits;
         final mine = await SettingsStorage.sections(stagedSections);
         if (sameStored(base, theirs)) {
           _stored = mine;
@@ -140,34 +164,65 @@ mixin LazyPersistMixin<T extends StatefulWidget>
         if (!sameStored(merged, mine)) {
           await SettingsStorage.putSections(merged);
           _stored = merged;
-          beginReread();
-          if (mounted) await rereadBuffers();
+          await _reread(edits);
           if (rereadOutdated) _stored = mine;
         } else {
           _stored = mine;
         }
         lost.forEach(tellGone);
-      }).then((_) => _written.value++);
+      });
 
-  /// Записал один из таких экранов: другой, открытый под ним, перечитывает
-  /// своё. Второй Routing встаёт поверх первого по ссылке с правилами.
-  static final _written = ValueNotifier<int>(0);
+  bool _followSoon = false;
 
-  /// Настройки сменил другой экран.
-  void onOtherScreenWrote() => unawaited(followOutside());
-
+  /// Настройки записал кто угодно, и этот экран тоже: свою запись
+  /// [followOutside] узнаёт по [_stored] и ничего не делает.
   void _onWritten() {
-    if (mounted && _stored != null) onOtherScreenWrote();
+    if (_followSoon) return;
+    _followSoon = true;
+    scheduleMicrotask(() {
+      _followSoon = false;
+      if (!mounted || _stored == null) return;
+      // Идёт своя запись: сверка встанет за ней.
+      if (_turns == 0 && _listInHand) {
+        _followLater = true;
+      } else if (_turns == 0 && _dropping) {
+        Timer(_drop, () => unawaited(followOutside()));
+      } else {
+        unawaited(followOutside());
+      }
+    });
+  }
+
+  bool _followLater = false;
+  bool _listInHand = false;
+  DateTime? _releasedAt;
+
+  /// Отпущенная строка ещё едет на место, и новый порядок придёт номерами
+  /// прежнего списка.
+  static const _drop = Duration(milliseconds: 400);
+  bool get _dropping =>
+      _releasedAt != null && DateTime.now().difference(_releasedAt!) < _drop;
+
+  /// Строку списка тащат: пока её держат, список не меняется.
+  set listInHand(bool v) {
+    _listInHand = v;
+    if (v) return;
+    _releasedAt = DateTime.now();
+    if (!_followLater) return;
+    _followLater = false;
+    Timer(_drop, () => unawaited(followOutside()));
   }
 
   /// Настройки сменили мимо экрана — показать их.
+  ///
+  /// Есть незаписанная правка — ничего: её запись встала следом и сведёт обе.
   Future<void> followOutside() => _inTurn(() async {
         final base = _stored;
-        if (!mounted || base == null) return;
+        final edits = _edits;
+        if (!mounted || base == null || edits != _staged) return;
         final now = await SettingsStorage.sections(stagedSections);
         if (sameStored(base, now) || !mounted) return;
-        beginReread();
-        await rereadBuffers();
+        await _reread(edits);
         _stored = rereadOutdated ? base : now;
       });
 
@@ -189,13 +244,15 @@ mixin LazyPersistMixin<T extends StatefulWidget>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (stagedSections.isNotEmpty) _written.addListener(_onWritten);
+    if (stagedSections.isNotEmpty) {
+      SettingsStorage.configWrites.addListener(_onWritten);
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _written.removeListener(_onWritten);
+    SettingsStorage.configWrites.removeListener(_onWritten);
     // write-on-exit: Navigator.pop → dispose → flush. dispose не await'ит —
     // unawaited; write атомарен (§072), corrupt-state невозможен.
     if (_lazyPending) unawaited(_flush());

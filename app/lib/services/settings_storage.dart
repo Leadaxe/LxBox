@@ -140,6 +140,10 @@ class SettingsStorage {
   static int get configDirtyGeneration =>
       SettingsDraft._current?._generation ?? _configDirtyGeneration;
   static int _configDirtyGeneration = 0;
+
+  /// Настройки сборки записали, кто бы ни писал: экран, AI-чат, Debug API.
+  /// Проба на копии сюда не попадает, пока копия не стала настройками.
+  static final configWrites = ValueNotifier<int>(0);
   static const _selfWriteZoneKey = #lxboxConfigDirtySelfWrite;
 
   /// §667 Р5 — записи самой пересборки (сиды пресетов §644/§578, DNS-листы
@@ -231,6 +235,7 @@ class SettingsStorage {
       AppLog.I.debug('configDirty ↑ $caller');
     }
     if (v && Zone.current[_selfWriteZoneKey] != true) _configDirtyGeneration++;
+    if (v && SettingsDraft._current == null) configWrites.value++;
     if (!v) {
       _configDirtyVisible = false;
     } else if (Zone.current[_selfWriteZoneKey] != true &&

@@ -96,13 +96,11 @@ class _VpnModeTabState extends State<VpnModeTab>
     _userCtl = TextEditingController();
     _passCtl = TextEditingController();
     _listenCtl = TextEditingController();
-    widget.subController.addListener(_onOutside);
     unawaited(_load());
   }
 
   @override
   void dispose() {
-    widget.subController.removeListener(_onOutside);
     _portCtl.dispose();
     _userCtl.dispose();
     _passCtl.dispose();
@@ -155,10 +153,6 @@ class _VpnModeTabState extends State<VpnModeTab>
 
   @override
   Future<void> rereadBuffers() => _load();
-
-  void _onOutside() {
-    if (!_loading) unawaited(followOutside());
-  }
 
   @override
   Future<void> stageChanges() async {

@@ -118,6 +118,7 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
     final storedFinal = await SettingsStorage.getRouteFinal();
     final rules = await SettingsStorage.getCustomRules();
     if (!mounted || rereadOutdated) return;
+    final tags = {for (final d in _directions) d.tag};
     setState(() {
       _directions
         ..clear()
@@ -128,7 +129,10 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
         ..clear()
         ..addAll(sortRulesByNum(rules));
     });
-    unawaited(_refreshNodePool());
+    // §674 — пул зависит от тегов Направлений.
+    if (!setEquals(tags, {for (final d in _directions) d.tag})) {
+      unawaited(_refreshNodePool());
+    }
     await _refreshSrsCache();
     if (mounted) setState(() {});
   }

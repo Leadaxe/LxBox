@@ -19,12 +19,13 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/screens/chain_edit/chain_edit_flow.dart';
 import 'package:lxbox/screens/chain_edit_screen.dart';
+import 'package:lxbox/screens/custom_rule_edit_screen.dart';
+import 'package:lxbox/screens/dns_server_edit_screen.dart';
 import 'package:lxbox/screens/link_group/link_group_edit_flow.dart';
 import 'package:lxbox/screens/link_group_edit_screen.dart';
 import 'package:lxbox/screens/routing_screen.dart';
 import 'package:lxbox/screens/vpn_mode_tab.dart';
 import 'package:lxbox/screens/routing_screen/widgets/routing_group_tile.dart';
-import 'package:lxbox/screens/routing_screen/widgets/custom_rule_tile.dart';
 import 'package:lxbox/services/app_info_cache.dart';
 import 'package:lxbox/services/builder/direction_pool_preview.dart';
 import 'package:lxbox/services/direction_mutations.dart';
@@ -182,7 +183,7 @@ void main() {
   testWidgets('правило, добавленное извне, переживает правку соседнего',
       (tester) async {
     await tester.runAsync(() => SettingsStorage.saveCustomRules([
-          CustomRuleTree.flat(name: 'mine')..orderNum = 1000,
+          CustomRuleTree.flat(name: 'mine', domainSuffixes: ['mine.example'])..orderNum = 1000,
         ]));
     await pumpScreen(tester, tab: RoutingTab.rules);
     await tester.runAsync(() async {
@@ -215,8 +216,6 @@ void main() {
       await DirectionMutations.bulkReplace(
           [...now, const Direction(tag: 'vpn-4', label: 'Outside')]);
     });
-    // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
-    sub.notifyListeners();
     await steps(tester);
     expect(find.byType(RoutingDirectionTile), findsNWidgets(4));
     await unmount(tester);
@@ -244,23 +243,26 @@ void main() {
   testWidgets('правка удалённого извне правила: отказ виден, оно не вернулось',
       (tester) async {
     await tester.runAsync(() => SettingsStorage.saveCustomRules([
-          CustomRuleTree.flat(name: 'mine')..orderNum = 1000,
+          CustomRuleTree.flat(name: 'mine', domainSuffixes: ['mine.example'])..orderNum = 1000,
         ]));
     await pumpScreen(tester, tab: RoutingTab.rules);
+    await tester.tap(find.text('mine'));
+    await steps(tester);
+    expect(find.byType(CustomRuleEditScreen), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'renamed');
+    await tester.pump();
     await tester.runAsync(() async {
       final now = await SettingsStorage.getCustomRules();
       await SettingsStorage.saveCustomRules(
           [for (final r in now) if (r.name != 'mine') r]);
     });
-    await tester.tap(find.descendant(
-        of: find.ancestor(
-            of: find.text('mine'), matching: find.byType(CustomRuleTile)),
-        matching: find.byType(Switch)));
     await steps(tester, 10);
-    expect(find.text('“mine” was deleted. The change is not saved.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Save'));
+    await steps(tester, 10);
+    expect(find.text('“renamed” was deleted. The change is not saved.'), findsOneWidget);
     await unmount(tester);
     final rules = await tester.runAsync(SettingsStorage.getCustomRules);
-    expect([for (final r in rules!) r.name], isNot(contains('mine')));
+    expect([for (final r in rules!) r.name], isNot(contains('renamed')));
   });
 
   testWidgets('вкладка DNS: добавленный извне сервер переживает переключатель',
@@ -453,5 +455,41 @@ void main() {
     await unmount(tester);
     final dirs = await tester.runAsync(SettingsStorage.getDirections);
     expect([for (final d in dirs!) d.enabled], [true, false, false]);
+  });
+
+  testWidgets(
+      'DNS-сервер удалён извне, в окне его переименовали: не вернулся',
+      (tester) async {
+    await tester.runAsync(() async => SettingsStorage.saveDnsServers([
+          const DnsServerInline(
+              enabled: true,
+              tag: 'mine-dns',
+              body: {'type': 'udp', 'server': '192.0.2.1'}),
+          ...await SettingsStorage.getDnsServers(),
+        ]));
+    await pumpScreen(tester, tab: RoutingTab.dns, content: SwitchListTile);
+    await tester.tap(find.text('mine-dns').first);
+    await steps(tester);
+    expect(find.byType(DnsServerEditScreen), findsOneWidget);
+    await tester.runAsync(() async => SettingsStorage.saveDnsServers([
+          for (final s in await SettingsStorage.getDnsServers())
+            if (s.tag != 'mine-dns') s,
+        ]));
+    await steps(tester);
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(
+        DnsServerEditResult.saved(const DnsServerInline(
+            enabled: true,
+            tag: 'renamed',
+            body: {'type': 'udp', 'server': '192.0.2.1'})));
+    await steps(tester);
+    expect(find.text('“mine-dns” was deleted. The change is not saved.'),
+        findsOneWidget);
+    await unmount(tester);
+    final tags = [
+      for (final s in (await tester.runAsync(SettingsStorage.getDnsServers))!)
+        s.tag,
+    ];
+    expect(tags, isNot(contains('renamed')));
+    expect(tags, isNot(contains('mine-dns')));
   });
 }

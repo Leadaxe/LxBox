@@ -3,7 +3,7 @@ import 'dart:convert' show utf8;
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart' show FileType;
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -334,7 +334,7 @@ class _RoutingScreenState extends State<RoutingScreen>
     // уведомляет пачками).
     _nodePoolDebounce?.cancel();
     _nodePoolDebounce =
-        Timer(const Duration(milliseconds: 300), _onSourcesSettled);
+        Timer(const Duration(milliseconds: 300), _refreshNodePool);
     if (!mounted || _loading) return;
     // §578/§643 — строка пресета с `for_each_node` показывает обслуживаемые
     // узлы: правка источника (включение, `skip_tailscale_presets`,
@@ -342,30 +342,6 @@ class _RoutingScreenState extends State<RoutingScreen>
     final types = presetLoopNodeTypes(_template?.selectableRules ?? const []);
     if (types == null || types.isNotEmpty) {
       setState(() {});
-    }
-  }
-
-  /// Настройки сменили мимо экрана (AI-чат, Debug API): они приходят с тем же
-  /// уведомлением. Строку тащат — список под рукой не меняется.
-  void _onSourcesSettled() {
-    unawaited(_refreshNodePool());
-    if (!mounted || _loading) return;
-    if (_dragDirectionIndex != null || _draggingRule) {
-      _nodePoolDebounce =
-          Timer(const Duration(milliseconds: 300), _onSourcesSettled);
-      return;
-    }
-    unawaited(followOutside());
-  }
-
-  bool _draggingRule = false;
-
-  @override
-  void onOtherScreenWrote() {
-    if (_dragDirectionIndex != null || _draggingRule) {
-      _onSubControllerChanged(); // дождётся конца перетаскивания
-    } else {
-      unawaited(followOutside());
     }
   }
 
@@ -501,8 +477,14 @@ class _RoutingScreenState extends State<RoutingScreen>
             directionCount: _directions.length,
             // §673 — перестановка тем же bulk-путём, что Debug API reorder.
             onReorder: _onReorderDirection,
-            onReorderStart: (i) => setState(() => _dragDirectionIndex = i),
-            onReorderEnd: (_) => setState(() => _dragDirectionIndex = null),
+            onReorderStart: (i) {
+              listInHand = true;
+              setState(() => _dragDirectionIndex = i);
+            },
+            onReorderEnd: (_) {
+              listInHand = false;
+              setState(() => _dragDirectionIndex = null);
+            },
             itemKey: (i) => ValueKey('direction-${_directions[i].tag}'),
             itemBuilder: (i) => _buildDirectionTile(_directions[i], i),
             // §393 A3 — лимита на количество Направлений больше нет
@@ -523,8 +505,8 @@ class _RoutingScreenState extends State<RoutingScreen>
             bottomPad: bottomPad,
             itemCount: _customRules.length,
             onReorder: _onReorderCustomRule,
-            onReorderStart: (_) => _draggingRule = true,
-            onReorderEnd: (_) => _draggingRule = false,
+            onReorderStart: (_) => listInHand = true,
+            onReorderEnd: (_) => listInHand = false,
             itemKey: (i) => ValueKey(_customRules[i].id),
             itemBuilder: _buildCustomRuleTile,
             onAdd: _addCustomRule,

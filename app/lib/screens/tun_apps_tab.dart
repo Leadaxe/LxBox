@@ -55,14 +55,7 @@ class _TunAppsTabState extends State<TunAppsTab>
   @override
   void initState() {
     super.initState();
-    widget.subController.addListener(_onOutside);
     unawaited(_load());
-  }
-
-  @override
-  void dispose() {
-    widget.subController.removeListener(_onOutside);
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -88,10 +81,6 @@ class _TunAppsTabState extends State<TunAppsTab>
 
   @override
   Future<void> rereadBuffers() => _load();
-
-  void _onOutside() {
-    if (!_loading) unawaited(followOutside());
-  }
 
   @override
   Future<void> stageChanges() async {
