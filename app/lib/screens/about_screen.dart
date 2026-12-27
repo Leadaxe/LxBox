@@ -24,7 +24,7 @@ class AboutScreen extends StatelessWidget {
   // раньше копии лежали здесь, в automation_tab и update_checker). Локальные
   // алиасы оставлены для читаемости call-site'ов ниже.
   static const _repoUrl = ProjectLinks.repo;
-  static const _singboxUpstreamUrl = ProjectLinks.singboxUpstream;
+  static const _coreUrl = ProjectLinks.core;
   static const _singboxLauncherUrl = ProjectLinks.launcher;
 
   // §361 — руководство пользователя на языке интерфейса. Пара RU/EN держится
@@ -144,8 +144,8 @@ class AboutScreen extends StatelessWidget {
                 // VPN core version — runtime через `Libbox.version()` (вызов
                 // из `BoxVpnClient.getCoreVersion`). Подгружается лениво:
                 // первый paint показывает "loading", FutureBuilder заменит на
-                // значение когда native ответит. Tap — открывает upstream
-                // GitHub репо.
+                // значение когда native ответит. Tap — открывает
+                // GitHub нашего ядра.
                 FutureBuilder<String>(
                   future: BoxVpnClient.I.getCoreVersion(),
                   builder: (ctx, snap) {
@@ -153,15 +153,15 @@ class AboutScreen extends StatelessWidget {
                     final subtitle = switch (snap.connectionState) {
                       ConnectionState.waiting => getLocalText.s("Loading…"),
                       _ when v.isEmpty =>
-                        getLocalText.s("sing-box (version unknown)"),
-                      _ => getLocalText.s("sing-box %s · via libbox", v),
+                        getLocalText.s("sing-box-lx (version unknown)"),
+                      _ => getLocalText.s("sing-box-lx %s · via libbox", v),
                     };
                     return ListTile(
                       leading: const Icon(Icons.architecture),
                       title: Text(getLocalText.s("VPN core")),
                       subtitle: Text(subtitle),
                       trailing: const Icon(Icons.open_in_new, size: 18),
-                      onTap: () => ul.UrlLauncher.open(_singboxUpstreamUrl),
+                      onTap: () => ul.UrlLauncher.open(_coreUrl),
                     );
                   },
                 ),

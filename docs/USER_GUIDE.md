@@ -83,6 +83,7 @@ code — about the logic and the order in which to set things up.
   - [ByeDPI and other local proxies connect as an ordinary server](#byedpi-and-other-local-proxies-connect-as-an-ordinary-server)
   - [Double hop: the last server does not see your IP](#double-hop-the-last-server-does-not-see-your-ip)
   - [A service closed in your country goes through its own direction](#a-service-closed-in-your-country-goes-through-its-own-direction)
+  - [SIP calls through your own WireGuard need the same address in TUN](#sip-calls-through-your-own-wireguard-need-the-same-address-in-tun)
 - [Get WARP adds a server without a subscription](#get-warp-adds-a-server-without-a-subscription)
 - [A Tailscale node adds the phone to your Tailscale network](#a-tailscale-node-adds-the-phone-to-your-tailscale-network)
   - [Devices shows how the phone is connected to each device](#devices-shows-how-the-phone-is-connected-to-each-device)
@@ -2199,7 +2200,7 @@ turned on here too, but the decision and the order of steps are described in
 
 | Option | What it does | Default |
 |---|---|---|
-| **IPv4 address** | The tunnel's IPv4 address in CIDR form | `172.16.0.1/30` |
+| **IPv4 address** | The tunnel's IPv4 address in CIDR form; for SIP through WireGuard see [the recipe](#sip-calls-through-your-own-wireguard-need-the-same-address-in-tun) | `172.16.0.1/30` |
 | **Enable IPv6** | Gives the tunnel an IPv6 address; see the IPv6 section | Off |
 | **IPv6 address** | The tunnel's IPv6 address; applies only when Enable IPv6 is on | `fdfe:dcba:9876::1/126` |
 | **Split default route** | Sends all traffic into the tunnel as two half-ranges per address family instead of one default route. The traffic is the same; the setting adds no routes of its own. | Off |
@@ -3367,6 +3368,48 @@ server in a country where they work; the rest keeps its usual route.
 If a page loads only in part, Statistics → Conns shows which hosts it opens:
 add the missing ones to the rule. A service can refuse a server's address
 even in the right country; then try a server of another provider.
+
+### SIP calls through your own WireGuard need the same address in TUN
+
+A SIP app (Linphone and others) works badly through your own WireGuard or
+AmneziaWG server: it does not register, incoming calls do not arrive, or sound
+goes one way. The server sees requests from the WireGuard address, but answers
+to another one, `172.16.0.1` by default.
+
+Apps on the phone see the address of the TUN interface; the core holds the
+WireGuard address. The core replaces the sender's address in packets, not the
+text inside them, and SIP writes its own address into that text. Active FTP and
+other protocols that send their address inside messages behave the same way.
+
+Give the tunnel the address the phone has in WireGuard:
+
+1. Find that address: the `Address` line in the `[Interface]` section
+   of the WireGuard config, for example `172.16.123.222/32`.
+2. VPN Settings → Core → TUN → **IPv4 address**: the same address with the mask
+   `/30`, here `172.16.123.222/30`. Leave Stack at `go`.
+3. If the last number plus one is divisible by 4 (`.223`, `.227`), use `/24`
+   instead of `/30`. The phone takes the next address for DNS, and that address
+   has to fit under the mask. With `/32` the VPN does not start while Enable
+   IPv6 is off.
+4. Turn the VPN off and on, then close the SIP app fully and open it again.
+5. Check registration, an incoming call and sound both ways.
+
+The two addresses do not conflict: Android does not see the WireGuard one. The
+mask matters only on the phone; on the server the peer stays `/32`.
+
+Limitations:
+
+- Traffic to the home network has to go into this server. If it does not, add a
+  rule with the network's addresses and Action = this server's direction.
+- The address matches one WireGuard server. For another server, or after the
+  server gives the phone a new address, change the field by hand.
+- The next address is taken by DNS: another device of your network with that
+  address is unreachable from the phone.
+- An ordinary proxy server (VLESS, Trojan, Shadowsocks) has no address of its
+  own on the phone, and this setting does not help there.
+
+A user confirmed that Linphone works with siproxd at `/30`; other SIP apps were
+not checked.
 
 ---
 

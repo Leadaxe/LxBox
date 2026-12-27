@@ -9,6 +9,8 @@
 
 ## ✨ New
 
+- **A folder or a subscription replaced with a group can be the target of a rule and of a DNS server.** Tap its row to pick the group, tap the arrow to see the servers of the folder. Before, only single servers of the folder were offered.
+- **The AI chat can do the same:** ask for “an auto node out of this folder”, and it uses the group of the folder instead of making another one.
 - **MASQUE servers in the new form of the core** (`"type": "masque-client"`) can be pasted: one server, a whole config or a subscription. Before, the app said “Unknown node type”.
 
 ## 🐞 Fixed
@@ -23,8 +25,11 @@
 
 ## 🔧 Changed
 
+- **One window with search to choose where traffic goes:** the target of a rule, DNS, Default traffic, detour, hop chains, auto groups and Direction on the home screen. It opens in the centre of the screen, at the server chosen now.
+- **Replace with a group:** the group joins the Directions its servers were in. If you turn it off or delete the folder while rules use the group, the app asks where to move them and names the servers that lose their detour.
 - **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
 - **Messages to the L×Box chat** come with your phone model and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
+- **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
 - **App log:** a line when the app of a connection cannot be found because of an error.
 
 </details>
@@ -34,6 +39,8 @@
 
 ## ✨ Новое
 
+- **Папку или подписку, заменённую группой, можно выбрать целью правила и DNS-сервера.** Нажмите на её строку, чтобы выбрать группу, или на стрелку, чтобы увидеть серверы папки. Раньше предлагались только отдельные серверы папки.
+- **AI-чат умеет то же:** попросите «автоузел из этой папки», и он возьмёт группу папки, а не создаст ещё одну.
 - **Серверы MASQUE в новой форме ядра** (`"type": "masque-client"`) можно вставлять: один сервер, целый конфиг или подписку. Раньше приложение отвечало «Unknown node type».
 
 ## 🐞 Исправлено
@@ -48,8 +55,11 @@
 
 ## 🔧 Изменено
 
+- **Одно окно с поиском, чтобы выбрать, куда идёт трафик:** цель правила, DNS, Default traffic, detour, цепочки, автогруппы и Direction на главном экране. Оно открывается в центре экрана, сразу на выбранном сервере.
+- **Replace with a group:** группа встаёт в те Направления, где стояли её серверы. Если выключить её или удалить папку, пока на группу ведут правила, приложение спросит, куда их перевести, и назовёт серверы, которые останутся без detour.
 - **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
 - **С сообщениями в чат L×Box** приходят модель телефона и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md).
+- **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
 - **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
 </details>

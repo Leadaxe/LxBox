@@ -4,7 +4,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
@@ -17,6 +16,7 @@ import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 
+import '../../parser/engine_test_setup.dart';
 import '../assistant/assistant_fixtures.dart';
 
 void main() {
@@ -24,6 +24,8 @@ void main() {
   const methods = MethodChannel(PlatformChannels.methods);
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  setUpAll(loadEngineSections);
 
   late List<MethodCall> calls;
   late Object? Function(MethodCall call) answer;

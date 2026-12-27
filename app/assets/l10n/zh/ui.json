@@ -3839,11 +3839,11 @@
   "Server copied": {
     "value": "已复制服务器"
   },
-  "sing-box %s · via libbox": {
-    "value": "sing-box %s · 通过 libbox"
+  "sing-box-lx %s · via libbox": {
+    "value": "sing-box-lx %s · 通过 libbox"
   },
-  "sing-box (version unknown)": {
-    "value": "sing-box（版本未知）"
+  "sing-box-lx (version unknown)": {
+    "value": "sing-box-lx（版本未知）"
   },
   "Stream": {
     "value": "流"
