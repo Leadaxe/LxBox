@@ -184,7 +184,9 @@ void main() {
       await t.pump();
       final row = t.getRect(find.byKey(const ValueKey('row-de-frankfurt')));
       expect(row.top, greaterThanOrEqualTo(t.getRect(field).bottom));
-      expect(row.top + 24, lessThan(160));
+      // Первая же строка — находка, а не заголовок раздела.
+      expect(row.top + 40, lessThan(160));
+      expect(find.text('Servers'), findsNothing);
       expect(find.byKey(const ValueKey('picker-close')), findsOneWidget);
       expect(t.takeException(), isNull);
     });

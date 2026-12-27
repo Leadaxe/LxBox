@@ -249,7 +249,13 @@ void main() {
       expect(picked, 'Provider', reason: q);
     }
 
-    // Закрытое поле называет группу и её вид.
+    // Закрытое поле: папка и режим целиком, своё имя группы — в окне.
+    await pump(tester, 'Provider', list: list, dense: true);
+    expect(find.text('My sub'), findsOneWidget);
+    expect(find.text('both · 200'), findsOneWidget);
+    expect(find.text('Provider'), findsNothing);
+
+    // Имя группы то же, что у папки.
     await pump(tester, 'WARP', list: list);
     expect(find.text('WARP'), findsOneWidget);
     expect(find.text('🎯 fastest · 2'), findsOneWidget);

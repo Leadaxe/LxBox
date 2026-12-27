@@ -577,7 +577,11 @@ Future<DetourTarget?> showDetourTargetPicker(
           {bool withItems = true}) =>
       PickerBranch(
         title: f.title,
-        subtitle: f.loops ? getLocalText.s("leads back here") : null,
+        subtitle: f.loops
+            ? getLocalText.s("leads back here")
+            : f.group != null && f.group!.tag != f.group!.source
+                ? f.group!.tag
+                : null,
         trailing: switch (replaceKinds[f.group?.sourceId]) {
           final k? => RuleTargetKindLabel(k, fontSize: 15),
           null => null,

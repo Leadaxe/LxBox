@@ -177,8 +177,12 @@ class _PickerWindowState extends State<PickerWindow> {
           style: const TextStyle(fontSize: 14),
       );
 
-  Widget _results(BuildContext context) {
-    final hit = filterPickerSections(widget.sections, _ctl.text);
+  Widget _results(BuildContext context, {required bool tight}) {
+    final hit = [
+      for (final s in filterPickerSections(widget.sections, _ctl.text))
+        // Места на строку-две: заголовок раздела закрыл бы первую находку.
+        tight ? PickerSection(items: s.items) : s,
+    ];
     if (hit.isEmpty) {
       return Padding(
         padding: const EdgeInsets.all(16),
@@ -252,7 +256,7 @@ class _PickerWindowState extends State<PickerWindow> {
             ),
             const Divider(height: 1),
             if (_searching)
-              Expanded(child: _results(context))
+              Expanded(child: _results(context, tight: tight))
             else
               Flexible(
                 child: switch (widget.idle) {
@@ -282,11 +286,15 @@ class PickerTargetRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.onTap,
+    this.subtitle,
     this.trailing,
     this.selected = false,
   });
 
   final Widget title;
+
+  /// Второе имя мелко под первым (группа, если зовётся не как папка).
+  final String? subtitle;
   final Widget? trailing;
   final bool selected;
   final VoidCallback onTap;
@@ -309,6 +317,9 @@ class PickerTargetRow extends StatelessWidget {
             ],
           ],
         ),
+        subtitle: subtitle == null
+            ? null
+            : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
         onTap: onTap,
       );
 }

@@ -64,25 +64,11 @@ class RuleTargetKindLabel extends StatelessWidget {
     final emoji = mode != null
         ? '${urltestModeEmoji(mode)} '
         : '';
-    final style = TextStyle(fontSize: fontSize - 1, color: color);
-    final kind = Text(
+    return Text(
       '$emoji${ruleTargetKindText(server)}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: style,
-    );
-    if (server.title == server.tag) return kind;
-    // Своё имя группы сжимается первым: режим и число видны целиком.
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Text(server.tag,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-        ),
-        Text(' · ', style: style),
-        kind,
-      ],
+      style: TextStyle(fontSize: fontSize - 1, color: color),
     );
   }
 }
@@ -227,6 +213,7 @@ class ServerAwareTargetField extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: fontSize)),
+            subtitle: s.title == s.tag ? null : s.tag,
             trailing: RuleTargetKindLabel(s, fontSize: fontSize),
             onTap: () => Navigator.pop(ctx, s.tag),
           ),
@@ -270,6 +257,10 @@ class ServerAwareTargetField extends StatelessWidget {
                       : '${b.folder} (${b.servers.length})'),
               folder: b.folder != null,
               expanded: b.servers.any((s) => s.tag == value),
+              // Своё имя группы — второй строкой: рядом с режимом ему нет места.
+              subtitle: b.head != null && b.head!.title != b.head!.tag
+                  ? b.head!.tag
+                  : null,
               trailing: b.head == null
                   ? null
                   : RuleTargetKindLabel(b.head!, fontSize: fontSize),

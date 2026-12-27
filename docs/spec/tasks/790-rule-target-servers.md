@@ -482,8 +482,9 @@ with the mockups: "да мне нравится. оба ответа да".
   the arrow on the right expands the servers of the folder. The right side is
   the auto mode and the number of servers ("🎯 fastest · 2"); Manual shows
   "manual · N", Both "both · N". The row is titled with the
-  name of the folder or subscription; a group name that differs is small on the
-  right, search finds both (as in the launcher, AI PM 27.12.2026). A subscription has no arrow: its nodes are not targets.
+  name of the folder or subscription; a group name that differs is small under
+  it (on the right there is no room beside the mode on a phone), the closed
+  field shows the folder and the mode, search finds both (as in the launcher, AI PM 27.12.2026). A subscription has no arrow: its nodes are not targets.
 - A folder that is not replaced only expands, as before. Servers of a replaced
   folder stay targets.
 - **Off or empty folder**: the rule goes to `route.final`, as for a link group.
