@@ -12,9 +12,17 @@ const _kDeviceKeys = [
   'is_ignoring_battery_optimizations',
 ];
 
-/// Из сводки статистики с письмом не уходит: номер — он связал бы с человеком
-/// его прежние анонимные сводки, и даты — по ним сводка узнаётся точнее всего.
-const _kNotWithLetter = {'id', 're', 'inst', 'from', 'to', 'act'};
+/// Что из сводки статистики уходит с письмом. Номера нет: он связал бы с
+/// человеком его прежние анонимные сводки. Дат нет: по ним сводка узнаётся
+/// точнее всего. Версия и язык идут в `app`.
+const _kStatsKeys = [
+  'ch',
+  'days',
+  'active_days',
+  'on_share',
+  'starts_per_day',
+  'f',
+];
 
 /// Что уходит вместе с письмом в чат «L×Box»: телефон и сводка использования
 /// (решение владельца 27.12.2026; описано в политике). Чего узнать не удалось,
@@ -38,8 +46,7 @@ Map<String, Object?> letterDetails(
     if (phone.isNotEmpty) 'device': phone,
     if (stats != null)
       'stats': {
-        for (final e in stats.entries)
-          if (!_kNotWithLetter.contains(e.key)) e.key: e.value,
+        for (final k in _kStatsKeys) k: ?stats[k],
       },
   };
 }

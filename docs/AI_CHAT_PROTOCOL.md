@@ -279,8 +279,8 @@ Authorization: Bearer <token>
 ```
 
 The letter may also have `device` (`manufacturer`, `model`, `android_version`, `abi`, `core_version`, `network_type`,
-`is_ignoring_battery_optimizations`, as in `GET /device`) and `stats`: the report of the usage statistics without `id`,
-`re`, `inst`, `from`, `to` and `act`. What the app could not find out is left out; the letter goes anyway.
+`is_ignoring_battery_optimizations`, as in `GET /device`) and `stats`: from the report of the usage statistics `ch`,
+`days`, `active_days`, `on_share`, `starts_per_day` and `f`, never its `id`. What the app could not find out is left out; the letter goes anyway.
 
 The app makes the `id`; a repeat with it never makes a second message. The app waits 15 s for the direct way and 25 s for
 the relay, then shows *Not sent* with *Try again*. `text` is 1–2000 characters, without labels. `rewritten` — the model has

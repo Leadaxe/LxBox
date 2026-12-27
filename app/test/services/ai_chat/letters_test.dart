@@ -80,7 +80,7 @@ void main() {
       'core_version': '', 'network_type': 'wifi',
       'is_ignoring_battery_optimizations': false,
     }, stats: {
-      'p': 'm', 'id': 'secret', 're': 1, 'v': '2.28.0', 'inst': '2026-12-01',
+      'p': 'm', 'id': 'secret', 're': 1, 'ch': 'github', 'region': 'DE', 'inst': '2026-12-01',
       'from': '2026-12-26', 'to': '2026-12-26', 'days': 1, 'act': '1', //
       'active_days': 1, 'f': {'600': 11},
     });
@@ -91,7 +91,7 @@ void main() {
       'is_ignoring_battery_optimizations': false,
     });
     expect(b.letters.single['stats'], {
-      'p': 'm', 'v': '2.28.0', 'days': 1, 'active_days': 1, //
+      'ch': 'github', 'days': 1, 'active_days': 1, //
       'f': {'600': 11},
     });
   });
