@@ -514,8 +514,10 @@ final class SubStatusUpdateFailed extends UiMsg {
 
   @override
   String renderWith(GetLocalText t) => zeroParsed
-      ? t.plural("%d nodes (update failed: 0 parsed)", nodes)
-      : t.plural("%d nodes (update failed)", nodes);
+      ? countLabel(nodes, t.plural("%d nodes (update failed: 0 parsed)", nodes),
+          t.s("1 node (update failed: 0 parsed)"))
+      : countLabel(nodes, t.plural("%d nodes (update failed)", nodes),
+          t.s("1 node (update failed)"));
 }
 
 /// Сервер ответил пустым телом: в нём нечего ни взять, ни отбросить.

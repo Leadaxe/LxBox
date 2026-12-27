@@ -134,7 +134,7 @@ void main() {
     expect(find.text('Work'), findsOneWidget);
     expect(
         find.text(
-            'Folder · all nodes · 1 nodes · ⚠ Left out of the last build'),
+            'Folder · all nodes · 1 node · ⚠ Left out of the last build'),
         findsOneWidget);
   });
 
@@ -172,14 +172,14 @@ void main() {
         expect(apply(tester).onPressed, isNotNull);
         await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
         await tester.pumpAndSettle();
-        expect(find.text('Folder · only DE · 1 nodes'), findsOneWidget);
+        expect(find.text('Folder · only DE · 1 node'), findsOneWidget);
 
         // Тот же член ещё раз — строка не дублируется.
         await openFolderWindow(tester);
         await tester.enterText(field(), 'DE');
         await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
         await tester.pumpAndSettle();
-        expect(find.text('Folder · only DE · 1 nodes'), findsOneWidget);
+        expect(find.text('Folder · only DE · 1 node'), findsOneWidget);
 
         // Тот же контейнер с инверсией — вторая строка, ⚠ нет совпадений.
         await openFolderWindow(tester);
@@ -218,7 +218,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.byKey(const ValueKey('member-filter-apply')));
         await tester.pumpAndSettle();
-        expect(find.text('Folder · all nodes · 1 nodes'), findsOneWidget);
+        expect(find.text('Folder · all nodes · 1 node'), findsOneWidget);
         await tester.tap(find.byTooltip('Save'));
         await tester.pumpAndSettle();
       });

@@ -483,6 +483,12 @@
   "1 node": {
     "value": "1 个节点"
   },
+  "1 node (update failed)": {
+    "value": "1 个节点（更新失败）"
+  },
+  "1 node (update failed: 0 parsed)": {
+    "value": "1 个节点（更新失败：解析到 0 个）"
+  },
   "1 hop chain": {
     "value": "1 条跳转链路"
   },

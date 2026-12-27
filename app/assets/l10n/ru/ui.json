@@ -642,6 +642,12 @@
   "1 node": {
     "value": "1 узел"
   },
+  "1 node (update failed)": {
+    "value": "1 узел (обновление не удалось)"
+  },
+  "1 node (update failed: 0 parsed)": {
+    "value": "1 узел (обновление не удалось: разобрано 0)"
+  },
   "1 hop chain": {
     "value": "1 цепочка"
   },

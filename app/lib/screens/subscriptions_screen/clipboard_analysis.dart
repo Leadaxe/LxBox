@@ -318,7 +318,10 @@ ClipboardAnalysis? _analyzeJson(JsonConfig j) {
         type: 'singbox_config',
         title: getLocalText.s("sing-box config"),
         subtitle: [
-          getLocalText.plural("%d nodes", nodes.length - groups),
+          countLabel(
+              nodes.length - groups,
+              getLocalText.plural("%d nodes", nodes.length - groups),
+              getLocalText.s("1 node")),
           if (groups > 0) getLocalText.plural("%d groups", groups),
           if (chained > 0) getLocalText.plural("%d chained", chained),
         ].join(' · '),
