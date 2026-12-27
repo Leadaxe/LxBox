@@ -276,7 +276,11 @@ class PickerTargetRow extends StatelessWidget {
             Expanded(child: title),
             if (trailing case final t?) ...[
               const SizedBox(width: 12),
-              Flexible(child: t),
+              Flexible(
+                  child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      heightFactor: 1,
+                      child: t)),
             ],
             if (selected) ...[
               const SizedBox(width: 8),
@@ -362,7 +366,11 @@ class _PickerBranchState extends State<PickerBranch> {
               ),
               if (w.trailing case final t?) ...[
                 const SizedBox(width: 12),
-                Flexible(child: t),
+                Flexible(
+                  child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      heightFactor: 1,
+                      child: t)),
               ],
               if (w.selected) ...[
                 const SizedBox(width: 8),
