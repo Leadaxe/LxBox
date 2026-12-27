@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/vpn_widget"
+    android:previewLayout="@layout/vpn_widget"
+    android:minWidth="32dp"
+    android:minHeight="32dp"
+    android:minResizeWidth="32dp"
+    android:maxResizeWidth="116dp"
+    android:targetCellWidth="1"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

@@ -358,6 +358,7 @@ class ServiceCommandClient(private val host: Host) : OpenConnectControl {
     fun selectOutbound(group: String, tag: String): String? {
         val client = ensurePingClient() ?: return "no command client"
         return runCatching { client.selectOutbound(group, tag); null }
+            .onSuccess { VpnWidgets.refresh(BoxApplication.application) }
             .getOrElse { Log.w(TAG, "selectOutbound failed: ${it.message}"); it.message ?: "failed" }
     }
 

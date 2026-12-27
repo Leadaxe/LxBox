@@ -3,7 +3,7 @@
 # Automation — Quick Settings tile, Tasker commands and VPN events
 
 LxBox can start and stop the VPN without opening the app: from a Quick
-Settings tile, the app icon menu, or Tasker and MacroDroid commands. It also
+Settings tile, home screen widgets, the app icon menu, or Tasker and MacroDroid commands. It also
 broadcasts events about the tunnel, nodes and subscriptions; command intake
 and events stay off until the user enables them.
 
@@ -187,7 +187,7 @@ tile touch / menu item / command / plugin
 
 ## Boundaries
 
-- Does not do: choosing a node or group from the tile; a home screen widget;
+- Does not do: choosing a node or group from the tile;
   watches and car interfaces; an SDK for third-party developers; a filter of
   "trusted" senders.
 - Health events (`HEARTBEAT_FAILED`, `LATENCY_DEGRADED`, `UNATTRIBUTED_BURST`)
@@ -218,7 +218,7 @@ tile touch / menu item / command / plugin
 | Function | What it does | Promises | File |
 |----------|--------------|----------|------|
 | Assistant control | Gives an AI assistant functions to diagnose a failing address, read and change routing, and switch connections — behind two toggles. | P15 | [assistant-control.md](FUNCTIONS/assistant-control.md) |
-| Quick toggle | Turns the tunnel on or off with one touch from the Quick Settings tile or the app icon menu; both show the current state. | P1–P4, P11 | [quick-toggle.md](FUNCTIONS/quick-toggle.md) |
+| Quick toggle | The tile, widgets and icon menu show and toggle the tunnel. The larger widget also lets you choose a server. | P1–P4, P11 | [quick-toggle.md](FUNCTIONS/quick-toggle.md) |
 | Command intake | Executes public `com.leadaxe.lxbox.*` commands behind one main toggle, checks preconditions and answers a failure with an error event. | P5–P8, P11 | [command-intake.md](FUNCTIONS/command-intake.md) |
 | Outbound events | Sends `com.leadaxe.lxbox.event.*` broadcasts for enabled categories with rate limiting, and confirms or rejects commands in request-response scenarios. | P7–P10, P13, P14 | [outbound-events.md](FUNCTIONS/outbound-events.md) |
 | Automation plugin | Adds LxBox actions and conditions to Tasker-compatible apps, with node and group pick lists and condition answers without starting the UI. | P5, P12 | [automation-plugin.md](FUNCTIONS/automation-plugin.md) |

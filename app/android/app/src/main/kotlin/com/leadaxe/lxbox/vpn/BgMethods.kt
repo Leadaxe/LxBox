@@ -103,7 +103,11 @@ object BgMethods {
             }
             "quitApp" -> quitApp(ctx)
             // Файл конфига переписан окном — сбросить кэш.
-            "configSaved" -> { ConfigManager.invalidate(); true }
+            "configSaved" -> {
+                ConfigManager.invalidate()
+                if (TunnelState.status == VpnStatus.Stopped) VpnWidgets.refresh(ctx)
+                true
+            }
 
             // ───────────── подписи уведомления ─────────────
             "setNotificationTitle" -> {

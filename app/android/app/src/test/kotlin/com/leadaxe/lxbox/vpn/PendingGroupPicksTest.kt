@@ -73,6 +73,37 @@ class PendingGroupPicksTest {
     }
 
     @Test
+    fun `widget queues only the selected group and the service applies it once`() {
+        writePicks(mapOf("Work" to "", "Main" to "A"))
+        assertTrue(PendingGroupPicks.queue(dir, sha(config), "Main", "B"))
+        assertEquals(mapOf("Work" to "", "Main" to "B"), picks())
+        val saved = JSONObject(File(dir, PendingGroupPicks.FILE).readText())
+        assertEquals("Default", saved.getString("workspace"))
+        val core = FakeCore(mapOf("Main" to selector("A", "A", "B")))
+        assertEquals(1, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        assertEquals(0, PendingGroupPicks.applyIn(dir, core, fresh = true))
+        assertEquals(listOf("Main=B"), core.selects)
+        assertEquals(mapOf("Work" to ""), picks())
+    }
+
+    @Test
+    fun `widget cannot overwrite picks after switching workspace or replacing config`() {
+        writePicks(mapOf("Main" to "A"), replaced = sha(config))
+        assertFalse(PendingGroupPicks.queue(dir, sha(config), "Main", "B"))
+        assertEquals(sha(config), replacedMark())
+        File(dir, "singbox_config.json").writeText("{}")
+        assertFalse(PendingGroupPicks.queue(dir, sha(config), "Main", "B"))
+        assertEquals(mapOf("Main" to "A"), picks())
+    }
+
+    @Test
+    fun `a different config cannot inherit stale choices in other groups`() {
+        writePicks(mapOf("Work" to "old"), configSha = "old")
+        assertTrue(PendingGroupPicks.queue(dir, sha(config), "Main", "B"))
+        assertEquals(mapOf("Work" to "", "Main" to "B"), picks())
+    }
+
+    @Test
     fun `decision table`() {
         val g = selector("G1", "G1", "G2")
         for (fresh in listOf(true, false)) {
