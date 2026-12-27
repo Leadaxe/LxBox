@@ -118,11 +118,16 @@ List<Object?> _mergeLists(List<Object?> base, List<Object?> mine,
       kept[k] = mergeOutside(b[k], m[k], t[k], onLost: onLost);
     }
   }
-  List<String> common(Map<String, Object?> of) => [
+  List<String> common(Map<String, Object?> of, {bool known = true}) => [
         for (final k in of.keys)
-          if (b.containsKey(k) && m.containsKey(k) && t.containsKey(k)) k,
+          if (m.containsKey(k) && t.containsKey(k) && b.containsKey(k) == known)
+            k,
       ];
-  final moved = !sameStored(common(m), common(b));
+  // Записи, которых в прежнем списке не было, сравнить можно только между
+  // собой: порядок человека.
+  final moved = !sameStored(common(m), common(b)) ||
+      common(b).isEmpty &&
+          !sameStored(common(m, known: false), common(t, known: false));
   final (lead, other) = moved ? (m, t) : (t, m);
   final order = [
     for (final k in lead.keys)

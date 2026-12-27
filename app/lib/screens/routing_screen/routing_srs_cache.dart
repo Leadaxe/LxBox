@@ -91,8 +91,14 @@ mixin _RoutingSrsCacheMixin on State<RoutingScreen>, LazyPersistMixin<RoutingScr
       _customRules
         ..clear()
         ..addAll(normalized);
-      await SettingsStorage.saveCustomRules(_customRules);
+      await SettingsStorage.saveCustomRules(_customRules, flush: false);
+      unawaited(SettingsStorage.flushToDisk());
     }
+    // Пока читали шаблон, Направления могли сменить мимо экрана.
+    _directions
+      ..clear()
+      ..addAll(await SettingsStorage.getDirections());
+    _invalidateOutboundOptions();
     await rememberStored();
 
     await _refreshSrsCache();

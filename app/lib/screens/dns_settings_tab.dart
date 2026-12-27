@@ -15,6 +15,7 @@ import '../services/dns/dns_controller.dart';
 import '../services/dns/tailscale_endpoint_options.dart';
 import '../widgets/template_aware_state.dart';
 import '../services/template_loader.dart';
+import '../services/outside_edits.dart';
 import '../services/preset_nodes_view.dart';
 import '../services/preset_on_change.dart';
 import '../widgets/ui_helpers.dart';
@@ -322,14 +323,23 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     // §578/§643 — узлы для пресетов с обходом узлов: тот же отбор, что у
     // строки пресета на экране маршрутов.
     final template = await TemplateLoader.load();
-    final read = await readStored();
-    final s = await DnsController.load(
-      presetNodes: presetNodesForView(
-        [for (final e in widget.subController.entries) e.list],
-        nodeTypes: presetLoopNodeTypes(template.selectableRules),
-        lastEmittedTagMap: widget.subController.lastEmittedTagMap,
-      ),
-    );
+    Future<DnsSettingsSnapshot> snapshot() => DnsController.load(
+          presetNodes: presetNodesForView(
+            [for (final e in widget.subController.entries) e.list],
+            nodeTypes: presetLoopNodeTypes(template.selectableRules),
+            lastEmittedTagMap: widget.subController.lastEmittedTagMap,
+          ),
+        );
+    // Чтение само дописывает в хранилище найденное в шаблоне, а в это же
+    // время его могут менять мимо экрана: буферы — от того, что записано.
+    var read = await readStored();
+    var s = await snapshot();
+    for (var i = 0; i < 3; i++) {
+      final now = await readStored();
+      if (sameStored(read, now)) break;
+      read = now;
+      s = await snapshot();
+    }
     if (!mounted || rereadOutdated) return;
     setState(() {
       _servers = s.servers;

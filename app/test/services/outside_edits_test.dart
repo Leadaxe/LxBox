@@ -70,6 +70,16 @@ void main() {
         ['c', 'b', 'a']);
   });
 
+  test('прежнего списка нет — порядок человека', () {
+    expect(
+        ids(mergeOutside(null, [r('b'), r('a')], [r('a'), r('b')])),
+        ['b', 'a']);
+    expect(
+        ids((mergeOutside(<String, dynamic>{}, {'x': [r('b'), r('a')]},
+            {'x': [r('a'), r('b')]})! as Map)['x']),
+        ['b', 'a']);
+  });
+
   test('список строк', () {
     expect(mergeOutside(['a', 'b'], ['a', 'c'], ['a', 'b', 'd']),
         ['a', 'c', 'd']);
