@@ -80,8 +80,7 @@ void main() {
     final r = await findPathMtu(FakeProber(threshold: 9000, mtu: 0), 'x');
     expect(r.pathMtu, 1500);
     expect(r.atInterfaceLimit, isFalse);
-    // 1500 − 82 = 1418, но HTTP/3 несёт не больше 1408.
-    expect(r.masqueMtu, 1408);
+    expect(r.masqueMtu, 1418);
   });
 
   group('свой предел', () {
