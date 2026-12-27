@@ -925,6 +925,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         keepAlive: keepAlive,
       );
 
+      // Имя не задано — пишется подобранное по стране: пустое ядро заменило бы
+      // своим.
+      if (account.sni.trim().isEmpty) {
+        final p = await WarpEndpointPicker.load();
+        account = account.copyWith(sni: p.recommendedMasqueSni);
+      }
+
       await _persistAccount(() => SettingsStorage.setMasqueAccount(account));
 
       // §305 — override endpoint применяем ТОЛЬКО к узлу (после setMasqueAccount,

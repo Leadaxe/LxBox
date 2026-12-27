@@ -37,7 +37,6 @@ class ScanPool {
     required this.masquePortsH2,
     required this.masqueSniPool,
     this.masqueRecommendedSni = '',
-    this.masqueSniByRegion = false,
     this.apiHosts = const [],
     this.wgQuickEndpoint = '',
     this.wgQuickDomain = '',
@@ -120,17 +119,14 @@ class ScanPool {
 
   /// SNI для MASQUE (МОЖЕТ содержать cloudflare-домены — трафик и так идёт в CF).
   /// Включает родной `consumer-masque.cloudflareclient.com` — см. [wgSniPool]
-  /// про DPI по несовпадению SNI. Дефолт ядра при пустом поле (с lx.25-rc.4)
-  /// и рекомендуемый — `www.cloudflare.com` (§638).
+  /// про DPI по несовпадению SNI. Порядок значит: свои имена страны, потом
+  /// международные, имена Cloudflare последними; запасные кандидаты
+  /// автоматического мастера берутся по нему.
   final List<String> masqueSniPool;
 
-  /// Рекомендуемый SNI из [masqueSniPool] (ключ `recommended_sni`). Семантика
-  /// как у [wgRecommendedSni] — пометка в UI, без веса в переборе.
+  /// Имя нового узла, если человек его не задал (ключ `recommended_sni`):
+  /// первое в [masqueSniPool], в списке мастера помечено.
   final String masqueRecommendedSni;
-
-  /// [masqueRecommendedSni] назвал сам регион (`loc.<cc>`), а не корень: с
-  /// него мастер начинает, а не со случайного имени.
-  final bool masqueSniByRegion;
 
   /// §418 — хосты API регистрации (`api.hosts`) по порядку предпочтения:
   /// первый — дефолт, дальше — запасные на случай сетевой ошибки/таймаута.
@@ -140,7 +136,8 @@ class ScanPool {
 
   /// WARP quick start — candidate 1 (the defaults) per transport, keys
   /// `wireguard.quick_start {endpoint, domain}` and
-  /// `masque.quick_start {host, port, sni}`. A `loc.<cc>` section may override
+  /// `masque.quick_start {host, port, sni}`; without `sni` the MASQUE candidate
+  /// takes [masqueRecommendedSni]. A `loc.<cc>` section may override
   /// them. Empty / 0 (old asset, JSON override without the key) → the quick
   /// start takes its built-in defaults.
   final String wgQuickEndpoint;
@@ -208,10 +205,6 @@ class ScanPool {
   static ScanPool? fromFullJson(Map<String, dynamic>? json,
       {String region = ''}) {
     if (json == null) return null;
-    final byRegion = region.isNotEmpty &&
-        (_regionSection(json, region)?['masque'] as Map?)
-                ?.containsKey('recommended_sni') ==
-            true;
     if (region.isNotEmpty) json = applyRegion(json, region);
     final wg = (json['wireguard'] as Map?)?.cast<String, dynamic>() ?? const {};
     final mq = (json['masque'] as Map?)?.cast<String, dynamic>() ?? const {};
@@ -275,7 +268,6 @@ class ScanPool {
       masquePortsH2: h2.containsKey('ports') ? ints(h2, 'ports') : ints(mq, 'ports_h2'),
       masqueSniPool: strs(mq, 'sni_pool'),
       masqueRecommendedSni: (mq['recommended_sni'] as String?) ?? '',
-      masqueSniByRegion: byRegion,
       // Пустые/не-строки отбрасываем; хвостовой `/` снимаем — URL клеится
       // как `$host/$version/reg`.
       apiHosts: strs(api, 'hosts')
@@ -314,15 +306,9 @@ class ScanPool {
   /// без изменений. Сам ключ `loc` из результата снимается.
   static Map<String, dynamic> applyRegion(
       Map<String, dynamic> json, String region) {
-    final base = Map<String, dynamic>.from(json)..remove(locKey);
-    final sec = _regionSection(json, region);
-    return sec == null ? base : deepMerge(base, sec);
-  }
-
-  static Map<String, dynamic>? _regionSection(
-      Map<String, dynamic> json, String region) {
     final loc = json[locKey];
-    if (loc is! Map) return null;
+    final base = Map<String, dynamic>.from(json)..remove(locKey);
+    if (loc is! Map) return base;
     // Секция с чужим типом (строка, список) — как отсутствующая: JSON правит
     // человек, ронять парсер из-за опечатки нельзя.
     Map<String, dynamic>? section(Object? v) =>
@@ -330,7 +316,8 @@ class ScanPool {
     var sec = section(loc[region.toLowerCase()]);
     final alias = sec?['alias'];
     if (alias is String) sec = section(loc[alias.toLowerCase()]);
-    return sec;
+    if (sec == null) return base;
+    return deepMerge(base, sec);
   }
 
   /// Рекурсивное слияние Map: ключи [over] побеждают; вложенные Map сливаются,

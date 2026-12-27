@@ -127,7 +127,8 @@ QuickCandidateSpec _defaults(QuickTransport t, ScanPool? pool) {
   }
   final h = pool?.masqueQuickHost ?? '';
   final p = pool?.masqueQuickPort ?? 0;
-  final s = pool?.masqueQuickSni ?? '';
+  final quick = pool?.masqueQuickSni ?? '';
+  final s = quick.isEmpty ? pool?.masqueRecommendedSni ?? '' : quick;
   return QuickCandidateSpec(
     index: 1,
     transport: t,
@@ -194,7 +195,9 @@ QuickCandidateSpec? _masque(ScanPool pool, Random r, int index) {
     transport: QuickTransport.masque,
     host: ip,
     port: ports[r.nextInt(ports.length)],
-    domain:
-        snis.isEmpty ? QuickDefaults.masqueSni : snis[r.nextInt(snis.length)],
+    // По порядку списка: сначала имена своей страны.
+    domain: snis.isEmpty
+        ? QuickDefaults.masqueSni
+        : snis[(index - 1) % snis.length],
   );
 }

@@ -51,11 +51,16 @@
 
 ### Changed
 
-- **WARP over MASQUE, region Russia: starts with the name `2gis.com`** in the automatic and
-  the manual setup, the other names stay as a reserve. WireGuard, other regions and the
-  servers already added are unchanged. (RU: WARP по MASQUE, регион Россия: автоматическая
-  и ручная настройка начинают с имени `2gis.com`, остальные имена остались запасными.
-  WireGuard, другие регионы и уже добавленные серверы не изменились.)
+- **WARP over MASQUE: the name of a new server (SNI) is picked by country.** A known site of
+  the country comes first (`2gis.com` for Russia; Belarus, Kazakhstan, China, Iran and Turkey
+  have their own), `www.microsoft.com` elsewhere, the names of Cloudflare are the last. The
+  automatic setup tries them in this order, the manual one starts with the first, a field
+  left empty gets it too. WireGuard and the servers already added are unchanged. (RU: WARP
+  по MASQUE: имя нового сервера (SNI) подбирается по стране. Первым идёт известный сайт
+  страны (для России `2gis.com`; свои есть у Беларуси, Казахстана, Китая, Ирана и Турции),
+  в остальных — `www.microsoft.com`, имена Cloudflare последние. Автоматическая настройка
+  пробует их в этом порядке, ручная начинает с первого, его же получает пустое поле.
+  WireGuard и уже добавленные серверы не изменились.)
 - **AI chat and Debug API: a change the core does not accept is refused at once**, with
   the core's reason (422 `core_refused`), and is not saved. Changes the AI chat makes in a
   row are judged and saved together. If the config was not accepted before the change

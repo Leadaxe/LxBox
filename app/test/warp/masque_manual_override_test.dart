@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lxbox/models/node_spec.dart' show MasqueSpec;
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/services/parser/engine/section_loader.dart';
 import 'package:lxbox/services/parser/mappers/draft_sections.dart';
@@ -107,8 +108,13 @@ void main() {
         cached.copyWith(sni: 'old.example', idleTimeout: '5m', keepAlive: '9s'));
     final c = SubscriptionController();
     await c.init();
+    // Пустое имя — подобранное по стране, и в узел оно пишется явно.
+    await SettingsStorage.setRegion('ru');
     final a = await c.addMasque(sni: '', idleTimeout: '', keepAlive: '');
-    expect([a!.sni, a.idleTimeout, a.keepAlive], ['', '', '']);
+    expect([a!.sni, a.idleTimeout, a.keepAlive], ['2gis.com', '', '']);
+    expect((c.entries.last.list.nodes.single as MasqueSpec).sni, '2gis.com');
+    await SettingsStorage.setRegion(SettingsStorage.regionNone);
+    expect((await c.addMasque(sni: ''))!.sni, 'www.microsoft.com');
     // Не заданное вызывающим (null) остаётся, как было.
     final b = await c.addMasque(sni: 'new.example');
     expect((await c.addMasque())!.sni, b!.sni);

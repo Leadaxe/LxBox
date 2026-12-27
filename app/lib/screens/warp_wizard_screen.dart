@@ -167,12 +167,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         // SNI при открытии — конкретный случайный домен (не «Random»); юзер
         // может выбрать другой/вписать свой или рерольнуть кубиком.
         if (_sni.text.trim().isEmpty) _sni.text = p.randomSni();
-        // §130 — MASQUE SNI тоже предзаполняем рандомом из masque-пула (не
-        // оставляем дефолт ядра): маскировка под конкретный легит-домен из
-        // старта, юзер может сменить/очистить/рерольнуть. У региона со своим
-        // рекомендованным именем — оно.
+        // MASQUE SNI — имя, подобранное по стране; юзер может сменить,
+        // очистить или бросить кубик.
         if (_masqueSni.text.trim().isEmpty) {
-          _masqueSni.text = p.initialMasqueSni();
+          _masqueSni.text = p.recommendedMasqueSni;
         }
         // §305 — дефолтный порт = первый из набора текущего транспорта.
         _syncDefaultMasquePort(p);
@@ -742,13 +740,9 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                       ),
                       const SizedBox(height: 12),
                       _label('SNI'),
-                      // combo-box: пункты из sni_pool + свободный ввод. Пусто →
-                      // дефолт ядра (www.cloudflare.com, с lx.25-rc.4); он же
-                      // помечен recommended (§638: с родным
-                      // consumer-masque.cloudflareclient.com h3 не встаёт на
-                      // RU-каналах, §393). Родной домен остаётся в пуле — DPI
-                      // умеет резать по несовпадению SNI с блоком (§143), так
-                      // что он перебирается наравне, включая кубик.
+                      // combo-box: пункты из sni_pool + свободный ввод. Пустое
+                      // поле — то же рекомендованное имя: `addMasque` пишет его
+                      // в узел сам. Имена Cloudflare в пуле последние.
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [

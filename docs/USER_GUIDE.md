@@ -2378,7 +2378,7 @@ App Settings → General.
 
 | Option | What it does | Default |
 |---|---|---|
-| Usage region | The country where you use the app. Get WARP picks its set of SNI domains by it. | Auto |
+| Usage region | The country where you use the app. Get WARP picks the SNI name by it: a new WARP server over MASQUE starts with a known site of your country. | Auto |
 | Auto-start on boot | Brings up the VPN after the phone boots. | off |
 | Auto-restart VPN on settings change | Applies every config change to the running tunnel by itself. | off |
 | Quick Settings tile | The Add button adds the L×Box tile to the notification shade. | — |
@@ -2423,13 +2423,14 @@ the VPN while idle, also check the Battery optimization row on the
 Diagnostics tab.
 
 **Usage region** sets the country for which Get WARP picks SNI domains for
-WARP servers — WireGuard and MASQUE. Tapping the row opens a list:
+WARP servers. A new server over MASQUE starts with a known site of the country, and
+the automatic setup then tries other names. Tapping the row opens a list:
 
 | Choice | What it does |
 |---|---|
 | Auto (default) | The mobile network's country; without one, the SIM card's country; without one, the country from the phone's language settings. The row shows the result: `Auto · RU` or Auto · country not detected. |
 | Not set | No region: the common domain set. |
-| RU | A regional domain set. In v2.25.12 it is the only regional set. |
+| RU, BY, KZ, CN, IR, TR | The set of this country. For WireGuard only RU has its own. |
 | Other country code… | Any two-letter country code. A country without its own set gets the common one. |
 
 The **Quick connect** section adds a tile to the notification shade and

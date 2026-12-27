@@ -65,9 +65,10 @@ void main() {
               expect(first.domain,
                   region == 'ru' ? '2gis.com' : 'www.microsoft.com');
               // Одно имя не проверка: дальше идут и другие.
-              expect({for (final c in cs) c.domain}.length, greaterThan(2));
+              expect([for (final c in cs) c.domain],
+                  pool!.masqueSniPool.take(10).toList());
               for (final c in cs.skip(1)) {
-                expect(pool!.masqueSniPool, contains(c.domain));
+                expect(pool.masqueSniPool, contains(c.domain));
                 expect(pool.masqueH2Exclude.contains(c.host) &&
                         !pool.masqueH3Hosts.contains(c.host),
                     isFalse);
