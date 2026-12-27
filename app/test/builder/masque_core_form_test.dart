@@ -306,10 +306,67 @@ void main() {
       });
     }
 
-    test('узел остаётся незнакомым типом: модель и текст не меняются', () {
-      final n = parseAll(decode(raw), own: true).single;
-      expect(n, isA<UnknownTypeSpec>());
-      expect(n.emit(TemplateVars.empty).map, jsonDecode(raw));
+    test('тип знаком, модель и текст не меняются', () {
+      for (final own in [true, false]) {
+        final n = parseAll(decode(raw), own: own).single;
+        expect(n, isA<UnknownTypeSpec>());
+        expect(n.emit(TemplateVars.empty).map, jsonDecode(raw));
+        expect(n.warnings, isEmpty, reason: 'own=$own');
+      }
     });
+
+    test('целый конфиг и подписка: узел из endpoints[] рядом с прочими', () {
+      final config = jsonEncode({
+        'outbounds': [
+          {
+            'type': 'trojan',
+            'tag': 'de',
+            'server': '192.0.2.1',
+            'server_port': 443,
+            'password': 'p',
+          },
+          {'type': 'direct', 'tag': 'direct'},
+        ],
+        'endpoints': [jsonDecode(raw)],
+      });
+      for (final own in [true, false]) {
+        final nodes = parseAll(decode(config), own: own);
+        expect({for (final n in nodes) n.tag}, {'de', 'w'});
+        final w = nodes.firstWhere((n) => n.tag == 'w');
+        expect(w.emit(TemplateVars.empty).map, jsonDecode(raw));
+        expect(w.warnings, isEmpty);
+      }
+    });
+
+    for (final version in ['1.14.11-lx.61', '1.15.0-lx.1-rc.5', '']) {
+      test('ядро "$version": узла нет, остальное собрано, причина названа',
+          () async {
+        final r = await buildConfig(
+          lists: [
+            _folder([
+              raw,
+              jsonEncode({
+                'type': 'trojan',
+                'tag': 'de',
+                'server': '192.0.2.1',
+                'server_port': 443,
+                'password': 'p',
+              }),
+            ]),
+          ],
+          template: _template(),
+          settings: BuildSettings(
+            directions: const [Direction(tag: 'vpn-1', label: 'VPN')],
+            coreVersion: version,
+          ),
+        );
+        final text = jsonEncode(r.config);
+        expect(text, isNot(contains('masque')));
+        expect([for (final o in _list(r.config, 'outbounds')) o['tag']],
+            contains('de'));
+        expect(r.emitWarnings.join('\n'),
+            contains('w: MASQUE node cannot run on this core'));
+      });
+    }
   });
 }

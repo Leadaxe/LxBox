@@ -321,8 +321,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
           if (w is RegistryWarning) serializeParseDrop(w),
       ];
     }
-    final hint = err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
-    throw BadRequest('addFromInput rejected: ${err.renderEn()}$hint',
+    throw BadRequest('addFromInput rejected: ${err.renderEn()}',
         dropped: dropped);
   }
   // Находим новую запись (или записи — JSON outbounds могут создать несколько).
@@ -345,7 +344,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'problem': ?subProblem(added.first),
         ...nodeCutFields(added.first),
       },
-      ...handshakeKeyNote(added.first.list.nodes),
+      ...removedLinksField(sub),
       ...extras,
     }, status: 201);
   }
@@ -355,7 +354,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     'ids': added.map((e) => e.id).toList(),
     'count': added.length,
     'tags': [for (final e in added) ..._finalTags(e, sub)],
-    ...handshakeKeyNote([for (final e in added) ...e.list.nodes]),
+    ...removedLinksField(sub),
     ...extras,
   }, status: 201);
 }

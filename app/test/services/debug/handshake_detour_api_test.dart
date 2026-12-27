@@ -284,30 +284,30 @@ void main() {
       });
     }
 
-    test('новый сервер: старая форма — 400, новая — пометка в ответе',
+    test('новый сервер, старая и новая форма: ссылка убрана и названа',
         () async {
-      await expectLater(
-          subsHandler(
-              req('POST', '/subs', {'input': body('masque', 'w3')}), ctx()),
-          says);
-      await expectLater(
-          foldersHandler(
+      for (final type in ['masque', 'masque-client']) {
+        for (final r in [
+          map(await subsHandler(
+              req('POST', '/subs', {'input': body(type, 'w-$type')}), ctx())),
+          map(await foldersHandler(
               req('POST', '/folders/f1/members',
-                  {'input': body('masque', 'w3')}),
-              ctx()),
-          says);
-      final r = map(await subsHandler(
-          req('POST', '/subs', {'input': body('masque-client', 'w4')}),
-          ctx()));
-      expect(r['handshake_detour_note'], contains('PATCH /nodes/{tag}'));
-      final m = map(await foldersHandler(
-          req('POST', '/folders/f1/members',
-              {'input': body('masque-client', 'w5')}),
-          ctx()));
-      expect(m['handshake_detour_note'], contains('PATCH /nodes/{tag}'));
+                  {'input': body(type, 'w-$type')}),
+              ctx())),
+        ]) {
+          expect(r['links_removed'], [
+            {
+              'tag': 'w-$type',
+              'field': 'handshake_detour',
+              'target': 'de',
+            },
+          ]);
+          expect(r['links_note'], contains('PATCH /nodes/{tag}'));
+        }
+      }
       final plain = map(await subsHandler(
           req('POST', '/subs', {'input': _vless('us')}), ctx()));
-      expect(plain.containsKey('handshake_detour_note'), isFalse);
+      expect(plain.containsKey('links_removed'), isFalse);
     });
   });
 

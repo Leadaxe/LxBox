@@ -487,8 +487,10 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  phone; the answer says direct_selected: true with a note (absent =
                                                  not known, the VPN is off). A new choice in a Direction or a group
                                                  acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
-                                                 "handshake_detour" inside the server text (raw, input) is not
-                                                 used: raw → 400, a new server → "handshake_detour_note".
+                                                 "handshake_detour" inside raw → 400. In input (a new server) it
+                                                 and "detour" follow the pasted text: the server they name is
+                                                 there → the link is kept, it is not → the link is dropped, the
+                                                 answer has links_removed:[{tag, field, target}].
                                                  → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
                                                  note?, warning?}.
                                                  Or {"handshake_detour_warmup": true|false}, default true, only

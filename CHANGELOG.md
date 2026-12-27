@@ -48,12 +48,34 @@
   without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
   показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
   То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
+- **Pasted JSON with `detour` or `handshake_detour` is always added.** If the server the link names
+  is in the same text, both are added and the link is kept; if it is not, the link is dropped and
+  the server is added. Such a server used to be refused, and pasting what “Copy server + detour”
+  had copied added only the detour and lost the server. Debug API names the dropped links in
+  `links_removed`. Subscriptions work as before. (RU: Вставленный JSON с `detour` или
+  `handshake_detour` добавляется всегда. Сервер, на который указывает связь, есть в том же
+  тексте — добавляются оба, связь остаётся; нет — связь убирается, сервер добавляется. Раньше
+  такой сервер отбрасывался, а вставка скопированного через «Copy server + detour» добавляла
+  только detour и теряла сам сервер. Debug API называет убранные связи в `links_removed`.
+  Подписки работают как прежде.)
 
 ### Added
 
+- **A MASQUE server in the form of core 1.15** (`"type": "masque-client"`): paste the JSON of one
+  server, a whole config or a subscription. It was added as an “Unknown node type” or skipped.
+  The text is kept as written; a core older than `1.15.0-lx.1-rc.6` does not get the server.
+  Contract 1.1.278. (RU: Сервер MASQUE в форме ядра 1.15: вставьте JSON одного сервера, целый
+  конфиг или подписку. Раньше он добавлялся как «Unknown node type» или пропускался. Текст
+  хранится как написан; ядро старше `1.15.0-lx.1-rc.6` такой сервер не получает.)
 - **The app log says when the lookup of the app of a connection fails**, at once and then at
   most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
   приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)
+
+### Changed
+
+- **Support window: the ways to pay in roubles are also shown when Russian is among the languages
+  of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
+  и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)
 
 ## [2.27.3] — 2026-12-27
 

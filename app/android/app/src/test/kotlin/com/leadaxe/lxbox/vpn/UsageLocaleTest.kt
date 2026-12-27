@@ -29,6 +29,13 @@ class UsageLocaleTest {
     }
 
     @Test
+    fun `languages of the list, in order, without regions and repeats`() {
+        val list = listOf("en-US", "ru-IL", "en-GB", "zh-Hans-CN").map { Locale.forLanguageTag(it) }
+        assertEquals(listOf("en", "ru", "zh"), UsageLocale.languages(list))
+        assertEquals(emptyList<String>(), UsageLocale.languages(emptyList()))
+    }
+
+    @Test
     fun `old language codes go out as the current ones`() {
         assertEquals("he" to "IL", UsageLocale.parts(Locale("iw", "IL")))
         assertEquals("id" to "ID", UsageLocale.parts(Locale("in", "ID")))

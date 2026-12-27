@@ -4,6 +4,7 @@ import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Resources
 import android.os.Build
+import android.os.LocaleList
 import androidx.annotation.RequiresApi
 import java.util.Locale
 
@@ -42,18 +43,26 @@ object UsageLocale {
         return out
     }
 
-    private fun systemLocale(context: Context): Locale? {
-        if (Build.VERSION.SDK_INT >= 33) return systemLocale33(context)
-        val list = Resources.getSystem().configuration.locales
-        return if (list.isEmpty) null else list[0]
-    }
+    /// Языки списка телефона по порядку, без регионов; язык, выбранный в самом
+    /// L×Box, сюда не входит.
+    fun languages(context: Context): List<String> = languages(
+        runCatching { systemLocales(context) }.getOrNull()
+            ?.let { list -> (0 until list.size()).map { list[it] } }.orEmpty()
+    )
+
+    fun languages(locales: List<Locale>): List<String> =
+        locales.mapNotNull { parts(it).first }.distinct()
+
+    private fun systemLocale(context: Context): Locale? =
+        systemLocales(context)?.takeUnless { it.isEmpty }?.get(0)
+
+    private fun systemLocales(context: Context): LocaleList? =
+        if (Build.VERSION.SDK_INT >= 33) systemLocales33(context)
+        else Resources.getSystem().configuration.locales
 
     // Отдельный @RequiresApi-хелпер: на старых API класс не должен ссылаться
     // на LocaleManager (как в L10n.pushApplicationLocales).
     @RequiresApi(33)
-    private fun systemLocale33(context: Context): Locale? {
-        val list = context.getSystemService(LocaleManager::class.java)?.systemLocales
-            ?: return null
-        return if (list.isEmpty) null else list[0]
-    }
+    private fun systemLocales33(context: Context): LocaleList? =
+        context.getSystemService(LocaleManager::class.java)?.systemLocales
 }

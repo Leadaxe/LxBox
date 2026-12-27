@@ -1977,6 +1977,8 @@ final class _Ctx {
       }
       final pattern = want['matches'];
       if (pattern is String) return present && _matches(pattern, got);
+      final none = want['not_matches'];
+      if (none is String) return !present || _noneMatches(none, got);
       _logUnknownExpression('when', want.keys.join(','));
       return false;
     }
@@ -2442,6 +2444,8 @@ final class _Ctx {
           if (!_typeOf(got, '${want['type_of']}')) return false;
         } else if (want['matches'] case final String pattern) {
           if (!present || !_matches(pattern, got)) return false;
+        } else if (want['not_matches'] case final String pattern) {
+          if (present && !_noneMatches(pattern, got)) return false;
         } else {
           return false;
         }
@@ -2460,6 +2464,18 @@ final class _Ctx {
       }
     }
     return false;
+  }
+
+  /// Контракт 1.1.278 — оператор `not_matches`: совпадения нет ни у значения,
+  /// ни у одного элемента списка. Негодное выражение — ложно.
+  static bool _noneMatches(String pattern, Object? got) {
+    final RegExp re;
+    try {
+      re = RegExp(pattern);
+    } on FormatException {
+      return false;
+    }
+    return !(got is List ? got : [got]).any((v) => re.hasMatch('$v'));
   }
 
   /// Контракт 1.1.262 — оператор `matches`: выражение ищется в значении.

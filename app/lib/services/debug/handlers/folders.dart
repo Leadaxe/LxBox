@@ -4,7 +4,7 @@ import '../../../models/codec/auto_group_record.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/ui_msg.dart'
-    show MainDirectionWithoutServers, ParseInputRejectedMsg, ServerNameTaken;
+    show MainDirectionWithoutServers, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../copy_names.dart';
 import '../../node_link_address.dart';
@@ -255,9 +255,7 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     final err = await sub.addMembersToFolder(idx, input,
         nameFallback: fieldString(body, 'name_fallback'));
     if (err != null) {
-      final hint =
-          err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
-      throw BadRequest('add members rejected: ${err.renderEn()}$hint');
+      throw BadRequest('add members rejected: ${err.renderEn()}');
     }
   } else {
     if (url!.trim().isEmpty) throw const BadRequest('field "url" is empty');
@@ -274,10 +272,7 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     'action': 'folder-members-add',
     'added': after - before,
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
-    ...handshakeKeyNote([
-      for (final m in (entry.list as FolderServers).members.skip(before))
-        ?m.node,
-    ]),
+    if (input != null) ...removedLinksField(sub),
     ...extras,
   }, status: 201);
 }

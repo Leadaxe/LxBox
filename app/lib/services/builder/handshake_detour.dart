@@ -14,13 +14,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:io' show InternetAddress, InternetAddressType;
 
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
 import '../../models/template_vars.dart';
 import '../contract/body_sanitizer.dart'
-    show coreAtLeast, coreKnownAtLeast, managedConflictOf;
+    show coreAtLeast, managedConflictOf;
 import '../contract/registry.dart';
 import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag;
 import '../l10n/locale_controller.dart';
@@ -97,9 +96,8 @@ FieldSchema? _registryField(Map<String, dynamic> body) =>
 /// Несовместимое с помощником в самом узле. Одно правило на сборку и экран
 /// узла; [reason] — причина для отчёта сборки (EN).
 ///
-/// Пары — данные реестра (`conflicts` поля `handshake_detour`); своё правило
-/// ниже действует, пока реестр поля не знает, и для тела новой формы
-/// (`masque-client`), которого в нём нет.
+/// Пары — данные реестра (`conflicts` поля `handshake_detour`), у старой и у
+/// новой формы узла свои.
 enum HandshakeConflict {
   detour('the server also has a detour'),
   profile('it works only with Cloudflare WARP'),
@@ -119,41 +117,10 @@ HandshakeConflict? handshakeConflictOf(
 }) {
   if (hasDetour) return HandshakeConflict.detour;
   if (!isMasqueBody(body)) return HandshakeConflict.protocol;
-  final known = _registryField(body);
-  if (known != null) {
-    final c = managedConflictOf(
-        {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey,
-        coreVersion: coreVersion);
-    return c == null ? null : _kindOf(c) ?? HandshakeConflict.profile;
-  }
-  final old = body['type'] == _oldType;
-  final profile = body['profile'];
-  final cloudflare = profile == 'cloudflare' ||
-      (old && (profile == null || profile == ''));
-  if (!cloudflare) return HandshakeConflict.profile;
-  final version = body['version'];
-  if (old
-      ? body['vhttp'] == 'h2'
-      : (version is num && (version == 1 || version == 2))) {
-    return HandshakeConflict.http2;
-  }
-  final server = body['server'];
-  if (server is String) {
-    final host = server.replaceAll(RegExp(r'^\[|\]$'), '');
-    if (InternetAddress.tryParse(host)?.type == InternetAddressType.IPv6) {
-      final since = _ipv6Since();
-      if (since == null || !coreKnownAtLeast(coreVersion, since)) {
-        return HandshakeConflict.ipv6;
-      }
-      // Без своего IPv6 ядро отвергает конфиг целиком.
-      final address = body['address'];
-      final own = address is List ? address : [address];
-      if (!own.any((a) => a is String && a.contains(':'))) {
-        return HandshakeConflict.ownIpv6;
-      }
-    }
-  }
-  return null;
+  final c = managedConflictOf(
+      {...body, kHandshakeDetourKey: 'helper'}, kHandshakeDetourKey,
+      coreVersion: coreVersion);
+  return c == null ? null : _kindOf(c) ?? HandshakeConflict.profile;
 }
 
 List<Map<String, dynamic>> _registryConflicts() => ContractRegistry.I.isLoaded
@@ -167,22 +134,14 @@ List<Map<String, dynamic>> _registryConflicts() => ContractRegistry.I.isLoaded
 /// Связь реестра → причина; `null` — связь незнакома.
 HandshakeConflict? _kindOf(Map<String, dynamic> c) => switch (c['with']) {
       'detour' => HandshakeConflict.detour,
-      'vhttp' => HandshakeConflict.http2,
+      'vhttp' || 'version' => HandshakeConflict.http2,
       // Две связи с адресом: ядру старше порога и узлу без своего IPv6.
-      'server' when c['unless_set'] != null => HandshakeConflict.ownIpv6,
-      'server' => HandshakeConflict.ipv6,
-      'profile' => HandshakeConflict.profile,
+      'server' when c['max_core'] != null => HandshakeConflict.ipv6,
+      'server' => HandshakeConflict.ownIpv6,
+      // `type` — связь новой формы, которая судится всегда: нет profile.
+      'profile' || 'type' => HandshakeConflict.profile,
       _ => null,
     };
-
-/// С какой версии ядра сервер бывает и с адресом IPv6 (`max_core` связи): тело
-/// новой формы реестр сам не судит.
-String? _ipv6Since() {
-  for (final c in _registryConflicts()) {
-    if (_kindOf(c) == HandshakeConflict.ipv6) return c['max_core'] as String?;
-  }
-  return null;
-}
 
 /// Почему узел с телом [body] не примет ключ на ядре [coreVersion]; `null` —
 /// примет. Ядро на такой паре отвергло бы конфиг целиком. [hasDetour] — узел

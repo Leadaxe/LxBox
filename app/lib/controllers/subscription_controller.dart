@@ -67,6 +67,7 @@ import '../services/parser/ini_parser.dart';
 import '../services/parser/json_comments.dart';
 import '../services/parser/parse_all.dart';
 import '../services/parser/parse_env_snapshot.dart';
+import '../services/parser/pasted_links.dart';
 import '../services/parser/source_classify.dart';
 import '../services/parser/source_name.dart';
 import '../services/parser/tailscale_split.dart';
@@ -112,6 +113,13 @@ part 'subscription_controller/draft_ops.dart';
 /// узнали» и «форму узнали, но узлов не собралось» дают разные сообщения, и
 /// bool заставлял вызывающего затирать более точную ошибку общей.
 enum _JsonAdd { added, empty, notJson }
+
+/// Сервер WARP и его помощник, добавленные одной вставкой.
+typedef _LinkedWarp = ({
+  SubscriptionEntry warp,
+  SubscriptionEntry helper,
+  int node,
+});
 
 /// Имя узла WireGuard-конфига, у которого нет ни комментария-имени под
 /// `[Peer]`, ни имени файла (последнее звено цепочки имени INI).
@@ -279,6 +287,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// массива), обрезанный до узловых массивов: остальное не сохранено.
   /// Экран говорит об этом одной строкой («Only the nodes are saved…»).
   bool get lastExtrasDropped => _lastExtrasDropped;
+
+  /// Ссылки, убранные из последней вставки: серверов с такими тегами в тексте не
+  /// было. Человеку о них не говорят (решение владельца 27.12.2026), API
+  /// называет в ответе.
+  List<RemovedLink> get lastRemovedLinks => _lastRemovedLinks;
+  @override
+  List<RemovedLink> _lastRemovedLinks = const [];
   bool _lastExtrasDropped = false;
 
   /// §254 — структурный дубль [lastError]: fatal-issues последней генерации.
@@ -1314,6 +1329,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     _busy = true;
     _lastError = null;
     _lastExtrasDropped = false;
+    _lastRemovedLinks = const [];
     notifyListeners();
     // Input может быть URL подписки (с токеном), direct-link (vless://user@host),
     // JSON-outbound. Маскируем, если detect'им URL — иначе только kind.
@@ -1487,9 +1503,19 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       } else {
         // §741 — комментарии `//`, `/* */`, `#` остаются в источнике записи
         // как набраны; разбор снимает их сам (`decode` → `jsonSourceText`).
-        switch (await _addJsonNodes(trimmed, origin: origin)) {
+        final links = resolvePastedLinks(trimmed);
+        final linked = <_LinkedWarp>[];
+        _lastRemovedLinks = links.removed;
+        switch (await _addPastedJson(links, linked, origin: origin)) {
           case _JsonAdd.added:
             await _persistAdded(before);
+            for (final l in linked) {
+              final to = nodeAddressIn(
+                  l.helper.list, l.helper.list.nodes[l.node]);
+              if (to != null) {
+                await setServerHandshakeDetour(_entries.indexOf(l.warp), to);
+              }
+            }
           case _JsonAdd.empty:
             // Форму опознали, узлов не собралось — ошибку уже выставил
             // `_addJsonNodes`, и она точнее, чем «не распознано».
@@ -1504,6 +1530,57 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       _busy = false;
       notifyListeners();
     }
+  }
+
+  /// Вставленный JSON: серверы обычным путём, затем серверы WARP, чей помощник
+  /// есть в том же тексте, — их пары уходят в [linked], ссылка ставится после
+  /// записи, когда имена окончательные.
+  Future<_JsonAdd> _addPastedJson(PastedLinks links, List<_LinkedWarp> linked,
+      {required UserSource origin}) async {
+    final start = _entries.length;
+    var result = _JsonAdd.empty;
+    for (final text in links.texts) {
+      final r = await _addJsonNodes(text, origin: origin);
+      if (result != _JsonAdd.added) result = r;
+    }
+    final warps = <(SubscriptionEntry, PastedWarp)>[];
+    for (final w in links.linked) {
+      final at = _entries.length;
+      if (await _addJsonNodes(w.text, origin: origin) != _JsonAdd.added) {
+        continue;
+      }
+      result = _JsonAdd.added;
+      warps.add((_entries[at], w));
+    }
+    (SubscriptionEntry, int)? find(String tag) {
+      for (final e in _entries.skip(start)) {
+        final i = e.list.nodes.indexWhere((n) => n.tag == tag && !n.isGroup);
+        if (i >= 0) return (e, i);
+      }
+      return null;
+    }
+
+    for (final (warp, w) in warps) {
+      if (find(w.helper) == null && w.helperText != null) {
+        await _addJsonNodes(w.helperText!, origin: origin);
+      }
+      final helper = find(w.helper);
+      if (helper == null) {
+        // Помощник сам не разобрался: указывать не на кого.
+        _lastRemovedLinks = [
+          ..._lastRemovedLinks,
+          (
+            tag: warp.list.nodes.first.tag,
+            field: 'handshake_detour',
+            target: w.helper
+          ),
+        ];
+        continue;
+      }
+      linked.add((warp: warp, helper: helper.$1, node: helper.$2));
+    }
+    if (result == _JsonAdd.added) _lastError = null;
+    return result;
   }
 
   /// §368 — JSON любой из четырёх форм (одиночный outbound, массив
