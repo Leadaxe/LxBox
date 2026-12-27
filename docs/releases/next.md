@@ -30,6 +30,7 @@
 - **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
 - **Messages to the L×Box chat** come with your phone model and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
 - **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
+- **Packet size (Path MTU):** the MTU advised for MASQUE is 3 lower and never above 1408, the largest packet that HTTP/3 carries.
 - **App log:** a line when the app of a connection cannot be found because of an error.
 
 </details>
@@ -60,6 +61,7 @@
 - **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
 - **С сообщениями в чат L×Box** приходят модель телефона и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md).
 - **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
+- **Размер пакета (Path MTU):** советуемый MTU для MASQUE стал на 3 меньше и не бывает больше 1408: крупнее пакет по HTTP/3 не проходит.
 - **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
 </details>

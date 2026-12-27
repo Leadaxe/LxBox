@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 
 import '../../vpn/platform_channels.dart';
@@ -210,9 +212,10 @@ class PathMtuResult {
   /// MTU узла WireGuard / AWG: внешние IP + UDP + заголовок WG.
   int get wireguardMtu => pathMtu - (isIpv6 ? 80 : 60);
 
-  /// MTU узла MASQUE: внешние IP + UDP + [kMasqueOverhead] (51 + 28 / 48,
-  /// как `TunnelOverhead` ядра).
-  int get masqueMtu => pathMtu - kMasqueOverhead - (isIpv6 ? 48 : 28);
+  /// MTU узла MASQUE: внешние IP + UDP (28 / 48) + [kMasqueOverhead], но не
+  /// больше [kMasqueHttp3Mtu].
+  int get masqueMtu =>
+      min(pathMtu - kMasqueOverhead - (isIpv6 ? 48 : 28), kMasqueHttp3Mtu);
 
   Map<String, Object?> toJson({bool vpnRunning = false}) => {
         'target': target,
@@ -303,10 +306,13 @@ int? parsePathMtuLimit(String input) {
 const int kPathMtuSmallProbe = 84;
 const int kPathMtuTimeoutMs = 1000;
 
-/// Надбавка MASQUE внутри UDP: ядро ставит внешний
-/// `InitialPacketSize = mtu + 51` (docs/KERNEL.md, SPEC 120) — это нагрузка
-/// UDP, заголовки IP и UDP в неё не входят.
-const int kMasqueOverhead = 51;
+/// Надбавка MASQUE внутри UDP: 53 байта по документации Cloudflare (путь 1361
+/// = 1280 + 53 + 28) и 1 про запас (решение владельца 28.12.2026).
+const int kMasqueOverhead = 54;
+
+/// Больше этого HTTP/3 внутренним пакетом не несёт на любом пути: пакет QUIC
+/// не длиннее 1452 байт (`MASQUEHTTP3MTU` ядра, SPEC 196).
+const int kMasqueHttp3Mtu = 1408;
 
 /// Поиск Path MTU до [target].
 ///

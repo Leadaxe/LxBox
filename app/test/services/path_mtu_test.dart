@@ -61,7 +61,7 @@ void main() {
     expect(r.status, PathMtuStatus.ok);
     expect(r.pathMtu, 1340);
     expect(r.wireguardMtu, 1280);
-    expect(r.masqueMtu, 1261);
+    expect(r.masqueMtu, 1258);
     expect(r.nothingCut, isFalse);
     expect(r.probes.first.size, kPathMtuSmallProbe);
   });
@@ -80,6 +80,8 @@ void main() {
     final r = await findPathMtu(FakeProber(threshold: 9000, mtu: 0), 'x');
     expect(r.pathMtu, 1500);
     expect(r.atInterfaceLimit, isFalse);
+    // 1500 − 82 = 1418, но HTTP/3 несёт не больше 1408.
+    expect(r.masqueMtu, 1408);
   });
 
   group('свой предел', () {
@@ -179,7 +181,7 @@ void main() {
         FakeProber(ip: '2001:db8::1', threshold: 1400), 'h');
     expect(r.pathMtu, 1400);
     expect(r.wireguardMtu, 1320);
-    expect(r.masqueMtu, 1301);
+    expect(r.masqueMtu, 1298);
   });
 
   test('нет сети — no_network', () async {
@@ -220,7 +222,7 @@ void main() {
     expect(j['path_mtu'], 1340);
     expect(j['iface'], 'wlan0');
     expect(j['vpn_running'], true);
-    expect(j['recommend'], {'wireguard': 1280, 'masque': 1261});
+    expect(j['recommend'], {'wireguard': 1280, 'masque': 1258});
     expect((j['probes'] as List).first, {
       'size': kPathMtuSmallProbe,
       'status': 'ok',
