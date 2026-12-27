@@ -81,10 +81,12 @@
         ]
       },
       "masque": {
+        "quick_start": { "sni": "2gis.com" },
+        "recommended_sni": "2gis.com",
         "sni_pool": [
-          "www.cloudflare.com", "consumer-masque.cloudflareclient.com", "yandex.ru",
+          "2gis.com", "www.cloudflare.com", "consumer-masque.cloudflareclient.com", "yandex.ru",
           "telemost.yandex.ru", "ozon.ru", "rutube.ru", "gosuslugi.ru", "mail.ru",
-          "max.ru", "vk.ru", "2gis.com", "www.google.com", "www.microsoft.com", "www.bing.com",
+          "max.ru", "vk.ru", "www.google.com", "www.microsoft.com", "www.bing.com",
           "www.apple.com", "www.wikipedia.org", "cdn.jsdelivr.net", "aws.amazon.com",
           "deepseek.com"
         ]

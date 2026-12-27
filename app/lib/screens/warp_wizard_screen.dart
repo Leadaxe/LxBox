@@ -169,9 +169,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         if (_sni.text.trim().isEmpty) _sni.text = p.randomSni();
         // §130 — MASQUE SNI тоже предзаполняем рандомом из masque-пула (не
         // оставляем дефолт ядра): маскировка под конкретный легит-домен из
-        // старта, юзер может сменить/очистить/рерольнуть.
+        // старта, юзер может сменить/очистить/рерольнуть. У региона со своим
+        // рекомендованным именем — оно.
         if (_masqueSni.text.trim().isEmpty) {
-          _masqueSni.text = p.randomMasqueSni();
+          _masqueSni.text = p.initialMasqueSni();
         }
         // §305 — дефолтный порт = первый из набора текущего транспорта.
         _syncDefaultMasquePort(p);

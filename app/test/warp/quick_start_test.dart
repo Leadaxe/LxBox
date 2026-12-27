@@ -62,7 +62,10 @@ void main() {
               }
             } else {
               expect(first.endpoint, '162.159.198.2:443');
-              expect(first.domain, 'www.microsoft.com');
+              expect(first.domain,
+                  region == 'ru' ? '2gis.com' : 'www.microsoft.com');
+              // Одно имя не проверка: дальше идут и другие.
+              expect({for (final c in cs) c.domain}.length, greaterThan(2));
               for (final c in cs.skip(1)) {
                 expect(pool!.masqueSniPool, contains(c.domain));
                 expect(pool.masqueH2Exclude.contains(c.host) &&

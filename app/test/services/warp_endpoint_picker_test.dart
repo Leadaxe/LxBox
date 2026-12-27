@@ -101,7 +101,28 @@ void main() {
     // Регион меняет только SNI-пулы: блоки/порты/пресеты те же.
     expect(ru.endpointsPreset, p.endpointsPreset);
     expect(ru.masqueHostsPreset, p.masqueHostsPreset);
-    expect(ru.recommendedMasqueSni, p.recommendedMasqueSni);
+    // И имя, с которого начинает MASQUE; WireGuard — без изменений.
+    expect(ru.recommendedMasqueSni, '2gis.com');
+    expect(ru.masqueSniPool.first, '2gis.com');
+    expect(ru.sniPool, isNot(contains('2gis.com')));
+    expect(p.masqueSniPool, isNot(contains('2gis.com')));
+    expect(ru.recommendedMasqueHost, p.recommendedMasqueHost);
+    expect(ru.masquePortsFor('h3'), p.masquePortsFor('h3'));
+  });
+
+  test('ручной мастер: у ru первое имя — 2gis.com, без региона — случайное',
+      () async {
+    final ru = await WarpEndpointPicker.load(region: 'ru');
+    expect({for (var i = 0; i < 20; i++) ru.initialMasqueSni()}, {'2gis.com'});
+    // Кубик по-прежнему перебирает весь пул.
+    expect({for (var i = 0; i < 200; i++) ru.randomMasqueSni()}.length,
+        greaterThan(5));
+    for (final region in ['', 'us']) {
+      final p = await WarpEndpointPicker.load(region: region);
+      final seen = {for (var i = 0; i < 200; i++) p.initialMasqueSni()};
+      expect(seen.length, greaterThan(3));
+      expect(seen, isNot(contains('2gis.com')));
+    }
   });
 
   test('§425 availableRegions читает ключи loc; неизвестный регион = корень',
