@@ -301,7 +301,7 @@ class _NotificationTile extends StatelessWidget {
             child: Text(u.detailWith(getLocalText),
                 style: theme.textTheme.bodySmall),
           ),
-        ..._breakdown(context, code, subst,
+        ..._breakdown(context, code, registryFormOf(w),
             notApplied: !warning.applied,
             title: w.message(),
             extraDetail: switch (warning) {
@@ -342,6 +342,8 @@ class _NotificationGroupTile extends StatelessWidget {
         },
     ];
     final subst = mergeGroupSubstitutions(entries);
+    final texts = subst ??
+        mergeGroupSubstitutions([for (final w in entries) ?registryFormOf(w)]);
     // Текстов кода нет (реестр не синхронизирован) — заголовком остаётся
     // `message()` первой записи, как у одиночной плитки без текстов.
     final title =
@@ -383,7 +385,7 @@ class _NotificationGroupTile extends StatelessWidget {
               style: _monospace,
             ),
           ),
-        ..._breakdown(context, code, subst,
+        ..._breakdown(context, code, texts,
             notApplied: group.every((w) => !w.applied), title: title),
       ],
     );
@@ -410,13 +412,16 @@ String _groupRowText(NodeWarning w) {
 
 const _monospace = TextStyle(fontSize: 12, fontFamily: 'monospace');
 
+String _filledOr(String title, String text) =>
+    RegExp(r'\{\w+\}').hasMatch(text) ? title : text;
+
 /// Разбор кода: `What happened` / `Why it happens` / `What you can do` и
 /// ссылка `Details`. Общий у одиночной плитки и группы (§572): у группы
 /// [subst] — подстановки после [mergeGroupSubstitutions].
 ///
-/// Подстановки несёт только RegistryWarning: у рукописного класса свои
-/// поля, и текст он собрал сам. Тексты реестра для его кода при этом
-/// остаются осмысленными — они про код, а не про конкретное значение.
+/// У рукописного класса подстановки собирает [registryFormOf]. Чего класс не
+/// знает, того в тексте не показываем: вместо «что произошло» с незаполненным
+/// местом стоит его собственный текст, он же [title].
 ///
 /// §577 — [notApplied]: правило реестра не применено к авторскому телу.
 /// Текст реестра «что произошло» утверждает, что поле изменено, поэтому
@@ -451,7 +456,9 @@ List<Widget> _breakdown(
   final detail = notApplied
       ? getLocalText
           .s("The node is written by hand, so the app changed nothing in it.")
-      : registryText(code, lang, path: path, value: value, params: params);
+      : _filledOr(
+          title,
+          registryText(code, lang, path: path, value: value, params: params));
   final cause =
       registryCause(code, lang, path: path, value: value, params: params);
   final fix = registryFix(code, lang, path: path, value: value, params: params);
