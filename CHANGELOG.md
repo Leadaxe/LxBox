@@ -48,6 +48,9 @@
   without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
   показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
   То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
+- **Notifications of a server or a subscription no longer show a gap like `{target}`** in “What
+  happened”: the name, the value or the number is filled in. (RU: В уведомлениях сервера и подписки
+  в «What happened» больше нет незаполненных мест вроде `{target}`: стоит имя, значение или число.)
 - **Pasted JSON with `detour` or `handshake_detour` is always added.** If the server the link names
   is in the same text, both are added and the link is kept; if it is not, the link is dropped and
   the server is added. Such a server used to be refused, and pasting what “Copy server + detour”
