@@ -188,5 +188,44 @@ void main() {
       expect(find.byKey(const ValueKey('picker-close')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
+
+    // Проход на эмуляторе: заголовок уступал место, поле пересоздавалось,
+    // теряло фокус, и клавиатура сразу пряталась.
+    testWidgets('телефон боком: поле держит фокус, когда поднялась клавиатура',
+        (t) async {
+      t.view.physicalSize = const Size(800, 360);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(
+        home: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => showPickerWindow<String>(
+              context: ctx,
+              builder: (_) => PickerWindow(
+                  title: 'Add position',
+                  sections: _sections(),
+                  idle: const [Text('idle-marker')]),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      expect(find.text('Add position'), findsOneWidget);
+      await t.tap(field);
+      await t.pump();
+      t.view.viewInsets = const FakeViewPadding(bottom: 200);
+      await t.pumpAndSettle();
+      expect(find.text('Add position'), findsNothing);
+      expect(t.testTextInput.isVisible, isTrue);
+      expect(
+          t.state<EditableTextState>(find.byType(EditableText)).widget.focusNode
+              .hasFocus,
+          isTrue);
+      t.view.viewInsets = FakeViewPadding.zero;
+      await t.pumpAndSettle();
+      expect(find.text('Add position'), findsOneWidget);
+    });
   });
 }

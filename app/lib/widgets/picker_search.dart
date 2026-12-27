@@ -238,7 +238,9 @@ class _PickerWindowState extends State<PickerWindow> {
           mainAxisSize: _searching ? MainAxisSize.max : MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!tight) _header(context),
+            // Место заголовка остаётся в списке детей: иначе поле ниже
+            // пересоздаётся, теряет фокус, и клавиатура прячется.
+            tight ? const SizedBox.shrink() : _header(context),
             Padding(
               padding: tight
                   ? const EdgeInsets.fromLTRB(12, 4, 4, 4)
