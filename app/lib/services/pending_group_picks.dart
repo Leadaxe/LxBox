@@ -176,6 +176,11 @@ class PendingGroupPicks {
   /// прочитанное заново состояние и правит его; `false` — не писать.
   static Future<void> _edit(
       Future<bool> Function(_State s, Directory dir) change) {
+    // Проба правки на копии настроек: файл — вместе с самой правкой.
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(() => unawaited(_edit(change)));
+      return Future.value();
+    }
     final next = _drain().then((_) async {
       RandomAccessFile? lock;
       try {

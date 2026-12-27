@@ -206,6 +206,23 @@ class SubscriptionEntry extends ChangeNotifier {
 
   static String _formatAgo(DateTime dt) => relativeTime(DateTime.now(), dt);
 
+  /// Запись копии контроллера ([SubscriptionDraftOps.forkDraft]).
+  SubscriptionEntry _fork() =>
+      SubscriptionEntry(list: _list, nodeCount: nodeCount, status: status)
+        ..certCheckFailed = certCheckFailed
+        .._bodyCacheMissing = _bodyCacheMissing
+        .._budgetQuota = _budgetQuota;
+
+  void _takeFrom(SubscriptionEntry e) {
+    if (identical(_list, e._list)) return;
+    nodeCount = e.nodeCount;
+    status = e.status;
+    certCheckFailed = e.certCheckFailed;
+    _bodyCacheMissing = e._bodyCacheMissing;
+    _budgetQuota = e._budgetQuota;
+    _replaceList(e._list);
+  }
+
   void _replaceList(ServerList next) {
     _list = next;
     notifyListeners();

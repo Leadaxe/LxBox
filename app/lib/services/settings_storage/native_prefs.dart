@@ -287,8 +287,13 @@ Future<void> _mirrorAppLanguageToNative(String value) async {
 }
 
 /// §192 — зеркалить has_tun (из vpn_mode) в native. Вычисляемое, не в backup.
-Future<void> _setNativeHasTun(bool hasTun) =>
-    BoxVpnClient().setHasTun(hasTun);
+Future<void> _setNativeHasTun(bool hasTun) async {
+  if (SettingsStorage.inDraft) {
+    SettingsStorage.afterCommit(() => unawaited(_setNativeHasTun(hasTun)));
+    return;
+  }
+  await BoxVpnClient().setHasTun(hasTun);
+}
 
 Future<void> _syncHasTunToNative() async {
   final cfg = await _getVpnMode();

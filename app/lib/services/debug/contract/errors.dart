@@ -90,6 +90,28 @@ class Conflict extends DebugError {
       };
 }
 
+/// 422 — ядро не принимает конфиг с этой правкой, она не сохранена. [field] —
+/// поле запроса, если оно одно.
+class CoreRefused extends DebugError {
+  const CoreRefused(this.reason, {this.field})
+      : super(
+          'the core does not accept the config with this change: $reason. '
+          'Nothing was changed',
+          status: 422,
+          code: 'core_refused',
+        );
+
+  /// Слова ядра.
+  final String reason;
+  final String? field;
+
+  @override
+  Map<String, Object?> toJson() => {
+        ...super.toJson(),
+        'field': ?field,
+      };
+}
+
 /// 413 — тело запроса превысило `maxBodyBytes`.
 class PayloadTooLarge extends DebugError {
   PayloadTooLarge(int limit)

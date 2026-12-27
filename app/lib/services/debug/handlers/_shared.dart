@@ -315,12 +315,12 @@ NodeSpec? nodeOfRaw(String raw) => _nodesOf(raw).nodes.firstOrNull;
 }
 
 /// 031F — ворота ядра перед записью текста узла, как у Save экрана: JSON-узел
-/// уходит в конфиг дословно. Отказ ядра — 400; ядро не ответило — сохранение
+/// уходит в конфиг дословно. Отказ ядра — 422; ядро не ответило — сохранение
 /// не блокируется.
 Future<void> _requireCoreAccepts(String raw, SourceDialect dialect) async {
   final rejection = await coreRejectionOf(raw, dialect);
   if (rejection != null) {
-    throw BadRequest('raw rejected by the core: $rejection');
+    throw CoreRefused(rejection, field: 'raw');
   }
 }
 

@@ -20,6 +20,7 @@ import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
 import '../../services/core_reject/core_reject_guard.dart';
 import '../../services/node_hash.dart';
+import '../../services/settings_storage.dart';
 import '../../services/tag_resolver.dart';
 
 /// Каноническая форма тела узла для сравнения «то же тело / другое тело».
@@ -674,6 +675,11 @@ void stampStoredVerdicts(
 
 /// То же для одного узла (член папки, ручной сервер).
 void stampNodeWarnings(NodeSpec node, List<StoredWarning> stored) {
+  // Узел общий у копии настроек и у экрана: пометка — вместе с правкой.
+  if (SettingsStorage.inDraft) {
+    SettingsStorage.afterCommit(() => stampNodeWarnings(node, stored));
+    return;
+  }
   for (final w in stored) {
     final made = w.toWarning();
     node.warnings.removeWhere(
@@ -686,6 +692,10 @@ void stampNodeWarnings(NodeSpec node, List<StoredWarning> stored) {
 /// для ручного включения: хранилище уже очищено [dropVerdict], а
 /// `NodeSpec.warnings` иначе держал бы значок до следующего разбора.
 void unstampCoreRejected(NodeSpec node) {
+  if (SettingsStorage.inDraft) {
+    SettingsStorage.afterCommit(() => unstampCoreRejected(node));
+    return;
+  }
   node.warnings.removeWhere((x) =>
       x is RegistryWarning && x.code == kCoreRejectedCode && x.path == null);
 }

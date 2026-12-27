@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -7,6 +8,7 @@ import 'package:crypto/crypto.dart';
 import '../vpn/cc_channel.dart';
 import 'builder/rule_origins.dart';
 import 'config_dirty_check.dart';
+import 'settings_storage.dart';
 
 /// §771 — счёт одного правила с последнего старта ядра.
 class RuleHits {
@@ -216,6 +218,10 @@ class RuleOriginsStore {
   /// счётчиков просто не будет.
   static Future<void> save(
       Map<String, dynamic> config, RuleOrigins origins) async {
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(() => unawaited(save(config, origins)));
+      return;
+    }
     try {
       final f = await _file();
       final sha = rulesFingerprint(config);

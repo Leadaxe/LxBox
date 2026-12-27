@@ -14,6 +14,16 @@ class DebugRegistry {
   DebugRegistry._();
   static final DebugRegistry I = DebugRegistry._();
 
+  /// Тот же набор с другим контроллером источников: проба правки на копии
+  /// настроек.
+  factory DebugRegistry.withSub(
+          DebugRegistry base, SubscriptionController sub) =>
+      DebugRegistry._()
+        ..home = base.home
+        ..sub = sub
+        ..autoUpdater = base.autoUpdater
+        ..ruleSetAutoUpdater = base.ruleSetAutoUpdater;
+
   HomeController? home;
   SubscriptionController? sub;
   AutoUpdater? autoUpdater;

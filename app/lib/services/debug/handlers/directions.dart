@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../models/direction.dart';
 import '../../direction_facts.dart';
 import '../../direction_mutations.dart';
@@ -43,7 +45,14 @@ Future<DebugResponse> directionsHandler(DebugRequest req, DebugContext ctx) asyn
   // Главный экран берёт названия Направлений из своего кеша; экран Routing
   // обновляет его после правки, запись через API — здесь. Иначе новое имя и
   // «→ выбор» у вложенного Направления видны только после перезапуска.
-  if (req.method != 'GET') await ctx.home?.refreshDirectionLabels();
+  if (req.method != 'GET') {
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(
+          () => unawaited(ctx.home?.refreshDirectionLabels()));
+    } else {
+      await ctx.home?.refreshDirectionLabels();
+    }
+  }
   return res;
 }
 
