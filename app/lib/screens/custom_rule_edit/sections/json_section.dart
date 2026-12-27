@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../services/l10n/locale_controller.dart';
 import '../../../widgets/lx_code_editor.dart';
 import '../widgets/section_header.dart';
 
@@ -32,11 +33,10 @@ class JsonSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Rule body',
-          hint: 'A raw sing-box route rule as a JSON object, or an array of '
-              'rules that go into the config in a row. Each rule carries its '
-              'own action (route / route-options / reject / sniff / resolve …).',
+        SectionHeader(
+          title: getLocalText.s("Rule body"),
+          hint: getLocalText.s(
+              "A raw sing-box route rule as a JSON object, or an array of rules that go into the config in a row. Each rule carries its own action (route / route-options / reject / sniff / resolve …)."),
         ),
         const SizedBox(height: 8),
         // §614 — редактор JSON с подсветкой; высота растёт от 6 до 20

@@ -8,6 +8,119 @@
 
 ## [Unreleased]
 
+## [2.27.3] — 2026-12-27
+
+### Fixed
+
+- **WARP through a jump server (Handshake detour) works on networks where the tunnel
+  connected but sites did not open.** Core v1.15.0-lx.1-rc.14 makes a whole handshake with
+  WARP on the direct line before the move. (RU: WARP через jump-сервер (Handshake detour)
+  работает в сетях, где туннель подключался, а сайты не открывались: ядро
+  v1.15.0-lx.1-rc.14 перед переездом проводит на прямой линии целое рукопожатие с WARP.)
+- **The Debug API and the AI chat say when a subscription is taken only in part** because of
+  the node budget: `nodes_total` and `nodes_cut`. (RU: Debug API и AI-чат говорят, когда
+  из-за бюджета узлов подписка взята не целиком: `nodes_total` и `nodes_cut`.)
+- **Texts:** “1 entry dropped”, “1 day left” and other forms of one on the subscription screens;
+  the “Find & replace” tab of a folder is not cut; the text over a JSON rule is translated.
+  (RU: Тексты: английские формы единственного числа на экранах подписки; вкладка папки
+  «Найти и заменить» не обрезана; заголовок и пояснение JSON-правила переведены.)
+- **The subscription screen says why a subscription did not load**, with the line of the
+  server list, instead of “No nodes found”. An empty answer is not counted as a dropped
+  entry. (RU: Экран подписки говорит, почему подписка не загрузилась, той же строкой, что
+  список серверов, а не «Узлы не найдены». Пустой ответ не считается отброшенной записью.)
+- **A wrong setting in a chain turns off the chain, not a healthy server.** When the core
+  rejects a server because of what a chain changes in it, the app asks the core about the
+  same config without the chain. Before, the server was turned off and stayed off after
+  the chain was deleted, or the new config was not accepted at all. (RU: Из-за негодной
+  настройки в цепочке выключается цепочка, а не исправный сервер. Если ядро отвергло
+  сервер из-за того, что в нём меняет цепочка, приложение спрашивает ядро о том же конфиге
+  без неё. Раньше выключался сервер и оставался выключенным после удаления цепочки, или
+  новый конфиг не принимался совсем.)
+- **The app log names a Direction with an invalid filter** when the config is built. Such
+  a filter chooses nothing, and every server is in the Direction. (RU: Журнал приложения
+  при сборке конфига называет направление с негодным фильтром. Такой фильтр ничего не
+  отбирает, и в направлении все серверы.)
+- **The Servers list shows a group or a chain changed by the AI chat at once**, not
+  after the screen is opened again. (RU: Список серверов сразу показывает группу или
+  цепочку, изменённую AI-чатом, а не после повторного входа.)
+- **A new Direction starts with auto-selection, not with an old server.** The core
+  remembers the chosen server by name, so a Direction deleted and created again with the
+  same name took the former choice. (RU: Новое направление начинает с автовыбора, а не со
+  старого сервера. Ядро помнит выбранный сервер по имени, и направление, удалённое и
+  созданное снова с тем же именем, брало прежний выбор.)
+- **The AI chat finds a server whose name has double spaces.** (RU: AI-чат находит
+  сервер, в имени которого двойные пробелы.)
+- **WARP: a new WARP+ license key is applied** when another one was used before, and
+  the app says if Cloudflare did not accept it. Fields of WARP over MASQUE left empty
+  no longer take the values of the previous server. (RU: WARP: новый ключ лицензии
+  WARP+ применяется, если раньше был другой, и приложение говорит, когда Cloudflare его
+  не принял. Пустые поля WARP по MASQUE больше не берут значения прошлого сервера.)
+
+### Changed
+
+- **WARP over MASQUE: the name of a new server (SNI) is picked by country.** A known site of
+  the country (`2gis.com` for Russia; Belarus, Kazakhstan, China, Iran and Turkey have their
+  own), `www.apple.com` elsewhere. The manual setup starts with it, a field left empty gets
+  it too. WireGuard and the servers already added are unchanged. (RU: WARP по MASQUE: имя
+  нового сервера (SNI) подбирается по стране. Это известный сайт страны (для России
+  `2gis.com`; свои есть у Беларуси, Казахстана, Китая, Ирана и Турции), в остальных —
+  `www.apple.com`. Ручная настройка начинает с него, его же получает пустое поле. WireGuard
+  и уже добавленные серверы не изменились.)
+- **Get WARP, Auto: up to 15 tries per transport instead of 10.** MASQUE tries
+  `www.apple.com`, `www.microsoft.com`, two names of the country and `www.cloudflare.com` on
+  the recommended address, then random addresses, ports and names. (RU: Get WARP, Auto: до
+  15 попыток на транспорт вместо 10. MASQUE пробует `www.apple.com`, `www.microsoft.com`,
+  два имени страны и `www.cloudflare.com` на рекомендованном адресе, потом случайные адреса,
+  порты и имена.)
+- **Handshake detour: a switch “Warm up the direct path”** (`handshake_detour_warmup`, contract
+  1.1.277, core 1.15.0-lx.1-rc.14). On by default. An older core does not get the key. (RU:
+  Handshake detour: переключатель «Прогрев прямой линии» (`handshake_detour_warmup`,
+  контракт 1.1.277, ядро 1.15.0-lx.1-rc.14). По умолчанию включён. Ядро старше ключа не
+  получает.)
+- **WARP over MASQUE: the SNI is changed on the server screen**, from the list of Get WARP or
+  by typing; the rest of the source stays. `PATCH /nodes/{tag}` takes `sni` too. (RU: WARP по
+  MASQUE: имя SNI меняется на экране сервера, из списка Get WARP или своё; прочее в источнике
+  остаётся. `PATCH /nodes/{tag}` тоже принимает `sni`.)
+- **AI chat, your own model: a custom address works without a key.** Such requests carry no
+  `Authorization`. (RU: AI-чат, своя модель: свой адрес работает без ключа, запросы идут без
+  `Authorization`.)
+- **AI chat and Debug API: a change the core does not accept is refused at once**, with
+  the core's reason (422 `core_refused`), and is not saved. Changes the AI chat makes in a
+  row are judged and saved together. If the config was not accepted before the change
+  either, the change is saved and the old error is named. (RU: AI-чат и Debug API: правка,
+  с которой ядро не примет конфиг, сразу получает отказ с его причиной (422
+  `core_refused`) и не сохраняется. Правки, которые AI-чат делает подряд, проверяются и
+  сохраняются вместе. Если конфиг не принимался и до правки, она сохраняется, а старая
+  ошибка названа.)
+- **Handshake detour takes a Direction with Direct.** Such a WARP server used to be left
+  out of the VPN. If Direct is selected there when WARP opens, WARP exits in your country,
+  and the line under the setting says so. A Direction with Block still does not fit.
+  (RU: Handshake detour принимает направление с Direct. Раньше такой сервер WARP не
+  попадал в VPN. Если при открытии WARP там выбран Direct, он выходит в вашей стране, и
+  строка под настройкой это говорит. Направление с Block по-прежнему не годится.)
+- **The server list shows the SOCKS version:** SOCKS5, SOCKS4 or SOCKS4a instead of
+  SOCKS, on the server screen too. The filter by protocol is one for all, as before.
+  (RU: В списке серверов видна версия SOCKS: SOCKS5, SOCKS4 или SOCKS4a вместо SOCKS, на
+  экране сервера тоже. Фильтр по протоколу общий, как раньше.)
+- **The AI chat and the Debug API say at once that a Direction has no servers.** The
+  answer to a change names how many servers fit the filter and, when none does, why:
+  for example, the servers are in a folder shown as one group. (RU: AI-чат и Debug API
+  сразу узнают, что у направления нет серверов. Ответ на изменение говорит, сколько
+  серверов подошло под фильтр, а если ни одного, то почему: например, они в папке,
+  показанной одной группой.)
+- **The home screen header scrolls away with the server list when fewer than 5 rows fit
+  under it**, not fewer than 4: more servers are visible on a short screen. (RU: Шапка
+  главного экрана уезжает вместе со списком серверов, когда под ней помещается меньше 5
+  строк, а не меньше 4: на коротком экране видно больше серверов.)
+- **On the subscription screen everything above the nodes scrolls with them:** a long
+  description from the provider no longer takes the room of the list. The title and the
+  tabs stay. (RU: На экране подписки всё, что стоит над узлами, прокручивается вместе с
+  ними: длинное описание от провайдера больше не отнимает место у списка. Заголовок и
+  вкладки стоят на месте.)
+- **A long press on the version on the About screen copies it** together with where the
+  app was installed from. (RU: Долгое нажатие на версию на экране «О приложении» копирует
+  её вместе с тем, откуда установлено приложение.)
+
 ## [2.27.2] — 2026-12-26
 
 ### Added

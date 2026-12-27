@@ -120,6 +120,11 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   /// зайдя на экран — и тогда `initState` отработает снова.
   bool _autoReloadOnChange = false;
 
+  // Задача 780 — блок над узлами уезжает вместе со списком.
+  final GlobalKey _headerKey = GlobalKey(debugLabel: 'subscription-header');
+  final ScrollController _nodesScroll = ScrollController();
+  double _headerHeight = 0;
+
   // §283/§400 — per-node disable. Идентичность узла зависит от соседей по
   // источнику (уникализация тёзок), поэтому карта считается целиком на
   // список и кэшируется до его подмены.
@@ -294,6 +299,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     _probeFlushTimer = null;
     _tabCtrl.dispose();
     _nameCtrl.dispose();
+    _nodesScroll.dispose();
     super.dispose();
   }
 
@@ -896,10 +902,68 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     // 'keep' / null (dismiss) — остаёмся.
   }
 
+  /// На экране список узлов, а не надпись вместо него.
+  bool get _showsNodes => _error == null && (_nodes?.isNotEmpty ?? false);
+
+  void _scheduleKeepRows() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _keepRowsInPlace();
+      });
+
+  /// Задача 780 — уехавший блок вырос или сжался (обновление подписки):
+  /// строки на экране остаются на месте.
+  void _keepRowsInPlace() {
+    final header = _headerKey.currentContext?.findRenderObject();
+    if (header is! RenderBox || !header.hasSize) return;
+    final before = _headerHeight;
+    _headerHeight = header.size.height;
+    // Без изменения высоты не трогаем: jumpTo обрывает прокрутку пальцем.
+    if (_headerHeight == before) return;
+    if (_nodesScroll.hasClients && _nodesScroll.offset > before) {
+      _nodesScroll.jumpTo(_nodesScroll.offset + _headerHeight - before);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final entry = widget.entry;
     final theme = Theme.of(context);
+    _scheduleKeepRows();
+    // Ключ сохраняет состояние блока (раскрытое описание), когда вместо
+    // списка появляется или уходит надпись.
+    final nodesHeader = NotificationListener<SizeChangedLayoutNotification>(
+      key: _headerKey,
+      onNotification: (_) {
+        _scheduleKeepRows();
+        return true;
+      },
+      child: SizeChangedLayoutNotifier(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SubscriptionMeta(
+              entry: entry,
+              onOpenUrl: _openUrl,
+              offCount: _disabledNodes.length, // §283
+              controller: widget.controller, // §739 итер. 2
+              onOpenNodeBudget: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const AppSettingsScreen())),
+            ),
+            _buildProbeBar(theme), // §339 — Test servers
+            // §730 — учтён ли detour источника в тесте; видна всегда,
+            // когда detour задан, а не только после прогона.
+            ProbeDetourNote(
+              plan: _probeDetourPlan(),
+              padding: const EdgeInsets.fromLTRB(24, 0, 16, 6),
+            ),
+            const Divider(height: 1),
+            if (_showsNodes) NodeWarningsStrip(nodes: _nodes!),
+          ],
+        ),
+      ),
+    );
 
     return PopScope(
       canPop: false,
@@ -961,25 +1025,12 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_loading) const LinearProgressIndicator(),
-              SubscriptionMeta(
-                entry: entry,
-                onOpenUrl: _openUrl,
-                offCount: _disabledNodes.length, // §283
-                controller: widget.controller, // §739 итер. 2
-                onOpenNodeBudget: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                        builder: (_) => const AppSettingsScreen())),
-              ),
-              _buildProbeBar(theme), // §339 — Test servers
-              // §730 — учтён ли detour источника в тесте; видна всегда,
-              // когда detour задан, а не только после прогона.
-              ProbeDetourNote(
-                plan: _probeDetourPlan(),
-                padding: const EdgeInsets.fromLTRB(24, 0, 16, 6),
-              ),
-              const Divider(height: 1),
+              // Нет узлов — блоку не с чем уезжать.
+              if (!_showsNodes) nodesHeader,
               Expanded(
                 child: SubscriptionNodeList(
+                  scrollController: _nodesScroll,
+                  scrollHeader: _showsNodes ? nodesHeader : null,
                   nodes: _nodes,
                   configTagOf:
                       entry.list is SubscriptionServers ? _configTagOf : null,
@@ -1006,6 +1057,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                   tagPrefix: entry.tagPrefix,
                   // §615 — тела в кэше нет: Update вместо «No nodes found».
                   notLoaded: entry.nodesNotLoaded,
+                  emptyReason: entry.lastUpdateStatus == UpdateStatus.failed
+                      ? entry.status
+                      : null,
                   onUpdate: _refreshNow,
                   // §734 — файла на устройстве нет: выбрать заново.
                   fileMissing: entry.fileNeedsRepick,

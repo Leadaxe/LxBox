@@ -6,6 +6,7 @@ import '../../app_log.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
+import '../core_gate.dart';
 import '../handlers/action.dart';
 import '../handlers/action_params.dart' show deleteParams;
 import '../handlers/assistant.dart';
@@ -314,7 +315,8 @@ class DebugServer {
     DebugResponse resp;
     try {
       final req = await DebugRequest.from(raw, maxBodyBytes: cfg.maxBodyBytes);
-      resp = await runPipeline(req, ctx, pipeline, router.handle);
+      resp = await runPipeline(
+          req, ctx, pipeline, coreGated(router.handle));
     } on DebugError catch (e) {
       // Ошибки из DebugRequest.from (PayloadTooLarge и т.п.) — pipeline
       // ещё не начался, errorMapper не сработал. Логируем вручную чтобы

@@ -21,6 +21,7 @@ import '../models/source_replace.dart';
 import '../models/source_entry.dart';
 import '../models/ui_msg.dart';
 import '../models/subscription_meta.dart';
+import '../models/template_vars.dart';
 import '../models/tls_policy.dart';
 import '../models/tunnel_status.dart';
 import '../models/validation.dart';
@@ -50,7 +51,10 @@ import '../services/settings_storage/node_link_registry.dart';
 import '../services/tailscale_state/state_keys.dart';
 import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
-import '../services/builder/handshake_detour.dart' show takesHandshakeDetour;
+import '../services/builder/handshake_detour.dart'
+    show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
+import '../services/tailscale_network.dart' show withBodyFields;
+import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/builder/build_config.dart';
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
@@ -102,6 +106,7 @@ part 'subscription_controller/subscription_entry.dart';
 part 'subscription_controller/node_budget_ops.dart';
 part 'subscription_controller/folder_ops.dart';
 part 'subscription_controller/link_notice.dart';
+part 'subscription_controller/draft_ops.dart';
 
 /// §368 — исход добавления JSON-формы. Три состояния, а не bool: «форму не
 /// узнали» и «форму узнали, но узлов не собралось» дают разные сообщения, и
@@ -135,6 +140,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   /// §515 — контроллер прошёл `dispose()`. Проверяется в `_persist()` и после
   /// каждого `await` в долгих асинхронных проходах.
   bool _disposed = false;
+
+  /// Списки источников, с которых снята эта копия ([forkDraft]); `null` — это
+  /// настоящий контроллер.
+  List<ServerList>? _draftOf;
 
   /// §515 — «этот контроллер больше не владеет сценой»: либо его уже
   /// disposed'нули, либо Workspaces успел сменить слот. Публичный, чтобы
@@ -788,10 +797,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       WarpAccount? account =
           (reuse && !forceNew) ? await SettingsStorage.getWarpAccount() : null;
 
-      // Если есть кеш, но юзер ввёл новый license, а аккаунт ещё free —
-      // регистрируем заново, чтобы привязать (PATCH к чужой сессии хрупок).
+      // Если есть кеш, но юзер ввёл новый license (аккаунт ещё free или
+      // привязан к другому) — регистрируем заново, чтобы привязать (PATCH к
+      // чужой сессии хрупок).
       final wantsLicense = licenseKey != null && licenseKey.trim().isNotEmpty;
-      if (account != null && wantsLicense && !account.warpPlus) {
+      if (account != null &&
+          wantsLicense &&
+          (!account.warpPlus || account.license != licenseKey.trim())) {
         account = null;
       }
 
@@ -916,6 +928,13 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         idleTimeout: idleTimeout,
         keepAlive: keepAlive,
       );
+
+      // Имя не задано — пишется подобранное по стране: пустое ядро заменило бы
+      // своим.
+      if (account.sni.trim().isEmpty) {
+        final p = await WarpEndpointPicker.load();
+        account = account.copyWith(sni: p.recommendedMasqueSni);
+      }
 
       await _persistAccount(() => SettingsStorage.setMasqueAccount(account));
 
@@ -2329,6 +2348,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     notifyListeners();
   }
 
+  /// Группу или цепочку записали мимо контроллера: открытый список источников
+  /// перечитывает [sourceEntries].
+  void sourcesWritten() => notifyListeners();
+
   /// §524 — ВЕСЬ список источников в порядке `sources[]`: подписки, серверы,
   /// папки и цепочки одним рядом. Один упорядоченный список — единственный
   /// источник истины о порядке; до §524 порядок жил `List<String>` в state
@@ -2574,6 +2597,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     return null;
   }
 
+  /// То же для цепочки (контракт 1.1.274): `null` — цепочки с таким тегом нет
+  /// (её добавил миксин).
+  Future<CoreRejectNodeRef?> disableChainByCoreTag(
+      String tag, String reason) async {
+    if (!await SettingsStorage.rejectChain(tag, reason)) return null;
+    notifyListeners();
+    return CoreRejectNodeRef(sourceId: kRejectedChainSource, nodeKey: tag);
+  }
+
   /// §503 — узел из листа страховки по идентичности вердикта, не по карте
   /// текущей сборки (выключенный узел из сборки исключён).
   CoreRejectNavigationTarget? resolveCoreRejectNavigation(DisabledNode disabled) =>
@@ -2744,7 +2776,12 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         !identical(e, except) &&
         e.list is SubscriptionServers &&
         (e.list as SubscriptionServers).url == url);
-    if (!used) await HttpCache.remove(url);
+    if (used) return;
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(() => unawaited(HttpCache.remove(url)));
+      return;
+    }
+    await HttpCache.remove(url);
   }
 
   /// §652 (б) — [ensureHydrated] для всех включённых подписок без узлов.
@@ -2817,30 +2854,33 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       _lastBuildQuiet = quiet;
       // Записи этой сборки — на диск вместе с её конфигом, когда тот
       // сохранится (`saveParsedConfig`, проход без окна).
-      BuildRecordsStore.stage(
-          config,
-          BuildRecords.capture(
-            warningsByTag: _lastBuildWarningsByTag,
-            sourceCodes: _lastSourceBuildCodes,
-            tagMap: _lastTagMap,
-            groupMap: _lastGroupTagMap,
-            lists: [for (final e in _entries) e.list],
-          ));
+      final records = BuildRecords.capture(
+        warningsByTag: _lastBuildWarningsByTag,
+        sourceCodes: _lastSourceBuildCodes,
+        tagMap: _lastTagMap,
+        groupMap: _lastGroupTagMap,
+        lists: [for (final e in _entries) e.list],
+      );
+      SettingsStorage.afterCommit(
+          () => BuildRecordsStore.stage(config, records));
       // Задача 811 — ручные группы этой сборки с выбором в настройках: их
       // засеет сохранение конфига после смены слота или восстановления
       // бэкапа. Считаются только тогда.
       final groupTags = _lastGroupTagMap.keys.toList();
-      PendingGroupPicks.stageBuild(config, () => [
-            for (final g in groupTags)
-              if (storedGroupMember(g) != null) g,
-          ]);
+      SettingsStorage.afterCommit(
+          () => PendingGroupPicks.stageBuild(config, () => [
+                for (final g in groupTags)
+                  if (storedGroupMember(g) != null) g,
+              ]));
       _lastLoggedBuildProblem = null;
       // §707 итер. 9 — итоговые теги узлов с полями Taildrop: теги этой
       // сборки (с суффиксом дедупа), в зеркало boxvpn_boot.
-      unawaited(pushTaildropTags(_entries.map((e) => e.list).toList(),
-          emitted: _lastTagMap));
+      final taildropLists = [for (final e in _entries) e.list];
+      final taildropTags = _lastTagMap;
+      SettingsStorage.afterCommit(() =>
+          unawaited(pushTaildropTags(taildropLists, emitted: taildropTags)));
       // Теги автогрупп Направлений этой сборки — службе (автосмена узла).
-      unawaited(pushDirectionAutoTags());
+      SettingsStorage.afterCommit(() => unawaited(pushDirectionAutoTags()));
       if (SettingsStorage.configDirtyGeneration == generation) {
         configDirty = false;
       } else {
@@ -2853,7 +2893,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           'generation $_bornGeneration');
       return null;
     } catch (e) {
-      usageEvent(1300, split: true); // статистика: конфигурация не собралась
+      // Статистика: конфигурация не собралась. Проба правки не в счёт — за
+      // ней идёт обычная сборка.
+      if (!SettingsStorage.inDraft) usageEvent(1300, split: true);
       _lastError = humanizeError(e);
       // 797 — сбой сборки в экспортируемый лог (раньше — только снек).
       _logBuildProblemOnce(
@@ -2901,6 +2943,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<Map<NodeSpec, String>?> _prepareTailscaleState(
       String root, List<ServerList> lists) async {
     if (root.isEmpty) return null;
+    // Индекс каталогов — файл, и пустые каталоги он чистит: проба правки его
+    // не ведёт ([SubscriptionController.draftConfigIsFinal]).
+    if (SettingsStorage.inDraft) return null;
     try {
       final m = await WorkspaceStore.I.readManifest();
       return await TailscaleStateStore.I.prepareForBuild(
@@ -2924,6 +2969,11 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     Map<NodeSpec, NodeSpec> renamed,
   ) async {
     if (!hasTailscaleNodes(before) && !hasTailscaleNodes(after)) return;
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(
+          () => unawaited(_relinkTailscaleState(before, after, renamed)));
+      return;
+    }
     final root = await _tailscaleStateRoot();
     if (root.isEmpty) return;
     try {
@@ -2984,8 +3034,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // множества тегов уходят в зеркало сразу (без пересборки).
     await _persist(keepDirtyFlag: !flag.inConfig);
     if (!flag.inConfig) {
-      await pushTaildropTags(_entries.map((e) => e.list).toList(),
-          emitted: _lastTagMap);
+      final lists = [for (final e in _entries) e.list];
+      final tags = _lastTagMap;
+      if (SettingsStorage.inDraft) {
+        SettingsStorage.afterCommit(
+            () => unawaited(pushTaildropTags(lists, emitted: tags)));
+      } else {
+        await pushTaildropTags(lists, emitted: tags);
+      }
     }
     notifyListeners();
     return null;
@@ -3299,7 +3355,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           // ответ объясняет себя там же, где и удачный (узлы остаются от
           // прошлого, кэш тела не перезаписан — после перезапуска сводку
           // восстановит разбор кэша).
-          dropped: summaryDropped(result.dropped),
+          // Пустое тело — не отброшенная запись.
+          dropped: hint == kEmptyResponseHint
+              ? const []
+              : summaryDropped(result.dropped),
         ));
         try {
           // §331 (ревью) — keepDirtyFlag: фейл-статус — метаданные, состав
@@ -3675,6 +3734,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   ///
   /// Имя занято другим своим сервером, папкой или корнем — запись не
   /// пишется, возвращается [ServerNameTaken] (NODE_LINK §3).
+  @override
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect}) async {
     if (index < 0 || index >= _entries.length) {
@@ -3826,7 +3886,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   Future<void> _persist({bool keepDirtyFlag = false}) async {
     if (_usageFirstOrigin case final o? when _entries.isNotEmpty) {
       _usageFirstOrigin = null;
-      usageFirstServer(o);
+      SettingsStorage.afterCommit(() => usageFirstServer(o));
     }
     if (stale) {
       AppLog.I.warning('workspaces: persist skipped — controller from '
@@ -3838,8 +3898,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     if (!keepDirtyFlag) configDirty = true;
     await SettingsStorage.saveServerLists(_entries.map((e) => e.list).toList());
     // Бюджет узлов — запись источников могла сменить доли (включение
-    // подписки, ручные серверы, члены папок, новый размер выдачи).
-    _scheduleNodeBudgetRebalance();
+    // подписки, ручные серверы, члены папок, новый размер выдачи). Проба
+    // правки его не считает: это сделает [adoptDraft].
+    if (!SettingsStorage.inDraft) _scheduleNodeBudgetRebalance();
   }
 
   /// §248 — ресинк in-memory `_entries` после storage-heal detour-ссылок

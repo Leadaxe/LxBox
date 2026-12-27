@@ -7,15 +7,15 @@ import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
 
-/// Request limit of `POST /warp/quick` (two registrations plus up to 10 test
+/// Request limit of `POST /warp/quick` (two registrations plus up to 15 test
 /// rounds of [kQuickProbeTimeoutMs]).
-const kWarpQuickRequestTimeout = Duration(seconds: 180);
+const kWarpQuickRequestTimeout = Duration(seconds: 240);
 
 /// Folder of the last `POST /warp/quick` run (in memory) — `retry` adds there.
 String? _lastFolderId;
 
 /// `POST /warp/quick` — the WARP quick start headless (the `Auto` tab of the
-/// Get WARP wizard): registrations (cache first), 10 candidates per
+/// Get WARP wizard): registrations (cache first), 15 candidates per
 /// transport tested in order, kept nodes into a new folder `WARP`. Does not
 /// start the VPN. Synchronous: answers with the final state.
 ///
@@ -67,7 +67,20 @@ Future<DebugResponse> warpQuickHandler(
   _lastFolderId = flow.folderId;
   final blocked = state.outcome == QuickOutcomeKind.vpnRunning ||
       state.outcome == QuickOutcomeKind.otherVpn;
-  final json = {'ok': !blocked, ...state.toJson()};
+  // Направление видит папку по имени группы, а не её серверы.
+  final folder = sub.entries.where((e) => e.id == flow.folderId).firstOrNull;
+  final group = folder?.list.replace?.tag;
+  final json = {
+    'ok': !blocked,
+    ...state.toJson(),
+    if (folder != null) 'folder_id': folder.id,
+    if (folder != null && group != null) ...{
+      'shown_as_group': group,
+      'note': 'Directions see this folder as one server, the group "$group": '
+          'use that name in node_filter. To choose its servers one by one: '
+          'PATCH /subs/${folder.id} {"replace": null}',
+    },
+  };
   if (blocked) {
     return JsonResponse(json, status: 409);
   }

@@ -243,14 +243,14 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
-POST /warp/quick                               (transport, SNI, address and port of a WARP over MASQUE server: PATCH
-                                                 its raw, see /folders/{id}/members/{idx})
+POST /warp/quick                               (transport, address and port of a WARP over MASQUE server: PATCH
+                                                 its raw, see /folders/{id}/members/{idx}; SNI: PATCH /nodes/{tag})
                                                  WARP quick start headless (the Auto tab of Get WARP): registrations
-                                                  (saved accounts reused), 10 candidates per transport tested one after
+                                                  (saved accounts reused), 15 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to a NEW folder WARP (WARP 2… if taken; auto-select view).
                                                   VPN is not started; VPN on → 409, outcome vpn_running. Sync, up to
-                                                  ~3 min. Body (all optional):
+                                                  ~4 min. Body (all optional):
                                                   {"retry":"awg|masque",     // Try again for one transport, into the
                                                                              // folder of the last run
                                                    "url":"https://1.1.1.1/cdn-cgi/trace","timeout_ms":8000}
@@ -258,7 +258,9 @@ POST /warp/quick                               (transport, SNI, address and port
                                                   diagnosis?,attempt?}], transports:[{name,registered,tested:[{index,
                                                   endpoint,domain,result:answered|silent|error,delay_ms?,message?}],
                                                   kept,kept_tag?,summary}], outcome:ready|partly_ready|no_working_server|
-                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?}
+                                                  could_not_register|vpn_running|failed, outcome_text, folder?, bypassed?,
+                                                 folder_id?, shown_as_group?, note?}. shown_as_group: Directions see the
+                                                 folder as one server with that name, not the servers inside
 
 === Rules CRUD (custom routing rules, spec 030) ===
 
@@ -267,6 +269,12 @@ GET    /rules/{id}                             Single rule
 POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, kind=inline|srs|preset|json
                                                  Match fields and "outbound" go at the top level:
                                                  {"name":"Ads","domain_suffixes":["ads.example.com"],"outbound":"reject"}
+                                                 All match fields (inline, srs): domains, domain_suffixes,
+                                                 domain_keywords, domain_regexes, ip_cidrs, ip_is_private, ports,
+                                                 port_ranges ("1000:2000"), packages, package_regexes, protocols,
+                                                 network ["tcp"|"udp"], network_type ["wifi"|"cellular"|"ethernet"|
+                                                 "other"], network_is_expensive, wifi_ssids, wifi_bssids, inbounds,
+                                                 source_ip_cidrs, source_ip_is_private, srs_urls. Lists are arrays.
                                                  "body" is only for condition groups and "not": sing-box conditions,
                                                  {"type":"logical","mode":"and"|"or","rules":[...]}, "invert":true on
                                                  any of them, rule sets in "refs":["https://….srs"]. It holds ALL the
@@ -304,6 +312,14 @@ POST   /rules/move                             Body: {"id":"<uuid>","after":"<uu
 
 `?rebuild=true` on any write method → automatically triggers rebuild-config.
 
+A change the core does not accept is not saved: 422 {error:{code:core_refused,
+message:<the core's words>}, field?}. Not asked: deleting, switching off,
+reordering, loading subscriptions, restoring a backup. Saved all the same, with
+a note in the answer: core_error_before (the config was not accepted before the
+change either), core_check (the core did not answer in 10 s), core_rejected
+(some of the servers added or switched on are refused: they are saved switched
+off, {tag, reason} each).
+
 === Subscriptions CRUD (user servers + subscriptions) ===
 
 GET    /subs[?reveal=true]                     alias /state/subs. reveal=true → unmasked URLs
@@ -328,6 +344,9 @@ POST   /subs[?rebuild=true]                    Create. Body {"input":"<url|URI|W
                                                  → 201 {id, kind, tags, nodes_count, last_update_status, problem?}
                                                  (one entry) or {ids, count, tags}. 201 only means the address is
                                                  saved: check nodes_count. problem says why there are no servers;
+                                                 nodes_total and nodes_cut: the provider sent more than the app
+                                                 took (node budget) and why — tell the person. Same in GET /subs,
+                                                 GET /subs/{id} and after a refresh with wait;
                                                  GET /subs/{id} has it too. A rule set (.srs) is not a subscription,
                                                  use POST /rules with srs_url. tags = final
                                                  config tags of the created nodes. An impair outbound keeps its tag as written.
@@ -346,7 +365,7 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  changed body lifts a core_reject verdict and turns the node
                                                  back on (an explicit enabled in the same body wins). Read it
                                                  with GET /subs/{id}?reveal=true, edit, send back. Empty,
-                                                 unparsable, several nodes, or refused by the core → 400, the
+                                                 unparsable, several nodes → 400, refused by the core → 422, the
                                                  old node stays. Another node type (vless → trojan) → 409
                                                  unless "force": true is in the body. A name another own
                                                  server, direction, chain or group has → 409 with a free
@@ -395,6 +414,8 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  {user_agent,send_hwid,hwid,device_os,ver_os,device_model}.
                                                  So {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables
                                                  HWID for this subscription only, leaving globals untouched.
+                                                 update_interval_hours: 0 = as the subscription itself says (24 if
+                                                 it says nothing), a number of hours = own interval, -1 = never.
                                                  tls = TLS overrides {fragment,record_fragment,fallback_delay,
                                                  mixed_case_sni}: source level for a subscription or folder,
                                                  node level for a standalone server. A missing key keeps the
@@ -452,18 +473,36 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  400). Subscription node → 409 (detour is per subscription:
                                                  PATCH /subs/{id} override_detour). No node → 404.
                                                  → {ok, tag, entry_id, kind, detour}.
-                                                 Or {"handshake_detour": same forms} — one of the two fields per
+                                                 Or {"handshake_detour": same forms} — one field per
                                                  request. Only for Cloudflare WARP over MASQUE (POST /warp/quick
                                                  makes one): WARP opens through that server or group, then its
                                                  traffic goes directly, and sites see that server's country. The
                                                  value: a server, a Direction or a group of servers; a server of a
                                                  folder or a subscription is {folder_id, tag}. 400 with the reason:
                                                  not WARP MASQUE, HTTP/2, a detour of its own or of its folder, a
-                                                 loop, no such server, a chain, a Direction with include_direct or
-                                                 include_block. A subscription node → 409 (copy it first).
+                                                 loop, no such server, a chain, a Direction with include_block. A
+                                                 Direction where no server fits is saved with a warning: the build
+                                                 leaves WARP out. A Direction with include_direct is fine: opened
+                                                 while Direct is selected in it, WARP exits in the country of the
+                                                 phone; the answer says direct_selected: true with a note (absent =
+                                                 not known, the VPN is off). A new choice in a Direction or a group
+                                                 acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
                                                  "handshake_detour" inside the server text (raw, input) is not
                                                  used: raw → 400, a new server → "handshake_detour_note".
-                                                 → {ok, tag, entry_id, kind, handshake_detour}.
+                                                 → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
+                                                 note?, warning?}.
+                                                 Or {"handshake_detour_warmup": true|false}, default true, only
+                                                 for WARP over MASQUE: before WARP moves from the handshake detour
+                                                 to the direct path, it makes a connection over that path. When
+                                                 WARP is connected through a handshake detour but sites do not
+                                                 open, switch this; next, change "sni" to the name WARP opens
+                                                 with without the detour. Without a
+                                                 handshake detour the key does nothing. /subs and /folders show
+                                                 it next to handshake_detour. A core older than 1.15.0-lx.1-rc.14
+                                                 does not get the key.
+                                                 Or {"sni": "<domain>"|null}: the SNI of a WARP over MASQUE
+                                                 server; the rest of its text stays. null = the name of the core,
+                                                 www.cloudflare.com. Acts the next time WARP opens.
 
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
@@ -491,6 +530,9 @@ other → 500; the code is the first word of error.message. App routing changes 
 === Directions CRUD (routing directions) ===
 
 GET    /directions                               List directions (storage shape, snake_case) + read-only facts:
+                                                 (POST, and PATCH of node_filter, also answer servers_match = how
+                                                 many servers fit by the present settings, before a build, and
+                                                 warning with the reason when none does)
                                                  exit_count, exits (tags, up to 50; up to 1000 for one
                                                  direction) and exits_from: core = the running core, config =
                                                  the last built config (VPN off); null = not known: the
@@ -742,7 +784,7 @@ PATCH  /folders/{id}/members/{idx}[?rebuild=true]
                                                  of this folder, strategy as in /groups. The whole body is checked
                                                  first: any refusal → nothing is changed.
                                                  raw = one node, checked as in PATCH /subs/{id}: empty,
-                                                 unparsable, several nodes or refused by the core → 400;
+                                                 unparsable, several nodes → 400, refused by the core → 422;
                                                  another node type → 409 unless "force": true is in the
                                                  body; a taken name → 409 with "suggested";
                                                  "raw_extras_dropped" the same. raw for an auto node
@@ -859,7 +901,8 @@ GET /files/oom?name=<n>[&file=<f>]             File of an OOM snapshot; default 
 
 System-wide (inclusive observer — Live tab in Statistics):
 POST   /profiler/live/start                    startGlobalRecording — subscribes to core connections +
-                                                 DNS streams. Idempotent.
+                                                 DNS streams. Idempotent. It does not stop by itself: call
+                                                 /profiler/live/stop when the check is over.
 POST   /profiler/live/stop                     stopGlobalRecording. Idempotent.
 GET    /profiler/live/state                    {recording, started_at, buffer_count, unattributed_count, banner_active}.
 GET    /profiler/live?seconds=60               Snapshot of the global rolling buffer for the window (default 60s).
@@ -922,7 +965,8 @@ POST /diagnostics/url-check                    Body {url, app?, depth?, fresh?, 
                                                  connection) | dns (which DNS server answered and what). app = package
                                                  whose traffic it imitates; url may be host:port or IP:port; udp = the route
                                                  of UDP (calls, games), depth route or dns only; fresh = past the DNS cache; exit = a node or
-                                                 group tag instead of the rules (depth full only). 409 VPN off
+                                                 group tag instead of the rules: depth full only, WITHOUT app and
+                                                 fresh, else 400. 409 VPN off
 POST /diagnostics/route                        Body {url, app?, udp?}: where it would go and by which rule, the site is not
                                                  opened → {outcome: ok|failed|vpn_off, dns, rule {index: place in the core
                                                  config, not in GET /rules; text, action, final: no rule matched}, route
@@ -1105,9 +1149,10 @@ GET|PUT /settings/vpn/allow_bypass              VpnService.Builder.allowBypass()
                                                  Effect at next establish() — reload VPN.
 GET|PUT /settings/vpn/keep_on_exit              keep VPN running when app closed. body {"enabled":bool}.
 GET|PUT /settings/vpn/background_mode           foreground-service tunnel sleep mode.
-                                                 body {"mode":"never|lazy|always"}.
-                                                 never (default) — always-on; lazy — pause in deep Doze;
-                                                 always — pause on screen-off. Effect at next VPN connect.
+                                                 body {"mode":"never|lazy|always"} = when the tunnel sleeps.
+                                                 never (default) — it never sleeps, the VPN always works;
+                                                 lazy — pause in deep Doze; always — pause on every screen-off.
+                                                 Effect at next VPN connect.
 POST   /settings/rebuild-config                Alias /action/rebuild-config
 
 === Backup ===
@@ -1272,7 +1317,7 @@ const Map<String, dynamic> _capabilityJson = {
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
-    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 10 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~3 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
+    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~4 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
@@ -1285,7 +1330,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/subs', 'params': {'reveal': 'true|false (default false → URLs masked)'}, 'description': 'Alias /state/subs'},
     {'method': 'GET', 'path': '/subs/{id}', 'params': {'reveal': 'true|false', 'warnings': 'true|false (default false)'}, 'description': 'Single entry. warnings=true (feature 478): adds origin_kind, source_kind and per-node PARSE warnings under `warnings` — {tag: [{code, severity, path, value, params, title_en, text_en}]}, pinned English; every node present, empty list when none. code/path/value/title_en are null for app-local warnings; text_en is always there. Off by default — on 500 nodes it is dead weight.'},
     {'method': 'POST', 'path': '/subs', 'params': {'rebuild': 'true|false'}, 'body': '{"input":"<url|URI|WG-conf|JSON-outbounds>"}', 'description': 'Create via parser pipeline (JSON may create several entries) → 201 {id, kind, tags} or {ids, count, tags}; tags = final config tags. Rejected input → 400 with top-level dropped[] (parse reasons), nothing created'},
-    {'method': 'PATCH', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,name,url,tag_prefix,update_interval_hours,override_detour,register_detour_servers,register_detour_in_auto,use_detour_servers,replace_detour_chain,detour_only_missing,on_update_action,import_rules_enabled,identity,tls}; force:true lets raw change the node type', 'description': 'Update an entry. The whole body is checked first: a bad field → 400, nothing changed. raw (UserServer only) = the node\'s own text as a string: link, WireGuard .conf, sing-box/Xray JSON; saved the same way as the Source tab of the node: id, position, enabled, override_detour, tls stay, a new tag renames the node and links to it follow; a changed body lifts a core_reject verdict and turns the node back on unless enabled is sent too. Read it with GET /subs/{id}?reveal=true, edit, send back. Empty, unparsable, several nodes or refused by the core → 400, the old node stays; another node type (vless → trojan) → 409 unless "force": true is in the body; a name another own server, direction, chain or group has → 409 with a free one in "suggested"; folder (use PATCH /folders/{id}/members/{idx}) or subscription → 409. Document parts other than outbounds/endpoints are not kept → "raw_extras_dropped": true. raw is returned only with reveal=true. tls (§636) = {fragment,record_fragment,fallback_delay,mixed_case_sni}: missing key keeps the field, null resets it to inherit (node → source → global); a bad fallback_delay → 400. Source level for a subscription/folder, node level for a standalone server. url is SubscriptionServers-only (no-op for UserServer). override_detour = node link {folder_id?, tag} (null clears; a string is read as {tag}). on_update_action: rebuild|reload|none. identity is a tristate: omit = keep, null = Default (global identity), object = Custom. The object patches the snapshot (initialised from globals on switch to Custom): {user_agent,send_hwid,hwid,device_os,ver_os,device_model} — so {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables HWID for this subscription only, leaving globals untouched.'},
+    {'method': 'PATCH', 'path': '/subs/{id}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,name,url,tag_prefix,update_interval_hours,override_detour,register_detour_servers,register_detour_in_auto,use_detour_servers,replace_detour_chain,detour_only_missing,on_update_action,import_rules_enabled,identity,tls}; force:true lets raw change the node type', 'description': 'Update an entry. The whole body is checked first: a bad field → 400, nothing changed. raw (UserServer only) = the node\'s own text as a string: link, WireGuard .conf, sing-box/Xray JSON; saved the same way as the Source tab of the node: id, position, enabled, override_detour, tls stay, a new tag renames the node and links to it follow; a changed body lifts a core_reject verdict and turns the node back on unless enabled is sent too. Read it with GET /subs/{id}?reveal=true, edit, send back. Empty, unparsable, several nodes → 400, refused by the core → 422, the old node stays; another node type (vless → trojan) → 409 unless "force": true is in the body; a name another own server, direction, chain or group has → 409 with a free one in "suggested"; folder (use PATCH /folders/{id}/members/{idx}) or subscription → 409. Document parts other than outbounds/endpoints are not kept → "raw_extras_dropped": true. raw is returned only with reveal=true. tls (§636) = {fragment,record_fragment,fallback_delay,mixed_case_sni}: missing key keeps the field, null resets it to inherit (node → source → global); a bad fallback_delay → 400. Source level for a subscription/folder, node level for a standalone server. url is SubscriptionServers-only (no-op for UserServer). override_detour = node link {folder_id?, tag} (null clears; a string is read as {tag}). on_update_action: rebuild|reload|none. identity is a tristate: omit = keep, null = Default (global identity), object = Custom. The object patches the snapshot (initialised from globals on switch to Custom): {user_agent,send_hwid,hwid,device_os,ver_os,device_model} — so {"identity":{"send_hwid":true,"hwid":"<uuid>"}} enables HWID for this subscription only, leaving globals untouched.'},
     {'method': 'DELETE', 'path': '/subs/{id}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove entry. A server used by rules, route_final or DNS servers needs target (direct-out, enabled Directions, vpn-1; other → 400); without it → 409 with the references in "conflicts", nothing deleted.'},
     {'method': 'POST', 'path': '/subs/{id}/refresh', 'params': {'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscription again (SubscriptionServers only). Without wait the answer comes BEFORE it is loaded: a rebuild right after takes the previous servers. With wait — after loading and parsing: {last_update_status,last_update_at,nodes_count,changed}; not loaded → 502, not in time → 504 still_loading. The config is not rebuilt: POST /action/rebuild-config, then reload-vpn'},
     {'method': 'POST', 'path': '/subs/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids)'},
@@ -1299,7 +1344,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"sni": "<domain>"|null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
@@ -1352,7 +1397,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/folders/{id}/copy', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'optional {"name":"...","tag_prefix":"..."}', 'description': 'Copy a folder with its servers, as Duplicate in the app: the next row, disabled, name and tag prefix "X #2" by default → 201 the new folder + from'},
     {'method': 'DELETE', 'path': '/folders/{id}', 'params': {'keep_servers': 'true|false (default false)', 'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Delete folder. keep_servers=true → members become standalone single servers in place; auto nodes are deleted either way. Rules, route_final and DNS servers on deleted servers move to target (direct-out, enabled Directions, vpn-1; other → 400), see "healed"; in use and no target → 409, as in DELETE /subs/{id}.'},
     {'method': 'POST', 'path': '/folders/{id}/members', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'exactly one of {"input":"<uri|WG-ini|JSON>","name_fallback"?} (paste) or {"url":"..."} (one-shot snapshot)', 'description': 'Add members. Snapshot: fetch → static members, URL not stored.'},
-    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls,allow_local,allow_lan,allow_gateway,own_routes,skip_tailscale_presets}, an auto node: {tag,group}; force:true lets raw change the node type', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw = one node, checked as in PATCH /subs/{id}: empty, unparsable, several nodes or refused by the core → 400; another node type → 409 unless "force": true is in the body; a taken name → 409 with "suggested"; "raw_extras_dropped" the same; raw for an auto node → 409 always (DELETE it and POST the server); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
+    {'method': 'PATCH', 'path': '/folders/{id}/members/{idx}', 'params': {'rebuild': 'true|false', 'reveal': 'true|false'}, 'body': 'Any subset: {raw,enabled,detour,tls,allow_local,allow_lan,allow_gateway,own_routes,skip_tailscale_presets}, an auto node: {tag,group}; force:true lets raw change the node type', 'description': 'Edit member. tls = node-level TLS overrides (same rules as PATCH /subs/{id}). The whole body is checked first: any refusal → nothing is changed. raw = one node, checked as in PATCH /subs/{id}: empty, unparsable, several nodes → 400, refused by the core → 422; another node type → 409 unless "force": true is in the body; a taken name → 409 with "suggested"; "raw_extras_dropped" the same; raw for an auto node → 409 always (DELETE it and POST the server); detour = personal member detour, node link {folder_id?, tag} (null clears; a string is read as a sibling raw tag or a root {tag}).'},
     {'method': 'DELETE', 'path': '/folders/{id}/members/{idx}', 'params': {'target': 'replacement target', 'rebuild': 'true|false'}, 'description': 'Remove member; rules, route_final and DNS servers on it move to target, see "healed"; in use and no target → 409 (indexes shift — use the returned folder snapshot)'},
     {'method': 'POST', 'path': '/folders/{id}/members/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[old indexes in new order]}', 'description': 'Reorder members (full permutation required)'},
     {'method': 'POST', 'path': '/folders/{id}/members/{idx}/ungroup', 'params': {'rebuild': 'true|false'}, 'description': 'Member → standalone single server after the folder (personal detour → override_detour); 409 for an auto node'},
@@ -1411,7 +1456,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/taildrop/service-files', 'params': {'reveal': 'true|false'}, 'description': 'Service-file counters since process start; last executed command {kind,at,sha256}, value with reveal'},
     // Diagnostics screen
     {'method': 'GET', 'path': '/diagnostics/targets', 'description': 'Ready-made addresses of the Diagnostics screen'},
-    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only). 409 VPN off'},
+    {'method': 'POST', 'path': '/diagnostics/url-check', 'body': '{url, app?, depth?: full|connect|route|dns, fresh?, udp?: bool (route|dns only), headers?: {Name: value}, exit?, max_bytes?: 0..65536}', 'description': 'How one address goes through the running core: stages with the matched rule, DNS answers, exit, errors; findings; the reply. depth route = which rule and exit without a connection, dns = which server answered. app = package to imitate. exit = node or group tag past the rules (depth full only; with app or fresh → 400). 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/route', 'body': '{url, app?: package, udp?: bool}', 'description': 'Where the address would go and by which rule, without opening it. First choice for «why does it go past the VPN / through that server»; does it open at all — url-check. → {outcome: ok|failed|vpn_off, dns, rule{index: place in the core config, not in GET /rules; text, action, final: no rule matched}, route{direction,exit,direct,blocked}, path, rule_set: the set that matched, rule_sets: all sets that hold it, findings}. Asks DNS as an app does'},
     {'method': 'POST', 'path': '/diagnostics/stun', 'body': '{server?: host:port, exit?}', 'description': 'UDP check and NAT type → {external_addr,latency_ms,nat_mapping,nat_filtering,verdict,stages}; ≤30 s. 409 VPN off'},
     {'method': 'POST', 'path': '/diagnostics/network-quality', 'body': '{config?: https URL, exit?}', 'description': 'Speed and latency under load (RPM); ~20 s, tens of MB of traffic. 409 VPN off'},

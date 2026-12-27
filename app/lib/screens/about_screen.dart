@@ -58,6 +58,10 @@ class AboutScreen extends StatelessWidget {
         if (context.mounted) _showDonateDialog(context);
       });
     }
+    // l10n-exempt: version literal, no translatable words
+    final version = 'v${VersionInfo.I.version}';
+    final installedFrom = getLocalText.s(
+        "Installed from %s", InstallSourceResolver.current.label);
     return Scaffold(
       appBar: AppBar(title: Text(getLocalText.s("About"))),
       body: ListView(
@@ -83,22 +87,31 @@ class AboutScreen extends StatelessWidget {
                       ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  // l10n-exempt: version literal, no translatable words
-                  'v${VersionInfo.I.version}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: cs.onSurfaceVariant,
+                // Долгое нажатие копирует версию с каналом установки: в
+                // жалобе нужны оба.
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onLongPress: () =>
+                      _copyToClipboard(context, '$version · $installedFrom'),
+                  child: Column(
+                    children: [
+                      Text(
+                        version,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
                       ),
-                ),
-                const SizedBox(height: 2),
-                // §390 — канал установки. Полезен в багрепортах: от него
-                // зависят и подпись APK, и адрес обновления.
-                Text(
-                  getLocalText.s(
-                      "Installed from %s", InstallSourceResolver.current.label),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
+                      const SizedBox(height: 2),
+                      // §390 — канал установки. Полезен в багрепортах: от него
+                      // зависят и подпись APK, и адрес обновления.
+                      Text(
+                        installedFrom,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
                       ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../controllers/subscription_controller.dart';
+import '../widgets/masque_sni_field.dart';
 import '../widgets/ui_helpers.dart';
 import '../services/warp/masquerade_params.dart';
 import '../services/warp/warp_account.dart';
@@ -167,11 +168,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         // SNI при открытии — конкретный случайный домен (не «Random»); юзер
         // может выбрать другой/вписать свой или рерольнуть кубиком.
         if (_sni.text.trim().isEmpty) _sni.text = p.randomSni();
-        // §130 — MASQUE SNI тоже предзаполняем рандомом из masque-пула (не
-        // оставляем дефолт ядра): маскировка под конкретный легит-домен из
-        // старта, юзер может сменить/очистить/рерольнуть.
+        // MASQUE SNI — имя, подобранное по стране; юзер может сменить,
+        // очистить или бросить кубик.
         if (_masqueSni.text.trim().isEmpty) {
-          _masqueSni.text = p.randomMasqueSni();
+          _masqueSni.text = p.recommendedMasqueSni;
         }
         // §305 — дефолтный порт = первый из набора текущего транспорта.
         _syncDefaultMasquePort(p);
@@ -201,14 +201,6 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     final sni = _picker?.randomSni();
     if (sni != null && sni.isNotEmpty) {
       setState(() => _sni.text = sni);
-    }
-  }
-
-  /// §130 — кубик 🎲 у MASQUE SNI: случайный домен из MASQUE-пула в поле.
-  void _fillRandomMasqueSni() {
-    final sni = _picker?.randomMasqueSni();
-    if (sni != null && sni.isNotEmpty) {
-      setState(() => _masqueSni.text = sni);
     }
   }
 
@@ -469,7 +461,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
       if (!mounted) return;
       showSnack(account.warpPlus
           ? getLocalText.s("Added WARP+ node")
-          : getLocalText.s("Added WARP node"));
+          : _license.text.trim().isEmpty
+              ? getLocalText.s("Added WARP node")
+              : getLocalText.s(
+                  "Added WARP node without WARP+: Cloudflare did not accept the license key"));
       Navigator.of(context).pop();
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -482,9 +477,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     final ip = _masqueIp.text.trim();
     final account = await widget.subController.addMasque(
       vhttp: _masqueNetwork,
-      sni: sni.isEmpty ? null : sni,
-      idleTimeout: _durationOrNull(_masqueIdle.text, 'm'),
-      keepAlive: _durationOrNull(_masqueKeepAlive.text, 's'),
+      // Пустое поле — «не задано», а не «как в прошлый раз».
+      sni: sni,
+      idleTimeout: _durationOrNull(_masqueIdle.text, 'm') ?? '',
+      keepAlive: _durationOrNull(_masqueKeepAlive.text, 's') ?? '',
       // §305 — ручной override endpoint. Пусто → сервер из регистрации.
       server: ip.isEmpty ? null : ip,
       port: int.tryParse(_masquePort.text.trim()),
@@ -737,39 +733,16 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                       ),
                       const SizedBox(height: 12),
                       _label('SNI'),
-                      // combo-box: пункты из sni_pool + свободный ввод. Пусто →
-                      // дефолт ядра (www.cloudflare.com, с lx.25-rc.4); он же
-                      // помечен recommended (§638: с родным
-                      // consumer-masque.cloudflareclient.com h3 не встаёт на
-                      // RU-каналах, §393). Родной домен остаётся в пуле — DPI
-                      // умеет резать по несовпадению SNI с блоком (§143), так
-                      // что он перебирается наравне, включая кубик.
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                            child: LayoutBuilder(
-                              builder: (ctx, c) => DropdownMenu<String>(
-                                controller: _masqueSni,
-                                enabled: !_busy,
-                                width: c.maxWidth,
-                                requestFocusOnTap: true,
-                                menuHeight: 280,
-                                hintText: getLocalText.s("Leave empty for the default SNI"),
-                                dropdownMenuEntries: [
-                                  for (final s in _masqueSniPool)
-                                    _presetEntry(s,
-                                        _picker?.recommendedMasqueSni ?? ''),
-                                ],
-                              ),
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.casino_outlined),
-                            tooltip: getLocalText.s("Pick another random domain"),
-                            onPressed: _busy ? null : _fillRandomMasqueSni,
-                          ),
-                        ],
+                      // combo-box: пункты из sni_pool + свободный ввод. Пустое
+                      // поле — то же рекомендованное имя: `addMasque` пишет его
+                      // в узел сам. Имена Cloudflare в пуле последние.
+                      MasqueSniField(
+                        controller: _masqueSni,
+                        enabled: !_busy,
+                        pool: _masqueSniPool,
+                        recommended: _picker?.recommendedMasqueSni ?? '',
+                        hint: getLocalText.s("Leave empty for the default SNI"),
+                        random: () => _picker?.randomMasqueSni() ?? '',
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -1072,20 +1045,4 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
               const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         ),
       );
-}
-
-/// §424 — пункт combobox-пресетов визарда WARP. `label` ВСЕГДА равен чистому
-/// значению: [DropdownMenu] при выборе пункта пишет в контроллер именно
-/// `entry.label`, и любая пометка в нём утекала бы в конфиг
-/// (`"server_name": "consumer-masque.cloudflareclient.com (recommended)"`).
-/// Пометка живёт только в [DropdownMenuEntry.labelWidget] — виден в меню,
-/// в поле не попадает. [mark] — уже локализованная строка «(recommended)».
-DropdownMenuEntry<String> warpPresetEntry(
-    String value, String recommended, String mark) {
-  final marked = recommended.isNotEmpty && value == recommended;
-  return DropdownMenuEntry(
-    value: value,
-    label: value,
-    labelWidget: marked ? Text('$value $mark') : null,
-  );
 }

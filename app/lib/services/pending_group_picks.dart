@@ -70,6 +70,7 @@ class PendingGroupPicks {
   static void resetForTesting() {
     _chain = null;
     _seeds = null;
+    _created.clear();
   }
 
   /// Сборка выдала конфиг [config]; [groups] — её ручные группы с выбором в
@@ -175,6 +176,11 @@ class PendingGroupPicks {
   /// прочитанное заново состояние и правит его; `false` — не писать.
   static Future<void> _edit(
       Future<bool> Function(_State s, Directory dir) change) {
+    // Проба правки на копии настроек: файл — вместе с самой правкой.
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(() => unawaited(_edit(change)));
+      return Future.value();
+    }
     final next = _drain().then((_) async {
       RandomAccessFile? lock;
       try {
@@ -287,6 +293,16 @@ class PendingGroupPicks {
         return true;
       });
 
+  /// Направление [tag] только что создано. `cache.db` помнит выбор по имени:
+  /// от удалённого тёзки новому достался бы его сервер. Ближайшая сборка даст
+  /// паре свой `default`, для Направления с автовыбором — автовыбор.
+  static Future<void> created(String tag) {
+    _created.add(tag);
+    return _awaitBuild(tag);
+  }
+
+  static final _created = <String>{};
+
   /// Выбор в группе [group] сделан при запущенном ядре (или выбора больше
   /// нет): пара снимается.
   static Future<void> forget(String group) => _edit((s, _) async {
@@ -338,6 +354,8 @@ class PendingGroupPicks {
       }
       s.workspace = current;
       final groups = s.picks.keys.toList();
+      final fresh = groups.where(_created.contains).toSet();
+      _created.removeAll(fresh);
       final r = await Isolate.run(() {
         Object? cfg;
         try {
@@ -345,7 +363,10 @@ class PendingGroupPicks {
         } catch (_) {}
         return (
           sha: _sha(utf8.encode(text)),
-          defaults: {for (final g in groups) g: pickedDefault(cfg, g)},
+          defaults: {
+            for (final g in groups)
+              g: pickedDefault(cfg, g, auto: fresh.contains(g)),
+          },
         );
       });
       s.sha = r.sha;
@@ -416,7 +437,7 @@ class PendingGroupPicks {
 /// человека; `null` — группы-селектора нет, `default` нет (ядро берёт
 /// первого члена) или это не выбор: двойник автовыбора `<group>-auto` или
 /// `block` (Направление, чей фильтр ничего не поймал, или пустое).
-String? pickedDefault(Object? config, String group) {
+String? pickedDefault(Object? config, String group, {bool auto = false}) {
   if (config is! Map) return null;
   final outbounds = config['outbounds'];
   if (outbounds is! List) return null;
@@ -425,7 +446,7 @@ String? pickedDefault(Object? config, String group) {
     if (o['type'] != 'selector') return null;
     final d = o['default'];
     if (d is! String || d.isEmpty) return null;
-    if (d == '$group-auto' || d == kBlockOutboundTag) return null;
+    if (d == '$group-auto' && !auto || d == kBlockOutboundTag) return null;
     return d;
   }
   return null;

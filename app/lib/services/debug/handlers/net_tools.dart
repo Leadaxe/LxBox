@@ -14,7 +14,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '_body.dart';
-import '_shared.dart' show fieldString;
+import '_shared.dart' show fieldString, tagIgnoringSpaces;
 
 /// Задача 822 — инструменты сети и ключей. Все только читают: ни выбор
 /// серверов, ни настройки не меняются. Имена полей — общие с лаунчером.
@@ -272,10 +272,13 @@ List<String> _exitsOf(HomeController home, String direction, Object? wanted) {
   if (wanted is! List || wanted.isEmpty || wanted.any((e) => e is! String)) {
     throw const BadRequest('exits: a list of server tags');
   }
-  for (final t in wanted) {
-    if (model[t as String] == null) throw NotFound('exit: $t');
+  final named = {
+    for (final t in wanted) tagIgnoringSpaces(model.byTag.keys, t as String),
+  };
+  for (final t in named) {
+    if (model[t] == null) throw NotFound('exit: $t');
   }
-  return {...wanted.cast<String>()}.toList();
+  return named.toList();
 }
 
 Map<String, Object?> _exit(ExitCheckResult r) => {

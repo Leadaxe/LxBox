@@ -3,11 +3,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:lxbox/models/node_spec.dart' show MasqueSpec;
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/services/parser/engine/section_loader.dart';
 import 'package:lxbox/services/parser/mappers/draft_sections.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/warp/masque_account.dart';
+import 'package:lxbox/services/warp/warp_account.dart';
+import 'package:lxbox/services/warp/warp_client.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -96,5 +101,44 @@ void main() {
     expect(persisted, isNotNull);
     expect(persisted!.server, cached.server);
     expect(persisted.port, cached.port);
+  });
+
+  test('пустые поля мастера снимают прежние, а не берут их из кэша', () async {
+    await SettingsStorage.setMasqueAccount(
+        cached.copyWith(sni: 'old.example', idleTimeout: '5m', keepAlive: '9s'));
+    final c = SubscriptionController();
+    await c.init();
+    // Пустое имя — подобранное по стране, и в узел оно пишется явно.
+    await SettingsStorage.setRegion('ru');
+    final a = await c.addMasque(sni: '', idleTimeout: '', keepAlive: '');
+    expect([a!.sni, a.idleTimeout, a.keepAlive], ['2gis.com', '', '']);
+    expect((c.entries.last.list.nodes.single as MasqueSpec).sni, '2gis.com');
+    await SettingsStorage.setRegion(SettingsStorage.regionNone);
+    expect((await c.addMasque(sni: ''))!.sni, 'www.apple.com');
+    // Не заданное вызывающим (null) остаётся, как было.
+    final b = await c.addMasque(sni: 'new.example');
+    expect((await c.addMasque())!.sni, b!.sni);
+  });
+
+  test('другой ключ WARP+ — новая регистрация, тот же — нет', () async {
+    var asked = 0;
+    final client = WarpClient(client: MockClient((_) async {
+      asked++;
+      return http.Response('nope', 500);
+    }));
+    await SettingsStorage.setWarpAccount(WarpAccount.fromJson(const {
+      'priv_key': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaA=',
+      'peer_pub': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=',
+      'client_v4': '172.16.0.2',
+      'endpoint': 'engage.cloudflareclient.com:2408',
+      'license': 'OLD',
+      'warp_plus': true,
+    }));
+    final c = SubscriptionController();
+    await c.init();
+    expect(await c.addWarp(licenseKey: 'OLD', client: client), isNotNull);
+    expect(asked, 0);
+    expect(await c.addWarp(licenseKey: 'NEW', client: client), isNull);
+    expect(asked, greaterThan(0));
   });
 }

@@ -1,6 +1,9 @@
+import 'dart:async' show unawaited;
+
 import '../controllers/subscription_controller.dart';
 import '../models/direction.dart';
 import 'l10n/locale_controller.dart';
+import 'pending_group_picks.dart';
 import 'settings_storage.dart';
 import 'link_groups/link_group_texts.dart';
 
@@ -46,9 +49,12 @@ class DirectionMutations {
   /// §393 A3 — [tag] опционален (по умолчанию первый свободный `vpn-N`).
   /// throws [StateError] на конфликте тега (`empty`/`reserved`/`duplicate`/
   /// `auto_twin`, см. `directionTagConflict`). Лимита на количество нет.
-  static Future<Direction> add({String? label, String? tag}) =>
-      // ignore: invalid_use_of_visible_for_testing_member
-      SettingsStorage.addDirection(label: label, tag: tag);
+  static Future<Direction> add({String? label, String? tag}) async {
+    // ignore: invalid_use_of_visible_for_testing_member
+    final made = await SettingsStorage.addDirection(label: label, tag: tag);
+    unawaited(PendingGroupPicks.created(made.tag));
+    return made;
+  }
 
   /// Сохранить Направление + зеркальный ресинк. [sub] — контроллер (nullable:
   /// Debug API может отработать до готовности UI).

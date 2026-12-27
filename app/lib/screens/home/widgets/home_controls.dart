@@ -166,6 +166,13 @@ class HomeControls extends StatelessWidget {
         _buildReloadButton(context),
       ],
     );
+    void openChain(String tag) => unawaited(openTagOwner(
+          context,
+          tag,
+          subController: subController,
+          homeController: controller,
+          onOwnerNotFound: () {},
+        ));
     // §116 — единый banner-механизм: проекция состояния → BannerStack.
     // Три исторических плашки (settings_changed / restart / last_error)
     // + config_load_error деривятся в activeBanners.
@@ -211,17 +218,11 @@ class HomeControls extends StatelessWidget {
                 unawaited(CrashBannerState.I.markShown()),
             onShowCoreRejected: () => unawaited(showCoreRejectList(
                 context, CoreRejectState.I.bannerNodes,
-                subController: subController)),
+                subController: subController, onOpenChain: openChain)),
             onDismissCoreRejected: CoreRejectState.I.dismissBanner,
             // §761 — редактор цепочки; сохранение пересобирает конфиг,
             // и плашка перепроверяется по новой сборке.
-            onOpenChain: (tag) => unawaited(openTagOwner(
-              context,
-              tag,
-              subController: subController,
-              homeController: controller,
-              onOwnerNotFound: () {},
-            )),
+            onOpenChain: openChain,
             onDismissChainTroubles: () =>
                 unawaited(ChainTroubleState.I.dismiss()),
           ),

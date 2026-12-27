@@ -900,7 +900,7 @@ class AiChatController extends ChangeNotifier {
   /// Введённое на экране «Своя модель». У подключённой меняется сразу, и
   /// начатый ответ доделывают прежние ключ и модель; до подключения это
   /// черновик, в чате он не работает. Пустое поле подключённый ключ не
-  /// стирает, а черновик — стирает: иначе убрать его было бы нечем.
+  /// стирает, если без него нельзя, а черновик — стирает: иначе убрать его было бы нечем.
   Future<void> keepOwn(AiOwnModel typed) async {
     final own = _device.own;
     if (own == null) {
@@ -915,7 +915,7 @@ class AiChatController extends ChangeNotifier {
       return saving;
     }
     final here = typed.provider.place == own.provider.place;
-    final next = here && typed.key.isEmpty
+    final next = here && typed.key.isEmpty && typed.needsKey
         ? own.withProvider(typed.provider).withLevel(typed.level)
         : typed;
     if (_same(own, next)) return;
@@ -932,6 +932,19 @@ class AiChatController extends ChangeNotifier {
     _hideAllOwnKeys();
     notifyListeners();
     await _save(_device);
+  }
+
+  /// Стереть введённое для места [m], к которому чат не подключён.
+  Future<void> forgetOwn(AiOwnModel m) {
+    final place = m.provider.place;
+    return _save(_device.copyWith(
+        services: [
+          for (final s in _device.services)
+            if (s.provider.place != place) s,
+        ],
+        ownDraft: _device.ownDraft?.provider.place == place
+            ? AiOwnModel(provider: m.provider.preset, key: '')
+            : null));
   }
 
   /// Остальные сервисы, когда на экране или в чате теперь [m]: прежний

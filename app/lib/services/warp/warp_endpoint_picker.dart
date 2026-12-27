@@ -128,7 +128,7 @@ class WarpEndpointPicker {
   List<String> get masqueSniPool =>
       List.unmodifiable(_scan?.masqueSniPool ?? const []);
 
-  /// Рекомендуемый MASQUE SNI (ключ `recommended_sni`) — пометка пункта в UI.
+  /// SNI нового узла MASQUE, если человек его не задал: подбирается по стране.
   String get recommendedMasqueSni => _scan?.masqueRecommendedSni ?? '';
 
   /// §418 — хосты API регистрации по порядку предпочтения. Пусто, если asset

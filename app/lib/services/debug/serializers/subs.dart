@@ -1,3 +1,6 @@
+import '../../builder/handshake_detour.dart'
+    show handshakeWarmupOf, kHandshakeWarmupKey;
+import '../../warp/masque_sni.dart' show isWarpMasque, masqueSniOf;
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/link_group_record.dart'
     show groupMemberToRecord;
@@ -18,6 +21,7 @@ import '../../contract/registry_warning.dart';
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
 import '../../url_mask.dart';
+import '../../settings_storage.dart';
 
 export '../../url_mask.dart' show maskSubscriptionUrl;
 
@@ -83,6 +87,21 @@ Map<String, Object?> _serializeChainAsSource(
       'hops_count': chain.hops.length,
     };
 
+/// Подписка обрезана бюджетом узлов: сколько серверов в ней на самом деле и
+/// почему взяты не все. Взяты все — пусто.
+Map<String, Object?> nodeCutFields(SubscriptionEntry e) {
+  final cut = e.budgetCut;
+  if (cut == null) return const {};
+  return {
+    'nodes_total': cut.total,
+    'nodes_cut': 'only ${cut.kept} of ${cut.total} servers are taken: the app '
+        'holds at most ${SettingsStorage.nodeBudget.value} in all (node '
+        'budget). Manual servers and folders come first, enabled subscriptions '
+        'share the rest. The limit: PUT /settings/node_budget {"value": N}; '
+        'above ${SettingsStorage.nodeBudgetDefault} the app may freeze',
+  };
+}
+
 /// Почему последнее обновление подписки не дало серверов; `null` — дало.
 /// Адрес остаётся сохранённым и без них.
 String? subProblem(SubscriptionEntry e) {
@@ -128,6 +147,7 @@ Map<String, Object?> serializeSubEntry(
     'enabled': e.enabled,
     'tag_prefix': e.tagPrefix,
     'nodes_count': e.nodeCount,
+    ...nodeCutFields(e),
     'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
     'last_update_status': e.lastUpdateStatus.name,
     'problem': ?subProblem(e),
@@ -138,8 +158,10 @@ Map<String, Object?> serializeSubEntry(
     // дополнительно группируем в nested object для полного view'а.
     // §439 (D-112) — ссылка на узел `{folder_id?, tag}`, нет — null.
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
-    if (e.list case final UserServer u)
+    if (e.list case final UserServer u) ...{
       'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
+      ..._warp(u.nodes.firstOrNull),
+    },
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
       'register_detour_in_auto': e.registerDetourInAuto,
@@ -388,6 +410,7 @@ Map<String, Object?> serializeFolderMember(
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
       'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
+      ..._warp(m.node),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,
@@ -412,4 +435,12 @@ Map<String, Object?> serializeTlsPolicy(TlsPolicy p) => p.isEmpty
         'record_fragment': p.recordFragment,
         'fallback_delay': p.fallbackDelay,
         'mixed_case_sni': p.mixedCaseSni,
+      };
+
+/// Поля узла WARP по MASQUE, которые ставит `PATCH /nodes/{tag}`.
+Map<String, Object?> _warp(NodeSpec? node) => node == null || !isWarpMasque(node)
+    ? const {}
+    : {
+        kHandshakeWarmupKey: handshakeWarmupOf(node),
+        'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
       };

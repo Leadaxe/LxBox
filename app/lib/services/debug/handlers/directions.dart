@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../../models/direction.dart';
 import '../../direction_facts.dart';
 import '../../direction_mutations.dart';
@@ -43,7 +45,14 @@ Future<DebugResponse> directionsHandler(DebugRequest req, DebugContext ctx) asyn
   // Главный экран берёт названия Направлений из своего кеша; экран Routing
   // обновляет его после правки, запись через API — здесь. Иначе новое имя и
   // «→ выбор» у вложенного Направления видны только после перезапуска.
-  if (req.method != 'GET') await ctx.home?.refreshDirectionLabels();
+  if (req.method != 'GET') {
+    if (SettingsStorage.inDraft) {
+      SettingsStorage.afterCommit(
+          () => unawaited(ctx.home?.refreshDirectionLabels()));
+    } else {
+      await ctx.home?.refreshDirectionLabels();
+    }
+  }
   return res;
 }
 
@@ -99,7 +108,8 @@ Future<DebugResponse> _single(String tag, DebugContext ctx) async {
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
-  final body = strictBody(req, _directionFields, ignored: kDirectionFacts);
+  final body = strictBody(req, _directionFields,
+      ignored: const {...kDirectionFacts, ...kDirectionMatch});
   final label = fieldString(body, 'label');
   // §393 A3 — опциональный пользовательский тег; отсутствует → первый
   // свободный `vpn-N`. Валидацию (пустой/служебный/дубль/тёзка `<tag>-auto`)
@@ -158,6 +168,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    ...await _match(ch, ctx),
     ...extras,
   }, status: 201);
 }
@@ -170,7 +181,12 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
   final body = strictBody(
     req,
     _directionFields,
-    ignored: const {'healed', ...kRebuildReplyFields, ...kDirectionFacts},
+    ignored: const {
+      'healed',
+      ...kRebuildReplyFields,
+      ...kDirectionFacts,
+      ...kDirectionMatch,
+    },
   );
   if (isShown(shown, 'tag', body['tag'])) body.remove('tag');
 
@@ -203,8 +219,22 @@ Future<DebugResponse> _update(String tag, DebugRequest req, DebugContext ctx) as
       // `outbound` у template, `body.detour` у user, секции узлов), → vpn-1.
       'dns_servers': healed.dnsServers,
     },
+    // Подбор серверов считается заново, только если его меняли.
+    if (const {
+      'node_filter',
+      'node_filter_invert',
+      'default_filter',
+      'include_direct',
+    }.any(body.containsKey))
+      ...await _match(next, ctx),
     ...extras,
   });
+}
+
+Future<Map<String, Object?>> _match(Direction d, DebugContext ctx) async {
+  final sub = ctx.registry.sub;
+  if (sub == null) return const {};
+  return directionMatch(d, [for (final e in sub.entries) e.list]);
 }
 
 Future<DebugResponse> _delete(String tag, DebugRequest req, DebugContext ctx) async {

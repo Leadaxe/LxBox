@@ -5,16 +5,22 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/screens/node_settings_screen.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
     show CoreVersionCache;
+import 'package:lxbox/services/builder/direction_pool_preview.dart';
+import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
@@ -72,6 +78,7 @@ void main() {
 
   setUp(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
+    directionPoolWorkerForTesting = (input) => input.run();
     unloadEngineSections();
     await loadEngineSections();
     await loadHandshakeRegistry();
@@ -83,6 +90,7 @@ void main() {
   });
 
   tearDown(() async {
+    directionPoolWorkerForTesting = null;
     try {
       if (tempDir.existsSync()) await tempDir.delete(recursive: true);
     } on FileSystemException {
@@ -104,7 +112,10 @@ void main() {
   /// Экран узла источника 0.
   Future<SubscriptionController> open(
       WidgetTester tester, List<ServerList> lists,
-      {bool warp = true}) async {
+      {bool warp = true,
+      List<Direction> directions = const [
+        Direction(tag: 'vpn-1', label: 'Main'),
+      ]}) async {
     tester.view.physicalSize = const Size(1080, 2470);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -114,7 +125,7 @@ void main() {
           .writeAsString(jsonEncode({
         'storage_version': 1,
         'directions_migrated': true,
-        'directions': [const Direction(tag: 'vpn-1', label: 'Main').toJson()],
+        'directions': [for (final d in directions) d.toJson()],
         'sources': [for (final l in lists) sourceToRecord(l)],
       }));
       await c.init();
@@ -269,6 +280,58 @@ void main() {
     expect(tester.widget<ListTile>(find.byKey(tile)).enabled, isFalse);
   });
 
+  testWidgets('подпись о Direct следит за выбором, пока экран открыт',
+      (tester) async {
+    final note = find.textContaining('Direct is selected');
+    final chosen = find.textContaining('through the server chosen in');
+    final later = find.textContaining('A new choice takes effect');
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    void select(String tag) => home.debugSetCcGroups([
+          CcGroup(
+              tag: 'vpn-1', type: 'Selector', selectable: true, selected: tag,
+              isExpand: false, items: const []),
+        ]);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: _de.tag);
+    select('direct-out');
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-1')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main', nodeFilter: 'DE', includeDirect: true),
+    ]);
+    expect(find.byKey(error), findsNothing);
+    expect(note, findsOneWidget);
+    expect(chosen, findsNothing);
+    expect(later, findsOneWidget);
+    select(_de.tag);
+    await tester.pumpAndSettle();
+    expect(note, findsNothing);
+    expect(chosen, findsOneWidget);
+    expect(later, findsOneWidget);
+    select('direct-out');
+    await tester.pumpAndSettle();
+    expect(note, findsOneWidget);
+  });
+
+  testWidgets('Направление с Direct без серверов — красный текст',
+      (tester) async {
+    await open(tester, [
+      _server('w', _warp(), helper: const NodeLink(tag: 'vpn-2')),
+      _server('d', _vless(_de.tag)),
+    ], directions: const [
+      Direction(tag: 'vpn-1', label: 'Main'),
+      Direction(
+          tag: 'vpn-2', label: 'H', nodeFilter: 'nothing', includeDirect: true),
+    ]);
+    await settle(tester, () => find.byKey(error).evaluate().isNotEmpty);
+    expect(find.textContaining('through the server chosen in'), findsNothing);
+  });
+
   testWidgets('помощник пропал или ведёт обратно — красный текст',
       (tester) async {
     const text = 'DE Frankfurt is not available, so this server is left out '
@@ -303,5 +366,73 @@ void main() {
       expect(find.byKey(error), findsNothing, reason: host);
       expect(find.text('Fix'), findsNothing, reason: host);
     }
+  });
+
+  for (final (where, list) in [
+    ('сервер', _server('s1', _warp(), helper: _de)),
+    ('член папки', _folder(_warp(), helper: _de)),
+  ]) {
+    testWidgets('$where: прогрев виден с помощником, выключенный хранится',
+        (tester) async {
+      const warmup = ValueKey('handshake-warmup');
+      final c = await open(tester, [list, _server('s2', _vless('DE Frankfurt'))]);
+      Object? key() => c.entries.first.list.nodes.first
+          .emit(TemplateVars.empty)
+          .map['handshake_detour_warmup'];
+      bool on() => tester.widget<SwitchListTile>(find.byKey(warmup)).value;
+      expect(on(), isTrue);
+      expect(key(), isNull);
+      for (final next in [false, true]) {
+        await tester.ensureVisible(find.byKey(warmup));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(warmup));
+        await settle(tester, () => on() == next);
+        expect(key(), next ? isNull : false);
+      }
+    });
+  }
+
+  testWidgets('без помощника строки прогрева нет', (tester) async {
+    await open(tester, [_server('s1', _warp())]);
+    expect(find.byKey(const ValueKey('handshake-warmup')), findsNothing);
+  });
+
+  testWidgets('SNI: список имён и свой ввод, пустое убирает', (tester) async {
+    const row = ValueKey('masque-sni'), ok = ValueKey('masque-sni-ok');
+    final c = await open(tester, [_server('s1', _warp())]);
+    String sni() => (c.entries.first.list.nodes.first as MasqueSpec).sni;
+    Finder inRow(String t) =>
+        find.descendant(of: find.byKey(row), matching: find.text(t));
+    Future<void> openDialog() async {
+      await tester.ensureVisible(find.byKey(row));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(row));
+      await tester.pumpAndSettle();
+    }
+
+    expect(inRow('Empty: the core uses www.cloudflare.com.'), findsOneWidget);
+    final field = find.descendant(
+        of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await openDialog();
+    await tester.tap(find.byIcon(Icons.arrow_drop_down).hitTestable());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('www.microsoft.com').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ok));
+    await settle(tester, () => sni() == 'www.microsoft.com');
+    await settle(tester, () => inRow('www.microsoft.com').evaluate().isNotEmpty);
+    await openDialog();
+    await tester.enterText(field, 'https://a b');
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(find.byKey(ok)).onPressed, isNull);
+    await tester.enterText(field, '');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ok));
+    await settle(tester, () => sni().isEmpty);
+  });
+
+  testWidgets('SNI: у узла не WARP строки нет', (tester) async {
+    await open(tester, [_server('s1', _vless('DE'))], warp: false);
+    expect(find.byKey(const ValueKey('masque-sni')), findsNothing);
   });
 }

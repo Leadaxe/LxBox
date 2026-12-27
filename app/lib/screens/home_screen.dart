@@ -1056,8 +1056,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
   }
 
   /// Задача 780 — после кадра: сколько строк узлов поместилось бы под
-  /// обычной (закреплённой) шапкой. Меньше 4 → шапка
-  /// уезжает вместе со списком. Ориентация не учитывается — только высоты.
+  /// обычной (закреплённой) шапкой. Меньше [HomeHeaderMode.minVisibleRows] →
+  /// шапка уезжает вместе со списком. Ориентация не учитывается — только высоты.
   void _scheduleHeaderMeasure() {
     if (_measureScheduled) return;
     _measureScheduled = true;

@@ -514,9 +514,14 @@ final class SubStatusUpdateFailed extends UiMsg {
 
   @override
   String renderWith(GetLocalText t) => zeroParsed
-      ? t.plural("%d nodes (update failed: 0 parsed)", nodes)
-      : t.plural("%d nodes (update failed)", nodes);
+      ? countLabel(nodes, t.plural("%d nodes (update failed: 0 parsed)", nodes),
+          t.s("1 node (update failed: 0 parsed)"))
+      : countLabel(nodes, t.plural("%d nodes (update failed)", nodes),
+          t.s("1 node (update failed)"));
 }
+
+/// Сервер ответил пустым телом: в нём нечего ни взять, ни отбросить.
+const kEmptyResponseHint = 'Empty response from server';
 
 /// `0 nodes` / `0 nodes — {hint}`; hint — английская диагностика парсера
 /// (machine-строка, passthrough).
@@ -532,6 +537,8 @@ final class SubStatusZeroNodes extends UiMsg {
     final h = hint;
     return (h == null || h.isEmpty)
         ? t.s("0 nodes")
-        : t.s("0 nodes — %s", h);
+        : t.s(
+            "0 nodes — %s",
+            h == kEmptyResponseHint ? t.s("Empty response from server") : h);
   }
 }

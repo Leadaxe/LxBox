@@ -3,10 +3,14 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/direction.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/services/ai_chat/api_call_class.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
@@ -76,6 +80,12 @@ void main() {
           Direction(tag: 'vpn-1', label: 'Main'),
           Direction(tag: 'europe', label: 'Europe', nodeFilter: 'de|nl'),
           Direction(tag: 'open', label: 'Open', includeDirect: true),
+          Direction(tag: 'shut', label: 'Shut', includeBlock: true),
+          Direction(
+              tag: 'void',
+              label: 'Void',
+              nodeFilter: 'nothing',
+              includeDirect: true),
         ])
           d.toJson(),
       ],
@@ -146,6 +156,42 @@ void main() {
     expect(server('warp').handshakeDetour.isEmpty, isTrue);
   });
 
+  test('Направление с Direct годится; ответ говорит, что выбран Direct',
+      () async {
+    final none = await patch('warp', {'handshake_detour': 'void'});
+    expect(none['warning'], contains('no server fits "void"'));
+    // VPN выключен — выбор неизвестен.
+    final off = await patch('warp', {'handshake_detour': 'open'});
+    expect(off['handshake_detour'], {'tag': 'open'});
+    expect(off.containsKey('direct_selected'), isFalse);
+    expect(off.containsKey('warning'), isFalse);
+
+    final home = HomeController();
+    DebugRegistry.I.home = home;
+    addTearDown(() {
+      DebugRegistry.I.home = null;
+      home.dispose();
+    });
+    CcGroup group(String tag, String selected) => CcGroup(
+        tag: tag, type: 'Selector', selectable: true, selected: selected,
+        isExpand: false, items: const []);
+    home.debugSeedNodeState(group: 'vpn-1', activeNode: 'de');
+    for (final (selected, inner, direct) in [
+      ('direct-out', 'de', true),
+      ('de', 'direct-out', false),
+      ('in', 'direct-out', true),
+      ('in', 'de', false),
+    ]) {
+      home.debugSetCcGroups([group('open', selected), group('in', inner)]);
+      final r = await patch('warp', {'handshake_detour': 'open'});
+      expect(r['direct_selected'], direct, reason: '$selected/$inner');
+      expect(r.containsKey('note'), direct);
+    }
+    home.debugSetCcGroups([group('open', '')]);
+    final unknown = await patch('warp', {'handshake_detour': 'open'});
+    expect(unknown.containsKey('direct_selected'), isFalse);
+  });
+
   test('член папки: сосед по голому тегу и группа', () async {
     final r = await patch('m-warp', {'handshake_detour': 'm-de'});
     expect(r['handshake_detour'], {'folder_id': 'f1', 'tag': 'm-de'});
@@ -161,7 +207,7 @@ void main() {
     expect(await refused('warp2', 'de'), contains('only over HTTP/3'));
     expect(await refused('warp', 'nope'), contains('cannot be a handshake'));
     expect(await refused('warp', 'chain'), contains('it is a chain'));
-    expect(await refused('warp', 'open'), contains('include_direct'));
+    expect(await refused('warp', 'shut'), contains('include_block'));
     expect(await refused('warp', 'warp'), contains('through itself'));
     await patch('de', {'detour': 'warp'});
     expect(await refused('warp', 'de'), contains('would make a loop'));
@@ -267,5 +313,55 @@ void main() {
 
   test('в AI-чате это изменение, которое откат возвращает', () {
     expect(aiUndoReturns('PATCH', '/nodes/warp'), isTrue);
+  });
+
+  group('handshake_detour_warmup', () {
+    Future<Map<String, dynamic>> set(String tag, Object? on) =>
+        patch(tag, {'handshake_detour_warmup': on});
+
+    test('сервер и член папки: false хранится, true снимает ключ', () async {
+      for (final tag in ['warp', 'm-warp']) {
+        NodeSpec node() => [for (final e in sub.entries) ...e.list.nodes]
+            .firstWhere((n) => n.tag == tag);
+        Object? key() =>
+            node().emit(TemplateVars.empty).map['handshake_detour_warmup'];
+        expect(key(), isNull);
+        await set(tag, false);
+        expect(key(), false, reason: tag);
+        sub = await boot(); // прочитано с диска
+        expect(key(), false, reason: tag);
+        await set(tag, true);
+        expect(key(), isNull, reason: tag);
+      }
+    });
+
+    test('не WARP, не логическое и нет узла — отказ', () async {
+      await expectLater(set('de', false), throwsA(isA<BadRequest>()));
+      await expectLater(set('warp', 'no'), throwsA(isA<BadRequest>()));
+      await expectLater(set('none', false), throwsA(isA<NotFound>()));
+    });
+  });
+
+  test('sni: в ссылке меняется только имя, null снимает; чужое — отказ',
+      () async {
+    String raw() => server('warp').rawBody;
+    final was = raw();
+    expect((await patch('warp', {'sni': 'max.ru'}))['sni'], 'max.ru');
+    expect(raw().replaceFirst('&sni=max.ru', ''), was);
+    await patch('warp', {'sni': 'a.example'});
+    expect(raw().replaceFirst('&sni=a.example', ''), was);
+    await patch('warp', {'sni': null});
+    expect(raw(), was);
+    await patch('m-warp', {'sni': 'max.ru'});
+    expect((folder().members.first.node as MasqueSpec).sni, 'max.ru');
+    // Тело JSON: прочие ключи TLS остаются.
+    await patch('warp', {'handshake_detour_warmup': false});
+    await patch('warp', {'sni': 'max.ru'});
+    final body = jsonDecode(raw()) as Map;
+    expect([body['handshake_detour_warmup'], (body['tls'] as Map)['server_name']],
+        [false, 'max.ru']);
+    for (final (tag, sni) in [('de', 'a.example'), ('warp', 'https://a b')]) {
+      await expectLater(patch(tag, {'sni': sni}), throwsA(isA<BadRequest>()));
+    }
   });
 }

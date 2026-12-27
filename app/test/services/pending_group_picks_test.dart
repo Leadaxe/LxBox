@@ -257,6 +257,19 @@ void main() {
       expect((await picksFile()).existsSync(), isTrue);
     });
 
+    test('новое Направление не берёт выбор удалённого тёзки', () async {
+      await diskConfig('{}');
+      await PendingGroupPicks.created('jump');
+      final text = config({'jump': 'jump-auto'});
+      await PendingGroupPicks.configSaving(text, fromBuild: true);
+      expect(await PendingGroupPicks.read(), {'jump': 'jump-auto'});
+      // Дальше Направление обычное: выбор человека сборка не трогает.
+      await PendingGroupPicks.forget('jump');
+      await PendingGroupPicks.awaitBuild('jump');
+      await PendingGroupPicks.configSaving(text, fromBuild: true);
+      expect(await PendingGroupPicks.read(), isEmpty);
+    });
+
     test('pickedDefault: только селектор с выбранным членом', () {
       final cfg = jsonDecode(jsonEncode({
         'outbounds': [

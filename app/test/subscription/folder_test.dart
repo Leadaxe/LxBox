@@ -499,6 +499,47 @@ void main() {
       expect(back.detourPolicy.overrideDetour, const NodeLink(tag: 'Jump2'));
     });
 
+    test('общий detour — свойство папки: вне её сервер идёт без него',
+        () async {
+      const own = NodeLink(tag: 'Own');
+      Future<(SubscriptionController, int)> withFolder() async {
+        SettingsStorage.resetCacheForTesting();
+        final c = await makeController();
+        await c.addFolder('F');
+        final f = c.entries.length - 1;
+        await c.addMembersToFolder(f, '$uriA\n$uriB');
+        await c.replaceList(
+            f,
+            (c.entries[f].list as FolderServers).copyWith(
+                detourPolicy: DetourPolicy.defaults.copyWith(
+                    overrideDetour: const NodeLink(tag: 'Common'))));
+        await c.setMemberDetour(f, 1, own);
+        return (c, f);
+      }
+
+      // Вынос: личный detour остаётся, общий — у папки.
+      final (out, f) = await withFolder();
+      await out.ungroupMemberAt(f, 1);
+      await out.ungroupMemberAt(f, 0);
+      expect(out.entries[f + 1].detourPolicy.overrideDetour.isEmpty, isTrue);
+      expect(out.entries[f + 2].detourPolicy.overrideDetour, own);
+
+      // Удаление папки с сохранением серверов.
+      final (kept, k) = await withFolder();
+      await kept.deleteFolderAt(k, keepServers: true);
+      expect(kept.entries[k].detourPolicy.overrideDetour.isEmpty, isTrue);
+      expect(kept.entries[k + 1].detourPolicy.overrideDetour, own);
+
+      // Перенос в папку без detour.
+      final (moved, m) = await withFolder();
+      await moved.addFolder('G');
+      await moved.moveMemberToFolder(m, 1, m + 1);
+      await moved.moveMemberToFolder(m, 0, m + 1);
+      final to = moved.entries[m + 1].list as FolderServers;
+      expect(to.members.first.detour, own);
+      expect(to.members.last.detour.isEmpty, isTrue);
+    });
+
     test('§578/§656 setNodeRecordFlag: одиночный и член папки, персист и пометка',
         () async {
       final c = await makeController();

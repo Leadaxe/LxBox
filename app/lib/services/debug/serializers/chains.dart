@@ -14,4 +14,7 @@ Map<String, Object?> serializeChain(SourceChain c) => {
       // Папка, в которой лежит цепочка; нет поля — корень списка.
       if (c.inFolder) 'folder_id': c.folderId,
       ...c.toCanonJson(),
+      // Почему ядро не приняло выключенную страховкой; только для чтения.
+      for (final w in c.warnings)
+        if (w.isCoreRejected) 'core_rejected': w.reason,
     };

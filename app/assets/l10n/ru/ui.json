@@ -642,11 +642,34 @@
   "1 node": {
     "value": "1 узел"
   },
+  "1 node (update failed)": {
+    "value": "1 узел (обновление не удалось)"
+  },
+  "1 node (update failed: 0 parsed)": {
+    "value": "1 узел (обновление не удалось: разобрано 0)"
+  },
   "1 hop chain": {
     "value": "1 цепочка"
   },
   "1 server": {
     "value": "1 сервер"
+  },
+  "1 chain disabled": {
+    "value": "Отключено цепочек: 1"
+  },
+  "%d chains disabled": {
+    "value": {
+      "one": "Отключено цепочек: %d",
+      "few": "Отключено цепочек: %d",
+      "many": "Отключено цепочек: %d",
+      "other": "Отключено цепочек: %d"
+    }
+  },
+  "The core rejected the chain, so it was turned off to let the VPN start: %s": {
+    "value": "Ядро не приняло цепочку — она выключена, чтобы VPN смог запуститься: %s"
+  },
+  "The core rejected the chain, so it was turned off to apply the new settings: %s": {
+    "value": "Ядро не приняло цепочку — она выключена, чтобы применить новые настройки: %s"
   },
   "1 server disabled": {
     "value": "Отключено серверов: 1"
@@ -1271,6 +1294,9 @@
   },
   "Added WARP node": {
     "value": "Узел WARP добавлен"
+  },
+  "Added WARP node without WARP+: Cloudflare did not accept the license key": {
+    "value": "Узел WARP добавлен без WARP+: Cloudflare не принял ключ лицензии"
   },
   "Added WARP+ node": {
     "value": "Узел WARP+ добавлен"
@@ -2544,6 +2570,15 @@
   "Detour only": {
     "value": "Только detour"
   },
+  "Warm up the direct path": {
+    "value": "Прогрев прямой линии"
+  },
+  "If WARP is connected but sites do not open, switch this.": {
+    "value": "Если WARP подключён, а сайты не открываются, переключите."
+  },
+  "Empty: the core uses %s.": {
+    "value": "Пусто: ядро возьмёт %s."
+  },
   "Handshake detour": {
     "value": "Detour рукопожатия"
   },
@@ -2807,6 +2842,36 @@
   },
   "Empty folder": {
     "value": "Пустая папка"
+  },
+  "1 entry dropped": {
+    "value": "1 запись отброшена"
+  },
+  "1 duplicate merged into 1 node": {
+    "value": "1 повтор объединён (узлов: 1)"
+  },
+  "1 day": {
+    "value": "1 день"
+  },
+  "1 day left": {
+    "value": "остался 1 день"
+  },
+  "1 hour left": {
+    "value": "остался 1 час"
+  },
+  "(1 fail)": {
+    "value": "(1 сбой)"
+  },
+  "1 entry will be skipped": {
+    "value": "1 запись будет пропущена"
+  },
+  "Rule body": {
+    "value": "Тело правила"
+  },
+  "A raw sing-box route rule as a JSON object, or an array of rules that go into the config in a row. Each rule carries its own action (route / route-options / reject / sniff / resolve …).": {
+    "value": "Правило маршрутизации sing-box как объект JSON или массив правил, которые идут в конфиг подряд. Действие у каждого правила своё (route / route-options / reject / sniff / resolve …)."
+  },
+  "Empty response from server": {
+    "value": "пустой ответ сервера"
   },
   "Empty reuses the condition pattern": {
     "value": "Пусто — берётся шаблон из условия"
@@ -7116,6 +7181,15 @@
   "None": {
     "value": "Нет"
   },
+  "Direct is selected: the next time WARP opens, it exits in your country.": {
+    "value": "Выбран Direct: при следующем открытии WARP выйдет в вашей стране."
+  },
+  "WARP opens through the server chosen in %s, then traffic goes directly.": {
+    "value": "WARP откроется через сервер, выбранный в %s, дальше трафик идёт напрямую."
+  },
+  "A new choice takes effect the next time WARP opens, for example after a restart of the VPN.": {
+    "value": "Новый выбор действует со следующего открытия WARP, например после перезапуска VPN."
+  },
   "offline": {
     "value": "не в сети"
   },
@@ -10267,6 +10341,24 @@
   },
   "Choose another server.": {
     "value": "Выберите другой сервер."
+  },
+  "Delete the address": {
+    "value": "Удалить адрес"
+  },
+  "Delete the address?": {
+    "value": "Удалить адрес?"
+  },
+  "The owner of this address sees the conversation": {
+    "value": "Владелец адреса видит переписку"
+  },
+  "Leave empty if this address needs no key.": {
+    "value": "Оставьте пустым, если этому адресу ключ не нужен."
+  },
+  "The chat does not use this address, the conversation stays.": {
+    "value": "Чат этим адресом не пользуется, разговор останется."
+  },
+  "Without this address the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "Без этого адреса AI-чат выключается, и все разговоры стираются с этого устройства. На сервере они хранятся до 30 дней."
   },
   "Delete the key": {
     "value": "Удалить ключ"

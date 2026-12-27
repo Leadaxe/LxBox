@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../controllers/subscription_controller.dart';
 import '../../models/server_list.dart';
 import '../../services/format_utils.dart' as fmt;
+import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../services/subscription/sources.dart'
     show kDefaultSubscriptionUpdateIntervalHours;
@@ -63,7 +64,10 @@ String subscriptionStatusSubtitle(SubscriptionServers list) {
     parts.add(getLocalText.s("Last attempt: %s", SubscriptionEntry.formatAgo(list.lastUpdateAttempt!)));
   }
   if (list.lastNodeCount > 0) {
-    parts.add(getLocalText.plural("%d nodes", list.lastNodeCount));
+    parts.add(countLabel(
+        list.lastNodeCount,
+        getLocalText.plural("%d nodes", list.lastNodeCount),
+        getLocalText.s("1 node")));
   }
   return parts.isEmpty ? '—' : parts.join(' · ');
 }
@@ -91,7 +95,10 @@ String intervalHuman(int hours) {
   if (hours < 24) return '${hours}h';
   final d = hours ~/ 24;
   final rem = hours % 24;
-  if (rem == 0) return getLocalText.plural("%d days", d);
+  if (rem == 0) {
+    return countLabel(
+        d, getLocalText.plural("%d days", d), getLocalText.s("1 day"));
+  }
   return '${d}d ${rem}h';
 }
 
@@ -106,6 +113,14 @@ String formatExpire(int timestamp) {
   final dt = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
   final diff = dt.difference(DateTime.now());
   if (diff.isNegative) return getLocalText.s("Expired");
-  if (diff.inDays > 0) return getLocalText.plural("%d days left", diff.inDays);
-  return getLocalText.plural("%d hours left", diff.inHours);
+  if (diff.inDays > 0) {
+    return countLabel(
+        diff.inDays,
+        getLocalText.plural("%d days left", diff.inDays),
+        getLocalText.s("1 day left"));
+  }
+  return countLabel(
+      diff.inHours,
+      getLocalText.plural("%d hours left", diff.inHours),
+      getLocalText.s("1 hour left"));
 }

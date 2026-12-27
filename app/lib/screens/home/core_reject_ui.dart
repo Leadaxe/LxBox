@@ -22,10 +22,21 @@ import '../subscription_detail_screen/node_inspect_screen.dart';
 const _kNamesInBanner = 3;
 
 /// Заголовок плашки и листа: «1 server disabled» / «%d servers disabled».
-String coreRejectBannerTitle(int n) =>
-    n == 1
-        ? getLocalText.s('1 server disabled')
-        : getLocalText.plural('%d servers disabled', n);
+/// Цепочки считаются отдельно: «1 server disabled · 1 chain disabled».
+String coreRejectBannerTitle(List<DisabledNode> nodes) {
+  final chains = nodes.where((d) => d.isChain).length;
+  final servers = nodes.length - chains;
+  return [
+    if (servers == 1)
+      getLocalText.s('1 server disabled')
+    else if (servers > 1)
+      getLocalText.plural('%d servers disabled', servers),
+    if (chains == 1)
+      getLocalText.s('1 chain disabled')
+    else if (chains > 1)
+      getLocalText.plural('%d chains disabled', chains),
+  ].join(' · ');
+}
 
 /// Текст плашки: перечень имён с хвостом. [restart] — узлы выключены перед
 /// перезапуском работающего VPN (задача 818): VPN уже шёл, выключили их ради
@@ -35,6 +46,15 @@ String coreRejectBannerText(List<DisabledNode> nodes, {bool restart = false}) {
   final rest = nodes.length - _kNamesInBanner;
   final list =
       rest > 0 ? '$names ${getLocalText.plural("+%d more", rest)}' : names;
+  if (nodes.length == 1 && nodes.single.isChain) {
+    return restart
+        ? getLocalText.s(
+            "The core rejected the chain, so it was turned off to apply the new settings: %s",
+            list)
+        : getLocalText.s(
+            "The core rejected the chain, so it was turned off to let the VPN start: %s",
+            list);
+  }
   if (restart) {
     return nodes.length == 1
         ? getLocalText.s(
@@ -158,11 +178,13 @@ void _stampStoredForInspect(ServerList list, NodeSpec source) {
 }
 
 /// Кнопка Show: список выключенных этим прогоном; тап по строке — детали
-/// узла на вкладке Diagnostics (§498/§501). Удалённый узел — строка неактивна.
+/// узла на вкладке Diagnostics (§498/§501), у цепочки — её редактор
+/// ([onOpenChain]). Удалённый узел — строка неактивна.
 Future<void> showCoreRejectList(
   BuildContext context,
   List<DisabledNode> nodes, {
   required SubscriptionController subController,
+  void Function(String tag)? onOpenChain,
 }) =>
     showAppBottomSheet<void>(
       context: context,
@@ -176,15 +198,16 @@ Future<void> showCoreRejectList(
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                coreRejectBannerTitle(nodes.length),
+                coreRejectBannerTitle(nodes),
                 style: Theme.of(sheetCtx).textTheme.titleMedium,
               ),
             ),
             for (final d in nodes)
               Builder(
                 builder: (tileCtx) {
-                  final canOpen =
-                      subController.resolveCoreRejectNavigation(d) != null;
+                  final canOpen = d.isChain
+                      ? onOpenChain != null
+                      : subController.resolveCoreRejectNavigation(d) != null;
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
                     enabled: canOpen,
@@ -207,6 +230,7 @@ Future<void> showCoreRejectList(
                     onTap: canOpen
                         ? () async {
                             Navigator.pop(sheetCtx);
+                            if (d.isChain) return onOpenChain!(d.tag);
                             await openCoreRejectNodeDetails(
                               context,
                               subController: subController,

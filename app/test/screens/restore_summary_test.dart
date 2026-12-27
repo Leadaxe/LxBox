@@ -89,6 +89,9 @@ void main() {
     addTearDown(() => LocaleController.I.setting = 'system');
     expect(const SubStatusNodes(1).render(), '1 node');
     expect(const SubStatusNodes(2).render(), '2 nodes');
+    expect(const SubStatusUpdateFailed(1).render(), '1 node (update failed)');
+    expect(const SubStatusUpdateFailed(2).render(), '2 nodes (update failed)');
+
   });
 
   test('ничего не применено — рестарт не предлагается', () {

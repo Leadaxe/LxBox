@@ -483,11 +483,31 @@
   "1 node": {
     "value": "1 个节点"
   },
+  "1 node (update failed)": {
+    "value": "1 个节点（更新失败）"
+  },
+  "1 node (update failed: 0 parsed)": {
+    "value": "1 个节点（更新失败：解析到 0 个）"
+  },
   "1 hop chain": {
     "value": "1 条跳转链路"
   },
   "1 server": {
     "value": "1 个服务器"
+  },
+  "1 chain disabled": {
+    "value": "已关闭 1 个链"
+  },
+  "%d chains disabled": {
+    "value": {
+      "other": "已关闭 %d 个链"
+    }
+  },
+  "The core rejected the chain, so it was turned off to let the VPN start: %s": {
+    "value": "内核未接受该链，已将其关闭以便 VPN 能够启动：%s"
+  },
+  "The core rejected the chain, so it was turned off to apply the new settings: %s": {
+    "value": "内核未接受该链，已将其关闭以便应用新设置：%s"
   },
   "1 server disabled": {
     "value": "已关闭 1 个服务器"
@@ -1070,6 +1090,9 @@
   },
   "Added WARP node": {
     "value": "已添加 WARP 节点"
+  },
+  "Added WARP node without WARP+: Cloudflare did not accept the license key": {
+    "value": "已添加 WARP 节点，但没有 WARP+：Cloudflare 未接受许可证密钥"
   },
   "Added WARP+ node": {
     "value": "已添加 WARP+ 节点"
@@ -2307,6 +2330,15 @@
   "Detour only": {
     "value": "仅 detour"
   },
+  "Warm up the direct path": {
+    "value": "预热直连线路"
+  },
+  "If WARP is connected but sites do not open, switch this.": {
+    "value": "如果 WARP 已连接但网站打不开，请切换此项。"
+  },
+  "Empty: the core uses %s.": {
+    "value": "留空：核心使用 %s。"
+  },
   "Handshake detour": {
     "value": "握手 Detour"
   },
@@ -2561,6 +2593,36 @@
   },
   "Empty folder": {
     "value": "空文件夹"
+  },
+  "1 entry dropped": {
+    "value": "已丢弃 1 条记录"
+  },
+  "1 duplicate merged into 1 node": {
+    "value": "1 个重复项已合并到 1 个节点"
+  },
+  "1 day": {
+    "value": "1 天"
+  },
+  "1 day left": {
+    "value": "剩余 1 天"
+  },
+  "1 hour left": {
+    "value": "剩余 1 小时"
+  },
+  "(1 fail)": {
+    "value": "（1 次失败）"
+  },
+  "1 entry will be skipped": {
+    "value": "将跳过 1 个条目"
+  },
+  "Rule body": {
+    "value": "规则正文"
+  },
+  "A raw sing-box route rule as a JSON object, or an array of rules that go into the config in a row. Each rule carries its own action (route / route-options / reject / sniff / resolve …).": {
+    "value": "以 JSON 对象形式书写的 sing-box 路由规则，或按顺序写入配置的规则数组。每条规则都带有自己的动作（route / route-options / reject / sniff / resolve …）。"
+  },
+  "Empty response from server": {
+    "value": "服务器返回空响应"
   },
   "Empty reuses the condition pattern": {
     "value": "留空则复用条件中的表达式"
@@ -5867,10 +5929,10 @@
     "value": "内核拒绝了该节点：%s"
   },
   "The core rejected them, so they were turned off to let the VPN start: %s": {
-    "value": "内核未接受这些服务器，已将它们关闭以便 VPN 能够启动：%s"
+    "value": "内核未接受它们，已将其关闭以便 VPN 能够启动：%s"
   },
   "The core rejected them, so they were turned off to apply the new settings: %s": {
-    "value": "内核未接受这些服务器，已将它们关闭以便应用新设置：%s"
+    "value": "内核未接受它们，已将其关闭以便应用新设置：%s"
   },
   "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
     "value": "你使用本应用所在的国家。决定区域相关的默认值：目前是 WARP SNI 池，之后会用于路由规则预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
@@ -6818,6 +6880,15 @@
   },
   "None": {
     "value": "无"
+  },
+  "Direct is selected: the next time WARP opens, it exits in your country.": {
+    "value": "已选择 Direct：WARP 下次打开时将从您所在的国家/地区出口。"
+  },
+  "WARP opens through the server chosen in %s, then traffic goes directly.": {
+    "value": "WARP 通过在 %s 中选择的服务器打开，之后流量直接传输。"
+  },
+  "A new choice takes effect the next time WARP opens, for example after a restart of the VPN.": {
+    "value": "新的选择会在 WARP 下次打开时生效，例如重启 VPN 之后。"
   },
   "offline": {
     "value": "离线"
@@ -9904,6 +9975,24 @@
   },
   "Choose another server.": {
     "value": "请选择其他服务器。"
+  },
+  "Delete the address": {
+    "value": "删除地址"
+  },
+  "Delete the address?": {
+    "value": "删除地址？"
+  },
+  "The owner of this address sees the conversation": {
+    "value": "该地址的所有者能看到对话"
+  },
+  "Leave empty if this address needs no key.": {
+    "value": "如果该地址不需要密钥，请留空。"
+  },
+  "The chat does not use this address, the conversation stays.": {
+    "value": "聊天未使用该地址，对话会保留。"
+  },
+  "Without this address the AI chat turns off and all conversations are erased from this device. On the server they are kept for up to 30 days.": {
+    "value": "没有该地址，AI 聊天将关闭，所有对话会从此设备删除。服务器上最多保留 30 天。"
   },
   "Delete the key": {
     "value": "删除密钥"

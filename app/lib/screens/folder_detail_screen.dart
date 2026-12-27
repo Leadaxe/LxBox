@@ -1343,6 +1343,8 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           ],
           bottom: TabBar(
             controller: _tabCtrl,
+            // Как у подписки: длинное название вкладки видно целиком.
+            isScrollable: true,
             tabs: [
               Tab(text: getLocalText.s("Servers")),
               // Задача 804.

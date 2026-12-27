@@ -110,5 +110,32 @@ void main() {
       expect([for (final w in list.dropped) w.ownerTag],
           ['zzz://one', 'zzz://two']);
     });
+
+    test('пустое тело: отброшенных нет, статус говорит о пустом ответе',
+        () async {
+      await SettingsStorage.saveServerLists([
+        SubscriptionServers(
+          id: 's1',
+          name: 's1',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          url: 'http://x/a',
+        ),
+      ]);
+      final c = SubscriptionController();
+      await c.init();
+      await c.rehydrationDone;
+      for (final body in ['', '\n \n']) {
+        c.httpClientForTesting =
+            MockClient((req) async => http.Response(body, 200));
+        await c.refreshEntry(c.entries.single);
+        final list = c.entries.single.list as SubscriptionServers;
+        expect(list.lastUpdateStatus, UpdateStatus.failed);
+        expect(list.dropped, isEmpty);
+        expect(c.entries.single.status?.renderEn(),
+            '0 nodes — Empty response from server');
+      }
+    });
   });
 }

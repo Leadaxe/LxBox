@@ -4,7 +4,11 @@ import 'dart:typed_data';
 import '../app_log.dart';
 import '../debug/bootstrap.dart' show appStartedAt;
 import '../debug/context.dart';
+import '../debug/contract/errors.dart';
+import '../debug/core_gate.dart' show coreGated, kEditAttempts, kEditConflict;
 import '../debug/debug_registry.dart';
+import '../debug/edit_routes.dart';
+import '../debug/edit_trial.dart';
 import '../debug/handlers/taildrop.dart' show kTaildropSendRequestTimeout;
 import '../debug/handlers/vpn_wait.dart' show vpnWaitBudget;
 import '../debug/handlers/warp_quick.dart' show kWarpQuickRequestTimeout;
@@ -96,8 +100,11 @@ final class AiCall {
 final class AiCallResult {
   const AiCallResult(this.status, this.body, {this.rebuild})
       : skipped = false,
+        note = null,
         disable = null;
-  const AiCallResult.skipped({this.rebuild})
+
+  /// [note] — почему не выполнен или не сохранён, для модели.
+  const AiCallResult.skipped({this.rebuild, this.note})
       : status = 0,
         body = null,
         skipped = true,
@@ -108,11 +115,13 @@ final class AiCallResult {
       : status = 0,
         body = null,
         skipped = false,
+        note = null,
         disable = r;
 
   final int status;
   final Object? body;
   final bool skipped;
+  final String? note;
 
   /// Вместо удаления — выключение.
   final ({int status, Object? body})? disable;
@@ -133,9 +142,20 @@ final class AiCallResult {
   AiCallResult withRebuild(({int status, Object? body}) r) =>
       switch (disable) {
         final d? => AiCallResult.disabled(d, rebuild: r),
-        _ when skipped => AiCallResult.skipped(rebuild: r),
+        _ when skipped => AiCallResult.skipped(rebuild: r, note: note),
         _ => AiCallResult(status, body, rebuild: r),
       };
+
+  /// Добавить к ответу [more].
+  AiCallResult withBody(Map<String, Object?> more) {
+    if (more.isEmpty) return this;
+    Object? add(Object? b) => b is Map ? {...b, ...more} : b;
+    return switch (disable) {
+      final d? => AiCallResult.disabled((status: d.status, body: add(d.body)),
+          rebuild: rebuild),
+      _ => AiCallResult(status, add(body), rebuild: rebuild),
+    };
+  }
 
   Map<String, Object?> toJson() => {
         'status': status,
@@ -144,9 +164,10 @@ final class AiCallResult {
           'user_choice': 'disable',
           'deleted': false,
           'disable': {'status': d.status, 'body': d.body},
-        } else if (skipped)
-          'skipped': true
-        else
+        } else if (skipped) ...{
+          'skipped': true,
+          'note': ?note,
+        } else
           'body': body,
         if (rebuild case final r?)
           'rebuild': {'status': r.status, 'body': r.body},
@@ -161,6 +182,23 @@ const kAiNewKeyNote =
     'conversation on the phone until the person deletes it; it is not in the '
     'settings. The same label can be used in a server.';
 
+/// Правка в группе: место ответа в пачке, вызов, что о нём знает API.
+final class _GroupEdit {
+  _GroupEdit(this.at, this.call, this.route, this.result);
+  final int at;
+  final AiCall call;
+  final EditRoute route;
+  final AiCallResult result;
+}
+
+/// Правки пачки, которые ещё лежат на копии настроек.
+final class _EditGroup {
+  _EditGroup(this.trial);
+  EditTrial trial;
+  final List<_GroupEdit> edits = [];
+  bool asksRebuild = false;
+}
+
 /// Исполняет пачки вызовов Debug API теми же обработчиками, что и сервер,
 /// без HTTP. Один экземпляр на разговор.
 class AiBatchRunner {
@@ -170,6 +208,7 @@ class AiBatchRunner {
     DebugRegistry? registry,
     Router? router,
     this.maxResultBytes = kAiMaxResultBytes,
+    this.coreCheck,
   })  : _registry = registry ?? DebugRegistry.I,
         _router = router ?? buildDebugRouter();
 
@@ -179,6 +218,9 @@ class AiBatchRunner {
   /// появились после прошлой отправки.
   final Future<void> Function() collectSecrets;
   final int maxResultBytes;
+
+  /// Проверка конфига ядром; `null` — настоящая.
+  final CoreCheckFn? coreCheck;
   final DebugRegistry _registry;
   final Router _router;
 
@@ -287,6 +329,11 @@ class AiBatchRunner {
   /// первой ошибке. [disable] — единственное удаление пачки заменить
   /// выключением. [onResult] — для статусов на карточке. [asBuilt] — старт VPN
   /// на готовом конфиге, даже если изменения в него не вошли.
+  ///
+  /// Правки настроек, идущие подряд, — одна группа: они выполняются на копии,
+  /// и ядро судит её целиком. Не приняло — не сохранено ничего из группы.
+  /// Группу закрывает конец пачки и вызов, который копией не обойдётся
+  /// (перезапуск VPN, загрузка подписки).
   Future<List<AiCallResult>> run(
     List<AiCall> calls, {
     required Set<AiDataKind> consent,
@@ -315,6 +362,31 @@ class AiBatchRunner {
 
     var stopped = false;
     var rebuildDue = false;
+    _EditGroup? group;
+
+    /// Закрыть группу правок; `false` — ничего из неё не сохранено.
+    Future<bool> settle() async {
+      final g = group;
+      if (g == null) return true;
+      group = null;
+      final r = await _settle(g);
+      for (final e in r.results.entries) {
+        out[e.key] = e.value;
+        onResult?.call(e.key, e.value);
+      }
+      if (!r.saved) return false;
+      if (g.asksRebuild || g.trial.changesConfig) rebuildDue = true;
+      if (r.config case final n?) {
+        rebuildDue = false;
+        _configWritten = false;
+        attach((
+          status: 200,
+          body: {'ok': true, 'action': 'rebuild-config', 'bytes': n},
+        ));
+      }
+      return true;
+    }
+
     for (final c in calls) {
       if (stopped || (stop?.call() ?? false)) {
         put(const AiCallResult.skipped());
@@ -324,6 +396,38 @@ class AiBatchRunner {
       if (refusal != null) {
         put(refusal);
         if (approved) stopped = true;
+        continue;
+      }
+
+      final edit = disable && c.method == 'DELETE'
+          ? AiCall(
+              method: 'PATCH',
+              // Замена (`target`) нужна DNS-серверу и при выключении.
+              api: c.path.startsWith('/settings/dns_options/') ? c.api : c.path,
+              body: const {'enabled': false})
+          : c;
+      final req = approved && _registry.ready
+          ? _request(edit, approved: true)
+          : null;
+      final route = req == null ? null : editRouteOf(req);
+      if (route != null || (group != null && req != null && readsSettings(req))) {
+        final g = group ??=
+            _EditGroup(await EditTrial.open(_registry, check: coreCheck));
+        final r = await _execute(edit, approved: true, trial: g.trial);
+        final result = identical(edit, c)
+            ? r
+            : AiCallResult.disabled((status: r.status, body: r.body));
+        if (route != null && result.ok) {
+          g.edits.add(_GroupEdit(out.length, edit, route, result));
+          if (_asksRebuild(c.api)) g.asksRebuild = true;
+        }
+        put(result);
+        if (!result.ok) stopped = true;
+        continue;
+      }
+      if (c.callClass != AiCallClass.read && !await settle()) {
+        put(const AiCallResult.skipped());
+        stopped = true;
         continue;
       }
 
@@ -364,21 +468,10 @@ class AiBatchRunner {
       }
 
       final generation = SettingsStorage.configDirtyGeneration;
-      final AiCallResult result;
-      if (disable && c.method == 'DELETE') {
-        final r = await _execute(
-            AiCall(
-                method: 'PATCH',
-                // Замена (`target`) нужна DNS-серверу и при выключении.
-                api: c.path.startsWith('/settings/dns_options/')
-                    ? c.api
-                    : c.path,
-                body: const {'enabled': false}),
-            approved: approved);
-        result = AiCallResult.disabled((status: r.status, body: r.body));
-      } else {
-        result = await _execute(c, approved: approved);
-      }
+      final r = await _execute(edit, approved: approved);
+      final result = identical(edit, c)
+          ? r
+          : AiCallResult.disabled((status: r.status, body: r.body));
       put(result);
       switch ('${c.method} ${c.path}') {
         // Пересобрали сами или записали конфиг целиком: ещё одна пересборка
@@ -400,10 +493,112 @@ class AiBatchRunner {
       }
       if (approved && !result.ok) stopped = true;
     }
+    await settle();
     if (rebuildDue) {
       attach(await _rebuild());
     }
     return out;
+  }
+
+  /// Спросить ядро о группе [g] и записать её. `results` — ответы, которые
+  /// из-за этого меняются; `config` — сохранён и конфиг.
+  Future<({bool saved, int? config, Map<int, AiCallResult> results})> _settle(
+      _EditGroup g) async {
+    if (g.edits.isEmpty) {
+      return (saved: true, config: null, results: const <int, AiCallResult>{});
+    }
+    final checked = g.edits.any((e) => e.route.checked);
+    for (var i = 0; i < kEditAttempts; i++) {
+      // Настройки изменились, пока ядро думало: те же правки поверх новых.
+      if (i > 0) {
+        final again = await _replay(g.edits);
+        if (again == null) break;
+        g.trial = again;
+      }
+      final verdict = checked ? await g.trial.judge() : EditVerdict.accepted;
+      if (verdict.refusal case final r?) {
+        AppLog.I.warning('[ai-chat] the core does not accept the config with '
+            'these changes, ${g.edits.length} not saved: $r');
+        final guilty = await _guilty(g.edits);
+        return (
+          saved: false,
+          config: null,
+          results: _refused(g.edits, guilty, r),
+        );
+      }
+      final saved = await g.trial.commit(rebuild: g.trial.changesConfig);
+      if (!saved.ok) continue;
+      final more = verdict.toJson();
+      return (
+        saved: true,
+        config: saved.config,
+        results: {
+          if (more.isNotEmpty)
+            g.edits.last.at: g.edits.last.result
+                .withBody((_maskBody(_plain(more)) as Map).cast()),
+        },
+      );
+    }
+    return (
+      saved: false,
+      config: null,
+      results: {
+        for (final e in g.edits)
+          e.at: AiCallResult(409, _plain(const Conflict(kEditConflict).toJson())),
+      },
+    );
+  }
+
+  /// Выполнить [edits] на новой копии; `null` — какая-то больше не проходит.
+  Future<EditTrial?> _replay(List<_GroupEdit> edits) async {
+    final trial = await EditTrial.open(_registry, check: coreCheck);
+    for (final e in edits) {
+      final r = await _call(e.call, approved: true, trial: trial);
+      if (r.status >= 400) return null;
+    }
+    return trial;
+  }
+
+  /// С какой правки ядро перестаёт принимать конфиг; `null` — не понять.
+  /// Спрашивает его о начале группы, каждый раз отрезая половину.
+  Future<_GroupEdit?> _guilty(List<_GroupEdit> edits) async {
+    var good = 0, bad = edits.length;
+    while (bad - good > 1) {
+      final mid = (good + bad) ~/ 2;
+      final trial = await _replay(edits.sublist(0, mid));
+      if (trial == null) return null;
+      (await trial.judge()).refusal == null ? good = mid : bad = mid;
+    }
+    final e = edits[bad - 1];
+    return e.route.checked ? e : null;
+  }
+
+  Map<int, AiCallResult> _refused(
+      List<_GroupEdit> edits, _GroupEdit? guilty, String reason) {
+    if (edits.length == 1) {
+      final e = CoreRefused(reason, field: edits.single.route.field);
+      return {
+        edits.single.at: AiCallResult(e.status, _maskBody(_plain(e.toJson()))),
+      };
+    }
+    final named = guilty ?? edits.last;
+    final message = '${guilty == null
+        ? 'the core does not accept the config with these changes'
+        : 'the core does not accept the config with this change'}: $reason. '
+        'Nothing of these ${edits.length} changes was saved: fix the cause and '
+        'send all of them again';
+    return {
+      for (final e in edits)
+        e.at: identical(e, named)
+            ? AiCallResult(
+                422,
+                _maskBody({
+                  'error': {'code': 'core_refused', 'message': message},
+                  if (guilty != null) 'field': ?guilty.route.field,
+                }))
+            : const AiCallResult.skipped(
+                note: 'not saved: the core refused the changes of this group'),
+    };
   }
 
   /// Настройки меняли до пачки, и сохранённый конфиг от них отстал. При
@@ -440,10 +635,11 @@ class AiBatchRunner {
     return (status: r.status, body: r.body);
   }
 
-  Future<AiCallResult> _execute(AiCall c, {required bool approved}) async {
+  Future<AiCallResult> _execute(AiCall c,
+      {required bool approved, EditTrial? trial}) async {
     final ({int status, Object? body}) r;
     try {
-      r = await _call(c, approved: approved);
+      r = await _call(c, approved: approved, trial: trial);
     } catch (e, st) {
       AppLog.I.error('[ai-chat] ${c.method} ${c.path} → 500: $e\n$st');
       await collectSecrets();
@@ -462,7 +658,9 @@ class AiBatchRunner {
         }
       }
     }
-    await collectSecrets();
+    trial == null
+        ? await collectSecrets()
+        : await trial.run(_context, (_) => collectSecrets());
     // Журнал уходит как есть (решение владельца): чистым его держит тот, кто
     // пишет. Имена и адреса сетей Wi-Fi прячутся и в нём.
     var body = aiIsLog(c.path) ? labels.maskWifi(r.body) : _maskBody(r.body);
@@ -500,11 +698,11 @@ class AiBatchRunner {
   Future<Object?> read(String api) async =>
       (await _call(AiCall(method: 'GET', api: api), approved: false)).body;
 
-  Future<({int status, Object? body})> _call(
-    AiCall c, {
-    required bool approved,
-  }) async {
-    if (!_registry.ready) return (status: 503, body: {'error': 'not_ready'});
+  DebugContext get _context =>
+      DebugContext(registry: _registry, appStartedAt: appStartedAt);
+
+  /// Запрос к API: ключи на местах меток, без своей пересборки.
+  DebugRequest _request(AiCall c, {required bool approved}) {
     // Восстановление бэкапа пересоздаёт главный экран: пересобрать может
     // только сам обработчик, он ждёт новый контроллер.
     final isImport = c.path == '/backup/import';
@@ -522,11 +720,7 @@ class AiBatchRunner {
       final String s => utf8.encode(s),
       _ => utf8.encode(jsonEncode(body)),
     };
-    if (bytes.length > _kMaxRequestBytes) {
-      return (status: 413, body: {'error': 'request body too large'});
-    }
-    final ctx = DebugContext(registry: _registry, appStartedAt: appStartedAt);
-    final req = DebugRequest(
+    return DebugRequest(
       method: c.method,
       uri: Uri.parse(api),
       headers: const {
@@ -535,6 +729,23 @@ class AiBatchRunner {
       body: bytes,
       receivedAt: DateTime.now(),
     );
+  }
+
+  Future<({int status, Object? body})> _call(
+    AiCall c, {
+    required bool approved,
+    EditTrial? trial,
+  }) async {
+    if (!_registry.ready) return (status: 503, body: {'error': 'not_ready'});
+    final req = _request(c, approved: approved);
+    if (req.body.length > _kMaxRequestBytes) {
+      return (status: 413, body: {'error': 'request body too large'});
+    }
+    final ctx = _context;
+    // Конфиг, записанный целиком, судит тот же код, что и в Debug API.
+    final route = c.path == '/config'
+        ? coreGated(_router.handle, check: coreCheck)
+        : _router.handle;
     final resp = await runPipeline(
       req,
       ctx,
@@ -548,7 +759,9 @@ class AiBatchRunner {
               '/warp/quick': kWarpQuickRequestTimeout,
             }),
       ],
-      _router.handle,
+      trial == null
+          ? route
+          : (req, ctx) => trial.run(ctx, (own) => _router.handle(req, own)),
     );
     return switch (resp) {
       ErrorResponse(:final error) => (

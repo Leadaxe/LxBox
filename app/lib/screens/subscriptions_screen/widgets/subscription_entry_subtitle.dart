@@ -149,7 +149,8 @@ Widget? buildSubscriptionEntrySubtitle(
     if (fails > 0) {
       final failColor = entry.enabled ? scheme.error : muted;
       parts.add(Text(
-        getLocalText.plural("(%d fails)", fails),
+        countLabel(fails, getLocalText.plural("(%d fails)", fails),
+            getLocalText.s("(1 fail)")),
         style: TextStyle(fontSize: 12, color: failColor),
       ));
     }

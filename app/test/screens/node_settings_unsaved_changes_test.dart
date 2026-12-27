@@ -392,7 +392,7 @@ void main() {
               '"server_port":1080}');
       expect(c.entries.single.list.nodes.single.tag, contains('old-name'));
       // Вкладка источника названа протоколом узла.
-      await tester.tap(find.text(type.toUpperCase()));
+      await tester.tap(find.text(type == 'socks' ? 'SOCKS5' : 'HTTP'));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('node-source-editor'));
       final text = tester.widget<LxTextCodeField>(field).controller.text;

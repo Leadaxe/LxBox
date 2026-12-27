@@ -1,3 +1,4 @@
+import '../models/ui_msg.dart' show kEmptyResponseHint;
 import 'parser/body_decoder.dart';
 
 /// Эвристики для типичных причин, почему подписка распарсилась в 0 узлов
@@ -10,9 +11,7 @@ import 'parser/body_decoder.dart';
 /// [decoded] — то же тело после `decode`: опознанный профиль OpenVPN — не
 /// фраза сервера, причину его отказа несёт `dropped[]` разбора.
 String? diagnoseEmptyParse(String rawBody, {DecodedBody? decoded}) {
-  if (rawBody.isEmpty) {
-    return 'Empty response from server';
-  }
+  if (rawBody.trim().isEmpty) return kEmptyResponseHint;
   final sample = rawBody.length > 512 ? rawBody.substring(0, 512) : rawBody;
   final lowered = sample.toLowerCase().trimLeft();
 

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../../controllers/subscription_controller.dart';
 import '../subscription_detail_format.dart';
+import '../../../services/l10n/count_label.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/settings_storage.dart';
 import 'node_budget_cut_row.dart';
@@ -99,7 +100,10 @@ class SubscriptionMeta extends StatelessWidget {
                   [
                     entry.detourCount > 0
                         ? getLocalText.plural("%1\$d +%2\$d⚙ nodes", entry.nodeCount, entry.detourCount)
-                        : getLocalText.plural("%d nodes", entry.nodeCount),
+                        : countLabel(
+                            entry.nodeCount,
+                            getLocalText.plural("%d nodes", entry.nodeCount),
+                            getLocalText.s("1 node")),
                     // §283 — счётчик выключенных (ключ общий с папками §234).
                     if (offCount > 0) getLocalText.s("%d off", offCount),
                   ].join(' · '),
@@ -282,7 +286,10 @@ class _DroppedRow extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(
               child: Text(
-                getLocalText.plural("%d entries dropped", dropped.length),
+                countLabel(
+                    dropped.length,
+                    getLocalText.plural("%d entries dropped", dropped.length),
+                    getLocalText.s("1 entry dropped")),
                 style: theme.textTheme.bodySmall?.copyWith(color: color),
               ),
             ),
@@ -318,8 +325,13 @@ class _MergedRow extends StatelessWidget {
             const SizedBox(width: 4),
             Expanded(
               child: Text(
-                getLocalText.plural("%1\$d duplicates merged into %2\$d nodes",
-                    merged.merged, merged.into),
+                countLabel(
+                    merged.merged,
+                    getLocalText.plural(
+                        "%1\$d duplicates merged into %2\$d nodes",
+                        merged.merged,
+                        merged.into),
+                    getLocalText.s("1 duplicate merged into 1 node")),
                 style: theme.textTheme.bodySmall?.copyWith(color: color),
               ),
             ),

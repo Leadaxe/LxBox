@@ -24,6 +24,7 @@ import '../services/template_loader.dart';
 import '../widgets/handshake_detour_section.dart';
 import '../widgets/ui_helpers.dart';
 import '../models/direction.dart';
+import '../models/home_state.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart';
 import '../models/node_warning.dart';
@@ -43,13 +44,17 @@ import '../services/parser/parse_all.dart' show parseAll;
 import '../services/parser/unreadable_node.dart';
 import '../services/subscription/input_helpers.dart' show isOpenVpnProfile;
 import '../services/contract/form_source_sync.dart';
+import '../services/debug/debug_registry.dart';
 import '../services/detour_loops.dart';
+import '../services/direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../widgets/tailscale_network_tab.dart';
 import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
+import '../services/warp/masque_sni.dart';
 import '../services/warp/warp_endpoint_picker.dart';
+import '../widgets/masque_sni_field.dart';
 import '../services/wireguard/masquerade_source.dart';
 import '../services/wireguard/wg_ini_export.dart';
 import '../widgets/masquerade_fields.dart';
@@ -304,7 +309,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       'naive': 'NaïveProxy',
       'anytls': 'AnyTLS',
       'ssh': 'SSH',
-      'socks': 'SOCKS',
+      'socks5': 'SOCKS5',
+      'socks4': 'SOCKS4',
+      'socks4a': 'SOCKS4a',
       'http': 'HTTP',
       'https': 'HTTPS',
       'wireguard': 'WireGuard',
@@ -495,7 +502,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     _directions = await SettingsStorage.getDirections();
     _linkGroups = await SettingsStorage.getLinkGroups();
     _chains = await SettingsStorage.getChains();
-    _handshakeMissing = _helperMissing();
+    _handshakeMissing = await _helperMissing();
 
     // §656 — блок входящих из туннеля: своя запись и тип endpoint'а.
     final nodeBody = node.emit(TemplateVars.empty).map;
@@ -526,7 +533,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
-    if (node is WireguardSpec && _picker == null) {
+    if (_picker == null &&
+        (node is WireguardSpec || isWarpMasque(node))) {
       try {
         _picker = await WarpEndpointPicker.load();
       } catch (_) {
@@ -571,16 +579,24 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         (list is UserServer ? list.handshakeDetour : NodeLink.none);
   }
 
-  bool _helperMissing() =>
-      handshakeHelperFault(
-        _handshake,
-        holder: _detourHolder(),
-        lists: [for (final e in widget.subController.entries) e.list],
-        directions: _directions,
-        linkGroups: _linkGroups,
-        chains: _chains,
-      ) !=
-      null;
+  Future<bool> _helperMissing() async {
+    final lists = [for (final e in widget.subController.entries) e.list];
+    final fault = handshakeHelperFault(
+      _handshake,
+      holder: _detourHolder(),
+      lists: lists,
+      directions: _directions,
+      linkGroups: _linkGroups,
+      chains: _chains,
+    );
+    if (fault != null) return true;
+    if (!_handshake.isRoot) return false;
+    try {
+      return await directionHasNoServers(_handshake.tag, _directions, lists);
+    } catch (_) {
+      return false; // шаблон не загрузился — отбор не посчитать
+    }
+  }
 
   /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
   Future<void> _pickHandshake() async {
@@ -615,10 +631,37 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             .setServerHandshakeDetour(widget.index, target.link);
     if (!mounted) return;
     if (err != null) _snack(err.render());
-    setState(() {
-      _handshake = _storedHandshake();
-      _handshakeMissing = _helperMissing();
-    });
+    _handshake = _storedHandshake();
+    final missing = await _helperMissing();
+    if (!mounted) return;
+    setState(() => _handshakeMissing = missing);
+  }
+
+  Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
+      .subController
+      .setHandshakeWarmup(widget.index, widget.memberIndex, on));
+
+  Future<void> _pickSni(String current) async {
+    if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
+    final picked = await showMasqueSniDialog(
+      context,
+      current: current,
+      pool: _picker?.masqueSniPool ?? const [],
+      recommended: _picker?.recommendedMasqueSni ?? '',
+      random: _picker?.randomMasqueSni,
+    );
+    if (picked == null || picked == current || !mounted) return;
+    await _editNode(() => widget.subController
+        .setMasqueSni(widget.index, widget.memberIndex, picked));
+  }
+
+  /// Правка текста узла с этого экрана: пишется сразу, экран перечитывается.
+  Future<void> _editNode(Future<UiMsg?> Function() edit) async {
+    if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
+    final err = await edit();
+    if (!mounted) return;
+    if (err != null) return _snack(err.render());
+    await _load();
   }
 
   /// Что в узле несовместимо с помощником (переведённая причина).
@@ -1389,6 +1432,19 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         if (_node case final node?
             when takesHandshakeDetour(node) || _handshake.isNotEmpty)
           _buildHandshake(node),
+        // Запись из нескольких узлов правят вкладкой Source.
+        if (_node case final node?
+            when _recordNodes.length == 1 && isWarpMasque(node))
+          ListTile(
+            key: const ValueKey('masque-sni'),
+            leading: const Icon(Icons.language, size: 20),
+            title: const Text('SNI'), // l10n-exempt: protocol term
+            subtitle: Text(masqueSniOf(node).isEmpty
+                ? getLocalText.s("Empty: the core uses %s.", kMasqueCoreSni)
+                : masqueSniOf(node)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(_pickSni(masqueSniOf(node))),
+          ),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),
         ..._buildTlsSection(theme),
@@ -1405,11 +1461,34 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool get _detourBlocked =>
       _handshake.isNotEmpty && _detour.isEmpty;
 
-  Widget _buildHandshake(NodeSpec node) => HandshakeDetourSection(
+  Widget _buildHandshake(NodeSpec node) {
+    // Выбор в Направлении меняют и мимо этого экрана: подпись следит за ним.
+    final home = DebugRegistry.I.home;
+    return ListenableBuilder(
+      listenable: Listenable.merge([home]),
+      builder: (_, _) => _handshakeSection(node, home?.state),
+    );
+  }
+
+  Widget _handshakeSection(NodeSpec node, HomeState? home) =>
+      HandshakeDetourSection(
         helper: _handshake.isEmpty ? '' : _detourDisplayPlain(_handshake),
         conflict: _handshakeConflict(node),
         missing: _handshakeMissing,
+        group: _handshake.isRoot &&
+            (_directions.any((d) =>
+                    d.tag == _handshake.tag || d.autoTag == _handshake.tag) ||
+                _linkGroups.any((g) => g.tag == _handshake.tag) ||
+                widget.subController.entries
+                    .any((e) => e.list.replace?.tag == _handshake.tag)),
+        directNow: _handshake.isRoot &&
+            directSelectedNow(home, _handshake.tag) == true,
         onPick: () => unawaited(_pickHandshake()),
+        warmup: handshakeWarmupOf(node),
+        // В записи из нескольких узлов ключ ставится вкладкой Source.
+        onWarmup: _recordNodes.length > 1
+            ? null
+            : (v) => unawaited(_setHandshakeWarmup(v)),
       );
 
   /// §636 — узловая TLS-политика: член папки — `FolderMember.tls`, одиночный

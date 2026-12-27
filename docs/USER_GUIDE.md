@@ -642,6 +642,10 @@ that came in the subscription itself, such as "Auto | Best server", has a
 switch too and turns off like a node, also after an update and a restart; its
 members keep their own switches.
 
+The block with the address, the traffic, the provider's description and the
+buttons, and the bar under it scroll away together with the nodes; the title
+and the tabs stay in place.
+
 A provider sometimes lists the same server several times under different
 names. The app keeps the first entry and drops the repeats: two entries are
 one server when everything except the name matches — address, port, keys,
@@ -1579,21 +1583,26 @@ How it works with a jump server in Germany:
 4. The first tunnel closes.
 
 If the connection breaks or the network changes, the tunnel opens again through
-the jump server, so it has to stay available. When it is turned off, deleted or may
-go out directly, WARP is left out of the VPN and the reason is shown under the line:
-it never goes out with its own country instead.
+the jump server, so it has to stay available. When it is turned off or deleted, WARP
+is left out of the VPN and the reason is shown under the line: by itself it never goes
+out with its own country instead. If the jump server is a Direction where Direct is
+selected, WARP exits in your country, and the line says so. A new choice in a group or
+a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
 | Server address | IPv4 or IPv6. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
-| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Direct and Block. Copy a subscription node first: long press → **Duplicate to servers** |
+| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Block. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |
 
 Whether the tunnel is open and through which server is shown while the VPN is on:
 long press the server on Home → **View details** → the **Tunnel** section. If WARP
-does not connect, the reason is there too; pick another jump server.
+does not connect, the reason is there too; pick another jump server. If it is connected
+but sites do not open, switch **Warm up the direct path** under Handshake detour, then try another name in the
+**SNI** line;
+[the next steps](explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
 
 Why the country stays, what it costs in speed, how to check it and what the error texts
 mean is explained in
@@ -2372,7 +2381,7 @@ App Settings → General.
 
 | Option | What it does | Default |
 |---|---|---|
-| Usage region | The country where you use the app. Get WARP picks its set of SNI domains by it. | Auto |
+| Usage region | The country where you use the app. Get WARP picks the SNI name by it: a new WARP server over MASQUE starts with a known site of your country. | Auto |
 | Auto-start on boot | Brings up the VPN after the phone boots. | off |
 | Auto-restart VPN on settings change | Applies every config change to the running tunnel by itself. | off |
 | Quick Settings tile | The Add button adds the L×Box tile to the notification shade. | — |
@@ -2417,13 +2426,14 @@ the VPN while idle, also check the Battery optimization row on the
 Diagnostics tab.
 
 **Usage region** sets the country for which Get WARP picks SNI domains for
-WARP servers — WireGuard and MASQUE. Tapping the row opens a list:
+WARP servers. A new server over MASQUE starts with a known site of the country, and
+the automatic setup tries well-known names first, then two names of the country, then others. Tapping the row opens a list:
 
 | Choice | What it does |
 |---|---|
 | Auto (default) | The mobile network's country; without one, the SIM card's country; without one, the country from the phone's language settings. The row shows the result: `Auto · RU` or Auto · country not detected. |
 | Not set | No region: the common domain set. |
-| RU | A regional domain set. In v2.25.12 it is the only regional set. |
+| RU, BY, KZ, CN, IR, TR | The set of this country. For WireGuard only RU has its own. |
 | Other country code… | Any two-letter country code. A country without its own set gets the common one. |
 
 The **Quick connect** section adds a tile to the notification shade and
@@ -2442,6 +2452,8 @@ installed from: GitHub, Google Play or F-Droid. The Later button closes the
 message until the next launch; Ignore closes it for this version for good.
 Below the switch are the time of the last check (Last check) and the Check
 now button: it checks at once, regardless of the switch and the interval.
+A long press on the version on the About screen copies it together with where
+the app was installed from: put this line in a bug report.
 
 The default is set by the Check for updates? question on first launch:
 Enable turns the check on, Skip turns it off. If you close the question with
@@ -2484,7 +2496,7 @@ Turn on Allow rotation on a tablet or on a phone in a dock, where the app
 stays in landscape. The Language choices and what gets translated are in
 [App language](#app-language).
 
-When the node list on the home screen would show fewer than 4 rows — a phone
+When the node list on the home screen would show fewer than 5 rows — a phone
 in landscape, a large font, split screen — the header scrolls away with the
 list: the title, Start/Stop, Direction, traffic and the Nodes line move up
 together with the nodes. On a wide screen Start/Stop and Direction then share
@@ -3361,7 +3373,7 @@ that cut plain WireGuard.
 
 The wizard opens on the **Auto** tab; the rest of this section describes the
 **Manual** tab. **Get WARP** on the Auto tab registers the device with
-Cloudflare, tests up to 10 candidates per transport and keeps one working
+Cloudflare, tests up to 15 candidates per transport and keeps one working
 AmneziaWG node and one working MASQUE node in a new `WARP` folder with
 auto-select. The test needs the VPN off. The empty home screen and the
 empty Servers screen have a **Get free WARP servers** button that opens the
@@ -3699,7 +3711,7 @@ right after, `(?=.*Premium)` — somewhere later in the name.
 - An empty field means no filter: all servers enter the direction.
 - The field flags a broken pattern with the message "Invalid regex". The config
   build ignores such a direction filter, and the direction gets all servers,
-  not zero.
+  not zero. Since 2.27.3 the app log names it when the config is built.
 - If the filter finds no servers, the app shows the warning "Direction "…"
   matched no nodes": a direction without servers cannot carry traffic.
 - The filter does not hide auto nodes and service rows. Auto-selection nodes
@@ -3728,7 +3740,8 @@ There are two ways to connect the chat:
 
 - **Your own model** — **Connect your own model**. Pick Google and paste a Gemini API
   key, or pick **Custom address** and enter the address, the key and the models of any
-  service with an OpenAI-compatible API; the address must start with `https://`. **Check connection** tells whether each model fits: it
+  service with an OpenAI-compatible API; the address must start with `https://`. Leave
+  the key empty if the address needs none. **Check connection** tells whether each model fits: it
   has to be able to call functions. The models are tried from top to bottom: if the
   first one does not answer, the request goes to the next.
   If Google does not answer from your country, turn on **Go through the L×Box
@@ -3738,7 +3751,8 @@ There are two ways to connect the chat:
 Every action is shown on a card. With your own model the assistant asks before every
 change, with a promo code it makes them itself; the gear in the chat sets what it does without asking. The level icon and the lock at the top show
 and change how smart the assistant is and whether it asks. It always asks before
-deleting data.
+deleting data. A change that would stop the VPN from starting is not saved: the
+assistant gets the reason from the VPN core and can correct it.
 
 | Button | What it does |
 |---|---|

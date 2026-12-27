@@ -11,6 +11,7 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/settings_storage.dart';
 
 import '../../parser/engine_test_setup.dart';
 import '../../storage_migration/golden_harness.dart';
@@ -44,6 +45,27 @@ void main() {
     return jsonDecode(jsonEncode((r as JsonResponse).body))
         as Map<String, dynamic>;
   }
+
+  test('подписка не вошла целиком — сказано, сколько в ней и почему', () async {
+    final was = SettingsStorage.nodeBudget.value;
+    addTearDown(() => SettingsStorage.nodeBudget.value = was);
+    await SettingsStorage.setNodeBudget(SettingsStorage.nodeBudgetMin);
+    const kept = SettingsStorage.nodeBudgetMin;
+    sub.httpClientForTesting = MockClient((_) async => http.Response(
+        [
+          for (var i = 0; i < kept + 4; i++)
+            'vless://u$i@h$i.example:443?type=ws&security=tls#N$i',
+        ].join('\n'),
+        200));
+    final r = await call(
+        'POST', '/subs', {'input': 'https://provider.example/big'});
+    expect((r['nodes_count'], r['nodes_total']), (kept, kept + 4));
+    expect(r['nodes_cut'], contains('only $kept of ${kept + 4} servers'));
+    final one = await call('GET', '/subs/${r['id']}');
+    expect(one['nodes_total'], kept + 4);
+    // Прочитанное принимается обратно.
+    await call('PATCH', '/subs/${r['id']}', one);
+  });
 
   for (final (name, url, answer, count, status, problem) in [
     (

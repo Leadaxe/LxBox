@@ -195,7 +195,8 @@ Future<DirectionHealResult> _deleteDirection(String tag,
   // Задача 083 — набор фильтров главной уходит вместе с Направлением.
   _dropHomeFiltersDirection(await _load(), tag);
   await _save();
-  SettingsStorage._directionDeleted.add(tag);
+  SettingsStorage.afterCommit(
+      () => SettingsStorage._directionDeleted.add(tag));
   return (
     rules: rules,
     detours: detours,

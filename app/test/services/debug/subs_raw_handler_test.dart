@@ -536,12 +536,13 @@ void main() {
     expect(s.message, contains('subscription'));
   });
 
-  test('ядро отвергло JSON-узел → 400, прежний узел цел', () async {
+  test('ядро отвергло JSON-узел → 422, прежний узел цел', () async {
     final id = await create(jsonEncode(_wg()));
     coreError = 'bad mtu';
     final e =
-        await refused<BadRequest>(id, {'raw': jsonEncode(_wg(mtu: 1))});
+        await refused<CoreRefused>(id, {'raw': jsonEncode(_wg(mtu: 1))});
     expect(e.message, contains('bad mtu'));
+    expect(e.field, 'raw');
   });
 
   test('другой тип протокола → 409, с force узел заменён', () async {

@@ -35,7 +35,7 @@ class QuickCandidateSpec {
     required this.domain,
   });
 
-  /// 1-based position in the set; 1 = the defaults.
+  /// 1-based position in the set; the fixed ones come first.
   final int index;
   final QuickTransport transport;
   final String host;
@@ -62,7 +62,7 @@ class QuickDefaults {
   static const awgDomain = 'www.microsoft.com';
   static const masqueHost = '162.159.198.2';
   static const masquePort = 443;
-  static const masqueSni = 'www.microsoft.com';
+  static const masqueSni = 'www.apple.com';
 
   /// Fixed for every candidate.
   static const awgDecoy = 'quic';
@@ -75,11 +75,12 @@ class QuickDefaults {
 }
 
 /// Candidates per transport (P25).
-const kQuickCandidateCount = 10;
+const kQuickCandidateCount = 15;
 
-/// Builds the set of [count] candidates of [transport]: candidate 1 = the
-/// defaults (pool `quick_start` keys, else [QuickDefaults]), 2..count drawn
-/// from [pool] with no two alike (address + port + domain). A pool too small
+/// Builds the set of [count] candidates of [transport]: first the fixed ones
+/// (pool `quick_start` keys, else [QuickDefaults]; MASQUE has one per name of
+/// `quick_start.sni`, all on one address), the rest drawn from [pool] with no
+/// two alike (address + port + domain). A pool too small
 /// to give [count] distinct candidates yields fewer (bounded attempts).
 List<QuickCandidateSpec> buildQuickCandidates(
   QuickTransport transport,
@@ -90,23 +91,30 @@ List<QuickCandidateSpec> buildQuickCandidates(
   double extraPortRatio = 0.3,
 }) {
   final r = rng ?? Random.secure();
-  final first = _defaults(transport, pool);
-  final out = <QuickCandidateSpec>[first];
-  final seen = <String>{first.key};
+  final out = _defaults(transport, pool);
+  final seen = {for (final c in out) c.key};
   if (pool == null) return out;
+  // Имя не повторяется, пока в списке есть непробованные.
+  final tried = {for (final c in out) c.domain};
+  final names = [
+    for (final n in pool.masqueSniPool)
+      if (!tried.contains(n)) n,
+  ]..shuffle(r);
   var attempts = 0;
   final maxAttempts = count * 50;
   while (out.length < count && attempts++ < maxAttempts) {
     final c = transport == QuickTransport.awg
         ? _awg(pool, r, out.length + 1, allowV6, extraPortRatio)
-        : _masque(pool, r, out.length + 1);
+        : _masque(pool, r, out.length + 1, names);
     if (c == null) break; // the pool has nothing for this transport
-    if (seen.add(c.key)) out.add(c);
+    if (!seen.add(c.key)) continue;
+    out.add(c);
+    names.remove(c.domain);
   }
   return out;
 }
 
-QuickCandidateSpec _defaults(QuickTransport t, ScanPool? pool) {
+List<QuickCandidateSpec> _defaults(QuickTransport t, ScanPool? pool) {
   if (t == QuickTransport.awg) {
     var host = QuickDefaults.awgHost;
     var port = QuickDefaults.awgPort;
@@ -117,24 +125,30 @@ QuickCandidateSpec _defaults(QuickTransport t, ScanPool? pool) {
       port = parsed.$2;
     }
     final d = pool?.wgQuickDomain ?? '';
-    return QuickCandidateSpec(
-      index: 1,
-      transport: t,
-      host: host,
-      port: port,
-      domain: d.isEmpty ? QuickDefaults.awgDomain : d,
-    );
+    return [
+      QuickCandidateSpec(
+        index: 1,
+        transport: t,
+        host: host,
+        port: port,
+        domain: d.isEmpty ? QuickDefaults.awgDomain : d,
+      ),
+    ];
   }
   final h = pool?.masqueQuickHost ?? '';
   final p = pool?.masqueQuickPort ?? 0;
-  final s = pool?.masqueQuickSni ?? '';
-  return QuickCandidateSpec(
-    index: 1,
-    transport: t,
-    host: h.isEmpty ? QuickDefaults.masqueHost : h,
-    port: p > 0 ? p : QuickDefaults.masquePort,
-    domain: s.isEmpty ? QuickDefaults.masqueSni : s,
-  );
+  final quick = pool?.masqueQuickSnis ?? const [];
+  return [
+    for (final (i, s)
+        in (quick.isEmpty ? const [QuickDefaults.masqueSni] : quick).indexed)
+      QuickCandidateSpec(
+        index: i + 1,
+        transport: t,
+        host: h.isEmpty ? QuickDefaults.masqueHost : h,
+        port: p > 0 ? p : QuickDefaults.masquePort,
+        domain: s,
+      ),
+  ];
 }
 
 /// `host:port` / `[v6]:port` → (host, port); null when malformed.
@@ -178,7 +192,9 @@ QuickCandidateSpec? _awg(
   );
 }
 
-QuickCandidateSpec? _masque(ScanPool pool, Random r, int index) {
+/// [names] — непробованные имена вперемешку; кончились — любое из списка.
+QuickCandidateSpec? _masque(
+    ScanPool pool, Random r, int index, List<String> names) {
   final nets = <String>[
     if (pool.masqueH3Hosts.isNotEmpty && pool.masquePortsH3.isNotEmpty) 'h3',
     if (pool.masqueV4Cidr.isNotEmpty && pool.masquePortsH2.isNotEmpty) 'h2',
@@ -194,7 +210,10 @@ QuickCandidateSpec? _masque(ScanPool pool, Random r, int index) {
     transport: QuickTransport.masque,
     host: ip,
     port: ports[r.nextInt(ports.length)],
-    domain:
-        snis.isEmpty ? QuickDefaults.masqueSni : snis[r.nextInt(snis.length)],
+    domain: names.isNotEmpty
+        ? names.first
+        : snis.isEmpty
+            ? QuickDefaults.masqueSni
+            : snis[r.nextInt(snis.length)],
   );
 }

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/debug_entry.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/ui_msg.dart';
 import 'package:lxbox/screens/subscription_detail_screen/widgets/subscription_node_list.dart';
 import 'package:lxbox/services/app_log.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -118,6 +119,20 @@ void main() {
       ));
       expect(find.byKey(const ValueKey('nodes-not-loaded')), findsNothing);
       expect(find.text('No nodes found'), findsOneWidget);
+
+      // Загрузка не удалась: причина та же, что в списке серверов.
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: SubscriptionNodeList(
+            nodes: [],
+            loading: false,
+            error: null,
+            emptyReason: PrefixedMsg(ErrPrefix.error, RawMsg('HTTP 503')),
+          ),
+        ),
+      ));
+      expect(find.text('No nodes found'), findsNothing);
+      expect(find.textContaining('HTTP 503'), findsOneWidget);
     });
   });
 }

@@ -19,6 +19,7 @@ since 2.27.1.
 - [Who sees what](#who-sees-what)
 - [How to check it](#how-to-check-it)
 - [If WARP does not connect](#if-warp-does-not-connect)
+- [If it is connected but sites do not open](#if-it-is-connected-but-sites-do-not-open)
 - [Questions and answers](#questions-and-answers)
 
 ## How to turn it on
@@ -93,7 +94,7 @@ jump server or would exit in your country. L×Box does not verify the country it
 | HTTP version | HTTP/3. With this setting the tunnel never falls back to HTTP/2 |
 | Your network | Lets UDP through to Cloudflare |
 | Address of the WARP server | IPv4 or IPv6. For IPv6, your network, the jump server and the settings of the WARP server itself all need it |
-| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Direct and Block |
+| Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Block |
 
 Three things are needed from the jump server:
 
@@ -105,6 +106,13 @@ Three things are needed from the jump server:
 
 If you pick a group or a Direction, the tunnel opens through the server selected in it at
 that moment. To keep the country the same, build the group from servers of one country.
+
+A Direction may have Direct next to the servers. If Direct is selected when WARP opens, WARP
+opens from your own address and exits in your country; the line under Handshake detour then
+says "Direct is selected: the next time WARP opens, it exits in your country".
+
+A new choice in a group or a Direction does not change a tunnel that is already open: the
+country changes the next time WARP opens. To open it at once, restart the VPN.
 
 ## What it costs
 
@@ -161,7 +169,7 @@ the jump server off in L×Box itself: WARP leaves the VPN together with it.
 
 ## If WARP does not connect
 
-Without the jump server WARP does not open at all. It never goes directly instead, because
+Without the jump server WARP does not open at all. It never goes directly by itself, because
 you would then exit in your own country without noticing. L×Box tries again by itself:
 after a second, then less often, down to once a minute.
 
@@ -176,8 +184,28 @@ The reason is shown in the **Tunnel** section and in the core log:
 | `move to the direct line: no answer; UDP to the server may be blocked` | your network does not let UDP through to Cloudflare | change the network or set a regular Detour server |
 
 If the line under Handshake detour says that the server is not available, WARP was left out
-of the VPN: the jump server is deleted, turned off or may go out directly. Pick another one
-or **None**.
+of the VPN: the jump server is deleted or turned off, or it is a Direction with Block or
+without servers. Pick another one or **None**.
+
+## If it is connected but sites do not open
+
+WARP opened through the jump server, but nothing comes over the direct path. Go step by
+step and check a website after each step. Every change needs a VPN restart, because the
+tunnel has to open again.
+
+1. **Switch “Warm up the direct path”.** The switch is on the screen of the WARP server,
+   right under Handshake detour. When it is on, WARP first makes a connection over the
+   direct path and only then moves to it. It is on by default: turn it off, and if that
+   does not help, turn it on again.
+2. **Change the name in the SNI line** on the same screen: pick one from the list or type
+   your own. Take a name WARP opens with for you without
+   Handshake detour, for example `2gis.com`. To find one, set Handshake detour to
+   **None** and let Get WARP → **Auto** pick a server: the name is in its SNI line.
+3. **Send a report to support:** Debug → **Share dump**. Say which of the steps
+   you tried.
+
+The switch and the SNI line are in L×Box 2.27.3 and newer; the switch needs the core
+1.15.0-lx.1-rc.14 or newer. The AI chat and the Debug API can change both.
 
 ## Questions and answers
 

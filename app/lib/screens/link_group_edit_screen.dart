@@ -29,6 +29,7 @@ import '../services/builder/node_link_pool.dart' show nodeLinkDisplay;
 import '../services/builder/node_link_resolve.dart';
 import '../services/builder/server_list_build.dart'
     show kGroupMemberDroppedCode;
+import '../services/l10n/count_label.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/settings_storage.dart' show LinkGroupDeleteImpact;
 import '../services/link_groups/link_group_texts.dart';
@@ -401,7 +402,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
             : getLocalText.s("only %s", m.filter));
     final matched = _containerMatched(m);
     if (matched == null) return what;
-    return '$what · ${getLocalText.plural("%d nodes", matched.length)}';
+    return '$what · ${countLabel(matched.length, getLocalText.plural("%d nodes", matched.length), getLocalText.s("1 node"))}';
   }
 
   void _removeMember(int i) =>

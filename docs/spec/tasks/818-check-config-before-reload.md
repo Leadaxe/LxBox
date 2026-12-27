@@ -62,9 +62,56 @@ Approved by the owner on 2026-12-20: ask the core before the reload.
 Not covered: a config the core accepts but fails to start, for example a port
 in use.
 
+## A change from the AI chat or the Debug API
+
+The owner's decision of 2026-12-27, after the same in the launcher ("это в LxBox
+тоже надо"): a change the core will not accept is refused at once, with the
+core's reason, and is not saved.
+
+- The change runs on a copy of the settings and of the sources
+  (`SettingsDraft`, `SubscriptionController.forkDraft`), the whole config is
+  built from the copy and goes through `checkConfig`. Accepted: the copy becomes
+  the settings and is written to disk. Refused: the copy is dropped, 422
+  `core_refused` with the core's words and `field`, the field of the request if
+  there is one. Effects outside the settings (files, the VPN service, the
+  screen) wait for the copy to be accepted: `SettingsStorage.afterCommit`.
+- The config was refused before the change too: saved, the old error is named
+  (`core_error_before`). Otherwise nothing could be repaired.
+- Servers the change adds or switches on: the refused ones are saved switched
+  off with the reason (`core_rejected`), as Start would do. All of them refused:
+  422, except a subscription.
+- No answer in 10 s: saved, and the answer says so (`core_check`). A config that
+  did not build: saved with `rebuild_error`, as before; a circle of detours
+  keeps its own refusal (400).
+- Something else changed the settings while the core was thinking (a person in
+  the window, an update): the change is repeated over the new settings, three
+  times at most, then 409 and nothing is saved.
+- AI chat: changes that go in a row are one group, judged once and saved
+  together or not at all. The refusal names the action the core stops at (found
+  by halving the group). A group ends at an action that cannot run on a copy: a
+  VPN restart, loading a subscription.
+- Not asked: deleting, switching off, moving, loading and updating
+  subscriptions, restoring a backup or a snapshot, settings outside the config.
+  `edit_routes.dart` lists both kinds; a test fails for a new route in neither.
+- The windows of the app and the system assistant's calls are unchanged.
+- Cost at 1000 nodes: a check of 0.15–0.27 s; a single change without
+  `?rebuild=true` also builds the config (0.3–0.7 s). The AI chat gets one check
+  per group.
+
 ## Verification
 
 - `app/test/controllers/reload_checks_config_test.dart`.
+- Changes from the API and the chat: `app/test/services/debug/core_gate_test.dart`,
+  `app/test/services/ai_chat/batch_runner_test.dart`.
+- The same on the emulator, 2026-12-27: a wrong variable, JSON rule, mixin, DNS
+  server and server key are refused with 422 and leave the settings as they were
+  (80–200 ms); two downloads of 99 MB finish intact during 13 changes, the VPN
+  does not restart; what a person changes in the window during 135 changes from
+  the API stays. With 1000 nodes a change takes 150 ms, 247 ms with
+  `?rebuild=true`, a refusal 238 ms. A field of a JSON rule the build does not
+  know is dropped by the build, so the core has nothing to refuse.
+- Not checked: groups of changes of the AI chat with a real model (tests only);
+  a phone.
 - Emulator, 2026-12-20, `v1.15.0-lx.1-rc.6`: with a shadowsocks node whose key
   is too short the VPN stays on after Reload, a tap on the button, the Debug API
   and the automatic restart, the reason is on the screen, and a 109 MB download

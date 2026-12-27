@@ -20,6 +20,7 @@ import 'package:collection/collection.dart';
 
 import '../services/json_clone.dart' show deepCloneJson;
 import 'codec/node_link_record.dart' show nodeLinkToRecord;
+import 'core_reject_verdict.dart' show StoredWarning;
 import 'node_link.dart';
 
 /// Значение поля `type` эмитируемого outbound'а. Ядро без тега сборки
@@ -43,6 +44,7 @@ class SourceChain {
     this.hops = const [],
     this.rewrite = const {},
     this.folderId = '',
+    this.warnings = const [],
   });
 
   /// Тег будущего outbound'а — он же id записи и ЕДИНСТВЕННОЕ имя цепочки
@@ -104,12 +106,18 @@ class SourceChain {
 
   bool get inFolder => folderId.isNotEmpty;
 
+  /// Хранимые записи отчёта, как у сервера: сегодня это вердикт ядра
+  /// `core_rejected` у цепочки, которую выключила страховка. Ведёт их
+  /// хранилище (`_updateChain`), правка их не передаёт.
+  final List<StoredWarning> warnings;
+
   SourceChain copyWith({
     String? tag,
     bool? enabled,
     List<NodeLink>? hops,
     Map<String, dynamic>? rewrite,
     String? folderId,
+    List<StoredWarning>? warnings,
   }) =>
       SourceChain(
         // §609 — тег редактируется (как у узлов); ссылки на старый тег
@@ -119,6 +127,7 @@ class SourceChain {
         hops: hops ?? this.hops,
         rewrite: rewrite ?? this.rewrite,
         folderId: folderId ?? this.folderId,
+        warnings: warnings ?? this.warnings,
       );
 
   /// Канон `source_chain.schema.json`: маршрут и его настройки, без полей
@@ -139,11 +148,12 @@ class SourceChain {
           enabled == other.enabled &&
           _eq.equals(hops, other.hops) &&
           _eq.equals(rewrite, other.rewrite) &&
-          folderId == other.folderId);
+          folderId == other.folderId &&
+          _eq.equals(warnings, other.warnings));
 
   @override
   int get hashCode => Object.hash(tag, enabled, _eq.hash(hops),
-      _eq.hash(rewrite), folderId);
+      _eq.hash(rewrite), folderId, _eq.hash(warnings));
 }
 
 /// §393 D2 — итог вычистки позиций: сколько ПОЗИЦИЙ снято и список цепочек

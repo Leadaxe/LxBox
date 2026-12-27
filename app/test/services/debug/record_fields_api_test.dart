@@ -9,7 +9,10 @@ import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
+import 'package:lxbox/services/debug/handlers/_shared.dart'
+    show tagIgnoringSpaces;
 import 'package:lxbox/services/debug/handlers/chains.dart';
+import 'package:lxbox/services/debug/handlers/directions.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
 import 'package:lxbox/services/debug/handlers/groups.dart';
 import 'package:lxbox/services/debug/handlers/nodes.dart';
@@ -18,6 +21,7 @@ import 'package:lxbox/services/debug/handlers/settings.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
+import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
 
 import '../../parser/engine_test_setup.dart';
@@ -139,6 +143,7 @@ void main() {
       'subs' => subsHandler,
       'folders' => foldersHandler,
       'chains' => chainsHandler,
+      'directions' => directionsHandler,
       'nodes' => nodesHandler,
       'rules' => rulesHandler,
       _ => settingsHandler,
@@ -170,7 +175,16 @@ void main() {
     ]);
     expect(made['strategy']['mode'], 'hold');
     // Прочитанное можно отправить обратно, правится только присланное.
+    // Открытый список серверов узнаёт о правке группы и цепочки сразу.
+    var told = 0;
+    void count() => told++;
+    sub.addListener(count);
     await call('PATCH', '/groups/Best', await call('GET', '/groups/Best'));
+    expect(told, greaterThan(0));
+    told = 0;
+    await call('PATCH', '/chains/hops', {'enabled': true});
+    expect(told, greaterThan(0));
+    sub.removeListener(count);
     final next = await call('PATCH', '/groups/Best', {
       'tag': 'Top',
       'strategy': {'tolerance': 70},
@@ -270,6 +284,69 @@ void main() {
         contains('only to a folder'));
     expect((await call('PATCH', '/subs/f1', {'replace': null}))['replace'],
         isNull);
+  });
+
+  test('имя сервера с другими пробелами — тот же сервер', () {
+    const tags = ['JUMP  DE | A', 'x y', 'x  y'];
+    expect(tagIgnoringSpaces(tags, 'JUMP DE | A'), 'JUMP  DE | A');
+    expect(tagIgnoringSpaces(tags, 'x y'), 'x y');
+    // Подходят двое или никто — имя как назвали, решает ядро.
+    expect(tagIgnoringSpaces(tags, 'x   y'), 'x   y');
+    expect(tagIgnoringSpaces(tags, 'none'), 'none');
+  });
+
+  test('прежний выбор забывает только новое Направление, не правка', () async {
+    PendingGroupPicks.resetForTesting();
+    Future<void> edits(String tag) async {
+      for (final body in [
+        {'label': 'Renamed'},
+        {'enabled': false},
+        {'enabled': true},
+        {'node_filter': 'de'},
+      ]) {
+        await call('PATCH', '/directions/$tag', body);
+      }
+    }
+
+    await edits('europe');
+    expect(await PendingGroupPicks.read(), isEmpty);
+    await call('DELETE', '/directions/europe');
+    await call('POST', '/directions', {'tag': 'europe', 'label': 'Europe'});
+    expect(await PendingGroupPicks.read(), {'europe': ''});
+    // Сборка прошла, человек выбрал сервер сам: правка пару не возвращает.
+    await PendingGroupPicks.forget('europe');
+    await edits('europe');
+    expect(await PendingGroupPicks.read(), isEmpty);
+  });
+
+  test('Направление без подходящих серверов: причина в ответе', () async {
+    final ok = await call('POST', '/directions',
+        {'tag': 'one', 'label': 'One', 'node_filter': '^m-de\$'});
+    expect(ok['servers_match'], 1);
+    expect((ok as Map).containsKey('warning'), isFalse);
+    // Папка одной группой: её серверы видны под именем группы.
+    await call('PATCH', '/subs/f1', {'replace': {'mode': 'auto', 'tag': 'EU'}});
+    final none =
+        await call('PATCH', '/directions/one', {'node_filter': '^m-de\$'});
+    expect(none['servers_match'], 0);
+    expect(none['warning'], contains('one group "EU"'));
+    expect(none['warning'], contains('/subs/f1 {"replace": null}'));
+    // Прочитанное, с ответом записи вместе, принимается обратно.
+    final eu = await call(
+        'PATCH', '/directions/one', {...none as Map, 'node_filter': '^EU\$'});
+    expect(eu['servers_match'], 1);
+    final typo =
+        await call('PATCH', '/directions/one', {'node_filter': 'nope'});
+    expect(typo['warning'], contains('for example'));
+    expect(typo['warning'], contains('is blocked'));
+    final direct = await call('PATCH', '/directions/one',
+        {'node_filter': 'none', 'include_direct': true});
+    expect(direct['warning'], contains('goes DIRECTLY, past the VPN'));
+    final other = await call('PATCH', '/directions/one',
+        {'node_filter': '^EU\$', 'default_filter': 'zz'});
+    expect(other['warning'], contains('default_filter fits none'));
+    expect((await call('PATCH', '/directions/one', {'label': 'Two'}) as Map)
+        .containsKey('servers_match'), isFalse);
   });
 
   test('переключатели узла: сервер, член папки, чужой протокол', () async {

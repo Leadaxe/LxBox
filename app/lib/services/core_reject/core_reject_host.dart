@@ -112,10 +112,11 @@ class AppCoreRejectHost implements CoreRejectHost {
 
   @override
   Future<CoreRejectNodeRef?> disableNode(String tag, String reason) async {
-    final ref = await sub.disableNodeByCoreTag(tag, reason);
+    final ref = await sub.disableNodeByCoreTag(tag, reason) ??
+        await sub.disableChainByCoreTag(tag, reason);
     AppLog.I.warning(
       ref != null
-          ? 'core rejected node "$tag", disabled: $reason'
+          ? 'core rejected "$tag", disabled: $reason'
           : 'core rejected tag "$tag" with no matching node, no automation',
     );
     return ref;

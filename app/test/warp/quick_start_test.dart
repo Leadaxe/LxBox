@@ -40,7 +40,7 @@ List<QuickCandidate> _set(QuickTransport t, int n) => [
 void main() {
   group('buildQuickCandidates', () {
     for (final region in ['', 'ru']) {
-      test('asset pool (region "$region"): defaults first, 10, no two alike',
+      test('asset pool (region "$region"): fixed first, 15, no two alike',
           () {
         final pool = ScanPool.fromFullJson(_asset(), region: region);
         expect(pool, isNotNull);
@@ -49,8 +49,8 @@ void main() {
             final cs = buildQuickCandidates(t, pool, rng: Random(seed));
             expect(cs, hasLength(kQuickCandidateCount));
             expect([for (final c in cs) c.index],
-                [for (var i = 1; i <= 10; i++) i]);
-            expect({for (final c in cs) c.key}, hasLength(10));
+                [for (var i = 1; i <= 15; i++) i]);
+            expect({for (final c in cs) c.key}, hasLength(15));
             final first = cs.first;
             if (t == QuickTransport.awg) {
               expect(first.endpoint, '162.159.192.1:2408');
@@ -62,9 +62,20 @@ void main() {
               }
             } else {
               expect(first.endpoint, '162.159.198.2:443');
-              expect(first.domain, 'www.microsoft.com');
+              final fixed = [
+                'www.apple.com',
+                'www.microsoft.com',
+                if (region == 'ru') ...['2gis.com', 'max.ru'],
+                'www.cloudflare.com',
+              ];
+              expect([for (final c in cs.take(fixed.length)) c.domain], fixed);
+              expect({for (final c in cs.take(fixed.length)) c.endpoint},
+                  {first.endpoint});
+              // Имена не повторяются, пока список не кончился.
+              final n = min(15, pool!.masqueSniPool.length);
+              expect({for (final c in cs.take(n)) c.domain}, hasLength(n));
               for (final c in cs.skip(1)) {
-                expect(pool!.masqueSniPool, contains(c.domain));
+                expect(pool.masqueSniPool, contains(c.domain));
                 expect(pool.masqueH2Exclude.contains(c.host) &&
                         !pool.masqueH3Hosts.contains(c.host),
                     isFalse);
@@ -80,7 +91,7 @@ void main() {
       expect(awg.single.endpoint, '162.159.192.1:2408');
       final mq = buildQuickCandidates(QuickTransport.masque, null);
       expect(mq.single.endpoint, '162.159.198.2:443');
-      expect(mq.single.domain, 'www.microsoft.com');
+      expect(mq.single.domain, 'www.apple.com');
     });
 
     test('a region section overrides the defaults', () {
@@ -91,7 +102,7 @@ void main() {
             'quick_start': {'endpoint': '188.114.96.7:500', 'domain': 'a.example'}
           },
           'masque': {
-            'quick_start': {'host': '162.159.199.2', 'port': 8443, 'sni': 'b.example'}
+            'quick_start': {'host': '162.159.199.2', 'port': 8443, 'sni': ['b.example']}
           },
         }
       };
@@ -247,7 +258,7 @@ void main() {
       expect(node.tag, 'T');
       expect(node.server, '162.159.198.2');
       expect(node.port, 443);
-      expect(node.sni, 'www.microsoft.com');
+      expect(node.sni, 'www.apple.com');
       expect(node.vhttp, 'auto');
     });
   });

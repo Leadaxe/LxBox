@@ -343,6 +343,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
       if (added.first.list is SubscriptionServers) ...{
         'last_update_status': added.first.lastUpdateStatus.name,
         'problem': ?subProblem(added.first),
+        ...nodeCutFields(added.first),
       },
       ...handshakeKeyNote(added.first.list.nodes),
       ...extras,
@@ -406,6 +407,8 @@ const _subscriptionFields = {
 const _entryComputed = {
   'source_key',
   'nodes_count',
+  'nodes_total',
+  'nodes_cut',
   'problem',
   'last_update_at',
   'last_update_status',
@@ -885,6 +888,7 @@ Map<String, Object?> subLoadResult(SubscriptionEntry e) => {
       'last_update_status': e.lastUpdateStatus.name,
       'last_update_at': e.lastUpdated?.toUtc().toIso8601String(),
       'nodes_count': e.nodeCount,
+      ...nodeCutFields(e),
       'problem': ?subProblem(e),
     };
 

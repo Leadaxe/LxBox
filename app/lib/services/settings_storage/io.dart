@@ -346,6 +346,8 @@ Future<void> _writeV0BakOnce(List<int> bytes) async {
 ///     потеряны, но старые сохранены. Acceptable.
 ///   • во время rename — это atomic syscall, либо main old либо main new.
 Future<void> _save() async {
+  // Копия настроек на диск не пишется: её судьбу решает ответ ядра.
+  if (SettingsStorage.inDraft) return;
   // §159 — хардкод-очистка «мёртвых» ключей (node_overrides /
   // show_detour_servers / vars.auto_rebuild) удалена. Единственная машинерия
   // чистки мусора — allowlist на ВХОДЕ (`replaceRaw`): неизвестный ключ туда не

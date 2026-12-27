@@ -101,7 +101,45 @@ void main() {
     // Регион меняет только SNI-пулы: блоки/порты/пресеты те же.
     expect(ru.endpointsPreset, p.endpointsPreset);
     expect(ru.masqueHostsPreset, p.masqueHostsPreset);
-    expect(ru.recommendedMasqueSni, p.recommendedMasqueSni);
+    // И имя, с которого начинает MASQUE; WireGuard — без изменений.
+    expect(ru.recommendedMasqueSni, '2gis.com');
+    expect(ru.masqueSniPool.first, '2gis.com');
+    expect(ru.sniPool, isNot(contains('2gis.com')));
+    expect(p.masqueSniPool, isNot(contains('2gis.com')));
+    expect(ru.recommendedMasqueHost, p.recommendedMasqueHost);
+    expect(ru.masquePortsFor('h3'), p.masquePortsFor('h3'));
+  });
+
+  test('MASQUE: имя по стране — своё первым, Cloudflare последними', () async {
+    final root = await WarpEndpointPicker.load(region: '');
+    expect(root.recommendedMasqueSni, 'www.apple.com');
+    final regions = await WarpEndpointPicker.availableRegions();
+    expect(regions, containsAll(['ru', 'by', 'kz', 'cn', 'ir', 'tr']));
+    for (final cc in ['', 'us', ...regions]) {
+      final p = await WarpEndpointPicker.load(region: cc);
+      final pool = p.masqueSniPool;
+      expect(pool.first, p.recommendedMasqueSni, reason: cc);
+      expect(pool.toSet(), hasLength(pool.length), reason: cc);
+      final cf = [for (final s in pool) s.contains('cloudflare')];
+      expect(cf.indexOf(true), pool.length - 2, reason: cc);
+      // Автоматический мастер: два общих имени, два своих, Cloudflare.
+      final own = regions.contains(cc);
+      expect(p.scan!.masqueQuickSnis, [
+        'www.apple.com',
+        'www.microsoft.com',
+        if (own) ...pool.take(2),
+        'www.cloudflare.com',
+      ], reason: cc);
+      // Своё раньше международного.
+      final world = [for (final s in pool) root.masqueSniPool.contains(s)];
+      expect(world.lastIndexOf(false), lessThan(world.indexOf(true)),
+          reason: cc);
+      if (regions.contains(cc)) expect(world.first, isFalse, reason: cc);
+      // Адреса и порты регион не трогает.
+      expect(p.recommendedMasqueHost, root.recommendedMasqueHost);
+      expect(p.masquePortsFor('h3'), root.masquePortsFor('h3'));
+      if (cc != 'ru') expect(p.sniPool, root.sniPool, reason: cc);
+    }
   });
 
   test('§425 availableRegions читает ключи loc; неизвестный регион = корень',
@@ -131,15 +169,6 @@ void main() {
       expect(s.contains('cloudflare'), isFalse,
           reason: 'cloudflare-SNI палевен в WG-masquerade: $s');
     }
-  });
-
-  test('masque recommended_sni: родной домен первым в пуле и помечен', () async {
-    final p = await WarpEndpointPicker.load(region: '');
-    // §638: рекомендованный SNI — дефолт ядра `www.cloudflare.com` (§393);
-    // родной consumer-masque остаётся в пуле как кандидат перебора (§143).
-    expect(p.recommendedMasqueSni, 'www.cloudflare.com');
-    expect(p.masqueSniPool, contains('consumer-masque.cloudflareclient.com'));
-    expect(p.masqueSniPool.first, p.recommendedMasqueSni);
   });
 
   // §305 — asset несёт device-verified MASQUE-данные боевого теста.

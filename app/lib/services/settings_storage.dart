@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../models/background_mode.dart';
 import '../models/codec/chain_record.dart';
+import '../models/core_reject_verdict.dart';
 import '../models/codec/link_group_record.dart';
 import '../models/codec/dns_record.dart';
 import '../models/codec/rule_record.dart';
@@ -49,6 +50,7 @@ import 'warp/masque_account.dart';
 import 'warp/warp_account.dart';
 
 part 'settings_storage/io.dart';
+part 'settings_storage/draft.dart';
 part 'settings_storage/vars.dart';
 part 'settings_storage/sources_rules.dart';
 part 'settings_storage/directions.dart';
@@ -92,7 +94,20 @@ class SettingsStorage {
   // развязывает их: каждый save renamуется из своего файла. Last-writer-wins
   // на main безвреден — оба пишут консистентный снимок общего `_cache`.
   static int _tmpSeq = 0;
-  static Map<String, dynamic>? _cache;
+  static Map<String, dynamic>? _liveCache;
+
+  /// Настройки в памяти: в зоне [SettingsDraft] — его копия.
+  static Map<String, dynamic>? get _cache =>
+      SettingsDraft._current?._doc ?? _liveCache;
+  static set _cache(Map<String, dynamic>? v) {
+    final draft = SettingsDraft._current;
+    if (draft != null && v != null) {
+      draft._doc = v;
+    } else {
+      _liveCache = v;
+    }
+  }
+
   static Future<void>? _pendingSave;
   // §751 — все незавершённые `_atomicSave` (их бывает несколько: `_save()`
   // зовут fire-and-forget, `_pendingSave` хранит только последнюю). Нужно
@@ -113,7 +128,8 @@ class SettingsStorage {
   /// Текущее значение config-dirty (sync). Читают home/контроллер/debug;
   /// пересборка ставит false; bootstrap mtime-compare и узловые правки — true.
   /// Config-значимые сейверы поднимают его через [markConfigDirty].
-  static bool get configDirty => _configDirty;
+  static bool get configDirty =>
+      SettingsDraft._current?._dirty ?? _configDirty;
   static bool _configDirty = false;
 
   /// §667 Р5 — поколение dirty: растёт на КАЖДОМ `configDirty = true`, не
@@ -121,7 +137,8 @@ class SettingsStorage {
   /// и гасит флаг лишь при равенстве на выходе: правка любого источника
   /// (Routing, var, тумблер, состав), сделанная под летящей пересборкой, в
   /// тот конфиг не попала и флаг переживает её по построению.
-  static int get configDirtyGeneration => _configDirtyGeneration;
+  static int get configDirtyGeneration =>
+      SettingsDraft._current?._generation ?? _configDirtyGeneration;
   static int _configDirtyGeneration = 0;
   static const _selfWriteZoneKey = #lxboxConfigDirtySelfWrite;
 
@@ -193,6 +210,17 @@ class SettingsStorage {
   /// на устройстве. Только переход (не каждый повторный set) и только на
   /// правках настроек — StackTrace здесь дёшев.
   static set configDirty(bool v) {
+    final draft = SettingsDraft._current;
+    if (draft != null) {
+      if (v && Zone.current[_selfWriteZoneKey] != true) {
+        draft._generation++;
+        draft._changesConfig = true;
+        draft._dirtyVisible = true;
+      }
+      if (!v) draft._dirtyVisible = false;
+      draft._dirty = v;
+      return;
+    }
     if (v && !_configDirty) {
       final frames = StackTrace.current.toString().split('\n');
       final caller = frames
@@ -215,7 +243,13 @@ class SettingsStorage {
   /// 801 — флаг поднят не только загрузкой подписки: правка человека,
   /// mtime-проверка старта, сбой сборки. Плашка «Settings changed» и подсветка
   /// ⟳ на главной идут за ним; гейты пересборки — за [configDirty].
-  static bool get configDirtyVisible => _configDirty && _configDirtyVisible;
+  static bool get configDirtyVisible {
+    final draft = SettingsDraft._current;
+    return draft != null
+        ? draft._dirty && draft._dirtyVisible
+        : _configDirty && _configDirtyVisible;
+  }
+
   static bool _configDirtyVisible = false;
 
   static const _sourceContentZoneKey = #lxboxConfigDirtySourceContent;
@@ -233,6 +267,17 @@ class SettingsStorage {
     if (_configDirty) _configDirtyVisible = true;
   }
 
+  /// Действие за пределами настроек (файл, служба VPN, экран): сразу, а в
+  /// зоне [SettingsDraft] — когда копия станет настройками.
+  static void afterCommit(void Function() action) {
+    final draft = SettingsDraft._current;
+    if (draft == null) return action();
+    (draft._building ? draft._afterBuild : draft._after).add(action);
+  }
+
+  /// Идёт проба правки на копии настроек ([SettingsDraft]).
+  static bool get inDraft => SettingsDraft._current != null;
+
   /// Помечает конфиг грязным. Зовётся из config-значимых сейверов.
   static void markConfigDirty() => configDirty = true;
 
@@ -247,6 +292,10 @@ class SettingsStorage {
   /// сверяет список с шаблоном.
   @visibleForTesting
   static const configVarKeys = _configVarKeys;
+
+  /// Из переменной [name] собирается конфиг.
+  static bool isConfigVar(String name) => _configVarKeys.contains(name);
+
   static const _configVarKeys = <String>{
     'auto_detect_interface',
     'certificate_store',
@@ -733,6 +782,11 @@ class SettingsStorage {
   /// Обновить цепочку по [SourceChain.tag]. Throws, если тег не найден.
   /// Позиция в общем списке источников не меняется.
   static Future<void> updateChain(SourceChain chain) => _updateChain(chain);
+
+  /// Ядро не приняло цепочку [tag]: выключить и запомнить причину. `false` —
+  /// цепочки нет.
+  static Future<bool> rejectChain(String tag, String reason) =>
+      _rejectChain(tag, reason);
 
   /// Перенести цепочку [tag] в папку [folderId] или в корень (`''`); см.
   /// [ChainMoveResult]. Ссылки на цепочку не меняются: имя остаётся прежним.

@@ -10,7 +10,7 @@
 /// кадре. Без этого ужатая шапка, будучи ниже, тут же возвращала бы обычный
 /// режим, а тот — снова компактный.
 class HomeHeaderMode {
-  HomeHeaderMode({this.minVisibleRows = 4});
+  HomeHeaderMode({this.minVisibleRows = 5});
 
   final int minVisibleRows;
 

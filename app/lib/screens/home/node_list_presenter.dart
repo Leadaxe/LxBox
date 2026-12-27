@@ -31,6 +31,7 @@ String protoLabel(String type) => type == GroupGenus.manual
       'anytls' => 'AnyTLS', // §269
       'ssh' => 'SSH',
       'socks' => 'SOCKS',
+      'socks4a' => 'SOCKS4a', // показ с версией, `shownType`
       'http' => 'HTTP',
       'tailscale' => 'Tailscale', // §435 — l10n-exempt: protocol name
       'openvpn-client' => 'OpenVPN', // l10n-exempt: protocol name
