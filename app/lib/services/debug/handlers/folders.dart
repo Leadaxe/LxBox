@@ -219,7 +219,9 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
   final (idx, _, folder) = _requireFolder(sub, id);
   final keepServers = req.qBool('keep_servers');
   final retargeted =
-      keepServers ? const <String>[] : await sub.serverTargetTagsAt(idx);
+      keepServers
+          ? await sub.replaceTagsAt(idx)
+          : await sub.serverTargetTagsAt(idx);
   final target = await deleteTarget(req, retargeted);
   await sub.deleteFolderAt(idx, keepServers: keepServers, to: target);
   final extras = await maybeRebuild(req, ctx);

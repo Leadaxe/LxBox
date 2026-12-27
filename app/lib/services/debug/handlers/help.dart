@@ -279,6 +279,10 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  {"type":"logical","mode":"and"|"or","rules":[...]}, "invert":true on
                                                  any of them, rule sets in "refs":["https://….srs"]. It holds ALL the
                                                  conditions: a match field beside it → 400; "outbound" stays outside.
+                                                 "outbound" (and "detour" of a DNS server) = direct-out, block, reject
+                                                 (a rule), a Direction, or any name of GET /groups, a chain, a single
+                                                 server, a server of a folder. A folder or a subscription replaced with
+                                                 a group is ONE target under the name of the group ("replaces" there).
                                                  update_interval_hours = how often the rule sets are downloaded again
                                                  (0 = never).
                                                  An unknown field, a field of another kind or a rule without
@@ -379,7 +383,9 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  "<name>","auto":{mode,url,interval,tolerance,idle_timeout,pool,
                                                  pool_tolerance,sticky_hash,interrupt_exist_connections}}; sent fields
                                                  go over the present ones, null = the servers again. A name taken by a
-                                                 Direction, chain or group → 409.
+                                                 Direction, chain or group → 409. The group joins the Directions its
+                                                 servers were in. null while rules, route_final or DNS servers use the
+                                                 group → 409 with the list; repeat with ?target=<replacement>.
                                                  skip_tailscale_presets (tailscale), allow_local, allow_lan,
                                                  allow_gateway, own_routes (WireGuard, Tailscale) = switches of a
                                                  single server; for a server of a folder — PATCH
@@ -656,6 +662,10 @@ only chains declared ABOVE it, which is what rules out cycles.
 
 GET    /groups                                   Auto groups in the root of the server list (a group picks one of its
                                                  members by itself): [{tag, enabled, group_type, members, strategy}].
+                                                 A folder or a subscription replaced with a group is here too, with
+                                                 "replaces": {folder_id, kind, name, mode}: ready to use as a target.
+                                                 To get an auto group of a whole folder, replace it: PATCH /subs/{id}
+                                                 {"replace":{"mode":"auto"}}. PATCH and DELETE of it here → 409.
 GET    /groups/{tag}                             One group (404 if unknown)
 POST   /groups[?rebuild=true]                    Create → 201. All optional: {tag, enabled, members, strategy}; no
                                                  tag → group-N. members = [{"type":"node","tag":"<server, chain or
@@ -667,6 +677,8 @@ POST   /groups[?rebuild=true]                    Create → 201. All optional: {
                                                  idle_timeout, pool, pool_tolerance, sticky_hash,
                                                  interrupt_exist_connections}; new groups are failover (order of
                                                  members = priority). No such member or a loop → 400; taken tag → 409.
+                                                 All servers of a source that is already one group → 409 naming it
+                                                 ("force": true creates a second one).
 PATCH  /groups/{tag}[?rebuild=true]              Same fields. members is replaced whole, strategy fields go over the
                                                  present ones. tag renames; rules, detours and chains follow.
 DELETE /groups/{tag}[?target=T&rebuild=true]     Remove; rules, route_final and DNS servers on it move to target T
@@ -1382,7 +1394,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/mixins/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids). Order = apply order.'},
     {'method': 'GET', 'path': '/mixins/{id}/preview', 'description': 'Preview as in the edit form: {id, matches, issue:{reason,message}|null, fragment:{parent_path, rows:[{marker: " "|"+"|"~"|"-", text, value}]}|null}. Base = last built config before mixins + enabled mixins above this one; 409 if nothing was built in this session.'},
     // Chains CRUD (hop chains, SPEC 110)
-    {'method': 'GET', 'path': '/groups', 'description': 'Auto groups in the root of the server list: [{tag, enabled, group_type, members, strategy}]'},
+    {'method': 'GET', 'path': '/groups', 'description': 'Auto groups in the root of the server list: [{tag, enabled, group_type, members, strategy}]; a folder or subscription replaced with a group is listed with "replaces": {folder_id, kind, name, mode} and is changed by PATCH /subs/{id} {"replace"}'},
     {'method': 'GET', 'path': '/groups/{tag}', 'description': 'One auto group (404 if unknown)'},
     {'method': 'POST', 'path': '/groups', 'params': {'rebuild': 'true|false'}, 'body': '{"tag"?:"...","enabled"?:true,"members"?:[{"type":"node","folder_id"?:"...","tag":"..."}|{"type":"direction","tag":"vpn-1"}|{"type":"folder|subscription","folder_id":"...","filter"?:"<regex>","invert"?:true}],"strategy"?:{"mode":"fastest|balancer|hold|failover","url","interval","tolerance","idle_timeout","pool","pool_tolerance","sticky_hash","interrupt_exist_connections"}}', 'description': 'Create an auto group → 201. Default mode failover: order of members = priority. No such member or a loop → 400, taken tag → 409'},
     {'method': 'PATCH', 'path': '/groups/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset of the POST fields', 'description': 'members is replaced whole, strategy fields go over the present ones; tag renames the group, references follow'},

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/direction.dart' show UrltestMode;
 import 'package:lxbox/models/protocol_names.dart';
+import 'package:lxbox/models/source_replace.dart' show ReplaceMode;
 import 'package:lxbox/widgets/outbound_picker.dart';
 
 // Задача 790 — раздел «Servers (N)» пикера цели.
@@ -29,7 +30,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester,
     String value, {
-    List<RuleTargetServer>? list = servers,
+    List<RuleTargetServer> list = servers,
     bool dense = false,
     bool allowReject = true,
     bool blankWhenUnset = false,
@@ -73,14 +74,6 @@ void main() {
     expect(find.text('direct'), findsOneWidget);
   });
 
-  testWidgets('servers: null — прежний dropdown, групп нет', (tester) async {
-    await pump(tester, 'vpn-1', list: null);
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    await tester.tap(find.text('vpn-1'));
-    await tester.pumpAndSettle();
-    expect(find.text('System'), findsNothing);
-  });
-
   testWidgets('группы System и Directions; без серверов группы Servers нет',
       (tester) async {
     await pump(tester, 'vpn-1', list: const []);
@@ -121,6 +114,8 @@ void main() {
         expect(find.text('🎯 fastest · 3'), findsOneWidget);
         expect(find.text('chain · 2'), findsOneWidget);
 
+        await tester.ensureVisible(find.text('my-tail'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('my-tail'));
         await tester.pumpAndSettle();
         expect(picked, 'my-tail');
@@ -167,7 +162,6 @@ void main() {
     expect(y('Servers (4)'), lessThan(y('Work (1)')));
     expect(y('Work (1)'), lessThan(y('Home (1)')));
     expect(find.text('W DE'), findsNothing);
-    expect(find.byIcon(Icons.search), findsOneWidget);
     await tester.tap(find.text('Work (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Trojan'), findsOneWidget);
@@ -185,10 +179,66 @@ void main() {
     expect(find.text('H FR'), findsNWidgets(2));
     expect(find.text('W DE'), findsNothing);
     expect(find.textContaining('Servers'), findsNothing);
-    await tester.tap(find.byIcon(Icons.search));
+    await tester.enterText(
+        find.byKey(const ValueKey('picker-search-field')), 'w de');
     await tester.pumpAndSettle();
     expect(find.text('Work'), findsOneWidget);
     expect(find.text('W DE'), findsOneWidget);
+  });
+
+  // 790, 27.12.2026 — «так автоузел надо же к папке привязять , может ее
+  // выбираемой сделать?»
+  testWidgets('заменённая папка выбирается строкой, стрелка раскрывает серверы',
+      (tester) async {
+    const list = [
+      RuleTargetServer(
+        tag: 'WARP',
+        kind: RuleTargetKind.replace,
+        count: 2,
+        mode: UrltestMode.fastest,
+        replaceMode: ReplaceMode.auto,
+        folderId: 'F1',
+        folderName: 'WARP',
+      ),
+      RuleTargetServer(
+        tag: 'Provider',
+        kind: RuleTargetKind.replace,
+        count: 200,
+        replaceMode: ReplaceMode.both,
+        folderId: 'S1',
+        folderName: 'My sub',
+      ),
+      RuleTargetServer(
+        tag: 'WARP AWG',
+        kind: RuleTargetKind.server,
+        protocol: 'awg',
+        folderId: 'F1',
+        folderName: 'WARP',
+      ),
+    ];
+    String? picked;
+    await pump(tester, 'vpn-1', list: list, onChanged: (v) => picked = v);
+    await tester.tap(find.text('vpn-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('🎯 fastest · 2'), findsOneWidget);
+    expect(find.text('both · 200'), findsOneWidget);
+    // Имя группы своё — источник назван рядом; у подписки стрелки нет.
+    expect(find.text('My sub'), findsOneWidget);
+    expect(find.byKey(const ValueKey('picker-branch-expand-Provider')),
+        findsNothing);
+    expect(find.text('WARP AWG'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('picker-branch-expand-WARP')));
+    await tester.pumpAndSettle();
+    expect(picked, isNull);
+    expect(find.text('WARP AWG'), findsOneWidget);
+    await tester.tap(find.text('WARP'));
+    await tester.pumpAndSettle();
+    expect(picked, 'WARP');
+
+    // Закрытое поле называет группу и её вид.
+    await pump(tester, 'WARP', list: list);
+    expect(find.text('WARP'), findsOneWidget);
+    expect(find.text('🎯 fastest · 2'), findsOneWidget);
   });
 
   testWidgets('выбор Направления из меню с разделом', (tester) async {
@@ -196,7 +246,9 @@ void main() {
     await pump(tester, 'Home NL', onChanged: (v) => picked = v);
     await tester.tap(find.text('Home NL'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('direct').last);
+    await tester.ensureVisible(find.text('direct').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('direct').last);
     await tester.pumpAndSettle();
     expect(picked, 'direct-out');
   });

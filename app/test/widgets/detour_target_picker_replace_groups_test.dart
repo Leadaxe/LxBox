@@ -8,9 +8,9 @@ import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/widgets/detour_target_picker.dart';
 
 /// Задача 756 — группа свёртки источника («Replace with a group») —
-/// цель detour: пикер показывает её секцией Replace groups во всех режимах.
+/// цель detour: пикер показывает её строкой источника во всех режимах (790).
 ///
-/// Mutation, под которую тест обязан упасть: секция Replace groups убрана
+/// Mutation, под которую тест обязан упасть: ветки с группой убраны
 /// из `showDetourTargetPicker` либо из `visibleReplaceGroups` снят один из
 /// фильтров (свой источник, выключенный источник, тёзка Направления).
 SubscriptionServers _sub(String id, String tag, ReplaceMode mode,
@@ -47,7 +47,7 @@ void main() {
         ['GroupManual', 'GroupAuto', 'GroupBoth']);
   });
 
-  testWidgets('секция Replace groups: выбор даёт корневую ссылку на имя группы',
+  testWidgets('строка источника: выбор даёт корневую ссылку на имя группы',
       (tester) async {
     final controller = SubscriptionController();
     controller.debugSetEntries(entries);
@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Replace groups'), findsOneWidget);
+    expect(find.text('Replace groups'), findsNothing);
     expect(find.text('GroupManual'), findsOneWidget);
     expect(find.text('GroupAuto'), findsOneWidget);
     expect(find.text('GroupBoth'), findsOneWidget);

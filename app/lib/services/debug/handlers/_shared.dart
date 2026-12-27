@@ -210,7 +210,8 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
 /// Задача 790 — `?target=`: куда уходят правила, `route_final` и DNS-серверы
 /// удаляемых серверов [tags]. На серверы ссылаются, а замены нет — 409 со
 /// списком ссылок: молча трафик не переводим (владелец, 19.12.2026).
-Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
+Future<String> deleteTarget(DebugRequest req, List<String> tags,
+    {String nothing = 'nothing deleted'}) async {
   final target = req.q('target');
   final allowed =
       deleteReplacementTags(await SettingsStorage.getDirections(), '');
@@ -235,7 +236,7 @@ Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
       'DNS servers ${refs.dnsServers.map((n) => '"$n"').join(', ')}',
   ].join('; ');
   throw Conflict(
-      'in use by $who; nothing deleted. Repeat with ?target=<replacement>: '
+      'in use by $who; $nothing. Repeat with ?target=<replacement>: '
       '${allowed.join(', ')}',
       conflicts: conflicts);
 }

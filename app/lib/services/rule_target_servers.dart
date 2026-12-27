@@ -2,19 +2,24 @@
 ///
 /// Только цели с устойчивым тегом: одиночный корневой сервер (в том числе
 /// Tailscale), сервер папки (её состав меняет только пользователь), корневая
-/// цепочка хопов и группа из ссылок (фича 033). Узлы подписок сюда не
-/// попадают: их теги плывут при обновлении.
+/// цепочка хопов, группа из ссылок (фича 033) и папка или подписка, заменённая
+/// группой (565F). Узлы подписок сюда не попадают: их теги плывут при
+/// обновлении.
 library;
 
-import '../models/direction.dart' show Direction, UrltestMode;
+import '../models/direction.dart'
+    show Direction, UrltestMode, kReservedDirectionTags;
 import '../models/link_group.dart';
 import '../models/node_spec.dart';
 import '../models/server_list.dart';
 import '../models/source_chain.dart';
+import '../models/source_replace.dart';
 import 'builder/node_link_pool.dart';
+import 'builder/source_replace_build.dart' show findReplaceTagConflicts;
+import 'node_hash.dart' show sourceDisableKeys;
 import 'tag_resolver.dart';
 
-enum RuleTargetKind { server, tailscale, chain, group }
+enum RuleTargetKind { server, tailscale, chain, group, replace }
 
 /// Одна цель раздела Servers пикера цели.
 class RuleTargetServer {
@@ -24,6 +29,7 @@ class RuleTargetServer {
     this.protocol = '',
     this.count = 0,
     this.mode,
+    this.replaceMode,
     this.folderId = '',
     this.folderName = '',
   });
@@ -38,10 +44,15 @@ class RuleTargetServer {
   /// Число членов группы или позиций цепочки.
   final int count;
 
-  /// Режим группы — у [RuleTargetKind.group].
+  /// Режим автовыбора — у [RuleTargetKind.group] и у
+  /// [RuleTargetKind.replace] в режиме Auto.
   final UrltestMode? mode;
 
-  /// Папка сервера: ветка списка цели; пусто — раздел Servers.
+  /// Режим замены источника группой — у [RuleTargetKind.replace].
+  final ReplaceMode? replaceMode;
+
+  /// Папка сервера: ветка списка цели; пусто — раздел Servers. У
+  /// [RuleTargetKind.replace] — сам заменённый источник.
   final String folderId;
   final String folderName;
 
@@ -53,12 +64,13 @@ class RuleTargetServer {
       other.protocol == protocol &&
       other.count == count &&
       other.mode == mode &&
+      other.replaceMode == replaceMode &&
       other.folderId == folderId &&
       other.folderName == folderName;
 
   @override
-  int get hashCode =>
-      Object.hash(tag, kind, protocol, count, mode, folderId, folderName);
+  int get hashCode => Object.hash(
+      tag, kind, protocol, count, mode, replaceMode, folderId, folderName);
 
   @override
   String toString() => 'RuleTargetServer($tag, ${kind.name})';
@@ -311,8 +323,59 @@ List<ServerList> _withTurnedOn(List<ServerList> lists, List<NodeSpec> nodes) {
   ];
 }
 
+/// Папки и подписки, заменённые группой, которые сборка выпустит под их именем
+/// (565F): источник включён, в нём есть включённый сервер, имя не занято
+/// ([findReplaceTagConflicts] — то же правило, что у сборки).
+List<RuleTargetServer> replaceTargets(
+  List<ServerList> lists, {
+  List<LinkGroup> groups = const [],
+  List<Direction> directions = const [],
+}) {
+  final blocked = {
+    for (final c in findReplaceTagConflicts(
+      lists,
+      directionNames: {for (final d in directions) ...[d.tag, d.autoTag]},
+      systemNames: {
+        ...kReservedDirectionTags,
+        for (final g in groups) g.tag,
+      },
+    ))
+      c.listId,
+  };
+  return [
+    for (final l in lists)
+      if (l.replace case final r?
+          when l.enabled && r.tag.trim().isNotEmpty && !blocked.contains(l.id))
+        if (_replaceMembers(l, r.mode) case final n when n > 0)
+          RuleTargetServer(
+            tag: r.tag.trim(),
+            kind: RuleTargetKind.replace,
+            count: n,
+            mode: r.mode == ReplaceMode.auto ? r.autoOrDefault.mode : null,
+            replaceMode: r.mode,
+            folderId: l.id,
+            folderName: l.name.trim().isEmpty ? r.tag.trim() : l.name.trim(),
+          ),
+  ];
+}
+
+/// Включённые узлы источника, которые войдут в группу [mode]: в автовыбор
+/// авто-узлы источника не идут, в ручной выбор — идут.
+int _replaceMembers(ServerList l, ReplaceMode mode) {
+  final off = l is SubscriptionServers && l.disabledHashes.isNotEmpty
+      ? l.disabledHashes
+      : null;
+  final ids = off == null ? null : sourceDisableKeys(l.nodes);
+  return l.nodes
+      .where((n) =>
+          (mode != ReplaceMode.auto || !n.isGroup) &&
+          (off == null || !off.containsKey(ids![n])))
+      .length;
+}
+
 /// Цели Servers в порядке: серверы и Tailscale (порядок источников),
-/// цепочки, группы; следом серверы папок (порядок папок и членов).
+/// цепочки, группы; следом заменённые источники ([replaceTargets]) и серверы
+/// папок (порядок папок и членов).
 ///
 /// - Сервер — включённый узел включённого одиночного сервера без префикса
 ///   записи, эмитированный под своим тегом. Узел с номером коллизии
@@ -378,6 +441,8 @@ List<RuleTargetServer> collectRuleTargetServers({
           count: g.members.length,
           mode: g.params.mode,
         ),
+    for (final r in replaceTargets(lists, groups: groups, directions: directions))
+      if (seen.add(r.tag)) r,
     ...folderServers,
   ];
 }

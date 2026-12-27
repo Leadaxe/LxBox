@@ -207,7 +207,7 @@ Future<GroupMember?> showLinkGroupMemberPicker(
   BuildContext context, {
   required LinkGroupPickTree tree,
 }) =>
-    showPickerSheet<GroupMember>(
+    showPickerWindow<GroupMember>(
       context: context,
       builder: (ctx) => _MemberPickerSheet(tree: tree),
     );
@@ -238,9 +238,8 @@ class _MemberPickerSheet extends StatelessWidget {
     };
     final directOut =
         _item(tree.directOut, null, indent: false, leading: Icons.north_east);
-    return SearchablePickerSheet(
+    return PickerWindow(
       title: getLocalText.s("Add member"),
-      maxHeightFactor: 0.75,
       sections: [
         for (final b in tree.branches)
           PickerSection(title: b.title, items: items[b.key]!),
@@ -284,7 +283,7 @@ class _MemberPickerSheet extends StatelessWidget {
           contentPadding: const EdgeInsets.only(left: 32, right: 16),
           title: Text(getLocalText.s("Show all %d…", b.rows.length),
               style: TextStyle(color: Theme.of(ctx).colorScheme.primary)),
-          onTap: () => SearchablePickerSheet.searchFor(ctx, b.title),
+          onTap: () => PickerWindow.searchFor(ctx, b.title),
         ),
       );
 

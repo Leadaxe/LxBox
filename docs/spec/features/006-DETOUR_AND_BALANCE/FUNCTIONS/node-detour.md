@@ -38,7 +38,7 @@ Sections of the "Detour server" picker, top to bottom:
 | None (direct) | — | always |
 | This folder (N) | members of its own folder, except itself and groups; "Chains inside the folder get the folder detour appended" | only in the folder context |
 | Directions | enabled Directions with "Use as detour", caption "Switchable detour direction", the current selection in parentheses | when there is at least one |
-| Replace groups | replace groups of enabled sources, every mode, except the group of its own source and a Direction namesake; `mode · source` (task 756) | when there is at least one |
+| Replace groups | replace groups of enabled sources, every mode, except the group of its own source and a Direction namesake; `mode · source` (task 756); since 27.12.2026 the row of the source itself (790) | when there is at least one |
 | Standalone servers | nodes of enabled standalone servers, except itself and groups; `TYPE · server:port` | otherwise "No standalone servers available" |
 | `<folder name> (N)` — one per folder | enabled members of another enabled folder (not the one being configured), except groups; `TYPE · server:port`; collapsed like "This folder" | the folder has at least one such member |
 

@@ -76,6 +76,18 @@
 
 ### Changed
 
+- **A folder or a subscription replaced with a group can be the target of a rule and of a DNS
+  server.** Its row in the picker is the group, the arrow shows the servers of the folder. The
+  group joins the directions its servers were in; turning it off or deleting the folder while
+  rules use it asks where to move them. The AI chat and the Debug API see it among auto groups.
+  (RU: Папку или подписку, заменённую группой, можно выбрать целью правила и DNS-сервера: её
+  строка — это группа, стрелка раскрывает серверы папки. Группа встаёт в Направления, где
+  стояли её серверы; если её выключить или удалить папку, пока на неё ведут правила,
+  приложение спросит, куда их перевести. AI-чат и Debug API видят её среди авто-групп.)
+- **Where traffic goes is chosen in one window in the centre of the screen, with search:** rule
+  targets, DNS, Default traffic, detour, chains, groups, Direction on the home screen. (RU:
+  Куда идёт трафик, выбирают в одном окне по центру экрана, с поиском: цель правила, DNS,
+  Default traffic, detour, цепочки, группы, Direction на главном экране.)
 - **A message to the L×Box chat carries the phone model and a summary of usage.** The summary has no
   statistics ID and no dates. The policies say what is sent and how long it is kept. (RU: С сообщением
   в чат L×Box уходят модель телефона и сводка об использовании, без номера статистики и дат. Что

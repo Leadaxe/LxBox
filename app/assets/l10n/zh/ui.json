@@ -1828,9 +1828,6 @@
   "Clipboard is empty": {
     "value": "剪贴板为空"
   },
-  "Close search": {
-    "value": "关闭搜索"
-  },
   "Close": {
     "value": "关闭"
   },
@@ -10228,5 +10225,14 @@
   },
   "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
     "value": "开启后，网络中的他人可能冒充此代理，并看到您的用户名、密码和未加密的流量。"
+  },
+  "already in by the node filter": {
+    "value": "已由节点过滤器加入"
+  },
+  "Turn off the group?": {
+    "value": "关闭该分组？"
+  },
+  "\"%s\" will no longer be one group.": {
+    "value": "“%s”将不再是一个分组。"
   }
 }

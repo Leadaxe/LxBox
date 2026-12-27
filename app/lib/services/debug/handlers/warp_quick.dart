@@ -77,7 +77,7 @@ Future<DebugResponse> warpQuickHandler(
     if (folder != null && group != null) ...{
       'shown_as_group': group,
       'note': 'Directions see this folder as one server, the group "$group": '
-          'use that name in node_filter. To choose its servers one by one: '
+          'use that name in node_filter, and as "outbound" of a rule. To choose its servers one by one: '
           'PATCH /subs/${folder.id} {"replace": null}',
     },
   };

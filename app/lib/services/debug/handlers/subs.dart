@@ -524,6 +524,12 @@ Future<DebugResponse> _update(
       : const <NodeRecordFlag, bool>{};
   final hasReplace = body.containsKey('replace');
   final replace = hasReplace ? await _replaceField(body['replace'], entry, sub) : null;
+  // 790 — замена снимается, а на группу ведут правила или DNS: нужна цель.
+  final ungrouped = hasReplace && replace == null && entry.replace != null
+      ? await sub.replaceTagsAt(idx)
+      : const <String>[];
+  final ungroupTo =
+      await deleteTarget(req, ungrouped, nothing: 'nothing changed');
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -620,7 +626,7 @@ Future<DebugResponse> _update(
     await sub.relinkServerTagPrefix(entry, prefixBefore);
   }
 
-  if (hasReplace) await sub.setSourceReplace(entry, replace);
+  if (hasReplace) await sub.setSourceReplace(entry, replace, to: ungroupTo);
   for (final MapEntry(:key, :value) in flags.entries) {
     final err = await sub.setNodeRecordFlag(
         sub.entries.indexOf(entry), null, key, value);

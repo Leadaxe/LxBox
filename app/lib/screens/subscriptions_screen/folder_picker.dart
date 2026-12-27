@@ -248,10 +248,14 @@ Set<int> clearFolderMemberIndexes(FolderServers folder) => {
 /// Задача 790 — папка удаляется с серверами, а на них ведут правила или DNS:
 /// выбор цели замены. Ссылок нет — vpn-1 без второго окна; null — отмена.
 Future<String?> confirmFolderTargets(BuildContext context,
-    SubscriptionController controller, SubscriptionEntry entry) async {
+    SubscriptionController controller, SubscriptionEntry entry,
+    {bool keepServers = false}) async {
   final index = controller.entries.indexOf(entry);
   if (index < 0) return null;
-  final tags = await controller.serverTargetTagsAt(index);
+  // Серверы остаются одиночными — уходит только группа папки (565F).
+  final tags = keepServers
+      ? await controller.replaceTagsAt(index)
+      : await controller.serverTargetTagsAt(index);
   if (!context.mounted) return null;
   return confirmTargetDelete(
     context,

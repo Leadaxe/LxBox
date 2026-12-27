@@ -50,6 +50,7 @@ Future<String?> showDeleteRetargetDialog(
   required DeleteRefs refs,
   required List<OutboundOption> options,
   String initial = 'vpn-1',
+  String? confirmLabel,
 }) =>
     showDialog<String>(
       context: context,
@@ -59,6 +60,7 @@ Future<String?> showDeleteRetargetDialog(
         refs: refs,
         options: options,
         initial: initial,
+        confirmLabel: confirmLabel,
       ),
     );
 
@@ -70,6 +72,7 @@ class DeleteRetargetDialog extends StatefulWidget {
     required this.refs,
     required this.options,
     this.initial = 'vpn-1',
+    this.confirmLabel,
   });
 
   final String title;
@@ -77,6 +80,9 @@ class DeleteRetargetDialog extends StatefulWidget {
   final DeleteRefs refs;
   final List<OutboundOption> options;
   final String initial;
+
+  /// Подпись действия; null — «Delete».
+  final String? confirmLabel;
 
   @override
   State<DeleteRetargetDialog> createState() => _DeleteRetargetDialogState();
@@ -152,7 +158,7 @@ class _DeleteRetargetDialogState extends State<DeleteRetargetDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context, _target),
           style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-          child: Text(getLocalText.s("Delete")),
+          child: Text(widget.confirmLabel ?? getLocalText.s("Delete")),
         ),
       ],
     );

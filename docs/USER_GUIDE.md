@@ -860,6 +860,13 @@ subscription; manual selection lists them. Detour links of the source join
 the group's auto-selection only with Register detour in auto group on (see
 [Detour](#detour-is-set-on-a-server-subscription-or-folder)).
 
+A replaced folder or subscription can be the target of a rule and of a DNS
+server: in the picker window its row is the group, and the arrow shows the
+servers of the folder. When you turn the replacement on, the group joins the
+directions its servers were in, even if their filter does not match its name.
+When you turn it off or delete the source while rules use the group, the app
+asks where to move them.
+
 When you rename the group, directions, rules, DNS servers, detours and chains
 that use it follow the new name. If the new name is already taken, they keep
 the old one.
@@ -1502,13 +1509,12 @@ The window has these sections:
   settings of a folder and of its members;
 - **Directions** — detour directions; the section appears when such
   directions exist;
-- **Replace groups** — subscriptions and folders replaced with a group by
-  Replace with a group, in any mode; the section appears when such groups
-  exist. The group of the source you are assigning the detour to is not
-  shown;
 - **Standalone servers** — standalone servers;
 - one collapsed row per other folder, with the folder name and the number of
-  its servers — tap it to see the servers of that folder. Disabled folders
+  its servers — tap it to see the servers of that folder. A folder or a
+  subscription replaced with a group (Replace with a group) is picked by its
+  own row; the arrow on the right shows the servers of the folder. The group
+  of the source you are assigning the detour to is not shown. Disabled folders
   and disabled servers are not listed.
 
 A server whose path would come back to the one you are setting up (for
@@ -1518,10 +1524,11 @@ server or move it to another folder, the detour follows it; if you delete
 it, the detour is cleared and the app tells you; if you disable it or its
 folder, the server connects without the detour until you enable it again.
 
-This window and every other window that picks a node from a list have a
-magnifier in the header: a hop chain position, an auto group member, the
-Servers row of a rule's or DNS server's target, and Through in the STUN [UDP]
-and Network Quality tabs of Diagnostics. The search matches the name and the
+The same window opens in the centre of the screen wherever you choose where
+traffic goes or through what: the target of a rule and of a DNS server, Default
+traffic, Direction on the home screen, a hop chain position, an auto group
+member, and Through in the STUN [UDP] and Network Quality tabs of Diagnostics.
+The search field is under the title. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.
 
@@ -1532,7 +1539,7 @@ section lists only enabled directions with Use as detour. To go out through
 such a server anyway, add it as a standalone server (Copy URI in its
 long-press menu, then add the link), or select it in a direction with Use as
 detour and pick that direction. To go out through a whole subscription,
-replace it with a group and pick the group in Replace groups.
+replace it with a group and pick its row.
 
 If some servers of a subscription or folder already go out through another
 server, its Settings tab shows the **Detour servers** block instead of one

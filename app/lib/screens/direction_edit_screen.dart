@@ -281,6 +281,12 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
   /// нет вовсе, вместе с разделителем и заголовком (у самого верхнего
   /// включать нечего, и заголовок над пустотой только сбивал бы с толку).
   List<Widget> _includeSection(ColorScheme cs) {
+    final filter = _nodeFilterCtrl.text.trim();
+    final re = _compile(filter);
+    final byFilter = {
+      for (final t in _nodePool ?? const <String>[])
+        if (re == null || re.hasMatch(t) != _nodeFilterInvert) t,
+    };
     if (widget.directionsAbove.isEmpty && widget.foldCandidates.isEmpty) {
       return const [];
     }
@@ -330,10 +336,17 @@ class _DirectionEditScreenState extends State<DirectionEditScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             visualDensity: VisualDensity.compact,
             title: Text(f.tag, style: const TextStyle(fontSize: 14)),
-            subtitle: Text(f.source,
+            // 790 (27.12.2026) — группа, которую фильтр уже пропустил, стоит в
+            // составе и без галки: показываем это, хранить нечего.
+            subtitle: Text(
+                byFilter.contains(f.tag)
+                    ? '${f.source} · ${getLocalText.s("already in by the node filter")}'
+                    : f.source,
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
-            value: _include.contains(f.tag),
-            onChanged: (v) => _toggleInclude(f.tag, v ?? false),
+            value: _include.contains(f.tag) || byFilter.contains(f.tag),
+            onChanged: byFilter.contains(f.tag) && !_include.contains(f.tag)
+                ? null
+                : (v) => _toggleInclude(f.tag, v ?? false),
           ),
       ],
     ];

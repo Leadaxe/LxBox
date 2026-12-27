@@ -31,6 +31,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect});
   Future<List<String>> serverTargetTagsAt(int index, {Set<int>? members});
+  Future<List<String>> replaceTagsAt(int index);
+  Future<void> _dropReplaceIncludes(List<String> names);
   Future<void> _checkReplacement(List<String> targets, String to);
   Future<void> _retargetDeleted(List<String> targets, String to);
 
@@ -711,8 +713,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<void> deleteFolderAt(int index,
       {required bool keepServers, String to = 'vpn-1'}) async {
     // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final replaceTags = await replaceTagsAt(index);
     final targets =
-        keepServers ? const <String>[] : await serverTargetTagsAt(index);
+        keepServers ? replaceTags : await serverTargetTagsAt(index);
     await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final list = _entries[index].list;
@@ -737,6 +740,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     final freed = await _freeNewNames(before);
     await _retargetDeleted(targets, to);
+    await _dropReplaceIncludes(replaceTags);
     // §439 — при `keepServers` члены остаются одиночными серверами: ссылки
     // на них переписываются с пары на корневой адрес (D-113). Без
     // keepServers уходит вся папка — ссылки на её членов гаснут (D-114).

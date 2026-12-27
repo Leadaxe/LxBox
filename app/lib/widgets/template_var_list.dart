@@ -367,7 +367,7 @@ class _TemplateVarListViewState extends State<TemplateVarListView> {
           field: OutboundPicker(
             value: value.isNotEmpty ? value : v.defaultValue,
             options: widget.outboundOptions,
-            servers: widget.outboundServers,
+            servers: widget.outboundServers ?? const [],
             allowReject: false,
             onChanged: (val) => _update(v.name, val),
           ),

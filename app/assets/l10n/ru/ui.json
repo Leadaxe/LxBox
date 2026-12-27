@@ -2044,9 +2044,6 @@
   "Clipboard is empty": {
     "value": "Буфер обмена пуст"
   },
-  "Close search": {
-    "value": "Закрыть поиск"
-  },
   "Close": {
     "value": "Закрыть"
   },
@@ -10600,5 +10597,14 @@
   },
   "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
     "value": "Если включить, кто-то в сети сможет выдать себя за этот прокси и увидеть имя пользователя, пароль и незашифрованный трафик."
+  },
+  "already in by the node filter": {
+    "value": "уже внутри по фильтру узлов"
+  },
+  "Turn off the group?": {
+    "value": "Выключить группу?"
+  },
+  "\"%s\" will no longer be one group.": {
+    "value": "«%s» больше не будет одной группой."
   }
 }

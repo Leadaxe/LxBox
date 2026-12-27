@@ -77,7 +77,9 @@ import '../services/parser/uri_parsers.dart';
 import '../services/parser/uri_utils.dart';
 import '../services/haptic_service.dart';
 import '../services/rule_target_servers.dart';
-import '../services/builder/node_link_pool.dart' show subscriptionFinalTags;
+import '../services/builder/node_link_pool.dart'
+    show computeNodeLinkPool, subscriptionFinalTags;
+import '../services/direction_mutations.dart';
 import '../services/server_names.dart';
 import '../services/settings_storage.dart';
 import '../services/main_direction_guard.dart';
@@ -1992,6 +1994,9 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       {Set<int>? members}) async {
     if (index < 0 || index >= _entries.length) return const [];
     final list = _entries[index].list;
+    // 565F — вместе с источником уходит и его группа.
+    final replace =
+        members == null ? await replaceTagsAt(index) : const <String>[];
     final nodes = switch (list) {
       UserServer() => list.nodes,
       FolderServers() => [
@@ -2000,15 +2005,96 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         ],
       SubscriptionServers() => const <NodeSpec>[],
     };
-    if (nodes.isEmpty) return const [];
+    if (nodes.isEmpty) return replace;
     final groups = await SettingsStorage.getLinkGroups();
-    return deletedServerTags(
+    final servers = deletedServerTags(
       _lists(),
       nodes,
       groups: groups,
       directions: await SettingsStorage.getDirections(),
       rootTags: await _groupAndChainTags(groups),
     );
+    return [...servers, ...replace];
+  }
+
+  /// 565F — имена группы, которой заменён источник [index]: на них могут
+  /// ссылаться правила, `route_final` и DNS. Имя, которое носит ещё кто-то,
+  /// остаётся ему и сюда не входит. Источник не заменён — пусто.
+  @override
+  Future<List<String>> replaceTagsAt(int index) async {
+    if (index < 0 || index >= _entries.length) return const [];
+    final entry = _entries[index];
+    final names = entry.replace?.names ?? const <String>[];
+    if (names.isEmpty) return const [];
+    final others = await _rootNamesExcept(entry);
+    return [
+      for (final n in names)
+        if (!others.contains(n)) n,
+    ];
+  }
+
+  Future<Set<String>> _rootNamesExcept(SubscriptionEntry entry) async =>
+      ServerNames.rootNamesOf(
+        directions: await SettingsStorage.getDirections(),
+        tags: await _groupAndChainTags(await SettingsStorage.getLinkGroups()),
+        lists: [
+          for (final e in _entries)
+            if (!identical(e, entry)) e.list,
+        ],
+      );
+
+  /// 565F — группы [names] больше нет: её галки в Направлениях сняты.
+  @override
+  Future<void> _dropReplaceIncludes(List<String> names) async {
+    if (names.isEmpty) return;
+    final gone = names.toSet();
+    final before = await SettingsStorage.getDirections();
+    if (!before.any((d) => d.include.any(gone.contains))) return;
+    await DirectionMutations.bulkReplace([
+      for (final d in before)
+        d.include.any(gone.contains)
+            ? d.copyWith(include: [
+                for (final t in d.include)
+                  if (!gone.contains(t)) t,
+              ])
+            : d,
+    ]);
+  }
+
+  /// 565F — источник [entry] только что заменён группой [next]: Направления,
+  /// где стояли его серверы, а имя группы фильтр не пропускает, получают её
+  /// опцией. Где серверов не было, группа не появляется.
+  Future<void> _includeReplaceGroup(
+      SubscriptionEntry entry, SourceReplace next) async {
+    final tag = next.tag.trim();
+    if (tag.isEmpty || (await _rootNamesExcept(entry)).contains(tag)) return;
+    final directions = await SettingsStorage.getDirections();
+    // Пустой и подходящий фильтр берёт группу сам.
+    bool misses(Direction d) =>
+        d.nodeFilter.isNotEmpty &&
+        !d.include.contains(tag) &&
+        d.filterNodeTags([tag]).isEmpty;
+    if (!directions.any(misses)) return;
+    final own = Set<NodeSpec>.identity()..addAll(entry.list.nodes);
+    final tags = <String>[];
+    computeNodeLinkPool(
+      _lists(),
+      directions: directions,
+      linkGroupTags: [
+        for (final g in await SettingsStorage.getLinkGroups())
+          if (g.enabled) g.tag,
+      ],
+      onNodeEmitted: (node, finalTag) {
+        if (own.contains(node)) tags.add(finalTag);
+      },
+    );
+    final healed = [
+      for (final d in directions)
+        misses(d) && d.filterNodeTags(tags).isNotEmpty
+            ? d.copyWith(include: [...d.include, tag])
+            : d,
+    ];
+    await DirectionMutations.bulkReplace(healed);
   }
 
   /// Цель замены [to] проверяется до любой записи: вне
@@ -2039,12 +2125,14 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     if (index < 0 || index >= _entries.length) return;
     final targets = await serverTargetTagsAt(index);
     await _checkReplacement(targets, to);
+    final replaceTags = await replaceTagsAt(index);
     final before = _lists();
     final gone = _entries.removeAt(index);
     final list = gone.list;
     // Статистика использования — вид ответа удалённой подписки забывается.
     if (list is SubscriptionServers) forgetSubscriptionFormat(list.id);
     await _retargetDeleted(targets, to);
+    await _dropReplaceIncludes(replaceTags);
     // §439 (D-114) — ссылки на узлы удалённого источника гаснут: detour
     // снимается, позиция уходит из цепочки (цепочка остаётся, §393 D2).
     await _relink(
@@ -3703,11 +3791,29 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
   }
 
   /// Задача 820 — единая точка правки свёртки папки или подписки. Новое имя
-  /// группы переписывает все ссылки на прежнее (NODE_LINK §6); снятие свёртки
-  /// и смена режима ссылок не трогают.
-  Future<void> setSourceReplace(
-      SubscriptionEntry entry, SourceReplace? next) async {
+  /// группы переписывает все ссылки на прежнее (NODE_LINK §6); смена режима
+  /// ссылок не трогает. Снятие свёртки (790, 27.12.2026) переводит правила,
+  /// `route_final` и DNS с группы на [to]; включение ставит группу в
+  /// Направления, где стояли серверы источника ([_includeReplaceGroup]).
+  Future<void> setSourceReplace(SubscriptionEntry entry, SourceReplace? next,
+      {String to = 'vpn-1'}) async {
     final before = entry.replace;
+    if (before != null && next == null) {
+      final gone = await replaceTagsAt(_entries.indexOf(entry));
+      await _checkReplacement(gone, to);
+      entry.replace = null;
+      if (!stale) {
+        await _retargetDeleted(gone, to);
+        await _dropReplaceIncludes(gone);
+      }
+      await persistSources();
+      notifyListeners();
+      return;
+    }
+    // Имена серверов считаются до замены: в Направлениях стояли они.
+    if (before == null && next != null && !stale && entry.enabled) {
+      await _includeReplaceGroup(entry, next);
+    }
     entry.replace = next;
     final moves = await _replaceMoves(entry, before, next);
     if (moves.isNotEmpty && !stale) {
@@ -3737,14 +3843,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final from = before.tag.trim();
     final to = after.tag.trim();
     if (from.isEmpty || to.isEmpty || from == to) return const {};
-    final others = ServerNames.rootNamesOf(
-      directions: await SettingsStorage.getDirections(),
-      tags: await _groupAndChainTags(await SettingsStorage.getLinkGroups()),
-      lists: [
-        for (final e in _entries)
-          if (!identical(e, entry)) e.list,
-      ],
-    );
+    final others = await _rootNamesExcept(entry);
     if (after.names.any(others.contains)) return const {};
     return {
       if (!others.contains(from)) from: to,

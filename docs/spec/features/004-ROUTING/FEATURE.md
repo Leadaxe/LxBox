@@ -144,7 +144,8 @@ Ru internet segment, BitTorrent, VoWiFi, Tailscale networks are enabled.
   collapsed "Servers" group (after the fixed System and Directions groups), an
   enabled single root server without a record tag prefix, a root Tailscale
   node, a root hop chain and an auto group; below it, one collapsed branch per
-  enabled folder with its enabled servers (790). A subscription node, and a
+  enabled folder with its enabled servers (790). A folder or a subscription
+  replaced with a group (565F) is picked by its own branch row. A subscription node, and a
   server whose tag got a collision suffix, are not offered: their tags change
   without the user; nor is a folder server whose name another own server has.
   The rule holds the final tag. If a subscription node later takes that tag, or

@@ -28,6 +28,7 @@ Future<String?> confirmTargetDelete(
   List<String> lossGroups = const [],
   List<String> lossChains = const [],
   Future<bool> Function()? plain,
+  String? confirmLabel,
 }) async {
   final list = tags.toList();
   final impact = list.isEmpty
@@ -45,6 +46,7 @@ Future<String?> confirmTargetDelete(
       context,
       title: title,
       lead: lead,
+      confirmLabel: confirmLabel,
       refs: DeleteRefs(
         rules: impact.rules,
         routeFinal: impact.routeFinal,
@@ -66,6 +68,28 @@ Future<String?> confirmTargetDelete(
     message: message,
   );
   return confirmed == true ? 'vpn-1' : null;
+}
+
+/// 790 (27.12.2026) — замена источника [entry] группой выключается: если на
+/// группу ведут правила, `route_final` или DNS, спросить цель замены. Ссылок
+/// нет — без вопроса (vpn-1); null — отмена, замена остаётся.
+Future<String?> confirmReplaceOff(
+  BuildContext context,
+  SubscriptionController controller,
+  SubscriptionEntry entry,
+) async {
+  final tags = await controller.replaceTagsAt(controller.entries.indexOf(entry));
+  if (!context.mounted) return null;
+  return confirmTargetDelete(
+    context,
+    title: getLocalText.s("Turn off the group?"),
+    lead: getLocalText.s(
+        "\"%s\" will no longer be one group.", entry.displayName),
+    message: '',
+    tags: tags,
+    plain: () async => true,
+    confirmLabel: getLocalText.s("Turn off"),
+  );
 }
 
 /// Подтверждение удаления источника [entry] (меню записи и экран сервера).

@@ -208,8 +208,19 @@ void main() {
     }
   });
 
-  test('снятие свёртки, смена режима и пустое имя ссылок не меняют', () async {
-    for (final next in [null, r('Old', ReplaceMode.manual), r('  ')]) {
+  // 790 (27.12.2026): правила идут на цель замены, а не в никуда.
+  test('снятие свёртки: правила — на цель замены, галка снята', () async {
+    final c = await boot('folder', r('Old'));
+    await c.setSourceReplace(entryOf(c, 'S'), null, to: 'vpn-2');
+    expect({for (final x in await SettingsStorage.getCustomRules()) x.outbound},
+        isNot(anyElement(startsWith('Old'))));
+    final dirs = await SettingsStorage.getDirections();
+    expect(dirs.firstWhere((d) => d.tag == 'vpn-2').include, ['vpn-1']);
+    expect(entryOf(c, 'S').replace, isNull);
+  });
+
+  test('смена режима и пустое имя ссылок не меняют', () async {
+    for (final next in [r('Old', ReplaceMode.manual), r('  ')]) {
       final c = await boot('folder', r('Old'));
       await c.setSourceReplace(entryOf(c, 'S'), next);
       expect(await refs(), all('Old', auto: 'Old-auto'), reason: '$next');

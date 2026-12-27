@@ -517,16 +517,22 @@ member, Through in Diagnostics. Lists of modes, types and intervals stay.
 - Folders are collapsed; the branch of the current target is open and the
   list is scrolled to it. The current target has a check mark.
 - Search goes over all sections, collapsed ones too.
+- **Detour uses the same rows** (owner, 27.12.2026: "и в детурах выбор такой
+  же, верно?"): a replaced folder is a selectable folder row instead of the
+  separate section Replace groups (task 756). The group of the holder's own
+  source is not offered; a target that leads back is greyed, as before.
 
 ### API and the assistant
 
 - `GET /groups` also lists replaced sources that are targets: `{tag, enabled,
   group_type, replaces: {folder_id, kind, name, mode}, members, strategy}`.
   PATCH and DELETE of such a tag → 409 naming `PATCH /subs/{id} {"replace"}`.
-- `POST /groups` whose only member is a whole source that is already replaced
-  → 409 naming the ready group.
+- `POST /groups` with all the servers of one source that is already replaced
+  → 409 naming the ready group; `"force": true` creates a second one.
 - `PATCH /subs/{id} {"replace": null}` and the deletion of the source with
   references → 409 with the list; `?target=` moves them.
+- A rule can be pointed at one server of a folder as well (owner, 27.12.2026:
+  "или узел папки"): the summary gives each server the name to use in a rule.
 - `/help` says that the name of a group works as `outbound` and DNS `detour`.
 
 ### Verification of the update

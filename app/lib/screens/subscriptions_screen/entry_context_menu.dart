@@ -260,9 +260,9 @@ void _showFolderContextMenu(
                 return;
               }
               if (!context.mounted) return;
-              final target = choice == 'keep'
-                  ? 'vpn-1'
-                  : await confirmFolderTargets(context, subController, entry);
+              final target = await confirmFolderTargets(
+                  context, subController, entry,
+                  keepServers: choice == 'keep');
               if (target == null) return;
               final at = subController.entries.indexOf(entry);
               if (at < 0) return;

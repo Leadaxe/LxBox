@@ -156,7 +156,7 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
   }
 
   Future<void> _pickThrough(List<String> nodes) async {
-    // 🔍 в шапке — поиск по имени узла ([SearchablePickerSheet]).
+    // 🔍 в шапке — поиск по имени узла ([PickerWindow]).
     PickerItem item(String tag) => PickerItem(
           search: [tag.isEmpty ? getLocalText.s("Core: routing rules") : tag],
           build: (ctx) => ListTile(
@@ -167,9 +167,9 @@ class _StunTabState extends State<StunTab> with AutomaticKeepAliveClientMixin {
             onTap: () => Navigator.of(ctx).pop(tag),
           ),
         );
-    final picked = await showPickerSheet<String>(
+    final picked = await showPickerWindow<String>(
       context: context,
-      builder: (ctx) => SearchablePickerSheet(
+      builder: (ctx) => PickerWindow(
         title: getLocalText.s("Through"),
         // Первый пункт — по правилам маршрутизации (пустой тег).
         sections: [

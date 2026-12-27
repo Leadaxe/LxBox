@@ -84,46 +84,52 @@ void main() {
     });
   });
 
-  group('SearchablePickerSheet', () {
-    Future<void> pump(WidgetTester t, {double scale = 1}) async {
+  group('PickerWindow', () {
+    Future<void> open(WidgetTester t,
+        {double scale = 1,
+        Size size = const Size(400, 800),
+        double keyboard = 0,
+        List<Widget>? idle,
+        GlobalKey? current}) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
       await t.pumpWidget(MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(
-              size: const Size(400, 800), textScaler: TextScaler.linear(scale)),
-          child: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: SearchablePickerSheet(
+        builder: (ctx, child) => MediaQuery(
+          data: MediaQuery.of(ctx).copyWith(
+              textScaler: TextScaler.linear(scale),
+              viewInsets: EdgeInsets.only(bottom: keyboard)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => showPickerWindow<String>(
+              context: ctx,
+              builder: (_) => PickerWindow(
                 title: 'Add position',
                 sections: _sections(),
-                idle: [
-                  const Text('idle-marker'),
-                  for (final s in _sections())
-                    for (final i in s.items) Builder(builder: i.build),
-                ],
+                current: current,
+                idle: idle ?? const [Text('idle-marker')],
               ),
             ),
+            child: const Text('open'),
           ),
         ),
       ));
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
     }
 
+    final field = find.byKey(const ValueKey('picker-search-field'));
+
     for (final scale in [1.0, 1.5]) {
-      testWidgets('search icon opens a focused field; filter, clear, close '
-          '(text scale $scale)', (t) async {
-        await pump(t, scale: scale);
+      testWidgets('filter, clear, close (text scale $scale)', (t) async {
+        await open(t, scale: scale);
         expect(find.text('Add position'), findsOneWidget);
         expect(find.text('idle-marker'), findsOneWidget);
-
-        await t.tap(find.byKey(const ValueKey('picker-search-open')));
-        await t.pump();
-        final field = find.byKey(const ValueKey('picker-search-field'));
+        // Поле видно сразу, но клавиатуру само не открывает.
         expect(field, findsOneWidget);
-        await t.pump();
-        expect(
-            FocusManager.instance.primaryFocus?.context
-                ?.findAncestorWidgetOfExactType<EditableText>(),
-            isNotNull);
+        expect(t.testTextInput.isVisible, isFalse);
 
         await t.enterText(field, 'frank');
         await t.pump();
@@ -136,20 +142,46 @@ void main() {
         await t.pump();
         expect(find.text('No matches'), findsOneWidget);
 
-        // Очистка — полный список (плоский, с заголовками).
         await t.tap(find.byKey(const ValueKey('picker-search-clear')));
         await t.pump();
-        expect(find.text('No matches'), findsNothing);
-        expect(find.text('Directions'), findsOneWidget);
-        expect(find.byKey(const ValueKey('row-US west')), findsOneWidget);
-
-        // Закрытие — прежний список окна.
-        await t.tap(find.byKey(const ValueKey('picker-search-close')));
-        await t.pump();
-        expect(find.byKey(const ValueKey('picker-search-field')), findsNothing);
         expect(find.text('idle-marker'), findsOneWidget);
+
+        await t.tap(find.byKey(const ValueKey('picker-close')));
+        await t.pumpAndSettle();
+        expect(field, findsNothing);
         expect(t.takeException(), isNull);
       });
     }
+
+    testWidgets('длинный список: окно ниже 3/4 экрана и прокручено к выбранной',
+        (t) async {
+      final current = GlobalKey();
+      await open(t, current: current, idle: [
+        for (var i = 0; i < 200; i++)
+          SizedBox(
+              key: i == 150 ? current : null, height: 40, child: Text('n$i')),
+      ]);
+      final window = t.getRect(find.byType(PickerWindow));
+      expect(window.height, lessThanOrEqualTo(600));
+      final row = t.getRect(find.text('n150'));
+      expect(row.top, greaterThan(t.getRect(field).bottom));
+      expect(row.bottom, lessThan(window.bottom));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('клавиатура и низкий экран: окно в свободной части', (t) async {
+      await open(t, keyboard: 300);
+      await t.enterText(field, 'e');
+      await t.pump();
+      expect(t.getRect(find.byType(PickerWindow)).bottom,
+          lessThanOrEqualTo(500));
+      expect(t.takeException(), isNull);
+      await t.tap(find.byKey(const ValueKey('picker-close')));
+      await t.pumpAndSettle();
+      await open(t, size: const Size(800, 360), keyboard: 180);
+      await t.enterText(field, 'e');
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
   });
 }
