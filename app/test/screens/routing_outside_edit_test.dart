@@ -13,9 +13,18 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/dns_ref.dart';
+import 'package:lxbox/models/link_group.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/source_chain.dart';
+import 'package:lxbox/screens/chain_edit/chain_edit_flow.dart';
+import 'package:lxbox/screens/chain_edit_screen.dart';
+import 'package:lxbox/screens/link_group/link_group_edit_flow.dart';
+import 'package:lxbox/screens/link_group_edit_screen.dart';
 import 'package:lxbox/screens/routing_screen.dart';
+import 'package:lxbox/screens/vpn_mode_tab.dart';
 import 'package:lxbox/screens/routing_screen/widgets/routing_group_tile.dart';
 import 'package:lxbox/screens/routing_screen/widgets/custom_rule_tile.dart';
+import 'package:lxbox/services/app_info_cache.dart';
 import 'package:lxbox/services/builder/direction_pool_preview.dart';
 import 'package:lxbox/services/direction_mutations.dart';
 import 'package:lxbox/services/l10n/locale_controller.dart';
@@ -282,6 +291,19 @@ void main() {
       (tester) async {
     await pumpScreen(tester,
         tab: RoutingTab.tunnelApps, content: SegmentedButton<String>);
+    messenger.setMockMethodCallHandler(
+        methods,
+        (call) async => switch (call.method) {
+              'getInstalledApps' => <Object>[],
+              'getAppIcon' => '',
+              'getAppInfo' => {
+                  'packageName': 'org.example.outside',
+                  'appName': 'x',
+                  'isSystemApp': false,
+                },
+              _ => null,
+            });
+    addTearDown(AppInfoCache.resetForTest);
     await tester.runAsync(() => SettingsStorage.setTunApps(
         const TunAppsConfig(mode: 'off', packages: ['org.example.outside'])));
     await tester.tap(find.text('Deny-list'));
@@ -290,5 +312,103 @@ void main() {
     final cfg = await tester.runAsync(SettingsStorage.getTunApps);
     expect(cfg!.mode, 'deny');
     expect(cfg.packages, ['org.example.outside']);
+  });
+
+  testWidgets('VPN mode: порт сменили извне, имя — человек',
+      (tester) async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final template = (await tester.runAsync(TemplateLoader.load))!;
+    await tester.runAsync(() => SettingsStorage.setVpnMode(
+        const VpnModeConfig.defaults().copyWith(mode: 'proxy')));
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: VpnModeTab(
+            homeController: home, subController: sub, template: template),
+      ),
+    ));
+    await steps(tester, 5);
+    await tester.runAsync(() async => SettingsStorage.setVpnMode(
+        (await SettingsStorage.getVpnMode()).copyWith(proxyPort: 23456)));
+    final user = find.widgetWithText(
+        TextField, template.vars.firstWhere((v) => v.name == 'proxy_user').title);
+    await tester.ensureVisible(user);
+    await tester.enterText(user, 'mine');
+    await steps(tester);
+    await unmount(tester);
+    final cfg = (await tester.runAsync(SettingsStorage.getVpnMode))!;
+    expect(cfg.proxyPort, 23456);
+    expect(cfg.proxyUsername, 'mine');
+  });
+
+  /// Открыть редактор кнопкой; [flow] ждёт его ответа.
+  Future<void> openFlow(WidgetTester tester,
+      Future<void> Function(BuildContext) flow, Type screen) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (c) => TextButton(
+              onPressed: () => flow(c), child: const Text('open')),
+        ),
+      ),
+    ));
+    SettingsStorage.configDirty = false;
+    await tester.tap(find.text('open'));
+    await steps(tester);
+    expect(find.byType(screen), findsOneWidget);
+  }
+
+  void answer(WidgetTester tester, Object result) =>
+      tester.state<NavigatorState>(find.byType(Navigator)).pop(result);
+
+  testWidgets('цепочка: чужая правка цела, удалённая не вернулась',
+      (tester) async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    const chain = SourceChain(tag: 'route', hops: [NodeLink(tag: 'vpn-1')]);
+    await tester.runAsync(() => SettingsStorage.addChain(tag: 'route'));
+    await tester.runAsync(() => SettingsStorage.updateChain(chain));
+    Future<void> flow(BuildContext c) => editChainAndPersist(c, chain,
+        subController: sub, homeController: home);
+    Future<List<SourceChain>> stored() async =>
+        (await tester.runAsync(SettingsStorage.getChains))!;
+
+    await openFlow(tester, flow, ChainEditScreen);
+    await tester.runAsync(
+        () => SettingsStorage.updateChain(chain.copyWith(enabled: false)));
+    answer(
+        tester,
+        ChainEditResult.saved(chain.copyWith(
+            hops: const [NodeLink(tag: 'vpn-1'), NodeLink(tag: 'vpn-2')])));
+    await steps(tester, 10);
+    final one = (await stored()).single;
+    expect(one.enabled, isFalse);
+    expect([for (final h in one.hops) h.tag], ['vpn-1', 'vpn-2']);
+
+    await openFlow(tester, flow, ChainEditScreen);
+    await tester.runAsync(() => SettingsStorage.deleteChain('route'));
+    answer(tester, ChainEditResult.saved(one.copyWith(enabled: true)));
+    await steps(tester, 10);
+    expect(find.text('Not found: route'), findsOneWidget);
+    expect(await stored(), isEmpty);
+    await unmount(tester);
+  });
+
+  testWidgets('группа: удалённая не вернулась, отказ виден', (tester) async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    final group = (await tester.runAsync(() =>
+        SettingsStorage.addLinkGroup(const LinkGroup(tag: 'group-1'))))!;
+    await openFlow(
+        tester,
+        (c) => editLinkGroupAndPersist(c, group,
+            subController: sub, homeController: home),
+        LinkGroupEditScreen);
+    await tester.runAsync(() => SettingsStorage.removeLinkGroup('group-1'));
+    answer(tester, LinkGroupEditResult.saved(group.copyWith(enabled: false)));
+    await steps(tester, 10);
+    expect(find.text('Not found: group-1'), findsOneWidget);
+    expect(await tester.runAsync(SettingsStorage.getLinkGroups), isEmpty);
+    await unmount(tester);
   });
 }
