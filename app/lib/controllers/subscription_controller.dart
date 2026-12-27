@@ -2406,8 +2406,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     // Взаимный порядок контейнеров зеркалим в `_entries`: без этого
     // следующий `_persist()` (toggle, rename, авто-refresh) вернул бы на диск
     // прежний порядок контейнеров.
-    _entries.sort((a, b) =>
-        (rank[sourceKeyForIdOf(a.id)] ?? rank.length)
+    mergeSort(_entries,
+        compare: (a, b) => (rank[sourceKeyForIdOf(a.id)] ?? rank.length)
             .compareTo(rank[sourceKeyForIdOf(b.id)] ?? rank.length));
     configDirty = true;
     notifyListeners();

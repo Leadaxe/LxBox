@@ -46,6 +46,7 @@ import '../widgets/outbound_picker.dart' show OutboundOption;
 import 'routing_screen/routing_screen_helpers.dart' show RoutingHelpers;
 import '../widgets/link_group_member_picker.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../widgets/nested_reorder_list.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/urltest_idle_hint.dart';
 import '../widgets/urltest_mode_picker.dart';
@@ -849,10 +850,7 @@ class _LinkGroupEditScreenState extends State<LinkGroupEditScreen>
     }
     final graph = _graph();
     final dropped = _droppedNames();
-    return ReorderableListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      buildDefaultDragHandles: false,
+    return NestedReorderList(
       itemCount: _members.length,
       onReorderItem: _reorderMember,
       itemBuilder: (ctx, i) => KeyedSubtree(

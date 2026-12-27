@@ -38,6 +38,16 @@
   restored; an empty `storage` erased all the settings. (RU: Debug API: пустая копия получает
   400 и ничего не меняет. Тело без `storage` и `vpn_settings` отвечало 200, и AI-чат говорил,
   что всё вернул; пустой `storage` стирал все настройки.)
+- **A row dragged to the edge of the screen scrolls the list** in Routing, DNS, chains, groups,
+  config mixins and Find & Replace of a folder, as in Servers. Before, a row could not be
+  carried past the visible part in one move. (RU: Строка, поднесённая к краю экрана,
+  прокручивает список в Routing, DNS, цепочках, группах, добавках к конфигу и замене в папке,
+  как в Servers. Раньше унести её дальше видимой части за раз было нельзя.)
+- **More than 32 DNS servers: the DNS tab shows them in their order.** It mixed them up, and a
+  dragged server landed next to a wrong one. The same for servers sorted by latency: those
+  without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
+  показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
+  То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
 
 ### Added
 
