@@ -234,7 +234,7 @@ void main() {
             matching: find.byType(Switch))
         .first);
     await steps(tester, 10);
-    expect(find.text('Not found: Second'), findsOneWidget);
+    expect(find.text('“Second” was deleted. The change is not saved.'), findsOneWidget);
     expect(find.byType(RoutingDirectionTile), findsNWidgets(2));
     await unmount(tester);
     expect(await storedOrder(tester), ['vpn-1', 'vpn-3']);
@@ -256,7 +256,7 @@ void main() {
             of: find.text('mine'), matching: find.byType(CustomRuleTile)),
         matching: find.byType(Switch)));
     await steps(tester, 10);
-    expect(find.text('Not found: mine'), findsOneWidget);
+    expect(find.text('“mine” was deleted. The change is not saved.'), findsOneWidget);
     await unmount(tester);
     final rules = await tester.runAsync(SettingsStorage.getCustomRules);
     expect([for (final r in rules!) r.name], isNot(contains('mine')));
@@ -389,7 +389,7 @@ void main() {
     await tester.runAsync(() => SettingsStorage.deleteChain('route'));
     answer(tester, ChainEditResult.saved(one.copyWith(enabled: true)));
     await steps(tester, 10);
-    expect(find.text('Not found: route'), findsOneWidget);
+    expect(find.text('“route” was deleted. The change is not saved.'), findsOneWidget);
     expect(await stored(), isEmpty);
     await unmount(tester);
   });
@@ -407,7 +407,7 @@ void main() {
     await tester.runAsync(() => SettingsStorage.removeLinkGroup('group-1'));
     answer(tester, LinkGroupEditResult.saved(group.copyWith(enabled: false)));
     await steps(tester, 10);
-    expect(find.text('Not found: group-1'), findsOneWidget);
+    expect(find.text('“group-1” was deleted. The change is not saved.'), findsOneWidget);
     expect(await tester.runAsync(SettingsStorage.getLinkGroups), isEmpty);
     await unmount(tester);
   });

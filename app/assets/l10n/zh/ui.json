@@ -3962,6 +3962,9 @@
   "Not found (404) — subscription URL may be removed": {
     "value": "未找到（404）——订阅链接可能已被删除"
   },
+  "“%s” was deleted. The change is not saved.": {
+    "value": "“%s”已被删除，更改未保存。"
+  },
   "Not found: %s": {
     "value": "未找到：%s"
   },

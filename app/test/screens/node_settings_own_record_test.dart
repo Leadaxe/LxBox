@@ -180,20 +180,70 @@ void main() {
         ['alpha@alpha.example', 'gamma@gamma.example', 'again@beta.example']);
   });
 
-  testWidgets('свой сервер удалили: соседи целы', (tester) async {
+  /// Экран поверх страницы с кнопкой: видно, закрылся ли он.
+  Future<void> openOver(WidgetTester tester, SubscriptionController c,
+      int index, {int? member}) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => NodeSettingsScreen(
+                  entry: c.entries[index],
+                  index: index,
+                  memberIndex: member,
+                  subController: c),
+            )),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await settle(tester, () => find.byType(TabBarView).evaluate().isNotEmpty);
+  }
+
+  const gone = '“beta” was deleted. The change is not saved.';
+
+  testWidgets('свой сервер удалили при правке: экран закрыт и сказано почему',
+      (tester) async {
     final c = folder();
-    await show(tester, c, 0, member: 1);
+    await openOver(tester, c, 0, member: 1);
+    await tester.enterText(find.widgetWithText(TextField, 'Tag'), 'mine');
+    await tester.pump();
     await change(tester, () => c.removeMemberAt(0, 1));
-    await rename(tester, 'mine');
+    expect(find.byType(NodeSettingsScreen), findsNothing);
+    expect(find.text('open'), findsOneWidget);
+    expect(find.text(gone), findsOneWidget);
     expect(state(c), ['alpha@alpha.example', 'gamma@gamma.example']);
   });
 
-  testWidgets('свой одиночный удалили: соседи целы', (tester) async {
+  testWidgets('свой одиночный удалили без правки: экран закрыт молча',
+      (tester) async {
     final c = await singles(tester);
-    await show(tester, c, 1);
+    await openOver(tester, c, 1);
     await change(tester, () => c.removeAt(1));
-    await rename(tester, 'mine');
+    expect(find.byType(NodeSettingsScreen), findsNothing);
+    expect(find.text(gone), findsNothing);
     expect(state(c), ['alpha@alpha.example', 'gamma@gamma.example']);
+  });
+
+  testWidgets('имя правит человек, адрес — чат: остаётся и то и другое',
+      (tester) async {
+    final c = folder();
+    await show(tester, c, 0, member: 1);
+    await tester.enterText(find.widgetWithText(TextField, 'Tag'), 'mine');
+    await tester.pump();
+    await change(
+        tester,
+        () => c.updateMemberAt(0, 1,
+            _link('beta').replaceFirst('beta.example', 'moved.example')));
+    await tester.tap(find.byIcon(Icons.save).first);
+    for (var i = 0; i < 40; i++) {
+      await realIoStep(tester);
+    }
+    await tester.pumpAndSettle();
+    expect(state(c)[1], 'mine@moved.example');
   });
 
   Finder tagText(String t) => find.widgetWithText(TextField, t);

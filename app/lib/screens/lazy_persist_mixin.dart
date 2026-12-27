@@ -232,4 +232,6 @@ mixin LazyPersistMixin<T extends StatefulWidget>
 /// Правили запись, которой в настройках уже нет: правка не сохранена.
 void tellRecordGone(BuildContext context, String name) =>
     ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(getLocalText.s("Not found: %s", name))));
+        SnackBar(
+            content: Text(getLocalText.s(
+                "“%s” was deleted. The change is not saved.", name))));

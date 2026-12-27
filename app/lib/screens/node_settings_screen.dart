@@ -61,6 +61,7 @@ import '../widgets/masquerade_fields.dart';
 import '../widgets/template_var_list.dart' show SettingsIsland;
 import '../widgets/tls_policy_tiles.dart';
 import '../widgets/auto_group_form.dart';
+import 'lazy_persist_mixin.dart' show tellRecordGone;
 import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
 import 'node_settings/own_record.dart';
@@ -245,17 +246,55 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     unawaited(_load());
   }
 
-  /// Список сменился, возможно мимо экрана (AI-чат, Debug API). Правок
-  /// человека нет — экран перечитывает запись; есть — они остаются.
+  /// Экран закрывается: записи больше нет.
+  bool _leaving = false;
+
+  /// Список сменился, возможно мимо экрана (AI-чат, Debug API): экран
+  /// перечитывает запись, поле с правкой человека остаётся как есть.
   void _onSourcesChanged() {
     // notifyListeners может прийти во время build.
     scheduleMicrotask(() {
-      if (!mounted) return;
+      if (!mounted || _leaving) return;
       final now = _record.state;
-      if (now == null || identical(now, _shownState)) return;
-      if (_saving || _dirty) return setState(() {});
-      unawaited(_load());
+      if (now == null || _record.index < 0) return _leaveDeleted();
+      if (identical(now, _shownState)) return;
+      if (_saving || !_ready) return setState(() {});
+      _reloadKeepingEdits();
     });
+  }
+
+  void _reloadKeepingEdits() {
+    final tag = _tagCtrl.text != _originalTag ? _tagCtrl.value : null;
+    final source = _sourceCtrl.text != _shownRaw ? _sourceCtrl.value : null;
+    final nodeTags = {
+      for (var i = 0; i < _nodeTagCtrls.length; i++)
+        if (_nodeTagCtrls[i].text != _recordNodes[i + 1].node.tag)
+          _recordNodes[i + 1].node.tag: _nodeTagCtrls[i].value,
+    };
+    // Поля меняются до первого ожидания внутри.
+    unawaited(_load());
+    if (tag != null) _tagCtrl.value = tag;
+    if (source != null) _sourceCtrl.value = source;
+    for (final c in _nodeTagCtrls) {
+      if (nodeTags[c.text] case final v?) c.value = v;
+    }
+  }
+
+  /// Как у экрана удалённой папки; несохранённая правка пропала — сказать.
+  void _leaveDeleted() {
+    _leaving = true;
+    if (_dirty) tellRecordGone(context, _originalTag);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      if (route.isCurrent) {
+        Navigator.pop(context);
+      } else {
+        Navigator.of(context).removeRoute(route);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
@@ -1923,6 +1962,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     final index = _record.index;
     final at = _record.memberIndex;
     if (index < 0) return;
+    _leaving = true;
     await (at == null
         ? c.removeAt(index, to: target)
         : c.removeMemberAt(index, at, to: target));

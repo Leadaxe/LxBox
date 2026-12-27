@@ -4238,6 +4238,9 @@
   "Not found (404) — subscription URL may be removed": {
     "value": "Не найдено (404) — URL подписки, возможно, удалён"
   },
+  "“%s” was deleted. The change is not saved.": {
+    "value": "%s: уже удалено, правка не сохранена."
+  },
   "Not found: %s": {
     "value": "Не найдено: %s"
   },
