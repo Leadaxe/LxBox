@@ -51,6 +51,9 @@
 
 ### Changed
 
+- **WARP over MASQUE, region Russia: `2gis.com` joined the list of camouflage names.** It is
+  not in the WireGuard list. (RU: WARP по MASQUE, регион Россия: в списке имён для
+  маскировки появилось `2gis.com`. В список WireGuard оно не входит.)
 - **AI chat and Debug API: a change the core does not accept is refused at once**, with
   the core's reason (422 `core_refused`), and is not saved. Changes the AI chat makes in a
   row are judged and saved together. If the config was not accepted before the change
