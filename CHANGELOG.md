@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.3] — 2026-12-27
+
 ### Fixed
 
 - **WARP through a jump server (Handshake detour) works on networks where the tunnel
