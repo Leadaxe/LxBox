@@ -25,7 +25,7 @@
 - **Long lists:** drag a rule, a Direction or a DNS server to the edge of the screen and the list scrolls.
 - **More than 32 DNS servers** are shown in their order. Before, the DNS tab mixed them up, and a dragged server landed in a wrong place.
 - **WireGuard through WireGuard** no longer hangs after a pause or when many tunnels are open.
-- **WireGuard and WARP: a server that does not answer** is tried from a new port after 5 seconds. Before, it took 15.
+- **WireGuard and WARP: a server that does not answer** is tried from a new port after 5 seconds. Before, it took 15, and it still does for a server with a detour or a `listen_port` of its own, or while another peer of the same server is connected.
 
 ## 🔧 Changed
 
@@ -62,7 +62,7 @@
 - **Длинные списки:** поднесите правило, направление или DNS-сервер к краю экрана, и список прокрутится сам.
 - **Больше 32 DNS-серверов** стоят по порядку. Раньше вкладка DNS их перемешивала, и перетащенный сервер вставал не туда.
 - **WireGuard через WireGuard** больше не зависает после паузы и когда открыто много туннелей.
-- **WireGuard и WARP: если сервер не отвечает,** через 5 секунд L×Box пробует новый порт. Раньше на это уходило 15.
+- **WireGuard и WARP: если сервер не отвечает,** через 5 секунд L×Box пробует новый порт. Раньше на это уходило 15, и столько же уходит у сервера с detour или своим `listen_port` и пока подключён другой пир того же сервера.
 
 ## 🔧 Изменено
 

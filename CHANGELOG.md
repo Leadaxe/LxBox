@@ -13,8 +13,10 @@
 ### Fixed
 
 - **WireGuard and WARP: a server that does not answer the handshake is tried from a new port
-  after 5 s,** before after 15 s (core 1.15.0-lx.1-rc.15). (RU: WireGuard и WARP: если сервер не
-  отвечает на рукопожатие, новый порт пробуется через 5 с, раньше через 15.)
+  after 5 s,** before after 15 s (core 1.15.0-lx.1-rc.15). A server with `listen_port` or a
+  detour, or with another peer connected, keeps the old timing. (RU: WireGuard и WARP: если
+  сервер не отвечает на рукопожатие, новый порт пробуется через 5 с, раньше через 15. У сервера
+  с `listen_port` или detour и пока подключён другой его пир всё по-старому.)
 - **WireGuard through WireGuard no longer hangs** (core 1.15.0-lx.1-rc.15): the lower node of a
   chain does not fall asleep under the upper one, and the limit of built tunnels does not take
   down a node that is connecting. (RU: WireGuard через WireGuard больше не зависает: нижний узел
