@@ -60,6 +60,9 @@ Desktop (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox
 - **Manage many subscriptions.** Import by URL, file, QR or pasted link; deduplicate
   nodes, disable individual servers, rewrite them with filter rules, auto-update on six
   triggers with anti-spam gates.
+- **Set up an Android TV from your phone.** The TV shows a QR code, the phone scans it and
+  sends subscriptions, servers and rules over the home network. Nothing to type with the
+  remote. [How to do it](docs/USER_GUIDE.md#set-up-a-tv-from-your-phone).
 - **Keep the battery.** The core suspends unreachable tunnels instead of retrying them
   in a loop, and subscription auto-update is gated against request spam.
 
