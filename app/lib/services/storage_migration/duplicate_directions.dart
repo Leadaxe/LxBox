@@ -48,7 +48,8 @@ int _edited(Map d) {
   } catch (_) {
     return 0;
   }
-  final fresh = Direction(tag: own.tag, label: own.label);
+  final fresh = Direction(
+      tag: own.tag, label: own.label, preferBlock: own.preferBlock);
   if (!sameStored(own.toJson(), fresh.toJson())) return 2;
   return _named(d) ? 1 : 0;
 }

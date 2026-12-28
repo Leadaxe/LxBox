@@ -114,7 +114,9 @@ no detour layers, no auto twins.
   nodeFilter is case-insensitive", "§197 — nodeFilterInvert: exclude matched", "§197 — invert +
   empty filter → all nodes". **Mutation:** case-sensitive — a lower-case filter loses flags.
 - **P13. Default is the first matching member.** No match or a non-member → the key is absent
-  and the core takes the first option. **Witness:** units "defaultFilter → the first matched
+  and the core takes the first option. Exception: a Direction created since 2.27.5
+  (`prefer_block`) with both direct and block and no auto twin starts with `block`; older ones,
+  those of the template and of old backups do not have the mark (owner, 29.12.2026, issue #275). **Witness:** units "defaultFilter → the first matched
   node as default", "the first in order among several matches", "no matches → default is not
   set", "default must be in the node-set (not direct-out)". **Mutation:** a default outside the
   members — the core rejects the config.

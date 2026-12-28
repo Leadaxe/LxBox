@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../models/codec/source_record.dart' show kSourceKindSubscription;
 import 'json_clone.dart';
 import 'settings_storage_keys.dart';
 
@@ -61,12 +62,20 @@ const Set<String> kRoutingStorageKeys = {
 ///
 /// [current] мутируется на месте. [incoming] не меняется (записи из него
 /// клонируются).
+///
+/// HWID берётся из файла, пока у получателя нет ни одной подписки (решение
+/// владельца 29.12.2026): новый телефон завёл свой при первом запуске, и
+/// провайдер счёл бы его новым устройством. С подписками остаётся свой — его
+/// уже знают, а чужой дал бы двум телефонам один HWID. [noSubscriptions] —
+/// ответ, снятый до слияния, если подписки файла уже записаны.
 StorageMergeStats mergeStorageDoc(
   Map<String, dynamic> current,
   Map<String, dynamic> incoming, {
   Set<String> takeWhole = const {},
+  bool? noSubscriptions,
 }) {
   final stats = StorageMergeStats();
+  final takeHwid = noSubscriptions ?? !hasSubscriptions(current);
   for (final entry in incoming.entries) {
     final key = entry.key;
     final value = entry.value;
@@ -120,7 +129,10 @@ StorageMergeStats mergeStorageDoc(
         final vars = current[key] = _map(have);
         for (final v in value.entries) {
           final vk = v.key.toString();
-          if (vars.containsKey(vk)) {
+          final hwid = takeHwid &&
+              vk == 'subscription_hwid' &&
+              '${v.value ?? ''}'.isNotEmpty;
+          if (vars.containsKey(vk) && !(hwid && vars[vk] != v.value)) {
             stats.keptKeys.add('vars.$vk');
           } else {
             vars[vk] = deepCloneJson(v.value);
@@ -190,6 +202,11 @@ class MergeCount {
 
   Map<String, int> toJson() => {'added': added, 'kept': kept};
 }
+
+/// Есть ли в документе [doc] подписка.
+bool hasSubscriptions(Map<String, dynamic> doc) =>
+    (doc[kSourcesKey] as List? ?? const [])
+        .any((s) => s is Map && s['kind'] == kSourceKindSubscription);
 
 /// §633 — итог [mergeStorageDoc]: сколько записей добавлено и сколько
 /// пропущено как уже существующие, по группам. Скалярные ключи — списками

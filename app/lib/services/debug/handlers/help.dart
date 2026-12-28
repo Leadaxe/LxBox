@@ -449,6 +449,15 @@ existing nodes are not re-parsed in place). Ordered collection without ids:
 addressed by position, like folder members. Indexes shift after DELETE/reorder —
 build the next call from the snapshot returned in "rules". Non-subscription
 entries → 409.
+This is the way to replace a value in the servers of a subscription (its
+servers cannot be edited one by one) — fingerprint, SNI, port, any field; in
+the app: Servers → subscription → Filters. Example, fingerprint qq → chrome:
+POST /subs/{id}/rules {"conditions":[{"path":"tls.utls.fingerprint",
+"op":"equals","pattern":"qq"}],"action":"replace",
+"target_path":"tls.utls.fingerprint","replacement":"chrome"}, then
+POST /subs/{id}/refresh?wait=true, POST /action/rebuild-config, reload-vpn.
+The rule stays and works on every update. path — as in the server's sing-box
+JSON (GET /config).
 
 GET    /subs/{id}/rules                        List: {import_rules_enabled, rules:[{index,usable,...}]}
 POST   /subs/{id}/rules[?index=N]              Create (201). ImportRule shape:
@@ -569,7 +578,7 @@ POST   /directions[?rebuild=true]                Create. Body optional: {"label"
                                                  Rejected tags → 409 with the machine reason in the message:
                                                  empty | reserved (direct-out/block/dns-out/…) | duplicate |
                                                  auto_twin (collides with an existing "<tag>-auto" twin).
-PATCH  /directions/{tag}[?rebuild=true]          Partial update: {label,enabled,include_direct,include_block,
+PATCH  /directions/{tag}[?rebuild=true]          Partial update: {label,enabled,include_direct,include_block,prefer_block,
                                                  node_filter,node_filter_invert,default_filter,include,
                                                  interrupt_exist_connections,auto,detour}.
                                                  include = tags of OTHER directions offered as options inside
@@ -583,6 +592,11 @@ PATCH  /directions/{tag}[?rebuild=true]          Partial update: {label,enabled,
                                                  subscription detour target (gear direction). The direction stays
                                                  a valid rule target (route_final / custom-rule outbound);
                                                  include_block is allowed alongside detour.
+                                                 prefer_block:true — with include_direct and include_block
+                                                 both on, the direction starts with block until a server is
+                                                 chosen (no auto, default_filter matched nothing); without it
+                                                 it starts with direct. Set by itself on a new direction;
+                                                 older ones do not have it.
                                                  vpn-1 may be a detour direction too; a detour
                                                  save that would leave vpn-1 without servers is
                                                  refused with 409 by PATCH /nodes/{tag}, PATCH
@@ -1364,7 +1378,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/subs/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids)'},
     // Import rules CRUD (per subscription)
     {'method': 'GET', 'path': '/subs/{id}/rules', 'description': 'List import rules: {import_rules_enabled, rules:[{index,usable,...}]}. Non-subscription entry → 409.'},
-    {'method': 'POST', 'path': '/subs/{id}/rules', 'params': {'index': 'insert position (default: append)', 'rebuild': 'true|false'}, 'body': '{conditions:[{path,op:contains|equals|matches,pattern,negate,case_sensitive}],match:all|any,action:replace|disable|enable,target_path,replacement,replace_mode:set|substitute,substitute,enabled}', 'description': 'Create rule (201). Applied on the NEXT refresh — existing nodes are not re-parsed. "usable":false = parses but will be skipped on apply (allowed, e.g. Replace without target_path).'},
+    {'method': 'POST', 'path': '/subs/{id}/rules', 'params': {'index': 'insert position (default: append)', 'rebuild': 'true|false'}, 'body': '{conditions:[{path,op:contains|equals|matches,pattern,negate,case_sensitive}],match:all|any,action:replace|disable|enable,target_path,replacement,replace_mode:set|substitute,substitute,create_missing,enabled}', 'description': 'Create rule (201): replace a value in the servers of a subscription (fingerprint, SNI, any field) or turn servers on and off. Example, fingerprint qq → chrome: {"conditions":[{"path":"tls.utls.fingerprint","op":"equals","pattern":"qq"}],"action":"replace","target_path":"tls.utls.fingerprint","replacement":"chrome"}. Applied on the NEXT refresh — existing nodes are not re-parsed. "usable":false = parses but will be skipped on apply (allowed, e.g. Replace without target_path).'},
     {'method': 'GET', 'path': '/subs/{id}/rules/{idx}', 'description': 'Single rule by position'},
     {'method': 'PATCH', 'path': '/subs/{id}/rules/{idx}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset of the rule shape', 'description': 'Partial update of one rule'},
     {'method': 'DELETE', 'path': '/subs/{id}/rules/{idx}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove rule. Indexes shift — rebuild the next call from the returned "rules".'},
@@ -1386,7 +1400,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/directions', 'description': 'List routing directions (storage shape, snake_case) + read-only facts: exit_count, exits (tags, up to 50; up to 1000 for one direction), exits_from: core = the running core, config = the last built config (VPN off); null = not known: the direction is off or no config yet; config_stale = the settings are newer, POST /action/rebuild-config brings the list up to date; auto_selected: true = its auto node is selected now, false = another exit; absent = VPN off or not known yet'},
     {'method': 'GET', 'path': '/directions/{tag}', 'description': "Single direction (tag = the direction's outbound tag, e.g. vpn-1 or a custom one)"},
     {'method': 'POST', 'path': '/directions', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"label":"...","tag":"..."} + any PATCH field', 'description': 'Create direction. No tag → first free vpn-N; a custom tag is accepted as-is. No cap on the number of directions. Rejected tag → 409 with the machine reason: empty|reserved|duplicate|auto_twin.'},
-    {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},
+    {'method': 'PATCH', 'path': '/directions/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset: {label,enabled,include_direct,include_block,prefer_block,node_filter,node_filter_invert,default_filter,include,interrupt_exist_connections,auto,detour}', 'description': 'Partial update. prefer_block: with direct and block both on, the direction starts with block until a server is chosen; set by itself on a new direction, older ones start with direct. auto merges into current urltest options; "auto":null disables the twin. tag immutable; vpn-1 cannot be disabled. detour:true = direction selectable as detour target (stays a valid rule target; include_block allowed), vpn-1 included; detour:false resets detour references to None. Toggling detour renames the direction: the reserved gear prefix is added to/stripped from the stored label — responses carry the normalized label. Mutation responses carry "healed":{rules,detours,includes,chain_positions,dns_servers}.'},
     {'method': 'DELETE', 'path': '/directions/{tag}', 'params': {'target': 'replacement target, default vpn-1', 'rebuild': 'true|false'}, 'description': 'Remove direction. vpn-1 not deletable (409). Rules (outbound and outbound-type preset variables), route_final and DNS servers (outbound-type variables of template servers, body.detour of user servers) that name the direction or its <tag>-auto switch to one target: ?target= (any rule target — direct-out, an enabled direction, block — except the direction itself and its -auto; else 400), default vpn-1. Detour references reset to None; the tag is stripped from every other direction include[], chain positions and auto group members. Response carries "healed":{target,rules,detours,includes,chain_positions,dns_servers} and "link_groups" when groups lost a member.'},
     {'method': 'POST', 'path': '/directions/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[tag,...]}', 'description': 'Reorder (exactly the current tags). Order = emit order in config.'},
     // Workspaces

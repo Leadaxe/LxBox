@@ -1701,12 +1701,14 @@ class SettingsStorage {
     bool Function(String key)? keepTopLevel,
     bool Function(String varKey)? keepVar,
     void Function(StorageMergeStats stats)? onMerged,
+    bool? noSubscriptions,
   }) =>
       _replaceRaw(snapshot,
           merge: merge,
           keepTopLevel: keepTopLevel,
           keepVar: keepVar,
-          onMerged: onMerged);
+          onMerged: onMerged,
+          noSubscriptions: noSubscriptions);
 
   /// §633 — итог Merge снимка [snapshot] с текущим документом без записи
   /// (превью импорта): тот же фильтр входа и то же слияние, что у

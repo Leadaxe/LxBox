@@ -43,6 +43,8 @@ import 'services/startup_timing.dart';
 import 'services/wifi_history_listener.dart';
 import 'widgets/mouse_drag_scroll_behavior.dart';
 import 'widgets/dpad_text_field_exit.dart';
+import 'widgets/dpad_traversal.dart';
+import 'widgets/key_focus_style.dart';
 
 /// 027F — точка входа прохода обновления без окна (будильник
 /// `BackgroundUpdateJobService` поднимает движок без Activity).
@@ -462,6 +464,9 @@ final themeNotifier = ThemeNotifier();
 /// закрывает экраны поверх `HomeScreen`.
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Задача 372 — стрелки пульта доходят до кнопок внутри строк.
+final _traversal = DpadTraversalPolicy();
+
 class LxBoxApp extends StatelessWidget {
   const LxBoxApp({super.key});
 
@@ -471,7 +476,12 @@ class LxBoxApp extends StatelessWidget {
     // (rebuild единственного MaterialApp, без remount и подъёма контроллеров).
     return AnimatedBuilder(
       animation: Listenable.merge(
-        [themeNotifier, LocaleController.I, WorkspaceController.I],
+        [
+          themeNotifier,
+          LocaleController.I,
+          WorkspaceController.I,
+          KeyFocusMode.I,
+        ],
       ),
       builder: (context, _) {
         // §285 — getLocalText отслеживает применяемую локаль через
@@ -480,24 +490,26 @@ class LxBoxApp extends StatelessWidget {
         return MaterialApp(
           navigatorKey: _rootNavigatorKey,
           title: 'L×Box',
-          theme: ThemeData(
+          theme: withKeyFocusRing(ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: themeNotifier.seed),
             useMaterial3: true,
-          ),
-          darkTheme: ThemeData(
+          )),
+          darkTheme: withKeyFocusRing(ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: themeNotifier.seed,
               brightness: Brightness.dark,
             ),
             useMaterial3: true,
-          ),
+          )),
           themeMode: themeNotifier.mode,
           // §736 — списки тянутся и указателем-«мышью» (пульт TV, issue #220).
           scrollBehavior: const MouseDragScrollBehavior(),
           // §746 — пульт TV уходит из любого текстового поля стрелками, когда
           // каретка на краю; слой глубже DefaultTextEditingShortcuts.
-          builder: (context, child) =>
-              DpadTextFieldExit(child: child ?? const SizedBox.shrink()),
+          builder: (context, child) => FocusTraversalGroup(
+            policy: _traversal,
+            child: DpadTextFieldExit(child: child ?? const SizedBox.shrink()),
+          ),
           // §279 — ВСЕГДА подаём явную локаль (effective уже резолвит
           // 'system' по языку устройства через PlatformDispatcher). Ранее
           // 'system' давал locale: null, и Flutter полагался на собственный

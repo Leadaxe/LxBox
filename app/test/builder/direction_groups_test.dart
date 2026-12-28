@@ -732,6 +732,43 @@ void main() {
           ['direct-out', 'block', '🇩🇪 Berlin']);
     });
 
+    group('prefer_block (issue #275): новое Направление стоит на block', () {
+      Future<Object?> start(Direction d) async =>
+          byTag(await build([d]), 'vpn-1')['default'];
+      const both = Direction(
+          tag: 'vpn-1',
+          label: 'A',
+          nodeFilter: '🇩🇪 Berlin',
+          includeDirect: true,
+          includeBlock: true,
+          preferBlock: true);
+
+      test('direct и block, выбора нет → block, порядок прежний', () async {
+        final d = byTag(await build([both]), 'vpn-1');
+        expect(d['default'], 'block');
+        expect(d['outbounds'], ['direct-out', 'block', '🇩🇪 Berlin']);
+      });
+      test('без признака — как раньше', () async {
+        expect(await start(both.copyWith(preferBlock: false)), isNull);
+      });
+      test('включён только один из двух — признак ничего не меняет', () async {
+        expect(await start(both.copyWith(includeBlock: false)), isNull);
+        expect(await start(both.copyWith(includeDirect: false)), isNull);
+      });
+      test('Default и автовыбор сильнее', () async {
+        expect(await start(both.copyWith(defaultFilter: 'Berlin')),
+            '🇩🇪 Berlin');
+        expect(await start(both.copyWith(auto: const DirectionAuto())),
+            'vpn-1-auto');
+      });
+      test('признак переживает правку и запись', () {
+        final d = both.copyWith(label: 'B');
+        expect(Direction.fromJson(d.toJson()).preferBlock, isTrue);
+        expect(const Direction(tag: 'vpn-1', label: 'A').toJson(),
+            isNot(contains('prefer_block')));
+      });
+    });
+
     test('обе категории сразу: auto, direct, block, include, узлы '
         '(тай-брейк по лаунчеру — AddOutbounds одним списком)', () async {
       // Кейса с include И служебными опциями в корпусе нет; порядок взят у

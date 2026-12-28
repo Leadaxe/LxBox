@@ -700,6 +700,7 @@ class Direction {
     this.enabled = true,
     this.includeDirect = false,
     this.includeBlock = false,
+    this.preferBlock = false,
     this.include = const [],
     this.nodeFilter = '',
     this.nodeFilterInvert = false,
@@ -724,6 +725,15 @@ class Direction {
 
   /// §201 — галка: добавить `block` (дроп трафика) опцией в селектор Направления.
   final bool includeBlock;
+
+  /// Пока сервер не выбран, а включены и direct, и block, Направление стоит на
+  /// block, а не на direct (issue #275). Ставится при СОЗДАНИИ (решение
+  /// владельца 29.12.2026: «только для новых создаваемых направлений»);
+  /// у прежних, шаблонных и пришедших из старой копии — нет.
+  final bool preferBlock;
+
+  /// Начальный выбор Направления — block (см. [preferBlock]).
+  bool get startsBlocked => preferBlock && includeDirect && includeBlock;
 
   /// §393 A3 — теги ДРУГИХ Направлений, предлагаемых опциями внутри этого
   /// (канон `direction.schema.json:include`, лаунчер —
@@ -828,6 +838,7 @@ class Direction {
     bool? enabled,
     bool? includeDirect,
     bool? includeBlock,
+    bool? preferBlock,
     List<String>? include,
     String? nodeFilter,
     bool? nodeFilterInvert,
@@ -844,6 +855,7 @@ class Direction {
         enabled: enabled ?? this.enabled,
         includeDirect: includeDirect ?? this.includeDirect,
         includeBlock: includeBlock ?? this.includeBlock,
+        preferBlock: preferBlock ?? this.preferBlock,
         include: include ?? this.include,
         nodeFilter: nodeFilter ?? this.nodeFilter,
         nodeFilterInvert: nodeFilterInvert ?? this.nodeFilterInvert,
@@ -869,6 +881,7 @@ class Direction {
       enabled: json['enabled'] as bool? ?? true,
       includeDirect: json['include_direct'] as bool? ?? false,
       includeBlock: json['include_block'] as bool? ?? false,
+      preferBlock: json['prefer_block'] as bool? ?? false,
       // §393 A3 — отсутствие ключа = пустой список (байт-совместимость §221:
       // существующие storage/бэкапы ключа не имеют). Мусор (не-строки,
       // пустые после trim, дубли) отсеиваем на чтении — билдер не должен
@@ -892,6 +905,7 @@ class Direction {
         'enabled': enabled,
         'include_direct': includeDirect,
         'include_block': includeBlock,
+        if (preferBlock) 'prefer_block': true,
         // §393 A3 — пустой список ключа НЕ пишет: байт-совместимость §221 с
         // существующими storage-файлами и бэкапами (у них ключа нет вовсе,
         // и появление `"include": []` меняло бы diff всем сразу).

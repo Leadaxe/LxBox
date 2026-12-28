@@ -120,6 +120,21 @@ void main() {
     expect(sw.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
+  // Задача 372 — экран показывает ошибку и тут же её гасит.
+  test('startVPN=false, ошибку уже погасил экран: ждать нечего', () async {
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      if (call.method == 'startVPN') return false;
+      return null;
+    });
+    controller.addListener(controller.clearError);
+
+    final err = await controller
+        .startAndAwaitVerdict(timeout: const Duration(seconds: 45))
+        .timeout(const Duration(seconds: 2));
+
+    expect(err, isNotEmpty);
+  });
+
   test('§498 — Disconnected скрывает плашку страховки', () {
     CoreRejectState.I.finish(const CoreRejectRun(
       outcome: CoreRejectOutcome.startedWithDisabled,

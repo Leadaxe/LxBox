@@ -148,13 +148,38 @@ class BoxVpnClient {
   /// Request VPN start (may trigger system permission dialog). [guarded] —
   /// отказ ядра разберёт страховка окна (фича 478), службе чинить не нужно.
   Future<bool> startVPN({bool guarded = false}) async {
-    final ok = await _invoke<bool>(
-      _Methods.startVPN,
-      args: {'guarded': guarded},
-      timeout: _Timeouts.startVpn,
-      onTimeoutValue: false,
-    );
-    return ok ?? false;
+    final reply = _methods
+        .invokeMethod<bool>(_Methods.startVPN, {'guarded': guarded});
+    // Задача 372 — пока человек читает системный запрос разрешения, старт не
+    // завис: срок считается заново, после ответа — ещё один целиком.
+    var consentWasOpen = false;
+    while (true) {
+      try {
+        return await reply.timeout(_Timeouts.startVpn) ?? false;
+      } on TimeoutException {
+        final open = await _consentOpen();
+        if (open || consentWasOpen) {
+          consentWasOpen = open;
+          continue;
+        }
+        AppLog.I.error('BoxVpnClient: ${_Methods.startVPN} timed out after '
+            '${_Timeouts.startVpn.inSeconds}s');
+        return false;
+      }
+    }
+  }
+
+  Future<bool> _consentOpen() async {
+    try {
+      return await _invoke<bool>(
+            _Methods.isVpnConsentOpen,
+            timeout: _Timeouts.status,
+            onTimeoutValue: false,
+          ) ??
+          false;
+    } on MissingPluginException {
+      return false;
+    }
   }
 
   /// §165 — headless-старт без Activity/consent (Debug API / automation).
@@ -1430,7 +1455,6 @@ class BoxVpnClient {
 
   /// Действия человека: он сам видит, что VPN не включился или не остановился.
   static const _userActions = {
-    _Methods.startVPN,
     _Methods.startVpnHeadless,
     _Methods.stopVPN,
     _Methods.forceStopVPN,
