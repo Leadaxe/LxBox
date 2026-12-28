@@ -10,6 +10,13 @@
 
 ### Fixed
 
+- **VPN starts again after a new Direction is created.** 2.27.4 stored every new Direction twice,
+  and the start failed with “duplicate outbound/endpoint tag”. Settings, workspaces and backups
+  that already hold it twice are repaired when they are opened: the Direction you set up stays.
+  (RU: VPN снова запускается после создания Направления. 2.27.4 записывала каждое новое
+  Направление дважды, и запуск падал с «duplicate outbound/endpoint tag». Настройки, рабочие
+  пространства и копии, где оно уже записано дважды, исправляются при открытии: остаётся то
+  Направление, которое вы настроили.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)
