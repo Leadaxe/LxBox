@@ -37,8 +37,11 @@ void main() {
     });
     test('настройки важнее имени, имя важнее нового', () {
       final named = fresh.copyWith(label: 'Мой');
-      expect(after([named, filtered]), [filtered.toJson()]);
       expect(after([fresh, named]), [named.toJson()]);
+      // Правки разошлись по записям: целы обе.
+      final both = filtered.copyWith(label: 'Мой');
+      expect(after([named, filtered]), [both.toJson()]);
+      expect(after([filtered, named]), [both.toJson()]);
     });
     test('настроены обе — первая: её правит редактор', () {
       final other = fresh.copyWith(nodeFilter: 'NL');

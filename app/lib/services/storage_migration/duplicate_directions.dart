@@ -8,7 +8,8 @@ import '../outside_edits.dart';
 ///
 /// Остаётся та, которую человек настраивал: с отличием от нового Направления,
 /// затем с отличием только в имени. Равны — первая: её правит редактор
-/// (запись ищется по тегу с начала списка).
+/// (запись ищется по тегу с начала списка). Своё имя, которое человек дал
+/// только второй записи, переходит в оставшуюся.
 List<String> dropDuplicateDirectionsIn(Map<String, dynamic> doc) {
   final list = doc['directions'];
   if (list is! List) return const [];
@@ -28,7 +29,12 @@ List<String> dropDuplicateDirectionsIn(Map<String, dynamic> doc) {
       continue;
     }
     healed.add(tag);
-    if (_edited(d as Map) > _edited(kept[i]! as Map)) kept[i] = d;
+    final first = kept[i]! as Map, second = d as Map;
+    final keepSecond = _edited(second) > _edited(first);
+    final (one, other) = keepSecond ? (second, first) : (first, second);
+    kept[i] = !_named(one) && _named(other)
+        ? {...one, 'label': other['label']}
+        : one;
   }
   if (healed.isNotEmpty) doc['directions'] = kept;
   return healed.toList();
@@ -44,5 +50,13 @@ int _edited(Map d) {
   }
   final fresh = Direction(tag: own.tag, label: own.label);
   if (!sameStored(own.toJson(), fresh.toJson())) return 2;
-  return own.label == defaultLabelForTag(own.tag) ? 0 : 1;
+  return _named(d) ? 1 : 0;
+}
+
+/// Имя дал человек: не пустое и не то, что даётся при создании.
+bool _named(Map d) {
+  final tag = d['tag'], label = d['label'];
+  return label is String &&
+      label.isNotEmpty &&
+      Direction.normalizeLabel(label, false) != defaultLabelForTag('$tag');
 }
