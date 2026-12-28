@@ -53,6 +53,7 @@ import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
 import '../services/warp/masque_sni.dart';
+import '../services/warp/warp_profile.dart';
 import '../services/warp/warp_endpoint_picker.dart';
 import '../widgets/masque_sni_field.dart';
 import '../services/wireguard/masquerade_source.dart';
@@ -709,6 +710,21 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
       .subController
       .setHandshakeWarmup(_record.index, _record.memberIndex, on));
+
+  /// Поле записи: пишется сразу, несохранённый текст узла не трогает.
+  Future<void> _setWarpProfile(bool on) async {
+    final err = await widget.subController
+        .setWarpProfile(_record.index, _record.memberIndex, on);
+    if (!mounted) return;
+    if (err != null) return _snack(err.render());
+    setState(() {});
+  }
+
+  bool? get _warpProfile {
+    final list = _record.entry.list;
+    return _member?.warpProfile ??
+        (list is UserServer ? list.warpProfile : null);
+  }
 
   Future<void> _pickSni(String current) async {
     if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
@@ -1452,6 +1468,21 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                 "AmneziaWG 1.5 parameters: decoy packets before the WireGuard handshake."),
               theme),
           _buildMasqueradeSection(wg),
+          if (isWarpWireguard(wg)) ...[
+            const SizedBox(height: 16),
+            // l10n-exempt: product name
+            _sectionHeader('WARP',
+                getLocalText.s("Only for Cloudflare WARP servers."), theme),
+            SwitchListTile(
+              key: const ValueKey('warp-profile'),
+              secondary: const Icon(Icons.cloud_outlined, size: 20),
+              title: Text(getLocalText.s("Official WARP format")),
+              subtitle: Text(getLocalText.s(
+                  "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.")),
+              value: warpProfileOf(wg, _warpProfile),
+              onChanged: (v) => unawaited(_setWarpProfile(v)),
+            ),
+          ],
         ],
         // §322 — у узла автовыбора detour'а нет: он не соединение, а правило
         // выбора среди членов. Блок не рисуем вовсе (не «серым»).

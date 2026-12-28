@@ -2330,6 +2330,15 @@
   "Warm up the direct path": {
     "value": "预热直连线路"
   },
+  "Only for Cloudflare WARP servers.": {
+    "value": "仅适用于 Cloudflare WARP 服务器。"
+  },
+  "Official WARP format": {
+    "value": "WARP 官方格式"
+  },
+  "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
+    "value": "连接方式与 Cloudflare 应用相同。如果 WARP 无法连接，请关闭此项。"
+  },
   "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
     "value": "WARP 会先在直连线路上建立连接。如果失败，它会自动尝试不预热。只有完全不需要预热时才关闭。"
   },

@@ -2570,6 +2570,15 @@
   "Warm up the direct path": {
     "value": "Прогрев прямой линии"
   },
+  "Only for Cloudflare WARP servers.": {
+    "value": "Настройки только для серверов Cloudflare WARP."
+  },
+  "Official WARP format": {
+    "value": "Официальный формат WARP"
+  },
+  "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
+    "value": "Соединяется так же, как приложение Cloudflare. Если WARP не подключается, выключите."
+  },
   "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
     "value": "WARP сначала соединяется по прямой линии. Не вышло — сам пробует без прогрева. Выключайте, только если прогрев вам не нужен совсем."
   },

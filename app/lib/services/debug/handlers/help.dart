@@ -503,12 +503,18 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  answer has links_removed:[{tag, field, target}].
                                                  → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
                                                  note?, warning?}.
+                                                 Or {"warp_profile": true|false|null}, only for WARP over WireGuard:
+                                                 true = the official WARP format (core key "profile":"cloudflare",
+                                                 core 1.15), WARP connects the way the Cloudflare app does; false =
+                                                 off, also when the server JSON has the key; null = the default of
+                                                 the app, off now. If WARP does not connect, set false.
                                                  Or {"handshake_detour_warmup": true|false}, default true, only
                                                  for WARP over MASQUE: before WARP moves from the handshake detour
-                                                 to the direct path, it makes a connection over that path. When
-                                                 WARP is connected through a handshake detour but sites do not
-                                                 open, switch this; next, change "sni" to the name WARP opens
-                                                 with without the detour. Without a
+                                                 to the direct path, it makes a connection over that path; if that
+                                                 fails, the core tries without it by itself. false only if the
+                                                 warm-up is not wanted at all. When WARP is connected through a
+                                                 handshake detour but sites do not open, change "sni" to the name
+                                                 WARP opens with without the detour. Without a
                                                  handshake detour the key does nothing. /subs and /folders show
                                                  it next to handshake_detour. A core older than 1.15.0-lx.1-rc.14
                                                  does not get the key.

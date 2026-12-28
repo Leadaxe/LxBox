@@ -17,6 +17,7 @@ import '../../direction_facts.dart' show directSelectedNow, directionHasNoServer
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../settings_storage.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque;
+import '../../warp/warp_profile.dart';
 import '../../wireguard/masquerade_source.dart' show masqueradeDomainError;
 import '../../tag_resolver.dart';
 import '../context.dart';
@@ -41,7 +42,8 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
 ///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
-///   `handshake_detour_warmup`: true | false, или `sni`: имя | null.
+///   `handshake_detour_warmup`: true | false, или `sni`: имя | null, или
+///   `warp_profile`: true | false | null (WARP по WireGuard).
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
@@ -210,11 +212,15 @@ NodeSpec? _findByTag(String tag, SubscriptionController sub) {
 Future<DebugResponse> _setDetour(
     String tag, DebugRequest req, DebugContext ctx) async {
   final body = strictBody(
-      req, const {'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni'});
+      req, const {
+    'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni', //
+    kWarpProfileRecordKey,
+  });
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
         '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" (true or '
-        'false), "sni" (name or null) required');
+        'false), "sni" (name or null), "$kWarpProfileRecordKey" (true, false '
+        'or null) required');
   }
   if (body.containsKey(kHandshakeWarmupKey)) {
     final on = fieldBool(body, kHandshakeWarmupKey);
@@ -224,6 +230,13 @@ Future<DebugResponse> _setDetour(
     }
     return _editWarp(tag, kHandshakeWarmupKey, on, req, ctx,
         (sub, i, member) => sub.setHandshakeWarmup(i, member, on));
+  }
+  if (body.containsKey(kWarpProfileRecordKey)) {
+    final on = body[kWarpProfileRecordKey] == null
+        ? null
+        : fieldBool(body, kWarpProfileRecordKey);
+    return _editWarp(tag, kWarpProfileRecordKey, on, req, ctx,
+        (sub, i, member) => sub.setWarpProfile(i, member, on));
   }
   if (body.containsKey('sni')) {
     final sni =
@@ -386,10 +399,18 @@ Future<DebugResponse> _editWarp(
       throw Conflict('node "$tag" belongs to a subscription; copy it first '
           '(POST /nodes/{tag}/copy) and change the copy');
     }
-    if (!isWarpMasque(node)) {
+    if (field == kWarpProfileRecordKey) {
+      if (!isWarpWireguard(node)) {
+        throw BadRequest('"$field" works only for Cloudflare WARP over '
+            'WireGuard');
+      }
+    } else if (!isWarpMasque(node)) {
       throw BadRequest('"$field" works only for Cloudflare WARP over MASQUE');
     }
-    if (node.chained != null || list is UserServer && list.nodes.length > 1) {
+    // Поле записи, а не текста: число узлов в тексте не важно.
+    if (field != kWarpProfileRecordKey &&
+        (node.chained != null ||
+            list is UserServer && list.nodes.length > 1)) {
       throw Conflict('the source of "$tag" holds several nodes: change the '
           'key in its text');
     }

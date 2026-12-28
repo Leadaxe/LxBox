@@ -1,6 +1,7 @@
 import '../../builder/handshake_detour.dart'
     show handshakeWarmupOf, kHandshakeWarmupKey;
 import '../../warp/masque_sni.dart' show isWarpMasque, masqueSniOf;
+import '../../warp/warp_profile.dart';
 import '../../../controllers/subscription_controller.dart';
 import '../../../models/codec/link_group_record.dart'
     show groupMemberToRecord;
@@ -160,7 +161,7 @@ Map<String, Object?> serializeSubEntry(
     'override_detour': nodeLinkToRecordOrNull(e.overrideDetour),
     if (e.list case final UserServer u) ...{
       'handshake_detour': nodeLinkToRecordOrNull(u.handshakeDetour),
-      ..._warp(u.nodes.firstOrNull),
+      ..._warp(u.nodes.firstOrNull, u.warpProfile),
     },
     'detour_policy': {
       'register_detour_servers': e.registerDetourServers,
@@ -410,7 +411,7 @@ Map<String, Object?> serializeFolderMember(
       // §237 — личный detour; §439 — ссылка `{folder_id?, tag}`, нет — null.
       'detour': nodeLinkToRecordOrNull(m.detour),
       'handshake_detour': nodeLinkToRecordOrNull(m.handshakeDetour),
-      ..._warp(m.node),
+      ..._warp(m.node, m.warpProfile),
       'tag': m.node?.tag,
       'protocol': m.node?.protocol,
       'broken': m.node == null,
@@ -437,10 +438,14 @@ Map<String, Object?> serializeTlsPolicy(TlsPolicy p) => p.isEmpty
         'mixed_case_sni': p.mixedCaseSni,
       };
 
-/// Поля узла WARP по MASQUE, которые ставит `PATCH /nodes/{tag}`.
-Map<String, Object?> _warp(NodeSpec? node) => node == null || !isWarpMasque(node)
-    ? const {}
-    : {
-        kHandshakeWarmupKey: handshakeWarmupOf(node),
-        'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
-      };
+/// Поля узла WARP, которые ставит `PATCH /nodes/{tag}`: по WireGuard — выбор
+/// формата [profile] (`null` — умолчание), по MASQUE — ключи текста.
+Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
+      null => const {},
+      _ when isWarpWireguard(node) => {kWarpProfileRecordKey: profile},
+      _ when isWarpMasque(node) => {
+          kHandshakeWarmupKey: handshakeWarmupOf(node),
+          'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
+        },
+      _ => const {},
+    };

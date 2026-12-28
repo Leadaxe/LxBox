@@ -310,6 +310,7 @@ LxServer? _server10(
   return LxServer(
     detour: _link10(j['detour']),
     handshakeDetour: _link10(j['handshake_detour']),
+    warpProfile: node.warpProfile,
     detourPolicy: root && _carries(BackupRecord.server, j, 'detour_policy')
         ? _flagsOf(node.detourPolicy)
         : null,
@@ -777,6 +778,7 @@ const Set<String> _node10Keys = {
   'allow_lan',
   'allow_gateway',
   'own_routes',
+  'warp_profile',
   // §707 итер. 9 (контракт 1.1.159) — Taildrop узла, знак «выключено»; пишется только true.
   'disable_taildrop_commands',
   'disable_taildrop_autosave',

@@ -8,6 +8,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- **WARP over WireGuard: a switch “Official WARP format”** on the server screen, off for now
+  (record field `warp_profile`, core key `"profile": "cloudflare"`; Debug API
+  `PATCH /nodes/{tag}` `{"warp_profile": true|false|null}`). An older core does not get the
+  key. (RU: WARP по WireGuard: переключатель «Официальный формат WARP» на экране сервера,
+  пока выключен; поле записи `warp_profile`, ставится и снимается в Debug API. Старому ядру
+  ключ не пишется.)
+
+### Changed
+
+- **WireGuard: when every built tunnel is in use, one more is built over the limit at once**
+  (`lx.wg.idle.build_overflow: build`). A new chain used to wait for a place. (RU: WireGuard:
+  если заняты все собранные туннели, ещё один собирается сверх лимита сразу. Раньше новая
+  цепочка ждала места.)
+- **“Warm up the direct path”:** the hint says that WARP tries without the warm-up by itself.
+  (RU: «Прогрев прямой линии»: пояснение говорит, что WARP сам пробует без прогрева.)
+
 ### Fixed
 
 - **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to

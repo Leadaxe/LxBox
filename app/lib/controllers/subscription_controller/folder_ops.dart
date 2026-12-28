@@ -464,6 +464,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         disableTaildropAutosave: m.disableTaildropAutosave,
         stateDirId: m.stateDirId, // §707 1.1.160 — тот же узел, имя то же
         handshakeDetour: m.handshakeDetour,
+        warpProfile: m.warpProfile,
         tls: m.tls, // §636 — узловая политика едет с узлом
         nodes: [if (m.node != null) m.node!],
       );
@@ -931,6 +932,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
               warnings: m.warnings,
               detour: remap(m.detour),
               handshakeDetour: remap(m.handshakeDetour),
+              warpProfile: m.warpProfile,
               nameHint: m.nameHint,
               skipTailscalePresets: m.skipTailscalePresets,
               allowLocal: m.allowLocal,
@@ -1679,6 +1681,33 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Официальный формат WARP: выбор человека для сервера [index] или члена
+  /// папки [memberIndex]; `null` возвращает умолчание приложения. Возвращает
+  /// null при успехе.
+  Future<UiMsg?> setWarpProfile(int index, int? memberIndex, bool? on) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final entry = _entries[index];
+    switch (entry.list) {
+      case final UserServer server:
+        entry._replaceList(server.copyWith(warpProfile: () => on));
+      case final FolderServers folder
+          when memberIndex != null &&
+              memberIndex >= 0 &&
+              memberIndex < folder.members.length:
+        final members = [...folder.members];
+        members[memberIndex] =
+            members[memberIndex].copyWith(warpProfile: () => on);
+        entry._replaceList(folder.copyWith(members: members));
+      default:
+        return const ErrMsg(ErrKey.serverNotFound);
+    }
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
   /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
   /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
@@ -1974,6 +2003,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                 enabled: server.enabled,
                 detour: personalDetour,
                 handshakeDetour: server.handshakeDetour,
+                warpProfile: server.warpProfile,
                 // §578/§656 — поля записи едут с узлом.
                 skipTailscalePresets: server.skipTailscalePresets,
                 allowLocal: server.allowLocal,
@@ -1994,6 +2024,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                   enabled: server.enabled,
                   detour: personalDetour,
                   handshakeDetour: server.handshakeDetour,
+                  warpProfile: server.warpProfile,
                   // §578/§656 — поля записи едут с узлами.
                   skipTailscalePresets: server.skipTailscalePresets,
                   allowLocal: server.allowLocal,

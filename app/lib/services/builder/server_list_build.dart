@@ -15,6 +15,7 @@ import '../node_identity.dart';
 import '../node_link_address.dart';
 import '../safe_regex.dart';
 import '../tag_resolver.dart';
+import '../warp/warp_profile.dart';
 import 'handshake_detour.dart';
 import 'node_link_resolve.dart';
 import 'source_replace_build.dart';
@@ -114,6 +115,11 @@ extension ServerListBuild on ServerList {
     final sourceTls = this is UserServer ? TlsPolicy.none : tls;
     final memberTls = switch (this) {
       final FolderServers f => f.nodeTls,
+      _ => null,
+    };
+
+    final memberProfiles = switch (this) {
+      final FolderServers f => f.nodeWarpProfiles,
       _ => null,
     };
 
@@ -217,6 +223,17 @@ extension ServerListBuild on ServerList {
           targets?.noteMember(id, detourBases[k].trim(), detours[k].tag);
         }
       }
+
+      applyWarpProfile(
+          main.map,
+          server,
+          switch (this) {
+            final UserServer u => u.warpProfile,
+            _ => memberProfiles != null && i < memberProfiles.length
+                ? memberProfiles[i]
+                : null,
+          },
+          coreVersion: ctx.coreVersion);
 
       // Помощник WARP. Его тег, как и detour, пишет второй проход; узел, с
       // которым он несовместим, там же и выпадает.
