@@ -37,6 +37,7 @@ import 'settings_storage_keys.dart';
 import 'builder/node_link_pool.dart' show computeNodeLinkPool;
 import 'builder/node_link_resolve.dart' show NodeLinkTargets;
 import 'builder/rule_order.dart' show normalizeRuleOrder;
+import 'storage_migration/duplicate_directions.dart';
 import 'storage_migration/migrate_storage.dart';
 import 'storage_migration/folder_all_auto_nodes.dart';
 import 'storage_migration/rule_set_tag_refs.dart';
@@ -515,6 +516,16 @@ class SettingsStorage {
   /// drop'а сохраняется только если юзер начал что-то записывать заново
   /// (что и означает «хочу заново»).
   static bool _mainIsCorrupted = false;
+
+  /// Чтение с диска поправило Направления, и конфиг им уже не соответствует.
+  static bool _healedOnLoad = false;
+
+  /// Прочитать отметку [_healedOnLoad] и снять её.
+  static bool takeHealedOnLoad() {
+    final v = _healedOnLoad;
+    _healedOnLoad = false;
+    return v;
+  }
   static bool _corruptionLogged = false;
 
   /// §751 — дождаться всех начатых записей на диск (в том числе запущенных
