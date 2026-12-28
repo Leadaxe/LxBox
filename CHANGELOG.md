@@ -8,17 +8,19 @@
 
 ## [Unreleased]
 
+## [2.27.4] — 2026-12-28
+
 ### Fixed
 
 - **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to
   open the original sing-box. (RU: «О приложении» → «Ядро VPN» открывает sing-box-lx, ядро
   приложения, и называет его; раньше открывался исходный sing-box.)
-- **Android 8: connections no longer lose their app, so rules by app keep working and Unknown
+- **Older Android versions (confirmed on 8 and 10): connections no longer lose their app, so rules by app keep working and Unknown
   traffic does not take them.** R8 merged the callbacks of the core into one large method, and
-  the compiler of Android 8 built it wrong within a minute of work. Since 2.27.0. CI now checks
-  the code of the release build. (RU: Android 8: соединения больше не теряют приложение,
+  the compiler of these versions built it wrong within a minute of work. Since 2.27.0. CI now checks
+  the code of the release build. (RU: Старые версии Android (подтверждено на 8 и 10): соединения больше не теряют приложение,
   правила по приложениям работают, Unknown traffic их не забирает. R8 сливал обратные вызовы
-  ядра в один большой метод, и компилятор Android 8 за минуту работы собирал его с ошибкой.
+  ядра в один большой метод, и компилятор этих версий за минуту работы собирал его с ошибкой.
   Так с 2.27.0. CI теперь проверяет код готовой сборки.)
 - **A change made on a server screen no longer lands in another server.** When the AI chat or
   the Debug API deleted or moved servers while the screen was open, Save wrote into the server

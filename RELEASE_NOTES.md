@@ -1,74 +1,70 @@
-# L×Box v2.27.3
+# L×Box v2.27.4
 
-**WARP through a jump server works on networks where it connected but sites did not open. The SNI of WARP over MASQUE can be changed on the server screen.**
+**On older Android versions (confirmed on 8 and 10) the VPN could start sending a part of the traffic directly within a minute after it was turned on. Fixed. If you have L×Box 2.27.0–2.27.3, update.**
 
-**WARP через jump-сервер работает там, где он подключался, а сайты не открывались. Имя SNI у WARP по MASQUE можно сменить на экране сервера.**
+**На старых версиях Android (подтверждено на 8 и 10) VPN мог через минуту после включения начать пускать часть трафика напрямую. Исправлено. Если у вас L×Box 2.27.0–2.27.3, обновитесь.**
 
 <details open>
 <summary><h2>🇬🇧 English</h2></summary>
 
+## ✨ New
+
+- **A folder or a subscription replaced with a group can be the target of a rule and of a DNS server.** Tap its row to pick the group, tap the arrow to see the servers of the folder. Before, only single servers of the folder were offered.
+- **The AI chat can do the same:** ask for “an auto node out of this folder”, and it uses the group of the folder instead of making another one.
+- **MASQUE servers in the new form of the core** (`"type": "masque-client"`) can be pasted: one server, a whole config or a subscription. Before, the app said “Unknown node type”.
+
 ## 🐞 Fixed
 
-- **WARP through a jump server** (Handshake detour) works on networks where the tunnel connected but sites did not open. The workaround can be turned off with “Warm up the direct path”.
-- **Chains:** a wrong setting in a chain turns off the chain, not a healthy server. The banner names the chain, and a tap on it in the list opens it. Servers turned off this way before do not turn on by themselves: turn them on in the list.
-- **WARP+:** a new license key is applied when another one was used before. If Cloudflare does not accept the key, the app says so.
-- **New Direction:** starts with auto-selection. One deleted and created again under the same name used to take the server chosen before.
-- **AI chat:** finds a server whose name has double spaces.
-- **Servers list:** a group or a chain changed by the AI chat appears there at once, not after the screen is opened again.
-- **Subscription screen:** says why a subscription did not load, as the server list does. An empty answer is no longer called a dropped entry.
-- **AI chat:** says when only a part of a subscription is taken because of the node budget, for example 996 of 1000.
-- **Folder screen:** the “Find & replace” tab is seen whole in Russian; the text over a JSON rule is translated.
-- **WARP over MASQUE:** fields left empty no longer take the values of the previous server.
+- **Older Android versions (confirmed on 8 and 10): traffic past the VPN.** After a while the app stopped seeing which app a connection belongs to. Such connections went by the **Unknown traffic** rule, which can send them directly, and rules by app did not work. Nothing has to be changed in the settings. If you switched **Unknown traffic** to the VPN on our advice, you can set it back after the update.
+- **A change on a server screen could land in another server** when the AI chat deleted or moved servers at the same time. Now the screen follows its own server, shows the changes of the chat at once, and closes if the server is deleted.
+- **Routing, DNS, Tunnel apps and VPN mode no longer erase what the AI chat changed** while the screen was open. The same goes for rules added from a link. If the chat has deleted what you are editing, the app says so and does not bring it back.
+- **AI chat and Debug API:** an empty backup is refused and changes nothing. Before, the chat could say that everything was restored.
+- **Pasting a server together with its detour** adds both, linked. If the detour is not in the pasted text, the server is added without it. Before, such a server was refused, and pasting what **Copy server + detour** had copied added only the detour.
+- **Why a server was dropped:** the explanation names the missing server. Before, it showed `{target}` instead of the name.
+- **Long lists:** drag a rule, a Direction or a DNS server to the edge of the screen and the list scrolls.
+- **More than 32 DNS servers** are shown in their order. Before, the DNS tab mixed them up, and a dragged server landed in a wrong place.
 
 ## 🔧 Changed
 
-- **Handshake detour takes a Direction with Direct.** Such a WARP server used to be left out of the VPN. If Direct is selected there when WARP opens, WARP exits in your country, and the line under the setting says so. A new choice acts the next time WARP opens. If no server fits the Direction, the line is red and says the WARP server is out of the VPN. A Direction with Block still does not fit.
-- **SOCKS version in the server list:** SOCKS5, SOCKS4 or SOCKS4a instead of SOCKS, on the server screen too.
-- **AI chat learns at once that a Direction has no servers** and why, for example that they are in a folder shown as one group. Before, it found out when the sites stopped opening.
-- **Short screens:** the header of the home screen scrolls away with the server list when fewer than 5 rows fit under it. It used to be fewer than 4.
-- **Subscription screen:** everything above the nodes scrolls with them, so a long description from the provider no longer takes the room of the list. The title and the tabs stay.
-- **AI chat and Debug API:** a change that would stop the VPN from starting is refused at once, with the reason, and is not saved. The chat sees the reason and can correct the change.
-- **About screen:** a long press on the version copies it together with where the app was installed from, for a bug report.
-- **WARP over MASQUE:** the name in a new server (SNI) is picked by country, for Russia it is `2gis.com`; in the manual setup you can pick another. Servers already added stay as they are.
-- **Get WARP, the Auto tab:** up to 15 tries instead of 10. MASQUE begins with well-known names and two names of your country, the rest are random.
-- **Handshake detour:** a new switch under it, “Warm up the direct path”. If WARP is connected but sites do not open, switch it. [What else to try](https://github.com/Leadaxe/LxBox/blob/main/docs/explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
-- **WARP over MASQUE, the server screen:** the SNI can be changed there, from a list or by typing.
-- **AI chat, your own model:** a custom address works without a key.
-- **Debug API:** changes of a Direction answer how many servers fit.
+- **One window with search to choose where traffic goes:** the target of a rule, DNS, Default traffic, detour, hop chains, auto groups and Direction on the home screen. It opens in the centre of the screen, at the server chosen now.
+- **Replace with a group:** the group joins the Directions its servers were in. If you turn it off or delete the folder while rules use the group, the app asks where to move them and names the servers that lose their detour.
+- **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
+- **Messages to the L×Box chat** come with data about your phone, such as the model, the Android version and the network type, and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
+- **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
+- **Packet size (Path MTU):** the MTU advised for MASQUE is now 3 lower, with a small reserve.
+- **App log:** a line when the app of a connection cannot be found because of an error.
 
 </details>
 
 <details open>
 <summary><h2>🇷🇺 Русский</h2></summary>
 
+## ✨ Новое
+
+- **Папку или подписку, заменённую группой, можно выбрать целью правила и DNS-сервера.** Нажмите на её строку, чтобы выбрать группу, или на стрелку, чтобы увидеть серверы папки. Раньше предлагались только отдельные серверы папки.
+- **AI-чат умеет то же:** попросите «автоузел из этой папки», и он возьмёт группу папки, а не создаст ещё одну.
+- **Серверы MASQUE в новой форме ядра** (`"type": "masque-client"`) можно вставлять: один сервер, целый конфиг или подписку. Раньше приложение отвечало «Незнакомый тип узла».
+
 ## 🐞 Исправлено
 
-- **WARP через jump-сервер,** то есть Detour рукопожатия (Handshake detour), работает в сетях, где туннель подключался, а сайты не открывались. Обход можно выключить: «Прогрев прямой линии».
-- **Цепочки:** из-за негодной настройки в цепочке выключается цепочка, а не исправный сервер. Плашка называет цепочку, нажатие на неё в списке её открывает. Серверы, выключенные так раньше, сами не включатся: включите их в списке.
-- **WARP+:** новый ключ лицензии применяется, если раньше был другой. Если Cloudflare ключ не принял, приложение об этом говорит.
-- **Новое направление:** начинает с автовыбора. Удалённое и созданное снова под тем же именем брало выбранный раньше сервер.
-- **AI-чат:** находит сервер, в имени которого двойные пробелы.
-- **Список серверов:** группа или цепочка, изменённая AI-чатом, видна в нём сразу, а не после повторного входа.
-- **Экран подписки:** говорит, почему подписка не загрузилась, как и список серверов. Пустой ответ больше не называется отброшенной записью.
-- **AI-чат:** говорит, когда из-за бюджета узлов подписка взята не целиком, например 996 из 1000.
-- **Экран папки:** вкладка «Найти и заменить» видна целиком. В редакторе JSON-правила переведены заголовок и пояснение над текстом.
-- **WARP по MASQUE:** пустые поля больше не берут значения прошлого сервера.
+- **Старые версии Android (подтверждено на 8 и 10): трафик мимо VPN.** Через некоторое время L×Box переставал видеть, какому приложению принадлежит соединение. Такие соединения шли по правилу **«Неизвестный трафик»**, а оно может пускать их напрямую, и правила по приложениям не работали. В настройках ничего менять не нужно. Если вы по нашему совету перевели **«Неизвестный трафик»** на VPN, после обновления можно вернуть прежнее значение.
+- **Правка на экране сервера могла попасть в другой сервер,** если AI-чат в это время удалял или переставлял серверы. Теперь экран держится за свой сервер, сразу показывает изменения чата и закрывается, если сервер удалён.
+- **«Маршрутизация», DNS, «Приложения туннеля» и режим VPN больше не стирают то, что AI-чат изменил** при открытом экране. То же с правилами, добавленными по ссылке. Если чат удалил то, что вы правите, приложение об этом скажет и удалённое не вернёт.
+- **AI-чат и Debug API:** пустая копия получает отказ и ничего не меняет. Раньше чат мог сказать, что всё вернул.
+- **Вставка сервера вместе с его detour** добавляет оба, со связью. Если detour во вставленном тексте нет, сервер добавляется без него. Раньше такой сервер отбрасывался, а вставка скопированного через **«Копировать сервер + detour»** добавляла только detour.
+- **Почему сервер отброшен:** объяснение называет недостающий сервер. Раньше вместо имени стояло `{target}`.
+- **Длинные списки:** поднесите правило, направление или DNS-сервер к краю экрана, и список прокрутится сам.
+- **Больше 32 DNS-серверов** стоят по порядку. Раньше вкладка DNS их перемешивала, и перетащенный сервер вставал не туда.
 
 ## 🔧 Изменено
 
-- **Handshake detour принимает направление с Direct.** Раньше такой сервер WARP не попадал в VPN. Если при открытии WARP там выбран Direct, он выходит в вашей стране, и строка под настройкой это говорит. Новый выбор действует со следующего открытия WARP. Если в направлении нет ни одного сервера, строка красная и говорит, что сервер WARP не участвует в VPN. Направление с Block по-прежнему не годится.
-- **Версия SOCKS в списке серверов:** SOCKS5, SOCKS4 или SOCKS4a вместо SOCKS, на экране сервера тоже.
-- **AI-чат сразу узнаёт, что у направления нет серверов,** и почему, например они в папке, показанной одной группой. Раньше он узнавал об этом, когда сайты переставали открываться.
-- **Короткие экраны:** шапка главного экрана уезжает вместе со списком серверов, когда под ней помещается меньше 5 строк. Раньше — меньше 4.
-- **Экран подписки:** всё, что стоит над узлами, прокручивается вместе с ними, и длинное описание от провайдера больше не отнимает место у списка. Заголовок и вкладки стоят на месте.
-- **AI-чат и Debug API:** правка, с которой VPN не запустится, сразу получает отказ с причиной и не сохраняется. AI-чат видит причину и может исправить правку.
-- **Экран «О приложении»:** долгое нажатие на версию копирует её вместе с тем, откуда установлено приложение, — для жалобы.
-- **WARP по MASQUE:** имя в новом сервере (SNI) подбирается по стране, для России это `2gis.com`; в ручной настройке можно выбрать своё. Уже добавленные серверы не меняются.
-- **Get WARP, вкладка Auto:** до 15 попыток вместо 10. MASQUE начинает с известных имён и двух имён вашей страны, остальные случайные.
-- **Handshake detour:** под ним новый переключатель «Прогрев прямой линии». Если WARP подключён, а сайты не открываются, переключите его. [Что ещё попробовать](https://github.com/Leadaxe/LxBox/blob/main/docs/explained/handshake-detour.ru.md#если-подключено-а-сайты-не-открываются).
-- **WARP по MASQUE, экран сервера:** имя SNI можно сменить прямо там, из списка или вписать своё.
-- **AI-чат, своя модель:** свой адрес работает без ключа.
-- **Debug API:** изменение направления отвечает, сколько серверов подошло.
+- **Одно окно с поиском, чтобы выбрать, куда идёт трафик:** цель правила, DNS, «Трафик по умолчанию», detour, цепочки, автогруппы и направление на главном экране. Оно открывается в центре экрана, сразу на выбранном сервере.
+- **«Заменить группой»:** группа встаёт в те направления, где стояли её серверы. Если выключить её или удалить папку, пока на группу ведут правила, приложение спросит, куда их перевести, и назовёт серверы, которые останутся без detour.
+- **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
+- **С сообщениями в чат L×Box** приходят данные о телефоне, например модель, версия Android и тип сети, и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md#сообщения-в-lbox).
+- **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
+- **Размер пакета (Path MTU):** советуемый MTU для MASQUE стал на 3 меньше, с небольшим запасом.
+- **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
 </details>
 
@@ -77,7 +73,7 @@
 ## Install / Установка
 
 ```bash
-adb install -r LxBox-v2.27.3-arm64-v8a.apk
+adb install -r LxBox-v2.27.4-arm64-v8a.apk
 ```
 
 Без uninstall! Поверх существующей установки. Настройки и подписки сохранятся.
@@ -87,4 +83,4 @@ are preserved.
 
 ---
 
-Previous release / Предыдущий релиз: [v2.27.2](docs/releases/v2.27.2.md).
+Previous release / Предыдущий релиз: [v2.27.3](docs/releases/v2.27.3.md).
