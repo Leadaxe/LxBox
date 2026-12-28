@@ -25,7 +25,7 @@
 - **Long lists:** drag a rule, a Direction or a DNS server to the edge of the screen and the list scrolls.
 - **More than 32 DNS servers** are shown in their order. Before, the DNS tab mixed them up, and a dragged server landed in a wrong place.
 - **WireGuard through WireGuard** no longer hangs after a pause or when many tunnels are open.
-- **WireGuard and WARP: a server that does not answer** is tried from a new port after 5 seconds. Before, it took 15, and it still does for a server with a detour or a `listen_port` of its own, or while another peer of the same server is connected.
+- **WireGuard and WARP: a server that does not answer** is tried from a new port after 5 seconds. Before, it took 15. For a server that goes through another server (detour) it is still 15.
 
 ## 🔧 Changed
 
@@ -33,7 +33,7 @@
 - **Replace with a group:** the group joins the Directions its servers were in. If you turn it off or delete the folder while rules use the group, the app asks where to move them and names the servers that lose their detour.
 - **DNS tab:** what came from a routing rule (Fixed IP, IPv4 only, IPv6 only, Block HTTPS/SVCB records) is edited in that rule. The ✕ on these rows is gone: it changed the routing rule without asking.
 - **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
-- **Messages to the L×Box chat** come with data about your phone, such as the model, the Android version and the network type, and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
+- **Messages to the L×Box chat** are sent together with usage statistics, so that we can help faster.
 - **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
 - **“Warm up the direct path”** under Handshake detour can be left alone: if WARP does not connect with the warm-up, it tries without it by itself.
 - **Packet size (Path MTU):** the MTU advised for MASQUE is now 3 lower, with a small reserve.
@@ -62,7 +62,7 @@
 - **Длинные списки:** поднесите правило, направление или DNS-сервер к краю экрана, и список прокрутится сам.
 - **Больше 32 DNS-серверов** стоят по порядку. Раньше вкладка DNS их перемешивала, и перетащенный сервер вставал не туда.
 - **WireGuard через WireGuard** больше не зависает после паузы и когда открыто много туннелей.
-- **WireGuard и WARP: если сервер не отвечает,** через 5 секунд L×Box пробует новый порт. Раньше на это уходило 15, и столько же уходит у сервера с detour или своим `listen_port` и пока подключён другой пир того же сервера.
+- **WireGuard и WARP: если сервер не отвечает,** через 5 секунд L×Box пробует новый порт. Раньше на это уходило 15. У сервера, который идёт через другой сервер (detour), по-прежнему 15.
 
 ## 🔧 Изменено
 
@@ -70,7 +70,7 @@
 - **«Заменить группой»:** группа встаёт в те направления, где стояли её серверы. Если выключить её или удалить папку, пока на группу ведут правила, приложение спросит, куда их перевести, и назовёт серверы, которые останутся без detour.
 - **Вкладка DNS:** то, что пришло из правила маршрутизации («Фиксированный IP», «Только IPv4», «Только IPv6», «Блокировать записи HTTPS/SVCB»), правится в самом правиле. Крестика у этих строк больше нет: он менял правило маршрутизации без вопроса.
 - **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
-- **С сообщениями в чат L×Box** приходят данные о телефоне, например модель, версия Android и тип сети, и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md#сообщения-в-lbox).
+- **Вместе с сообщением в чат L×Box** отправляется статистика: так мы быстрее поможем.
 - **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
 - **«Прогрев прямой линии»** под «Detour рукопожатия» можно не трогать: если с прогревом WARP не соединился, он сам пробует без него.
 - **Размер пакета (Path MTU):** советуемый MTU для MASQUE стал на 3 меньше, с небольшим запасом.

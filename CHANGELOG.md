@@ -121,10 +121,8 @@
   targets, DNS, Default traffic, detour, chains, groups, Direction on the home screen. (RU:
   Куда идёт трафик, выбирают в одном окне по центру экрана, с поиском: цель правила, DNS,
   Default traffic, detour, цепочки, группы, Direction на главном экране.)
-- **A message to the L×Box chat carries the phone model and a summary of usage.** The summary has no
-  statistics ID and no dates. The policies say what is sent and how long it is kept. (RU: С сообщением
-  в чат L×Box уходят модель телефона и сводка об использовании, без номера статистики и дат. Что
-  уходит и сколько хранится, описано в политиках.)
+- **A message to the L×Box chat is sent together with usage statistics.** (RU: Вместе с
+  сообщением в чат L×Box отправляется статистика.)
 - **Support window: the ways to pay in roubles are also shown when Russian is among the languages
   of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
   и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)
