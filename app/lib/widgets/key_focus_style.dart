@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 /// Задача 372 — приложением сейчас управляют с клавиш (пульт TV, клавиатура).
 /// На касании — `false`.
@@ -92,12 +91,13 @@ ThemeData withKeyFocusRing(ThemeData theme) {
   );
 }
 
-/// Задача 372 — фокус возвращается на кнопку, которая на время своего действия
-/// стала недоступной (Start: подключение, системный запрос VPN). Flutter
-/// забирает фокус у недоступной кнопки, и пульт потом начинал с кнопки меню.
+/// Задача 372 — фокус ждёт на месте кнопки, пока она недоступна из-за своего же
+/// действия (Start: подключение, системный запрос VPN), и возвращается в неё.
+/// Иначе Flutter забирает фокус у недоступной кнопки, и следующее нажатие
+/// пульта приходилось на кнопку меню.
 ///
-/// Только при [KeyFocusMode]. Человек ушёл стрелкой, открыл другой экран или
-/// поле ввода — фокус остаётся у него.
+/// Только при [KeyFocusMode]. Человек ушёл стрелкой, в меню или на другой
+/// экран — фокус остаётся у него: ждёт узел [_hold], а его фокуса уже нет.
 class KeyFocusReturn extends StatefulWidget {
   const KeyFocusReturn({super.key, required this.enabled, required this.builder});
 
@@ -113,51 +113,43 @@ class KeyFocusReturn extends StatefulWidget {
 
 class _KeyFocusReturnState extends State<KeyFocusReturn> {
   final _node = FocusNode(debugLabel: 'key-focus-return');
-  bool _due = false;
-
-  static final _arrows = {
-    LogicalKeyboardKey.arrowUp,
-    LogicalKeyboardKey.arrowDown,
-    LogicalKeyboardKey.arrowLeft,
-    LogicalKeyboardKey.arrowRight,
-  };
-
-  @override
-  void initState() {
-    super.initState();
-    HardwareKeyboard.instance.addHandler(_onKey);
-  }
+  final _hold = FocusNode(
+      debugLabel: 'key-focus-hold', canRequestFocus: false, skipTraversal: true);
 
   @override
   void dispose() {
-    HardwareKeyboard.instance.removeHandler(_onKey);
     _node.dispose();
+    _hold.dispose();
     super.dispose();
-  }
-
-  bool _onKey(KeyEvent event) {
-    if (event is KeyDownEvent && _arrows.contains(event.logicalKey)) {
-      _due = false;
-    }
-    return false;
   }
 
   @override
   void didUpdateWidget(KeyFocusReturn old) {
     super.didUpdateWidget(old);
     if (old.enabled && !widget.enabled) {
-      _due = KeyFocusMode.I.value && _node.hasPrimaryFocus;
-    } else if (!old.enabled && widget.enabled && _due) {
-      _due = false;
+      if (!KeyFocusMode.I.value || !_node.hasPrimaryFocus) return;
+      // Кнопка теряет фокус при своей перерисовке — занять место после неё.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
-        final now = FocusManager.instance.primaryFocus?.context;
-        if (now?.findAncestorStateOfType<EditableTextState>() != null) return;
-        _node.requestFocus();
+        if (!mounted || widget.enabled) return;
+        // Потеря фокуса применяется после кадра: им ещё может числиться кнопка.
+        final now = FocusManager.instance.primaryFocus;
+        if (now != _node && now is! FocusScopeNode) return;
+        _hold
+          ..canRequestFocus = true
+          ..requestFocus();
+      });
+    } else if (!old.enabled && widget.enabled && _hold.canRequestFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (_hold.hasPrimaryFocus) _node.requestFocus();
+        _hold.canRequestFocus = false;
       });
     }
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, _node);
+  Widget build(BuildContext context) => Focus(
+        focusNode: _hold,
+        child: widget.builder(context, _node),
+      );
 }

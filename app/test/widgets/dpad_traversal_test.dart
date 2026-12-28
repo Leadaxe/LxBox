@@ -144,11 +144,12 @@ void main() {
     // Кнопка на время действия недоступна: фокус возвращается на неё, но не
     // отбирается у того, кто ушёл стрелкой, и на касании не ставится.
     final enabled = ValueNotifier(true);
+    var menu = 0;
     addTearDown(enabled.dispose);
     Widget screen() => Row(children: [
           IconButton(
               key: const ValueKey('menu'),
-              onPressed: () {},
+              onPressed: () => menu++,
               icon: const Icon(Icons.menu)),
           ValueListenableBuilder(
             valueListenable: enabled,
@@ -181,8 +182,11 @@ void main() {
     expect(focused(), 'start');
     await busy();
     expect(focused(), 'start');
+    await busy(key: LogicalKeyboardKey.enter);
+    expect(menu, 0, reason: 'второе OK не открывает меню');
+    expect(focused(), 'start');
     await busy(key: LogicalKeyboardKey.arrowLeft);
-    expect(focused(), isNot('start'));
+    expect(focused(), 'menu');
 
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTouch;
