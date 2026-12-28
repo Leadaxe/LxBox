@@ -241,5 +241,29 @@ void main() {
       expect(tester.widget<DropdownButton<String>>(ipList()).value,
           'ipv4_only');
     });
+
+    testWidgets('без условия по домену сохранённую версию можно только снять',
+        (tester) async {
+      await open(
+          tester,
+          CustomRuleTree.flat(
+            id: 'r1',
+            name: 'r',
+            packages: const ['org.example.app'],
+            outbound: 'direct-out',
+            dns: const RuleDns(forceIpv4: true),
+          ));
+      DropdownButton<String> list() => tester
+          .widget(find.byWidgetPredicate((w) =>
+              w is DropdownButton<String> &&
+              '${w.key}'.contains('ip-version-')));
+      expect([for (final i in list().items!) i.value], ['', 'ipv4_only']);
+      expect(list().onChanged, isNotNull);
+
+      list().onChanged!('');
+      await tester.pumpAndSettle();
+      expect(list().value, '');
+      expect(list().onChanged, isNull, reason: 'задать новую нельзя');
+    });
   });
 }

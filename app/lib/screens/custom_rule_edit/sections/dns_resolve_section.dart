@@ -292,11 +292,15 @@ class _DnsResolveSectionState extends State<DnsResolveSection> {
                 isDense: true,
                 items: [
                   for (final v in _ipVersions)
-                    DropdownMenuItem(
-                        value: v,
-                        child: Text(_ipVersionTitle(v), style: titleStyle)),
+                    // Без условия по домену сохранённую версию IP можно
+                    // только снять.
+                    if (eligible || v.isEmpty || v == ipVersion)
+                      DropdownMenuItem(
+                          value: v,
+                          child: Text(_ipVersionTitle(v), style: titleStyle)),
                 ],
-                onChanged: mode == DnsAnswerMode.fixedIp || !eligible
+                onChanged: mode == DnsAnswerMode.fixedIp ||
+                        (!eligible && ipVersion.isEmpty)
                     ? null
                     : (v) => c.setIpVersion(v ?? ''),
               ),

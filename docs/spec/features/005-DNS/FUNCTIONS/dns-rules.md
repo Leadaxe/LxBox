@@ -26,7 +26,7 @@ switched off without touching the route.
 | Template | the template's `dns_options.rules` (`name`, `enabled_default`) | on/off, move |
 | By rule-set (`.srs`) | record from import / Debug API (the UI does not create them) | on/off, move |
 | Preset mirror | `dns_rules` of an active preset | the preset's DNS toggle (`dns_enable`) |
-| Routing rule mirror | the rule's DNS option: server and/or Force IPv4 | DNS and Force IPv4 toggles |
+| Routing rule mirror | the rule's DNS options: server, Fixed IP, IPv4/IPv6 only, Block HTTPS/SVCB | the server toggle; the rest is read-only and is edited in the routing rule |
 
 Currently the template carries no DNS rules of its own (`rules: []`):
 everything that did not match goes to `dns.final`.

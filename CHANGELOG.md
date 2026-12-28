@@ -95,6 +95,12 @@
 
 ### Changed
 
+- **DNS tab: what came from a routing rule is edited in that rule.** The rows Fixed IP, IPv4 only,
+  IPv6 only and Block HTTPS/SVCB records have no ✕ any more: it changed the routing rule without
+  asking. An IP version left on a rule without domains can be cleared in the rule. (RU: Вкладка
+  DNS: то, что пришло из правила маршрутизации, правится в этом правиле. У строк Fixed IP, IPv4
+  only, IPv6 only и Block HTTPS/SVCB records больше нет ✕: он менял правило маршрутизации без
+  вопроса. Версию IP, оставшуюся у правила без доменов, можно снять в самом правиле.)
 - **WireGuard: when every built tunnel is in use, one more is built over the limit at once**
   (`lx.wg.idle.build_overflow: build`). A new chain used to wait for a place. (RU: WireGuard:
   если заняты все собранные туннели, ещё один собирается сверх лимита сразу. Раньше новая

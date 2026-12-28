@@ -1279,7 +1279,8 @@ no destination IP to match.
 
 Fixed IP is the way to point a name at an address: `nas.home` → `192.168.1.10`,
 or a site → the address of a server you trust. The DNS tab lists such a rule in
-the From routing rules group; its ✕ returns Answer to Default.
+the From routing rules group. To remove the address, open the rule and set
+Answer to Default.
 
 **IP version** sets which addresses the rule's domains resolve to: Not set
 (default), IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6. IPv4 only and IPv6
