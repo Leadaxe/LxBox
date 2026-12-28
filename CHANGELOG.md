@@ -10,6 +10,10 @@
 
 ### Fixed
 
+- **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
+  (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. (RU: Проверка серверов при
+  выключенном VPN ждёт туннель сервера WARP или MASQUE в самом ядре, и ожидание не входит в
+  показанную задержку.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)

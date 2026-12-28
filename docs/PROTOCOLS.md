@@ -1573,11 +1573,11 @@ request address that is not https, a key core 1.14 did not know) is left out of 
 config with the warning `masque_core_unsupported`; the rest of the config works.
 
 The core brings these tunnels up at its start; a connection made before that,
-in the first second or so, is refused. Probes do not wait for the start:
-the app gives their temporary nodes `on_demand: true`, and the core then holds
-the first request until the tunnel is up. The tunnel config has no `on_demand`:
-with it the core closes a node, and its open connections, when another node is
-picked or the device pauses.
+in the first second or so, is refused. A check of one server (Test servers, a
+ping) is different: from core `v1.15.0-lx.1-rc.16` it waits for the tunnel
+within its time limit, and the wait is not part of the delay. The app never
+writes `on_demand`: with it the core closes a node, and its open connections,
+when another node is picked or the device pauses.
 
 **Fragmentation yields** (§574, contract 1.1.84). A node flag `tls.fragment`
 is removed when the build gives the node a `detour` (code
