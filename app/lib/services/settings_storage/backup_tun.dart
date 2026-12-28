@@ -265,6 +265,7 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
   }
   final clean = migration.doc;
   canonicalizeTunStackIn(clean); // 815 — прежние имена стека из файла
+  dropDuplicateDirectionsIn(clean); // копия, снятая в 2.27.4
   // 031F — чужое значение из файла не применяется: остаётся действующее или
   // умолчание, настройка уходит в список отброшенных.
   final refused = refuseForeignValues(clean, await _load(), template);

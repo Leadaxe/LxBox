@@ -156,6 +156,7 @@ Future<Map<String, dynamic>> _loadFromDisk() async {
       SettingsStorage._cache =
           await _migrateOnLoad(mainRead, main: main, bak: bak);
       canonicalizeTunStackIn(SettingsStorage._cache!); // 815
+      await _healDuplicateDirections(SettingsStorage._cache!, main, bak);
       return SettingsStorage._cache!;
     }
 
@@ -174,6 +175,7 @@ Future<Map<String, dynamic>> _loadFromDisk() async {
       SettingsStorage._cache =
           await _migrateOnLoad(bakRead, main: main, bak: bak);
       canonicalizeTunStackIn(SettingsStorage._cache!); // 815
+      await _healDuplicateDirections(SettingsStorage._cache!, main, bak);
       return SettingsStorage._cache!;
     }
 
@@ -195,6 +197,24 @@ Future<Map<String, dynamic>> _loadFromDisk() async {
     // документом без неё, и следующий старт мигрировал бы файл этой сборки.
     SettingsStorage._cache = _freshDoc();
     return SettingsStorage._cache!;
+  }
+}
+
+/// Направления, записанные дважды (2.27.4): лишние убраны, документ сразу
+/// записан, конфиг пересобирается — прежний ядро не примет.
+Future<void> _healDuplicateDirections(
+    Map<String, dynamic> doc, File main, File bak) async {
+  final tags = dropDuplicateDirectionsIn(doc);
+  if (tags.isEmpty) return;
+  SettingsStorage._healedOnLoad = true;
+  SettingsStorage.markConfigDirty();
+  AppLog.I.warning('SettingsStorage: directions stored twice, one record of '
+      'each is kept: ${tags.join(', ')}');
+  try {
+    await _atomicSave(doc, main: main, bak: bak, tmp: await _tmpFile());
+  } catch (e) {
+    AppLog.I.error('SettingsStorage: the healed directions are not written, '
+        'the next start heals again: $e');
   }
 }
 

@@ -236,8 +236,10 @@ class WorkspaceController extends ChangeNotifier {
       } finally {
         SettingsStorage.releaseWritesAfterSceneSwap(dropCache: true);
         SettingsStorage.configDirty = dirty;
+        SettingsStorage.takeHealedOnLoad();
         await _reloadStateFromDisk();
-        SettingsStorage.configDirty = dirty;
+        // Снапшот 2.27.4 с Направлением, записанным дважды: его конфиг с ним же.
+        SettingsStorage.configDirty = SettingsStorage.takeHealedOnLoad() || dirty;
         _manifest = await _store.readManifest();
         onSceneRestored?.call();
         _generation++;
