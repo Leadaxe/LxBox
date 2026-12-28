@@ -93,6 +93,8 @@ void main() {
     }
   });
 
+  // Один тест на всё: между тестами `FocusManager` пересоздаётся, а
+  // `KeyFocusMode` живёт столько, сколько приложение.
   testWidgets('рамка в фокусе: с клавиш есть, на касании нет', (tester) async {
     addTearDown(() => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic);
@@ -115,5 +117,28 @@ void main() {
             .resolve(const {}),
         isNull,
         reason: 'без фокуса кнопка прежняя');
+    await open(
+        tester,
+        KeyFocusCircle(
+            child: InkWell(
+                autofocus: true,
+                onTap: () {},
+                child: const SizedBox.square(dimension: 40))));
+    await tester.pump();
+    double width() => (tester
+            .widget<DecoratedBox>(find.descendant(
+                of: find.byType(KeyFocusCircle),
+                matching: find.byType(DecoratedBox)))
+            .decoration as ShapeDecoration)
+        .shape
+        .dimensions
+        .horizontal;
+
+    // Своя круглая кнопка на InkWell.
+    expect(width(), greaterThan(0));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
+    await tester.pump();
+    expect(width(), 0);
   });
 }

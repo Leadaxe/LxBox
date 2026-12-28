@@ -20,6 +20,7 @@ import '../node_list_presenter.dart';
 import 'app_banner.dart';
 import 'home_direction_field.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/key_focus_style.dart';
 
 /// Задача 780 — с какой ширины ужатая шапка ставит статус-строку и Direction
 /// в одну линию.
@@ -256,7 +257,7 @@ class HomeControls extends StatelessWidget {
         // узла, и на Android TV кнопка была недостижима с пульта
         // (D-pad её просто пропускал). InkWell фокусируется и
         // подсвечивается, поведение тапа/long-press то же.
-        InkWell(
+        KeyFocusCircle(child: InkWell(
           borderRadius: BorderRadius.circular(20),
           // Задача 579 — в NETWORKS замера задержки нет.
           onTap: (!state.tunnelUp ||
@@ -290,7 +291,7 @@ class HomeControls extends StatelessWidget {
                   : null,
               ),
             ),
-          ),
+          )),
       ],
     );
 
@@ -366,7 +367,7 @@ class HomeControls extends StatelessWidget {
     return Semantics(
       button: true,
       label: _defaultReloadLabel(state, dirty),
-      child: Material(
+      child: KeyFocusCircle(child: Material(
         color: bg,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
@@ -380,7 +381,7 @@ class HomeControls extends StatelessWidget {
             child: Icon(Icons.refresh, size: 20, color: fg),
           ),
         )),
-      ),
+      )),
     );
   }
 

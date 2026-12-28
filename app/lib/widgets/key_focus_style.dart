@@ -15,12 +15,50 @@ class KeyFocusMode extends ValueNotifier<bool> {
 
 const double _ringWidth = 3;
 
-/// Рамка залитой кнопки: снаружи, на заливке её не видно.
-BorderSide keyFocusRing(ColorScheme colors) => BorderSide(
-      color: colors.onSurface,
-      width: _ringWidth,
-      strokeAlign: BorderSide.strokeAlignOutside,
-    );
+/// Рамка для своей круглой кнопки на `InkWell` (с долгим нажатием): тема
+/// кнопок до неё не доходит.
+class KeyFocusCircle extends StatefulWidget {
+  const KeyFocusCircle({super.key, this.filled = false, required this.child});
+
+  /// Кнопка с заливкой: рамка снаружи, на заливке её не видно.
+  final bool filled;
+  final Widget child;
+
+  @override
+  State<KeyFocusCircle> createState() => _KeyFocusCircleState();
+}
+
+class _KeyFocusCircleState extends State<KeyFocusCircle> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (v) => setState(() => _focused = v),
+        child: ValueListenableBuilder(
+          valueListenable: KeyFocusMode.I,
+          builder: (context, keys, child) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: ShapeDecoration(
+              shape: CircleBorder(
+                side: _focused && keys
+                    ? BorderSide(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        width: _ringWidth,
+                        strokeAlign: widget.filled
+                            ? BorderSide.strokeAlignOutside
+                            : BorderSide.strokeAlignInside,
+                      )
+                    : BorderSide.none,
+              ),
+            ),
+            child: child,
+          ),
+          child: widget.child,
+        ),
+      );
+}
 
 /// Рамка вокруг кнопки и переключателя в фокусе: обычное лёгкое затемнение с
 /// дивана не видно. Ставится только при [KeyFocusMode], на касании тема
@@ -30,7 +68,12 @@ ThemeData withKeyFocusRing(ThemeData theme) {
   WidgetStateProperty<T?> focused<T>(T value) =>
       WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.focused) ? value : null);
-  final outside = ButtonStyle(side: focused(keyFocusRing(theme.colorScheme)));
+  // На заливке рамку не видно — она снаружи.
+  final outside = ButtonStyle(
+      side: focused(BorderSide(
+          color: theme.colorScheme.onSurface,
+          width: _ringWidth,
+          strokeAlign: BorderSide.strokeAlignOutside)));
   // Кнопка-значок своей заливки не имеет и стоит вплотную к краям панели и
   // строки: рамка внутри, снаружи её обрезает.
   final inside = ButtonStyle(

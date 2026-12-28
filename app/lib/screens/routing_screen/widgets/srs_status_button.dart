@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/custom_rule.dart';
 import '../../../models/parser_config.dart';
+import '../../../widgets/key_focus_style.dart';
 
 /// ☁-кнопка статуса SRS для `CustomRuleSrs`-правила. Показывает спиннер при
 /// загрузке, ✅ если файл закэширован, ☁ если нет.
@@ -97,7 +98,7 @@ class PresetSrsStatusButton extends StatelessWidget {
     return SizedBox(
       width: 32,
       height: 32,
-      child: InkWell(
+      child: KeyFocusCircle(child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         onLongPress: onLongPress,
@@ -106,7 +107,7 @@ class PresetSrsStatusButton extends StatelessWidget {
           size: 18,
           color: cached ? Colors.green : cs.onSurfaceVariant,
         ),
-      ),
+      )),
     );
   }
 }
