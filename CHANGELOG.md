@@ -31,6 +31,14 @@
   for example the fingerprint qq with chrome. (RU: AI-чат и Debug API: справка показывает, как
   заменить значение у всех серверов подписки, например fingerprint qq на chrome.)
 
+- **A new Direction with both direct and block starts with block** until you choose a server.
+  Directions created before the update, and those from the app template, start with direct as
+  before. (RU: Новое Направление, где включены и direct, и block, стоит на block, пока вы не
+  выберете сервер. Созданные до обновления и заводские по-прежнему начинают с direct.)
+- **Merge of a backup on a phone without subscriptions takes the HWID from the backup.** With at
+  least one subscription the HWID of the phone stays. (RU: Слияние с копией на телефоне без
+  подписок берёт HWID из копии. Если подписка уже есть, остаётся HWID телефона.)
+
 ### Fixed
 
 - **VPN starts again after a new Direction is created.** 2.27.4 stored every new Direction twice,

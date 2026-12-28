@@ -2436,8 +2436,9 @@ List<Map<String, dynamic>> _buildDirectionGroups({
         // 790 — группа папки, стоящая опцией, и есть выход Направления.
         !includeTags.any(includeTargets.contains) &&
         selectorTags.isNotEmpty) {
-      final effective =
-          emptyFallback ? kBlockOutboundTag : selectorOutbounds.first;
+      final effective = emptyFallback || c.startsBlocked
+          ? kBlockOutboundTag
+          : selectorOutbounds.first;
       // §393 A3 — исход зависит от того, ЧТО стало первой опцией: block
       // (пустой fallback), direct-out (юзер включил галку — трафик идёт мимо
       // VPN, врать «blocked» нельзя) или другое Направление из `include`,
@@ -2507,6 +2508,11 @@ List<Map<String, dynamic>> _buildDirectionGroups({
     // `emitAuto` кладёт `c.autoTag` первым элементом `selectorOutbounds`.
     if (emitAuto && !selector.containsKey('default')) {
       selector['default'] = c.autoTag;
+    }
+    // Issue #275 — ни сервера, ни автовыбора: новое Направление с direct и
+    // block стоит на block, а не идёт мимо VPN.
+    if (c.startsBlocked && !selector.containsKey('default')) {
+      selector['default'] = kBlockOutboundTag;
     }
 
     // urltest-двойник: ТОЛЬКО ноды Направления (без direct/auto). Не эмитим при

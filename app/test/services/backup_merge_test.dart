@@ -37,6 +37,40 @@ void main() {
     'vars': ?vars,
   };
 
+  group('mergeStorageDoc — HWID', () {
+    Map<String, dynamic> doc(String hwid, {String? kind}) => {
+      'vars': {'subscription_hwid': hwid, 'log_level': 'warn'},
+      if (kind != null)
+        'sources': [
+          {'kind': kind, 'id': 's-$hwid'},
+        ],
+    };
+    String hwidOf(Map<String, dynamic> d) =>
+        (d['vars'] as Map)['subscription_hwid'] as String;
+
+    test('подписок нет — из копии, и подписки самой копии не в счёт', () {
+      for (final kind in [null, 'server', 'folder']) {
+        final mine = doc('own', kind: kind);
+        final file = {
+          'sources': doc('file', kind: 'subscription')['sources'],
+          'vars': {'subscription_hwid': 'file', 'log_level': 'info'},
+        };
+        final stats = mergeStorageDoc(mine, file);
+        expect(hwidOf(mine), 'file', reason: '$kind');
+        expect((mine['vars'] as Map)['log_level'], 'warn');
+        expect(stats.addedKeys, contains('vars.subscription_hwid'));
+      }
+    });
+    test('есть подписка — свой остаётся; пустой в копии не берётся', () {
+      final mine = doc('own', kind: 'subscription');
+      mergeStorageDoc(mine, doc('file'));
+      expect(hwidOf(mine), 'own');
+      final fresh = doc('own');
+      mergeStorageDoc(fresh, doc(''));
+      expect(hwidOf(fresh), 'own');
+    });
+  });
+
   group('mergeStorageDoc — правила', () {
     test('новые — в конец пользовательских, совпавшие по id и по содержимому '
         'пропущены', () {
