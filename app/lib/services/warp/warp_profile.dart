@@ -68,8 +68,8 @@ WarpProfileBlock? warpProfileBlockOf(NodeSpec node, {String? coreVersion}) {
 void applyWarpProfile(Map<String, dynamic> body, NodeSpec node, bool? chosen,
     {required String coreVersion}) {
   if (!isWarpWireguard(node)) return;
-  final on = chosen ?? (kWarpProfileDefault ? true : null);
-  if (on == null) return;
+  final on = chosen ??
+      (kWarpProfileDefault || body[kWarpProfileKey] == kWarpProfileValue);
   if (on &&
       coreKnownAtLeast(coreVersion, kWarpProfileMinCore) &&
       !_foreignHeaders(body)) {
