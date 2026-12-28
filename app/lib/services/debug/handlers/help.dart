@@ -449,6 +449,15 @@ existing nodes are not re-parsed in place). Ordered collection without ids:
 addressed by position, like folder members. Indexes shift after DELETE/reorder —
 build the next call from the snapshot returned in "rules". Non-subscription
 entries → 409.
+This is the way to replace a value in the servers of a subscription (its
+servers cannot be edited one by one) — fingerprint, SNI, port, any field; in
+the app: Servers → subscription → Filters. Example, fingerprint qq → chrome:
+POST /subs/{id}/rules {"conditions":[{"path":"tls.utls.fingerprint",
+"op":"equals","pattern":"qq"}],"action":"replace",
+"target_path":"tls.utls.fingerprint","replacement":"chrome"}, then
+POST /subs/{id}/refresh?wait=true, POST /action/rebuild-config, reload-vpn.
+The rule stays and works on every update. path — as in the server's sing-box
+JSON (GET /config).
 
 GET    /subs/{id}/rules                        List: {import_rules_enabled, rules:[{index,usable,...}]}
 POST   /subs/{id}/rules[?index=N]              Create (201). ImportRule shape:
@@ -1364,7 +1373,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/subs/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids)'},
     // Import rules CRUD (per subscription)
     {'method': 'GET', 'path': '/subs/{id}/rules', 'description': 'List import rules: {import_rules_enabled, rules:[{index,usable,...}]}. Non-subscription entry → 409.'},
-    {'method': 'POST', 'path': '/subs/{id}/rules', 'params': {'index': 'insert position (default: append)', 'rebuild': 'true|false'}, 'body': '{conditions:[{path,op:contains|equals|matches,pattern,negate,case_sensitive}],match:all|any,action:replace|disable|enable,target_path,replacement,replace_mode:set|substitute,substitute,enabled}', 'description': 'Create rule (201). Applied on the NEXT refresh — existing nodes are not re-parsed. "usable":false = parses but will be skipped on apply (allowed, e.g. Replace without target_path).'},
+    {'method': 'POST', 'path': '/subs/{id}/rules', 'params': {'index': 'insert position (default: append)', 'rebuild': 'true|false'}, 'body': '{conditions:[{path,op:contains|equals|matches,pattern,negate,case_sensitive}],match:all|any,action:replace|disable|enable,target_path,replacement,replace_mode:set|substitute,substitute,create_missing,enabled}', 'description': 'Create rule (201): replace a value in the servers of a subscription (fingerprint, SNI, any field) or turn servers on and off. Example, fingerprint qq → chrome: {"conditions":[{"path":"tls.utls.fingerprint","op":"equals","pattern":"qq"}],"action":"replace","target_path":"tls.utls.fingerprint","replacement":"chrome"}. Applied on the NEXT refresh — existing nodes are not re-parsed. "usable":false = parses but will be skipped on apply (allowed, e.g. Replace without target_path).'},
     {'method': 'GET', 'path': '/subs/{id}/rules/{idx}', 'description': 'Single rule by position'},
     {'method': 'PATCH', 'path': '/subs/{id}/rules/{idx}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset of the rule shape', 'description': 'Partial update of one rule'},
     {'method': 'DELETE', 'path': '/subs/{id}/rules/{idx}', 'params': {'rebuild': 'true|false'}, 'description': 'Remove rule. Indexes shift — rebuild the next call from the returned "rules".'},

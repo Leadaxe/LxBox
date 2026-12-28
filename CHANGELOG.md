@@ -17,6 +17,9 @@
 - **Custom User-Agent: Happ in the list of clients is version 4.13.0,** before 3.5.0. A value you
   have already saved does not change. (RU: Custom User-Agent: Happ в списке клиентов теперь
   версии 4.13.0, раньше 3.5.0. Уже сохранённое значение не меняется.)
+- **AI chat and Debug API: the help shows how to replace a value in all servers of a subscription,**
+  for example the fingerprint qq with chrome. (RU: AI-чат и Debug API: справка показывает, как
+  заменить значение у всех серверов подписки, например fingerprint qq на chrome.)
 
 ### Fixed
 
