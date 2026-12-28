@@ -2330,8 +2330,8 @@
   "Warm up the direct path": {
     "value": "预热直连线路"
   },
-  "If WARP is connected but sites do not open, switch this.": {
-    "value": "如果 WARP 已连接但网站打不开，请切换此项。"
+  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
+    "value": "WARP 会先在直连线路上建立连接。如果失败，它会自动尝试不预热。只有完全不需要预热时才关闭。"
   },
   "Empty: the core uses %s.": {
     "value": "留空：核心使用 %s。"
@@ -7758,8 +7758,8 @@
   "Core: lx.wg.idle.lazy_build. An endpoint is built on its first dial instead of at core start.": {
     "value": "内核：lx.wg.idle.lazy_build。端点在首次拨号时构建，而不是在内核启动时。"
   },
-  "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
-    "value": "内核：lx.wg.idle.build_max。超出上限时，空闲最久的端点会被拆除。"
+  "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down; if all are in use, one more is built (build_overflow: build).": {
+    "value": "内核：lx.wg.idle.build_max。超出上限时，空闲最久的端点会被拆除；如果全部在用，则会再构建一个（build_overflow: build）。"
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "内核：lx.wg.connected_socket。隧道套接字连接到服务器；发送失败或路由变化会断开连接，更换了地址的服务器要到下一次握手重试后才能被听到。"

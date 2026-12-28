@@ -484,7 +484,7 @@
         { "name": "wg_build_max", "type": "int",
           "default_value": "5", "required": true, "wizard_ui": "edit",
           "#enable": [{"#not": {"@wg_idle_suspend": "off"}}, "@wg_lazy_build"],
-          "title": "Built tunnels limit", "tooltip": "Keep at most this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. Requires \"Lazy tunnel build\".",
+          "title": "Built tunnels limit", "tooltip": "Keep this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. If all of them are in use, one more is built over the limit. Requires \"Lazy tunnel build\".",
           "options": [
             {"title": "0 (no limit)", "value": "0"},
             "3",
@@ -533,7 +533,8 @@
               }],
               "#if lazy": ["@wg_lazy_build", {
                 "lazy_build": true,
-                "build_max": "@wg_build_max"
+                "build_max": "@wg_build_max",
+                "build_overflow": "build"
               }]
             }
           }],

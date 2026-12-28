@@ -48,7 +48,9 @@ core parameters.
   without a threshold).
 - "Lazy tunnel build" and "Built tunnels limit" are written only together with
   the sleep threshold; with lazy build off neither `lazy_build` nor
-  `build_max` is written. `0` is written as is — no ceiling.
+  `build_max` is written. `0` is written as is — no ceiling. `build_overflow: build`
+  goes with them: when every built tunnel is in use, the core builds one more over
+  the ceiling instead of waiting for a place.
 - The obsolete `route.lx_idle_suspend` is never written: the core issues a
   warning for every such key.
 - Changing any of the four WG parameters — "Applies on next connect." and the
