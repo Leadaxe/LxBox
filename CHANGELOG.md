@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
+  translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
+  строка «(DNS-правил нет)» переведены на русский и китайский.)
+
 ## [2.27.4] — 2026-12-28
 
 ### Fixed

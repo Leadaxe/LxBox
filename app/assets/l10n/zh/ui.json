@@ -698,6 +698,9 @@
   "(no conditions)": {
     "value": "（无条件）"
   },
+  "(no DNS rules emitted)": {
+    "value": "（没有 DNS 规则）"
+  },
   "(no owner)": {
     "value": "（无归属）"
   },
@@ -6633,6 +6636,9 @@
   },
   "regex pattern": {
     "value": "正则表达式"
+  },
+  "rule": {
+    "value": "规则"
   },
   "routing rule": {
     "value": "路由规则"

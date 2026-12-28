@@ -1,3 +1,5 @@
+import '../../services/l10n/locale_controller.dart';
+
 /// §033: pure helper — formats a DNS rule body into a compact one-line preview
 /// for the rule tile subtitle.
 String formatRulePreview(Map<String, dynamic>? body, {required String kind}) {
@@ -30,6 +32,6 @@ String formatRulePreview(Map<String, dynamic>? body, {required String kind}) {
 /// (нескачанный SRS и т.п.) — не путать с orphan'ом (null-body).
 String formatRulesPreview(List<Map<String, dynamic>> bodies,
     {required String kind}) {
-  if (bodies.isEmpty) return '(no DNS rules emitted)';
+  if (bodies.isEmpty) return getLocalText.s("(no DNS rules emitted)");
   return bodies.map((b) => formatRulePreview(b, kind: kind)).join('\n');
 }

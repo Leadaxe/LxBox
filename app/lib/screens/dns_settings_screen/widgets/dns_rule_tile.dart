@@ -6,6 +6,7 @@ import '../dns_body_dialogs.dart';
 import '../dns_format.dart';
 import 'dns_badge.dart';
 import 'dns_ip_only_note.dart';
+import '../../../services/l10n/locale_controller.dart';
 
 /// §033: builds a tile for a single DNS rule entry ([DnsRuleRef]).
 ///
@@ -85,7 +86,7 @@ class DnsRuleTile extends StatelessWidget {
 
     final badgeText = switch (kind) {
       'template' => 'template',
-      'preset' => 'preset',
+      'preset' => getLocalText.s("preset"),
       'srs' => 'srs',
       _ => 'inline',
     };
