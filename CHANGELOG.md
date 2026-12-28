@@ -11,15 +11,20 @@
 ### Fixed
 
 - **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
-  (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. (RU: Проверка серверов при
+  (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
+  answer is named by its address in the error. (RU: Проверка серверов при
   выключенном VPN ждёт туннель сервера WARP или MASQUE в самом ядре, и ожидание не входит в
-  показанную задержку.)
+  показанную задержку. Если сервер MASQUE не отвечает, в ошибке назван его адрес.)
 - **WARP through WARP no longer stops opening sites** (core 1.15.0-lx.1-rc.16). When the name of the
   upper server also had an IPv6 address, the chain could connect over it, and then HTTPS sites did
   not open. A WireGuard server behind another WireGuard server now connects over IPv4 first. (RU:
   WARP через WARP больше не перестаёт открывать сайты. Если у имени верхнего сервера был и адрес
   IPv6, цепочка могла подключиться по нему, и сайты по HTTPS не открывались. Теперь сервер WireGuard
   за другим сервером WireGuard сначала подключается по IPv4.)
+- **The notification “sign in to Tailscale” goes away** after the sign-in, when the VPN is turned off
+  and when the server is turned off (core 1.15.0-lx.1-rc.16). Before, it stayed. (RU: Уведомление о
+  входе в Tailscale исчезает после входа, при выключении VPN и при выключении сервера. Раньше оно
+  оставалось.)
 - **Two Tailscale servers waiting for sign-in show two notifications,** each with its own link.
   Before, the second one replaced the first. (RU: Два сервера Tailscale, которым нужен вход,
   показывают два уведомления, у каждого своя ссылка. Раньше второе заменяло первое.)
