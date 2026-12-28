@@ -54,6 +54,19 @@
   восстановления из копии подписка сразу запрашивается с User-Agent и данными устройства из
   копии. Раньше до перезапуска приложения действовали прежние, и первое обновление уходило
   провайдеру с ними. То же при переключении рабочих пространств.)
+- **Android TV remote: the left and right arrows reach the switch and the button inside a row** of a
+  list, on every screen; before, the focus jumped over them. The button or the switch in focus has a visible
+  frame while the app is controlled with keys. After the system VPN request the focus is back on
+  Start. (RU: Пульт Android TV: стрелки влево и вправо
+  доходят до переключателя и кнопки внутри строки списка, на всех экранах; раньше фокус их
+  перескакивал. У кнопки и переключателя в фокусе видна рамка, пока приложением
+  управляют с клавиш. После системного запроса VPN фокус возвращается на «Старт».)
+- **Start works again at once after the VPN permission is refused.** It stayed grey for about 45
+  seconds. (RU: После отказа в разрешении VPN кнопка «Старт» сразу снова работает. Раньше она
+  около 45 секунд оставалась серой.)
+- **No start error when the system VPN request stays open for more than 30 seconds** and is then
+  accepted. (RU: Нет ошибки старта, если системный запрос VPN держать открытым дольше 30 секунд и
+  потом согласиться.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)

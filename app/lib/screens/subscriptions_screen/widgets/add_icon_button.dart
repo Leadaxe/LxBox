@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/key_focus_style.dart';
 
 /// §074 — custom «+» button с поддержкой onTap + onLongPress (без
 /// встроенного Tooltip widget'а, который перехватывал бы long-press).
@@ -19,7 +20,7 @@ class AddIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return Material(
+    return KeyFocusFrame(filled: true, child: Material(
       color: busy ? cs.surfaceContainerHighest : cs.primary,
       shape: const CircleBorder(),
       child: InkWell(
@@ -38,6 +39,6 @@ class AddIconButton extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

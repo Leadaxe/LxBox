@@ -20,6 +20,7 @@ import '../node_list_presenter.dart';
 import 'app_banner.dart';
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/networks_direction.dart';
+import '../../../widgets/key_focus_style.dart';
 
 /// Задача 780 — с какой ширины ужатая шапка ставит статус-строку и Direction
 /// в одну линию.
@@ -121,7 +122,10 @@ class HomeControls extends StatelessWidget {
             final guardActive = CoreRejectState.I.guardActive;
             final pressable =
                 checking || (!guardActive && toggleEnabled);
-            return FilledButton.icon(
+            return KeyFocusReturn(
+                enabled: pressable,
+                builder: (context, node) => FilledButton.icon(
+          focusNode: node,
           // §372 — D-pad: на Android TV фокус при открытии экрана должен
           // стоять на главном действии, иначе первое нажатие пульта
           // уходит в никуда и выглядит как «кнопки не работают».
@@ -155,7 +159,7 @@ class HomeControls extends StatelessWidget {
                       "Checking servers… (%d disabled)",
                       CoreRejectState.I.disabled.length)
                   : getLocalText.s("Start")),
-            );
+            ));
           },
         ),
         const SizedBox(width: 8),
@@ -235,7 +239,10 @@ class HomeControls extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 12),
         Expanded(
-          child: Container(
+          child: KeyFocusFrame(
+              shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(4))),
+              child: Container(
             height: 40,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
@@ -288,13 +295,13 @@ class HomeControls extends StatelessWidget {
                       },
               ),
             ),
-          ),
+          )),
         ),
         // §372 — InkWell, не GestureDetector: у последнего нет фокусного
         // узла, и на Android TV кнопка была недостижима с пульта
         // (D-pad её просто пропускал). InkWell фокусируется и
         // подсвечивается, поведение тапа/long-press то же.
-        InkWell(
+        KeyFocusFrame(child: InkWell(
           borderRadius: BorderRadius.circular(20),
           // Задача 579 — в NETWORKS замера задержки нет.
           onTap: (!state.tunnelUp ||
@@ -328,7 +335,7 @@ class HomeControls extends StatelessWidget {
                   : null,
               ),
             ),
-          ),
+          )),
       ],
     );
 
@@ -404,7 +411,7 @@ class HomeControls extends StatelessWidget {
     return Semantics(
       button: true,
       label: _defaultReloadLabel(state, dirty),
-      child: Material(
+      child: KeyFocusFrame(child: Material(
         color: bg,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
@@ -418,7 +425,7 @@ class HomeControls extends StatelessWidget {
             child: Icon(Icons.refresh, size: 20, color: fg),
           ),
         )),
-      ),
+      )),
     );
   }
 

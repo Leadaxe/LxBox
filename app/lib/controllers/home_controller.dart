@@ -1284,10 +1284,11 @@ class HomeController extends ChangeNotifier
       return null;
     }
     // Старт не дошёл до ядра (startVPN отказал / нет Activity) — вердикта не ждём.
-    if (!c.isCompleted &&
-        _state.tunnel == TunnelStatus.disconnected &&
-        _state.lastError != null) {
-      _settleStartOutcome(_state.lastError!.renderEn());
+    // Причину берём не из `lastError`: экран, показав, сразу её гасит, и
+    // после отказа в разрешении VPN Start оставался серым весь срок (372).
+    final problem = _startProblem;
+    if (!c.isCompleted && problem != null) {
+      _settleStartOutcome(problem);
       return c.future;
     }
     return c.future.timeout(effectiveTimeout, onTimeout: () {

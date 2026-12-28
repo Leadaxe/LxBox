@@ -25,6 +25,8 @@ class _Methods {
 
   // VPN lifecycle
   static const startVPN = 'startVPN';
+  /// Задача 372 — системный запрос разрешения VPN сейчас на экране.
+  static const isVpnConsentOpen = 'isVpnConsentOpen';
   // §165 — headless-старт (Debug API/automation, без Activity/consent).
   static const startVpnHeadless = 'startVpnHeadless';
   static const stopVPN = 'stopVPN';
