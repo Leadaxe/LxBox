@@ -80,6 +80,15 @@ void main() {
     );
     expect(subPatch['body'], contains('{raw,'));
     expect(subPatch['description'], contains('raw_extras_dropped'));
+    expect(subPatch['description'], contains('lost_detours'));
+
+    // Помощница получает только JSON: поля текстовой справки есть и здесь.
+    Map one(String method, String path) => endpoints
+        .singleWhere((e) => e['method'] == method && e['path'] == path);
+    expect(one('PATCH', '/nodes/{tag}')['body'], contains('warp_profile'));
+    for (final path in ['/subs', '/folders/{id}/members']) {
+      expect(one('POST', path)['description'], contains('links_removed'));
+    }
 
     final textResp = await helpHandler(req('text'), ctx()) as BytesResponse;
     final text = utf8.decode(textResp.bytes);
