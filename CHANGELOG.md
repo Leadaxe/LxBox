@@ -28,6 +28,11 @@
 
 ### Fixed
 
+- **WireGuard through WireGuard no longer hangs** (core 1.15.0-lx.1-rc.15): the lower node of a
+  chain does not fall asleep under the upper one, and the limit of built tunnels does not take
+  down a node that is connecting. (RU: WireGuard через WireGuard больше не зависает: нижний узел
+  цепочки не засыпает под верхним, а предел собранных туннелей не разбирает узел, который
+  подключается.)
 - **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to
   open the original sing-box. (RU: «О приложении» → «Ядро VPN» открывает sing-box-lx, ядро
   приложения, и называет его; раньше открывался исходный sing-box.)

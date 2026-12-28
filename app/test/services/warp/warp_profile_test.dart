@@ -88,6 +88,8 @@ void main() {
       for (final core in ['1.15.0-lx.1-rc.14', '1.14.10-lx.62', '']) {
         expect(built(true, core: core), isNull, reason: core);
       }
+      // Пробная сборка ядра называет себя с хвостом.
+      expect(built(true, core: '1.15.0-lx.1-rc.15-dryrun'), 'cloudflare');
     });
 
     test('заголовки AmneziaWG не от WARP: ключ не пишется, мусор не мешает',
