@@ -14,6 +14,9 @@
   Rules, DNS, detour, chains and groups keep the window in the centre of the screen. (RU:
   Direction на главном экране снова выбирают в выпадающем списке под полем, как до 2.27.4.
   У правил, DNS, detour, цепочек и групп остаётся окно по центру экрана.)
+- **Custom User-Agent: Happ in the list of clients is version 4.13.0,** before 3.5.0. A value you
+  have already saved does not change. (RU: Custom User-Agent: Happ в списке клиентов теперь
+  версии 4.13.0, раньше 3.5.0. Уже сохранённое значение не меняется.)
 
 ### Fixed
 
