@@ -90,6 +90,27 @@ void main() {
       }
     });
 
+    test('заголовки AmneziaWG не от WARP: ключ не пишется, мусор не мешает',
+        () {
+      final node = read(_record(null)).nodes.single;
+      Object? withFields(Map<String, Object> fields) {
+        final body = {...node.emit(TemplateVars.empty).map, ...fields};
+        applyWarpProfile(body, node, true, coreVersion: kWarpProfileMinCore);
+        return body['profile'];
+      }
+
+      expect(withFields({'s1': 0, 'h1': 1, 'h2': '2', 'jc': 4, 'ip': 'quic'}),
+          'cloudflare');
+      for (final f in [
+        {'s1': 10},
+        {'s4': 3},
+        {'h1': 5},
+        {'h3': '100-200'},
+      ]) {
+        expect(withFields(f), isNull, reason: '$f');
+      }
+    });
+
     test('не WARP: поле не действует', () {
       const other = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA=';
       expect(isWarpWireguard(read(_record(null, peer: other)).nodes.single),
