@@ -18,8 +18,8 @@ import '../home_dialogs.dart';
 import '../home_menus.dart';
 import '../node_list_presenter.dart';
 import 'app_banner.dart';
-import 'home_direction_field.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../services/networks_direction.dart';
 
 /// Задача 780 — с какой ширины ужатая шапка ставит статус-строку и Direction
 /// в одну линию.
@@ -235,21 +235,59 @@ class HomeControls extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(width: 12),
         Expanded(
-          child: HomeDirectionField(
-            groups: state.groups,
-            labelOf: state.groupLabelOf,
-            selected:
-                state.showingNetworks ? null : state.selectedGroup,
-            hasNetworks: hasNetworks,
-            showingNetworks: state.showingNetworks,
-            enabled: state.tunnelUp &&
-                !state.busy &&
-                (state.groups.isNotEmpty || hasNetworks),
-            onNetworks: controller.openNetworks,
-            onSelected: (tag) async {
-              controller.setSelectedGroup(tag);
-              await controller.applyGroup(tag);
-            },
+          child: Container(
+            height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                isDense: true,
+                // Задача 579 — NETWORKS: значение-заглушка, не тег,
+                // поэтому настоящее направление с тегом `NETWORKS` с
+                // ним не совпадает.
+                value: state.showingNetworks
+                    ? kNetworksDirectionValue
+                    : state.groups.contains(state.selectedGroup)
+                        ? state.selectedGroup
+                        : null,
+                // Поле высотой 40: перенос строки обрезал подсказку
+                // пополам (ru «Выберите Направление»). Одна строка с
+                // многоточием и у подсказки, и у длинного имени.
+                hint: Text(getLocalText.s("Select direction"),
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                items: state.groups
+                    .map((g) => DropdownMenuItem(
+                        value: g,
+                        child: Text(state.groupLabelOf(g),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis)))
+                    .followedBy([
+                  // Задача 579 — псевдо-направление последним.
+                  if (hasNetworks)
+                    const DropdownMenuItem(
+                        value: kNetworksDirectionValue,
+                        child: Text(kNetworksLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis)),
+                ]).toList(),
+                onChanged: (!state.tunnelUp ||
+                        state.busy ||
+                        (state.groups.isEmpty && !hasNetworks))
+                    ? null
+                    : (value) async {
+                        if (value == kNetworksDirectionValue) {
+                          controller.openNetworks();
+                          return;
+                        }
+                        controller.setSelectedGroup(value);
+                        await controller.applyGroup(value);
+                      },
+              ),
+            ),
           ),
         ),
         // §372 — InkWell, не GestureDetector: у последнего нет фокусного

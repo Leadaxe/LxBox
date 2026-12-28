@@ -1528,8 +1528,9 @@ folder, the server connects without the detour until you enable it again.
 
 The same window opens in the centre of the screen wherever you choose where
 traffic goes or through what: the target of a rule and of a DNS server, Default
-traffic, Direction on the home screen, a hop chain position, an auto group
-member, and Through in the STUN [UDP] and Network Quality tabs of Diagnostics.
+traffic, a hop chain position, an auto group member, and Through in the
+STUN [UDP] and Network Quality tabs of Diagnostics. Direction on the home
+screen is a drop-down list under its field.
 The search field is under the title. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.

@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Direction on the home screen is a drop-down list under its field again,** as before 2.27.4.
+  Rules, DNS, detour, chains and groups keep the window in the centre of the screen. (RU:
+  Direction на главном экране снова выбирают в выпадающем списке под полем, как до 2.27.4.
+  У правил, DNS, detour, цепочек и групп остаётся окно по центру экрана.)
+
 ### Fixed
 
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
