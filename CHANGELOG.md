@@ -10,6 +10,14 @@
 
 ### Fixed
 
+- **Android TV remote: the left and right arrows reach the switch and the button inside a row** of a
+  list, on every screen; before, the focus jumped over them. The button in focus has a visible
+  frame while the app is controlled with keys. (RU: Пульт Android TV: стрелки влево и вправо
+  доходят до переключателя и кнопки внутри строки списка, на всех экранах; раньше фокус их
+  перескакивал. У кнопки в фокусе видна рамка, пока приложением управляют с клавиш.)
+- **No start error when the system VPN request stays open for more than 30 seconds** and is then
+  accepted. (RU: Нет ошибки старта, если системный запрос VPN держать открытым дольше 30 секунд и
+  потом согласиться.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)
