@@ -29,7 +29,7 @@
 set -euo pipefail
 
 if ! command -v flutter >/dev/null 2>&1; then
-  export PATH="/Users/macbook/projects/flutter-sdk/bin:$PATH"
+  export PATH="/usr/local/share/flutter/bin:$PATH"
 fi
 : "${ANDROID_SDK_ROOT:=/usr/local/share/android-commandlinetools}"
 export ANDROID_SDK_ROOT
