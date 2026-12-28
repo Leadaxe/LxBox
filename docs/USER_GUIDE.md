@@ -1179,6 +1179,7 @@ Catalog presets, in the order the tab shows them:
 | Traffic Processing | Traffic pre-processing: detects the protocol and domain from the first packets, intercepts apps' DNS queries and resolves destinations so that IP rules match. | In Rules, on |
 | Block Ads | Rejects connections to ad domains by a downloadable 1 MB list; the list updates every 7 days. | No |
 | Ru internet segment | Sends Russian domain zones (`.ru`, `.su`, `.рф` and others), domains of Russian services, Russian IP ranges and Russian apps by package name direct. The Yandex DNS server group `dns_ru` resolves the domains. | In Rules, direct |
+| China internet segment | Sends Chinese sites, the Chinese servers of Microsoft, Apple and games, and Chinese IP ranges direct, by downloadable lists. A Chinese DNS server resolves these sites. | No |
 | FakeIP | DNS answers at once with a substitute address from `198.18.0.0/15`, and the name resolves inside the tunnel. DNS answers arrive faster, and DNS queries do not reach the network ahead of the tunnel. Does not help against DPI. | No |
 | Russia-only services | Routes services available only from Russia by a downloadable list. Direct by default; from abroad, change the exit to a Russian direction. | No |
 | BitTorrent | Sends traffic detected as BitTorrent to the chosen exit. | In Rules, direct |
@@ -1226,6 +1227,9 @@ The other parameters:
 | Ru internet segment | GeoIP IP-range fallback | On | Also checks the IP against Russian ranges: catches connections where the domain is not detected. Downloads a 150 KB list. |
 | Ru internet segment | Russian apps by package | On | Routes Russian apps (banks, marketplaces, Gosuslugi, Yandex, VK) by package name, whatever domains they open. Downloads a 4 KB list. |
 | Ru internet segment, Russia-only services, VoWiFi (carrier calling), Google push (FCM) | IPv4 only | On | Resolves the preset's domains to IPv4 only: on a network without working IPv6, connections do not hang. Turn it off if your network has working IPv6. The box changes only the address family; Ru internet segment resolves its domains through its Yandex DNS group either way. |
+| China internet segment | DNS | On | The preset's DNS server resolves the preset's domains; without it IPv4 only does not work. |
+| China internet segment | DNS server | `AliDNS DoH` | AliDNS DoH, DNSPod DoH or AliDNS UDP. Queries go to it directly. |
+| China internet segment | IPv4 only | Off | Resolves the preset's domains to IPv4 only. |
 | FakeIP | DNS | On | Turns on substitute addresses; turning it off removes FakeIP without deleting the preset. |
 | FakeIP | Block HTTPS records | On | Answers HTTPS and SVCB DNS records with an empty response, and apps fall back to plain A and AAAA. |
 | FakeIP | IPv4 pool | `198.18.0.0/15` | The range substitute IPv4 addresses come from. Change it when the network already uses this range or excludes it from the tunnel. |

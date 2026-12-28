@@ -861,6 +861,65 @@
       ]
     },
     {
+      "preset_id": "cn-direct",
+      "ui": {"label": "China internet segment", "description": "Route Chinese sites, services and IP ranges directly. Chinese names are resolved by a Chinese DNS server.", "default": false, "num": 1125, "isSortable": true},
+      "vars": [
+        {"name": "outbound", "type": "outbound", "default_value": "direct-out", "required": true, "title": "Outbound", "tooltip": "Where to route traffic for Chinese domains and IPs"},
+        {"name": "dns_enable", "type": "bool", "default_value": "true", "title": "DNS", "tooltip": "Send matched domains to this preset's DNS server and apply DNS-level options like IPv4 only. Turn off to keep routing without DNS changes."},
+        {"name": "dns_server", "type": "dns_servers", "default_value": "alidns_doh", "required": true, "title": "DNS server", "tooltip": "Resolves Chinese domains. Queries go to it directly."},
+        {"name": "force_ipv4", "type": "bool", "default_value": "false", "title": "IPv4 only", "tooltip": "Resolve these domains to IPv4 only. Keeps them working on networks without working IPv6. Works through this preset's DNS rule — keep the DNS toggle on. Turn off if your network has working IPv6."}
+      ],
+      "rule_set": [
+        { "tag": "cn-microsoft", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/microsoft@cn.srs"
+        },
+        { "tag": "cn-apple", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/apple-cn.srs"
+        },
+        { "tag": "cn-games", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-games@cn.srs"
+        },
+        { "tag": "cn-domains", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs"
+        },
+        { "tag": "not-cn", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-geolocation-!cn.srs"
+        },
+        { "tag": "geoip-cn", "type": "remote", "format": "binary", "update_interval": "168h",
+          "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs"
+        }
+      ],
+      "rules": [
+        {
+          "rule_set": ["cn-microsoft", "cn-apple", "cn-games", "cn-domains"],
+          "action": "resolve",
+          "server": "@dns_server",
+          "#if": {"#and": ["@force_ipv4"], "#value": {"strategy": "ipv4_only"}}
+        },
+        {"rule_set": ["cn-microsoft", "cn-apple", "cn-games", "cn-domains"], "outbound": "@outbound"},
+        {
+          "type": "logical",
+          "mode": "and",
+          "rules": [{"rule_set": "geoip-cn"}, {"rule_set": "not-cn", "invert": true}],
+          "outbound": "@outbound"
+        }
+      ],
+      "dns_rules": [
+        {"#if": {"#and": ["@force_ipv4"], "#value": {
+          "rule_set": ["cn-microsoft", "cn-apple", "cn-games", "cn-domains"],
+          "ip_version": 6,
+          "action": "predefined",
+          "rcode": "NOERROR"
+        }}},
+        {"rule_set": ["cn-microsoft", "cn-apple", "cn-games", "cn-domains"], "server": "@dns_server", "action": "route"}
+      ],
+      "dns_servers": [
+        {"type": "https", "tag": "alidns_doh", "server": "223.5.5.5", "server_port": 443, "path": "/dns-query", "description": "AliDNS DoH", "tls": {"enabled": true, "server_name": "dns.alidns.com"}},
+        {"type": "https", "tag": "dnspod_doh", "server": "1.12.12.12", "server_port": 443, "path": "/dns-query", "description": "DNSPod DoH", "tls": {"enabled": true, "server_name": "doh.pub"}},
+        {"type": "udp", "tag": "alidns_udp", "server": "223.5.5.5", "server_port": 53, "description": "AliDNS UDP"}
+      ]
+    },
+    {
       "preset_id": "fakeip",
       "ui": {"label": "FakeIP", "description": "Instant DNS via placeholder IPs; real names resolve inside the tunnel. Speeds up DNS and prevents pre-tunnel DNS leaks. Not a DPI bypass. Enable below special domains so GeoIP direct routing still works.", "default": false, "num": 1130, "isSortable": true},
       "vars": [

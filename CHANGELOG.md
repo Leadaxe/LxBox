@@ -8,6 +8,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Rule library: China internet segment.** Chinese sites, the Chinese servers of Microsoft, Apple
+  and games, and Chinese IP ranges go directly, and a Chinese DNS server resolves these sites:
+  AliDNS or DNSPod. Off until you add it in Routing → Presets. Suggested by Cultsonfire. (RU:
+  Библиотека правил: «Китайский сегмент интернета». Китайские сайты, китайские серверы Microsoft,
+  Apple и игр и китайские IP-диапазоны идут напрямую, а имена этих сайтов определяет китайский
+  DNS-сервер: AliDNS или DNSPod. Выключен, пока вы не добавите его в Routing → Presets. Предложил
+  Cultsonfire.)
+
 ### Changed
 
 - **Direction on the home screen is a drop-down list under its field again,** as before 2.27.4.
