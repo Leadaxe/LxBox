@@ -23,6 +23,12 @@
 
 ### Fixed
 
+- **After a restore from a backup the subscription is requested with the User-Agent and device
+  data from the backup at once.** Before, the app kept the old ones until it was restarted, and
+  the first update went to the provider with them. The same for switching workspaces. (RU: После
+  восстановления из копии подписка сразу запрашивается с User-Agent и данными устройства из
+  копии. Раньше до перезапуска приложения действовали прежние, и первое обновление уходило
+  провайдеру с ними. То же при переключении рабочих пространств.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)
