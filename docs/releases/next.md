@@ -12,6 +12,7 @@
 - **A folder or a subscription replaced with a group can be the target of a rule and of a DNS server.** Tap its row to pick the group, tap the arrow to see the servers of the folder. Before, only single servers of the folder were offered.
 - **The AI chat can do the same:** ask for “an auto node out of this folder”, and it uses the group of the folder instead of making another one.
 - **MASQUE servers in the new form of the core** (`"type": "masque-client"`) can be pasted: one server, a whole config or a subscription. Before, the app said “Unknown node type”.
+- **WARP over WireGuard: “Official WARP format”** on the server screen. WARP connects the way the Cloudflare app does, and open connections survive a change of the network (Wi-Fi ↔ mobile) and a long silence. Off by default. If WARP does not connect with it, turn it off.
 
 ## 🐞 Fixed
 
@@ -22,6 +23,7 @@
 - **Pasting a server together with its detour** adds both, linked. If the detour is not in the pasted text, the server is added without it. Before, such a server was refused, and pasting what **Copy server + detour** had copied added only the detour.
 - **Why a server was dropped:** the explanation names the missing server. Before, it showed `{target}` instead of the name.
 - **Long lists:** drag a rule, a Direction or a DNS server to the edge of the screen and the list scrolls.
+- **WireGuard through WireGuard** no longer hangs after a pause or when many tunnels are open.
 
 ## 🔧 Changed
 
@@ -30,6 +32,7 @@
 - **Support window:** if Russian is among the languages of the phone, the ways to pay in roubles are shown even when the app is in another language.
 - **Messages to the L×Box chat** come with your phone model and a summary of usage, so that we can help faster. What is sent is described in the [Privacy Policy](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.md#messages-to-lbox).
 - **About → VPN core** opens the page of our core, sing-box-lx. Before, it opened the original sing-box.
+- **“Warm up the direct path”** under Handshake detour can be left alone: if WARP does not connect with the warm-up, it tries without it by itself.
 - **Packet size (Path MTU):** the MTU advised for MASQUE is now 3 lower, with a small reserve.
 - **App log:** a line when the app of a connection cannot be found because of an error.
 
@@ -43,6 +46,7 @@
 - **Папку или подписку, заменённую группой, можно выбрать целью правила и DNS-сервера.** Нажмите на её строку, чтобы выбрать группу, или на стрелку, чтобы увидеть серверы папки. Раньше предлагались только отдельные серверы папки.
 - **AI-чат умеет то же:** попросите «автоузел из этой папки», и он возьмёт группу папки, а не создаст ещё одну.
 - **Серверы MASQUE в новой форме ядра** (`"type": "masque-client"`) можно вставлять: один сервер, целый конфиг или подписку. Раньше приложение отвечало «Unknown node type».
+- **WARP по WireGuard: «Официальный формат WARP»** на экране сервера. WARP соединяется так же, как приложение Cloudflare, и открытые соединения переживают смену сети (Wi-Fi ↔ мобильная) и долгое молчание. По умолчанию выключен. Если с ним WARP не подключается, выключите.
 
 ## 🐞 Исправлено
 
@@ -53,6 +57,7 @@
 - **Вставка сервера вместе с его detour** добавляет оба, со связью. Если detour во вставленном тексте нет, сервер добавляется без него. Раньше такой сервер отбрасывался, а вставка скопированного через **Copy server + detour** добавляла только detour.
 - **Почему сервер отброшен:** объяснение называет недостающий сервер. Раньше вместо имени стояло `{target}`.
 - **Длинные списки:** поднесите правило, Направление или DNS-сервер к краю экрана, и список прокрутится сам.
+- **WireGuard через WireGuard** больше не зависает после паузы и когда открыто много туннелей.
 
 ## 🔧 Изменено
 
@@ -61,6 +66,7 @@
 - **Окно поддержки:** оплата рублями видна и тогда, когда приложение на другом языке, но русский есть среди языков телефона.
 - **С сообщениями в чат L×Box** приходят модель телефона и сводка об использовании: так мы быстрее поможем. Что уходит, описано в [политике конфиденциальности](https://github.com/Leadaxe/LxBox/blob/main/docs/PRIVACY_POLICY.ru.md).
 - **«О приложении» → «Ядро VPN»** открывает страницу нашего ядра, sing-box-lx. Раньше открывался исходный sing-box.
+- **«Прогрев прямой линии»** под Handshake detour можно не трогать: если с прогревом WARP не соединился, он сам пробует без него.
 - **Размер пакета (Path MTU):** советуемый MTU для MASQUE стал на 3 меньше, с небольшим запасом.
 - **Журнал приложения:** строка, когда приложение соединения не удаётся узнать из-за ошибки.
 
