@@ -512,8 +512,13 @@ with the mockups: "да мне нравится. оба ответа да".
 
 One centred window replaces the drop-down lists and the bottom sheets that
 choose an exit: rule and preset targets, DNS detour, Default traffic, the
-replacement on delete, Direction on Home, detour, chain position, group
-member, Through in Diagnostics. Lists of modes, types and intervals stay.
+replacement on delete, detour, chain position, group member, Through in
+Diagnostics. Lists of modes, types and intervals stay.
+
+Direction on Home had this window in 2.27.4 and is a drop-down list again
+(owner's decision, 29.12.2026: "на главной мне не нравится новый выбрр, хочу
+вренуть выпадашку"): under the field, Networks last, unavailable while the VPN
+is off or busy. The other places keep the window.
 
 - Title, ×, a search field (no autofocus) and the list. At most 3/4 of the
   screen high; only the list scrolls. Above the keyboard it shrinks; on a low

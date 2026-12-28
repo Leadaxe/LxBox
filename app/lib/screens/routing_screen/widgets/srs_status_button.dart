@@ -98,7 +98,7 @@ class PresetSrsStatusButton extends StatelessWidget {
     return SizedBox(
       width: 32,
       height: 32,
-      child: KeyFocusCircle(child: InkWell(
+      child: KeyFocusFrame(child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,
         onLongPress: onLongPress,

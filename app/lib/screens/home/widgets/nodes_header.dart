@@ -94,7 +94,7 @@ class NodesHeader extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    KeyFocusCircle(child: InkWell(
+                    KeyFocusFrame(child: InkWell(
                       onTap: state.nodes.isEmpty
                           ? null
                           : controller.cycleSortMode,

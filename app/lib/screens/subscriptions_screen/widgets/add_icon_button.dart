@@ -20,7 +20,7 @@ class AddIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return KeyFocusCircle(filled: true, child: Material(
+    return KeyFocusFrame(filled: true, child: Material(
       color: busy ? cs.surfaceContainerHighest : cs.primary,
       shape: const CircleBorder(),
       child: InkWell(

@@ -119,7 +119,7 @@ void main() {
         reason: 'без фокуса кнопка прежняя');
     await open(
         tester,
-        KeyFocusCircle(
+        KeyFocusFrame(
             child: InkWell(
                 autofocus: true,
                 onTap: () {},
@@ -127,7 +127,7 @@ void main() {
     await tester.pump();
     double width() => (tester
             .widget<DecoratedBox>(find.descendant(
-                of: find.byType(KeyFocusCircle),
+                of: find.byType(KeyFocusFrame),
                 matching: find.byType(DecoratedBox)))
             .decoration as ShapeDecoration)
         .shape

@@ -15,20 +15,26 @@ class KeyFocusMode extends ValueNotifier<bool> {
 
 const double _ringWidth = 3;
 
-/// Рамка для своей круглой кнопки на `InkWell` (с долгим нажатием): тема
-/// кнопок до неё не доходит.
-class KeyFocusCircle extends StatefulWidget {
-  const KeyFocusCircle({super.key, this.filled = false, required this.child});
+/// Рамка для того, до чего тема кнопок не доходит: своей круглой кнопки на
+/// `InkWell` (с долгим нажатием), поля с выпадающим списком.
+class KeyFocusFrame extends StatefulWidget {
+  const KeyFocusFrame({
+    super.key,
+    this.filled = false,
+    this.shape = const CircleBorder(),
+    required this.child,
+  });
 
   /// Кнопка с заливкой: рамка снаружи, на заливке её не видно.
   final bool filled;
+  final OutlinedBorder shape;
   final Widget child;
 
   @override
-  State<KeyFocusCircle> createState() => _KeyFocusCircleState();
+  State<KeyFocusFrame> createState() => _KeyFocusFrameState();
 }
 
-class _KeyFocusCircleState extends State<KeyFocusCircle> {
+class _KeyFocusFrameState extends State<KeyFocusFrame> {
   bool _focused = false;
 
   @override
@@ -41,7 +47,7 @@ class _KeyFocusCircleState extends State<KeyFocusCircle> {
           builder: (context, keys, child) => DecoratedBox(
             position: DecorationPosition.foreground,
             decoration: ShapeDecoration(
-              shape: CircleBorder(
+              shape: widget.shape.copyWith(
                 side: _focused && keys
                     ? BorderSide(
                         color: Theme.of(context).colorScheme.onSurface,

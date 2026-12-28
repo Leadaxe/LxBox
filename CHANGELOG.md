@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Direction on the home screen is a drop-down list under its field again,** as before 2.27.4.
+  Rules, DNS, detour, chains and groups keep the window in the centre of the screen. (RU:
+  Direction на главном экране снова выбирают в выпадающем списке под полем, как до 2.27.4.
+  У правил, DNS, detour, цепочек и групп остаётся окно по центру экрана.)
+
 ### Fixed
 
 - **Android TV remote: the left and right arrows reach the switch and the button inside a row** of a
