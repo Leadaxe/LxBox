@@ -1774,7 +1774,10 @@ class BoxService(
         }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val channelId = notification.identifier.ifBlank { "lxbox-core" }
+        // Канал — на вид уведомления, без тега узла (`…/<тег>`): иначе в
+        // настройках Android был бы свой канал на каждый узел.
+        val channelId = notification.identifier.substringBefore('/')
+            .ifBlank { "lxbox-core" }
         val channelName = notification.typeName.ifBlank {
             L10n.str(context, R.string.core_channel_fallback_name)
         }
