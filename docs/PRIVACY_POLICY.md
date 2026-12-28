@@ -84,7 +84,9 @@ subscription addresses or their hashes, names and tags, rule values, Wi-Fi
 names, package names, keys, exact times or your location: the country is not
 determined from the SIM, the network or your address, only the region set in
 the phone settings is sent. **See what is sent**
-in Settings shows the exact summary that would leave now.
+in Settings shows the exact summary that would leave now. The same summary, without
+the ID and the dates, is sent along with your message in the
+[L×Box chat](#messages-to-lbox).
 If no full day has been counted yet when you turn statistics on, the first
 summary goes at once (with **Send only through the VPN or proxy** on, at the
 first VPN connection), but not sooner than the usual time between sends. It
@@ -196,6 +198,10 @@ the app version, the system, the language and a random device number are kept on
 L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks the
 message: it rewrites rudeness and swearing, and you see what was sent. The original
 text is then not kept. A person replies. No name, email or phone number is needed.
+
+Usage statistics are sent along with the message: [how you use the app](#usage-statistics) and details of the phone (model,
+Android version, processor, core, network type, background work). They hold no addresses, names
+or keys and are kept with the message.
 
 You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
 this turns [usage statistics](#usage-statistics) on. The app asks for the answer as described in

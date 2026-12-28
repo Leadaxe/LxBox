@@ -1596,6 +1596,29 @@ would not start.
 
 ---
 
+### A node written as `masque-client`
+
+The same endpoint can be pasted directly, in the form the core documents: the
+JSON of one node, a whole config with it in `endpoints[]`, a subscription, a
+backup, `POST /subs`. The registry entry is `masque-client.json` (contract
+1.1.278).
+
+- The text is kept and shown as written, and is not turned into `masque`: the old
+  form has no `headers`, `path`, `http2_connect_mode`, `udp_timeout` and others.
+  Nodes stored as `masque` are not turned into the new form either.
+- With `profile: cloudflare` the node needs `private_key`, `public_key` and
+  `address`; without the profile it is a MASQUE server of one's own and needs only
+  `server` and `server_port`. Keys the registry does not describe go to the core
+  as they are.
+- Core `v1.15.0-lx.1-rc.6` and newer gets the node unchanged; `on_demand` is not
+  added. An older core, or one whose version is unknown, does not get it: the rest
+  of the config works, and the node carries `masque_core_unsupported`.
+- Detour and Handshake detour work as for `masque`; the latter needs the profile
+  and no `version` 1 or 2.
+- `detour` and `handshake_detour` in pasted JSON of any type: the named server is in
+  the same text — both are added, linked; it is not — the link is dropped and the
+  server is added (contract, `PARSING_PRINCIPLES.md` §11.1).
+
 ## 9.7 Tailscale (endpoint)
 
 §435 (historical, node sections removed by §575) / §578 (registry `protocols/tailscale.json`).

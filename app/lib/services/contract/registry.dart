@@ -568,11 +568,16 @@ final class BodySchema {
 /// Контракт 1.1.60 — `on_core_unsupported`: что делать с узлом, когда
 /// требование к ядру (`build_tag`/`min_core` того же уровня) не выполнено.
 final class CoreUnsupported {
-  const CoreUnsupported({required this.action, required this.code});
+  const CoreUnsupported(
+      {required this.action, required this.code, this.unknownVersion = false});
 
   /// Единственное значение схемы — `drop_node`.
   final String action;
   final String code;
+
+  /// Неизвестная версия ядра требованию `min_core` тоже не отвечает (контракт
+  /// 1.1.278, у тела протокола).
+  final bool unknownVersion;
 
   bool get dropsNode => action == 'drop_node';
 
@@ -581,7 +586,10 @@ final class CoreUnsupported {
     final action = raw['action'];
     final code = raw['code'];
     if (action is! String || code is! String) return null;
-    return CoreUnsupported(action: action, code: code);
+    return CoreUnsupported(
+        action: action,
+        code: code,
+        unknownVersion: raw['unknown_version'] == true);
   }
 }
 
@@ -974,16 +982,9 @@ final class ContractRegistry {
 
   /// Контракт 1.1.99 — ядро держит узел этого `type` в `endpoints[]`, а не
   /// в `outbounds[]`: `kind` записи протокола — `endpoint`. Единственный
-  /// источник этого знания — реестр; тип вне реестра — `false`. Своей записи у
-  /// новой формы узла нет (`masque-client`): её место называет `successor`
-  /// протокола, из которого в неё переводят.
+  /// источник этого знания — реестр; тип вне реестра — `false`.
   bool isEndpointType(String singboxType) =>
-      _protocols[singboxType]?['kind'] == 'endpoint' ||
-      _protocols.values.any((p) => switch (p['body']) {
-            {'successor': {'type': final String t, 'kind': 'endpoint'}} =>
-              t == singboxType,
-            _ => false,
-          });
+      _protocols[singboxType]?['kind'] == 'endpoint';
 
   /// Контракт 1.1.99/1.1.122 — у типа есть схема тела в реестре. Узел такого
   /// типа без своей модели в приложении (`openvpn-client`, `openconnect`)

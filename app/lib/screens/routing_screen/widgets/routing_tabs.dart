@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/nested_reorder_list.dart';
 
 /// Таб "Directions": proxy-groups + Auto tuning. Все тайлы
 /// собираются в экране и приходят сюда готовыми списками — поведение
@@ -48,10 +49,7 @@ class RoutingDirectionsTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
+        NestedReorderList(
           itemCount: directionCount,
           onReorderItem: onReorder,
           onReorderStart: onReorderStart,
@@ -119,6 +117,8 @@ class RoutingRulesTab extends StatelessWidget {
     required this.bottomPad,
     required this.itemCount,
     required this.onReorder,
+    required this.onReorderStart,
+    required this.onReorderEnd,
     required this.itemKey,
     required this.itemBuilder,
     required this.onAdd,
@@ -128,6 +128,8 @@ class RoutingRulesTab extends StatelessWidget {
   final double bottomPad;
   final int itemCount;
   final ReorderCallback onReorder;
+  final void Function(int index) onReorderStart;
+  final void Function(int index) onReorderEnd;
   final Key Function(int index) itemKey;
   final Widget Function(int index) itemBuilder;
   final VoidCallback onAdd;
@@ -150,12 +152,11 @@ class RoutingRulesTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ReorderableListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          buildDefaultDragHandles: false,
+        NestedReorderList(
           itemCount: itemCount,
           onReorderItem: onReorder,
+          onReorderStart: onReorderStart,
+          onReorderEnd: onReorderEnd,
           itemBuilder: (ctx, i) =>
               KeyedSubtree(key: itemKey(i), child: itemBuilder(i)),
         ),

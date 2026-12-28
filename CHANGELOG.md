@@ -8,6 +8,127 @@
 
 ## [Unreleased]
 
+## [2.27.4] — 2026-12-28
+
+### Fixed
+
+- **WireGuard and WARP: a server that does not answer the handshake is tried from a new port
+  after 5 s,** before after 15 s (core 1.15.0-lx.1-rc.15). A server with `listen_port` or a
+  detour, or with another peer connected, keeps the old timing. (RU: WireGuard и WARP: если
+  сервер не отвечает на рукопожатие, новый порт пробуется через 5 с, раньше через 15. У сервера
+  с `listen_port` или detour и пока подключён другой его пир всё по-старому.)
+- **WireGuard through WireGuard no longer hangs** (core 1.15.0-lx.1-rc.15): the lower node of a
+  chain does not fall asleep under the upper one, and the limit of built tunnels does not take
+  down a node that is connecting. (RU: WireGuard через WireGuard больше не зависает: нижний узел
+  цепочки не засыпает под верхним, а предел собранных туннелей не разбирает узел, который
+  подключается.)
+- **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to
+  open the original sing-box. (RU: «О приложении» → «Ядро VPN» открывает sing-box-lx, ядро
+  приложения, и называет его; раньше открывался исходный sing-box.)
+- **Older Android versions (confirmed on 8 and 10): connections no longer lose their app, so rules by app keep working and Unknown
+  traffic does not take them.** R8 merged the callbacks of the core into one large method, and
+  the compiler of these versions built it wrong within a minute of work. Since 2.27.0. CI now checks
+  the code of the release build. (RU: Старые версии Android (подтверждено на 8 и 10): соединения больше не теряют приложение,
+  правила по приложениям работают, Unknown traffic их не забирает. R8 сливал обратные вызовы
+  ядра в один большой метод, и компилятор этих версий за минуту работы собирал его с ошибкой.
+  Так с 2.27.0. CI теперь проверяет код готовой сборки.)
+- **A change made on a server screen no longer lands in another server.** When the AI chat or
+  the Debug API deleted or moved servers while the screen was open, Save wrote into the server
+  that took its place. The screen now follows its own server, also into another folder, shows
+  outside changes at once, and closes when the server is deleted. (RU: Правка на экране
+  сервера больше не попадает в соседний сервер. Если AI-чат или Debug API удалили или
+  переставили серверы при открытом экране, «Сохранить» писало в тот, что встал на его место.
+  Теперь экран держится за свой сервер, в том числе в другой папке, сразу показывает
+  изменения извне и закрывается, если сервер удалён.)
+- **An edit on Routing, DNS, Tunnel apps and VPN mode no longer erases what the AI chat, the
+  Debug API or rules from a link changed meanwhile.** Only what the person changed is written;
+  outside changes are shown at once. The same for a chain, a group and a Direction edited from
+  the home screen. An edit of a record that is already deleted does not bring it back, the app
+  says so. (RU: Правка на Routing, DNS, Tunnel apps и VPN mode больше не стирает то, что за
+  это время изменили AI-чат, Debug API или правила из ссылки: пишется только изменённое
+  человеком, изменения извне видны сразу. Так же у цепочки, группы и Направления, открытого
+  с главного экрана. Правка уже удалённой записи её не возвращает, приложение об этом говорит.)
+- **Debug API: an empty backup is refused, 400, and changes nothing.** A body without `storage`
+  and `vpn_settings` used to answer 200, and the AI chat told the person everything was
+  restored; an empty `storage` erased all the settings. (RU: Debug API: пустая копия получает
+  400 и ничего не меняет. Тело без `storage` и `vpn_settings` отвечало 200, и AI-чат говорил,
+  что всё вернул; пустой `storage` стирал все настройки.)
+- **A row dragged to the edge of the screen scrolls the list** in Routing, DNS, chains, groups,
+  config mixins and Find & Replace of a folder, as in Servers. Before, a row could not be
+  carried past the visible part in one move. (RU: Строка, поднесённая к краю экрана,
+  прокручивает список в Routing, DNS, цепочках, группах, добавках к конфигу и замене в папке,
+  как в Servers. Раньше унести её дальше видимой части за раз было нельзя.)
+- **More than 32 DNS servers: the DNS tab shows them in their order.** It mixed them up, and a
+  dragged server landed next to a wrong one. The same for servers sorted by latency: those
+  without a measured one keep the order of the config. (RU: Больше 32 DNS-серверов: вкладка DNS
+  показывает их по порядку. Раньше она их перемешивала, и перетащенный сервер вставал не туда.
+  То же при сортировке серверов по задержке: без замера они остаются в порядке конфига.)
+- **Notifications of a server or a subscription no longer show a gap like `{target}`** in “What
+  happened”: the name, the value or the number is filled in. (RU: В уведомлениях сервера и подписки
+  в «What happened» больше нет незаполненных мест вроде `{target}`: стоит имя, значение или число.)
+- **Pasted JSON with `detour` or `handshake_detour` is always added.** If the server the link names
+  is in the same text, both are added and the link is kept; if it is not, the link is dropped and
+  the server is added. Such a server used to be refused, and pasting what “Copy server + detour”
+  had copied added only the detour and lost the server. Debug API names the dropped links in
+  `links_removed`. Subscriptions work as before. (RU: Вставленный JSON с `detour` или
+  `handshake_detour` добавляется всегда. Сервер, на который указывает связь, есть в том же
+  тексте — добавляются оба, связь остаётся; нет — связь убирается, сервер добавляется. Раньше
+  такой сервер отбрасывался, а вставка скопированного через «Copy server + detour» добавляла
+  только detour и теряла сам сервер. Debug API называет убранные связи в `links_removed`.
+  Подписки работают как прежде.)
+
+### Added
+
+- **Android TV: a banner of L×Box** in the list of apps of the TV. (RU: Android TV: баннер L×Box в
+  списке приложений телевизора.)
+- **WARP over WireGuard: a switch “Official WARP format”** on the server screen, off for now
+  (record field `warp_profile`, core key `"profile": "cloudflare"`; Debug API
+  `PATCH /nodes/{tag}` `{"warp_profile": true|false|null}`). An older core does not get the
+  key. (RU: WARP по WireGuard: переключатель «Официальный формат WARP» на экране сервера,
+  пока выключен; поле записи `warp_profile`, ставится и снимается в Debug API. Старому ядру
+  ключ не пишется.)
+- **A MASQUE server in the form of core 1.15** (`"type": "masque-client"`): paste the JSON of one
+  server, a whole config or a subscription. It was added as an “Unknown node type” or skipped.
+  The text is kept as written; a core older than `1.15.0-lx.1-rc.6` does not get the server.
+  Contract 1.1.278. (RU: Сервер MASQUE в форме ядра 1.15: вставьте JSON одного сервера, целый
+  конфиг или подписку. Раньше он добавлялся как «Unknown node type» или пропускался. Текст
+  хранится как написан; ядро старше `1.15.0-lx.1-rc.6` такой сервер не получает.)
+- **The app log says when the lookup of the app of a connection fails**, at once and then at
+  most once a minute with a count. (RU: Журнал приложения говорит, когда не удаётся узнать
+  приложение соединения: сразу, дальше не чаще раза в минуту со счётчиком.)
+
+### Changed
+
+- **DNS tab: what came from a routing rule is edited in that rule.** The rows Fixed IP, IPv4 only,
+  IPv6 only and Block HTTPS/SVCB records have no ✕ any more: it changed the routing rule without
+  asking. An IP version left on a rule without domains can be cleared in the rule. (RU: Вкладка
+  DNS: то, что пришло из правила маршрутизации, правится в этом правиле. У строк Fixed IP, IPv4
+  only, IPv6 only и Block HTTPS/SVCB records больше нет ✕: он менял правило маршрутизации без
+  вопроса. Версию IP, оставшуюся у правила без доменов, можно снять в самом правиле.)
+- **WireGuard: when every built tunnel is in use, one more is built over the limit at once**
+  (`lx.wg.idle.build_overflow: build`). A new chain used to wait for a place. (RU: WireGuard:
+  если заняты все собранные туннели, ещё один собирается сверх лимита сразу. Раньше новая
+  цепочка ждала места.)
+- **“Warm up the direct path”:** the hint says that WARP tries without the warm-up by itself.
+  (RU: «Прогрев прямой линии»: пояснение говорит, что WARP сам пробует без прогрева.)
+- **A folder or a subscription replaced with a group can be the target of a rule and of a DNS
+  server.** Its row in the picker is the group, the arrow shows the servers of the folder. The
+  group joins the directions its servers were in; turning it off or deleting the folder while
+  rules use it asks where to move them. The AI chat and the Debug API see it among auto groups.
+  (RU: Папку или подписку, заменённую группой, можно выбрать целью правила и DNS-сервера: её
+  строка — это группа, стрелка раскрывает серверы папки. Группа встаёт в Направления, где
+  стояли её серверы; если её выключить или удалить папку, пока на неё ведут правила,
+  приложение спросит, куда их перевести. AI-чат и Debug API видят её среди авто-групп.)
+- **Where traffic goes is chosen in one window in the centre of the screen, with search:** rule
+  targets, DNS, Default traffic, detour, chains, groups, Direction on the home screen. (RU:
+  Куда идёт трафик, выбирают в одном окне по центру экрана, с поиском: цель правила, DNS,
+  Default traffic, detour, цепочки, группы, Direction на главном экране.)
+- **A message to the L×Box chat is sent together with usage statistics.** (RU: Вместе с
+  сообщением в чат L×Box отправляется статистика.)
+- **Support window: the ways to pay in roubles are also shown when Russian is among the languages
+  of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
+  и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)
+
 ## [2.27.3] — 2026-12-27
 
 ### Fixed

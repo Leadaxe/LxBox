@@ -286,12 +286,8 @@ void main() {
         ),
       ),
     ));
-    expect(
-        tester
-            .widget<DropdownButton<String>>(
-                find.byType(DropdownButton<String>))
-            .value,
-        'block');
+    expect(find.text('Block'), findsOneWidget);
+    expect(find.text('Main'), findsNothing);
   });
 
   test('цель, которую допишет миксин, — живая: правило не снято', () async {

@@ -402,6 +402,66 @@ void main() {
     });
   });
 
+  group('подстановки рукописных сообщений', () {
+    const samples = <NodeWarning>[
+      UnsupportedProtocolWarning('juicity'),
+      UnknownFingerprintWarning('opera'),
+      RealityFingerprintWarning('firefox'),
+      XhttpParamResetWarning('mode', XhttpResetReason.invalidEnumValue,
+          value: 'odd'),
+      XhttpParamResetWarning('mode', XhttpResetReason.getRequiresPacketUp),
+      UnknownObfsWarning('odd'),
+      MissingObfsPasswordWarning('salamander'),
+      DetourCycleBrokenWarning('de', ownerTag: 'a'),
+      DetourTargetMissingWarning('de', ownerTag: 'a'),
+      DetourToGroupWarning('de', ownerTag: 'a'),
+      DetourChainTooDeepWarning(8),
+      GroupMemberMissingWarning(2),
+      Awg3PaddingTooShortWarning('s1', 12),
+      PacketEncodingUnknownWarning('odd'),
+      DialerProxyUnusableWarning('Node', 'de', ownerTag: 'a'),
+    ];
+    final gap = RegExp(r'\{\w+\}');
+
+    for (final w in samples) {
+      testWidgets('${w.runtimeType}: места в тексте заполнены', (tester) async {
+        for (final list in [
+          [w],
+          [w, w],
+        ]) {
+          await tester.pumpWidget(MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: NodeNotificationsView(list, key: UniqueKey()),
+              ),
+            ),
+          ));
+          await tester.pumpAndSettle();
+          if (find.text('What happened').evaluate().isEmpty) {
+            await tester.tap(find.byType(ExpansionTile).first);
+            await tester.pumpAndSettle();
+          }
+          expect(find.text('What happened'), findsWidgets);
+          expect(find.textContaining(gap), findsNothing);
+        }
+      });
+    }
+
+    testWidgets('чужой detour в подписке назван в тексте', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: NodeNotificationsView(
+                [DetourTargetMissingWarning('de', ownerTag: 'a')]),
+          ),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('sends this node through de, but'),
+          findsOneWidget);
+    });
+  });
+
   group('адрес страницы', () {
     test('ссылка собрана по коду и ведёт в main нашего репозитория', () {
       final url = contractWarningDocUrl('tls_insecure');

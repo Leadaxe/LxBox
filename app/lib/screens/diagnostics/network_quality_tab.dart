@@ -186,7 +186,7 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
       tag.isEmpty ? getLocalText.s("Core: routing rules") : tag;
 
   Future<void> _pickThrough(List<String> nodes, String current) async {
-    // 🔍 в шапке — поиск по имени узла ([SearchablePickerSheet]).
+    // 🔍 в шапке — поиск по имени узла ([PickerWindow]).
     PickerItem item(String tag) => PickerItem(
           search: [_throughLabel(tag)],
           build: (ctx) => ListTile(
@@ -197,9 +197,9 @@ class _NetworkQualityTabState extends State<NetworkQualityTab>
             onTap: () => Navigator.of(ctx).pop(tag),
           ),
         );
-    final picked = await showPickerSheet<String>(
+    final picked = await showPickerWindow<String>(
       context: context,
-      builder: (ctx) => SearchablePickerSheet(
+      builder: (ctx) => PickerWindow(
         title: getLocalText.s("Through"),
         // Первый пункт — по правилам маршрутизации (пустой тег).
         sections: [

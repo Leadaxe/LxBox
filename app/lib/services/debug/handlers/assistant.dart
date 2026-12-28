@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../models/server_list.dart' show FolderServers, UserServer;
 import '../../../vpn/box_vpn_client.dart';
 import '../../assistant/assistant_actions.dart';
 import '../../assistant/assistant_index.dart';
@@ -40,7 +41,24 @@ Future<DebugResponse> assistantHandler(DebugRequest req, DebugContext ctx) async
     case '/assistant/overview':
       _requireMethod(req, 'GET');
       // Индекс собирается сейчас: натив берёт из него подписи и подключения.
-      return _native(await client.assistantOverview(await _indexJson()));
+      final r = _native(await client.assistantOverview(await _indexJson()));
+      final sub = ctx.sub;
+      if (sub == null || r is! JsonResponse || r.body is! Map) return r;
+      // 790 — папки и подписки рядом с Направлениями: правило ведут и на них.
+      final targets = await ruleTargetFacts(sub);
+      return JsonResponse({
+        ...(r.body as Map).cast<String, Object?>(),
+        'sources': [
+          for (final e in sub.entries)
+            if (e.list is! UserServer)
+              {
+                'kind': e.list is FolderServers ? 'folder' : 'subscription',
+                'title': e.displayName,
+                'enabled': e.enabled,
+                ...targets.ofSource(e.list),
+              },
+        ],
+      });
 
     case '/assistant/exits':
       _requireMethod(req, 'GET');

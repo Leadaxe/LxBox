@@ -138,6 +138,7 @@ class LxServer {
     this.stateDirId = '',
     this.detour,
     this.handshakeDetour,
+    this.warpProfile,
     this.position = 0,
     this.autoGroup,
     this.detourPolicy,
@@ -177,6 +178,9 @@ class LxServer {
 
   /// Помощник WARP MASQUE (`handshake_detour`), как [detour].
   final NodeLink? handshakeDetour;
+
+  /// `warp_profile` записи файла; `null` — поля нет, совпавший узел держит своё.
+  final bool? warpProfile;
 
   /// URI-строка или текст WG-INI.
   final String uri;

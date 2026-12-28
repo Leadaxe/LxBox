@@ -321,6 +321,7 @@ class AiLetters {
       }
       r = await _all._client.letters(_all._address, _all._device.token, {
         'v': kAiChatProtocol, 'id': l.id, 'text': l.text, 'app': _all._app,
+        ...await _all.letterDetails(),
       }, direct: _directFor, relay: _relayFor);
     } catch (e) {
       AppLog.I.warning('[ai-chat] a letter is not sent: ${e.runtimeType}');

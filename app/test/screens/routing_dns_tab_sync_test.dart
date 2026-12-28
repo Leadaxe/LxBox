@@ -149,6 +149,8 @@ void main() {
     await tester.pump();
     // Переход вкладок доигран: пока TabBarView листается, тапы по нему
     // игнорируются, а перечитывание может закончиться раньше анимации.
+    // Буфер бывает свежим ещё до ухода с DNS, и ждать его уже не приходится.
+    await tester.pump(kTabScrollDuration);
     await tester.pump(kTabScrollDuration);
     final tile = find.byKey(const ValueKey(_ruleId));
     await pumpUntil(

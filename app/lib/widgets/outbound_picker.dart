@@ -14,7 +14,7 @@ export 'outbound_picker_servers.dart'
 /// (не тег outbound; редактор правила переводит его в `resolve.only`).
 const String kResolveOnlyAction = '__resolve_only__';
 
-/// Унифицированный dropdown для выбора **куда маршрутизировать** правило
+/// Единое поле выбора **куда маршрутизировать** правило
 /// (App Rule / Custom Rule). Выбор — либо outbound tag, либо "Reject (block)".
 ///
 /// Reject обозначается иконкой `Icons.block` + `colorScheme.error` цветом,
@@ -33,7 +33,7 @@ class OutboundPicker extends StatelessWidget {
     this.dense = true,
     this.label,
     this.width,
-    this.servers,
+    this.servers = const [],
   });
 
   final String value;
@@ -44,7 +44,7 @@ class OutboundPicker extends StatelessWidget {
   /// Цель, которой нет среди пунктов (пусто, Reject без пункта Reject),
   /// показывается пустым полем, а не первым пунктом: выбор `@outbound` у
   /// правила из частей, где «нет выбора» — законное состояние, и первый пункт
-  /// выдал бы себя за цель. Только для поля с [servers].
+  /// выдал бы себя за цель.
   final bool blankWhenUnset;
 
   /// §683 — пункт «Resolve only» после Reject (редактор правила, только
@@ -63,11 +63,10 @@ class OutboundPicker extends StatelessWidget {
   /// Фиксированная ширина для compact варианта. Для non-dense — Expanded рядом.
   final double? width;
 
-  /// Задача 790 — пикер цели правила или detour DNS: не null — меню групп
-  /// System / Directions / Servers (N) (цели сервер, Tailscale, цепочка,
-  /// группа; пусто — без группы Servers). null — прежний dropdown (цель
-  /// замены при удалении и прочие места вне правил и DNS).
-  final List<RuleTargetServer>? servers;
+  /// Задача 790 — цели помимо Направлений: сервер, Tailscale, цепочка,
+  /// группа, папка с её серверами. Пусто там, где их не предлагают (цель
+  /// замены при удалении, Default traffic).
+  final List<RuleTargetServer> servers;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +78,9 @@ class OutboundPicker extends StatelessWidget {
     for (final o in options) {
       items.add(DropdownMenuItem(
         value: o.value,
-        child: Text(o.label, style: TextStyle(fontSize: fontSize)),
+        child: Text(o.label,
+            style: TextStyle(
+                fontSize: fontSize, color: o.danger ? cs.error : null)),
       ));
     }
     // Задача 782 — текущая цель, которой среди вариантов нет (группа из
@@ -90,7 +91,7 @@ class OutboundPicker extends StatelessWidget {
         value != kOutboundReject &&
         value != kResolveOnlyAction &&
         !options.any((o) => o.value == value) &&
-        !(servers ?? const []).any((s) => s.tag == value)) {
+        !servers.any((s) => s.tag == value)) {
       items.add(DropdownMenuItem(
         value: value,
         child: Text(value, style: TextStyle(fontSize: fontSize)),
@@ -135,71 +136,37 @@ class OutboundPicker extends StatelessWidget {
     // висячих ссылок на удалённое Направление обеспечивается проактивно на
     // storage-уровне: `_healDirectionRefs` (§202) переводит route_final / custom-rule
     // outbound на vpn-1 при удалении Направления.
-    final targetServers = servers;
-    if (targetServers != null) {
-      // Подпись пункта для поиска в листе целей.
-      final labels = {
-        for (final o in options) o.value: o.label,
-        kOutboundReject: getLocalText.s("Reject"),
-        kResolveOnlyAction: getLocalText.s("Resolve only"),
-      };
-      PickerEntry entry(DropdownMenuItem<String> i) => PickerEntry(
-          value: i.value!, child: i.child, search: labels[i.value!] ?? '');
-      // System — direct, block, затем Reject и Resolve only (как у лаунчера:
-      // прямой выход, блокировка, отказ); остальное — Направления.
-      bool isSystem(String v) =>
-          v == kDirectOutboundTag || v == kBlockOutboundTag;
-      final head = items.take(headCount).map(entry).toList();
-      return ServerAwareTargetField(
-        value: value,
-        system: [
-          ...head.where((e) => e.value == kDirectOutboundTag),
-          ...head.where((e) => e.value == kBlockOutboundTag),
-          for (final i in items.skip(headCount)) entry(i),
-        ],
-        directions: [
-          for (final e in head)
-            if (!isSystem(e.value)) e,
-        ],
-        servers: targetServers,
-        onChanged: onChanged,
-        dense: dense,
-        label: label ?? getLocalText.s("Action"),
-        fontSize: fontSize,
-        width: width,
-        blankWhenUnset: blankWhenUnset,
-      );
-    }
-
-    final effectiveValue = items.any((i) => i.value == value)
-        ? value
-        : (options.isNotEmpty ? options.first.value : kOutboundReject);
-
-    if (!dense) {
-      return DropdownButtonFormField<String>(
-        initialValue: effectiveValue,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: label ?? getLocalText.s("Action"),
-          border: const OutlineInputBorder(),
-          isDense: false,
-        ),
-        items: items,
-        onChanged: (v) {
-          if (v != null) onChanged(v);
-        },
-      );
-    }
-
-    final widget = DropdownButton<String>(
-      value: effectiveValue,
-      isDense: true,
-      isExpanded: width != null,
-      items: items,
-      onChanged: (v) {
-        if (v != null) onChanged(v);
-      },
+    // Подпись пункта для поиска в листе целей.
+    final labels = {
+      for (final o in options) o.value: o.label,
+      kOutboundReject: getLocalText.s("Reject"),
+      kResolveOnlyAction: getLocalText.s("Resolve only"),
+    };
+    PickerEntry entry(DropdownMenuItem<String> i) => PickerEntry(
+        value: i.value!, child: i.child, search: labels[i.value!] ?? '');
+    // System — direct, block, затем Reject и Resolve only (как у лаунчера:
+    // прямой выход, блокировка, отказ); остальное — Направления.
+    bool isSystem(String v) =>
+        v == kDirectOutboundTag || v == kBlockOutboundTag;
+    final head = items.take(headCount).map(entry).toList();
+    return ServerAwareTargetField(
+      value: value,
+      system: [
+        ...head.where((e) => e.value == kDirectOutboundTag),
+        ...head.where((e) => e.value == kBlockOutboundTag),
+        for (final i in items.skip(headCount)) entry(i),
+      ],
+      directions: [
+        for (final e in head)
+          if (!isSystem(e.value)) e,
+      ],
+      servers: servers,
+      onChanged: onChanged,
+      dense: dense,
+      label: label ?? getLocalText.s("Action"),
+      fontSize: fontSize,
+      width: width,
+      blankWhenUnset: blankWhenUnset,
     );
-    return width != null ? SizedBox(width: width, child: widget) : widget;
   }
 }

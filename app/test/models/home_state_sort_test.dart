@@ -44,6 +44,19 @@ void main() {
       expect(s.sortedNodes.first, 'direct-out');
     });
 
+    test('latencyAsc, больше 32 узлов: без замера — в порядке конфига', () {
+      final tags = [for (var i = 0; i < 60; i++) 'n$i'];
+      final s = HomeState(
+        directionAutoTags: chAuto,
+        configRaw: cfgDA(tags),
+        nodes: tags,
+        delayByDirection: const {'ch': {'n40': 30}},
+        selectedGroup: 'ch',
+        sortMode: NodeSortMode.latencyAsc,
+      );
+      expect(s.sortedNodes, ['n40', for (final t in tags) if (t != 'n40') t]);
+    });
+
     test('pinDirect OFF + latencyAsc: direct по latency', () {
       final s = HomeState(
         directionAutoTags: chAuto,

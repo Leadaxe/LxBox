@@ -10,6 +10,7 @@ import '../../services/l10n/locale_controller.dart';
 import '../../services/settings_storage.dart';
 import '../../widgets/ui_helpers.dart';
 import '../../widgets/reorder_grab_strip.dart';
+import '../../widgets/nested_reorder_list.dart';
 import '../mixin_edit_screen.dart';
 import '../routing_screen/routing_screen_menus.dart';
 
@@ -229,10 +230,7 @@ class _ConfigMixinsTabState extends State<ConfigMixinsTab> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                ReorderableListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  buildDefaultDragHandles: false,
+                NestedReorderList(
                   itemCount: _mixins.length,
                   onReorderItem: _onReorder,
                   itemBuilder: (ctx, i) => KeyedSubtree(

@@ -106,6 +106,71 @@ String? withJsonTag(String text, String tag) {
   return text.replaceRange(after, after, '$nl$indent"tag": $enc,');
 }
 
+/// Голое тело JSON [text] без строкового ключа [key] верхнего уровня, ПРАВКОЙ
+/// ТЕКСТА: комментарии и форматирование остаются как набраны. `null` — ключа
+/// нет или текст так не править: вызывающий пересобирает JSON сам.
+String? withoutJsonKey(String text, String key) {
+  final open = _skipBlank(text, 0);
+  if (open >= text.length || text[open] != '{') return null;
+  final want = jsonEncode(key);
+  var depth = 0;
+  var i = open;
+  int? comma; // запятая перед ключом
+  while (i < text.length) {
+    final c = text[i];
+    final next = i + 1 < text.length ? text[i + 1] : '';
+    if (c == '#' || (c == '/' && (next == '/' || next == '*'))) {
+      i = _skipBlank(text, i);
+      continue;
+    }
+    if (c == '"') {
+      final end = _stringEnd(text, i);
+      if (end < 0) return null;
+      final colon = _skipBlank(text, end + 1);
+      if (depth == 1 &&
+          colon < text.length &&
+          text[colon] == ':' &&
+          text.substring(i, end + 1) == want) {
+        final v = _skipBlank(text, colon + 1);
+        if (v >= text.length || text[v] != '"') return null;
+        final vEnd = _stringEnd(text, v);
+        if (vEnd < 0) return null;
+        final after = _skipBlank(text, vEnd + 1);
+        if (after >= text.length) return null;
+        final String out;
+        if (text[after] == ',') {
+          // Ключ не последний: уходит вместе со своей запятой и отступом.
+          var stop = after + 1;
+          while (stop < text.length && ' \t'.contains(text[stop])) {
+            stop++;
+          }
+          if (stop < text.length && '\r\n'.contains(text[stop])) {
+            var from = i;
+            while (from > 0 && ' \t'.contains(text[from - 1])) {
+              from--;
+            }
+            stop = text.indexOf('\n', stop) + 1;
+            out = text.replaceRange(from, stop, '');
+          } else {
+            out = text.replaceRange(i, stop, '');
+          }
+        } else {
+          final from = comma ?? i;
+          out = text.replaceRange(from, vEnd + 1, '');
+        }
+        return _isJson(jsonSourceText(out)) ? out : null;
+      }
+      i = end + 1;
+      continue;
+    }
+    if (c == ',' && depth == 1) comma = i;
+    if (c == '{' || c == '[') depth++;
+    if (c == '}' || c == ']') depth--;
+    i++;
+  }
+  return null;
+}
+
 /// Позиция закрывающей `"` строки, открытой в [start]; `-1` — не закрыта.
 int _stringEnd(String text, int start) {
   var i = start + 1;

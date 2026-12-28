@@ -497,6 +497,10 @@ final class UserServer extends ServerList {
   /// идёт: ссылку не гасят ни удаление цели, ни Направление.
   final NodeLink handshakeDetour;
 
+  /// Официальный формат WARP (`warp_profile` записи): выбор человека, `null` —
+  /// не выбирал. Действует на узлы WARP по WireGuard.
+  final bool? warpProfile;
+
   /// Имя из записи (`tag`), как `FolderMember.nameHint`: у разобранного узла
   /// имя своё, а это нужно записи, из которой узла не вышло, — иначе первое же
   /// сохранение стёрло бы её имя.
@@ -521,6 +525,7 @@ final class UserServer extends ServerList {
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
     this.handshakeDetour = NodeLink.none,
+    this.warpProfile,
     this.nameHint = '',
     SourceDialect? dialect,
     super.nodes,
@@ -549,6 +554,7 @@ final class UserServer extends ServerList {
     bool? disableTaildropAutosave,
     String? stateDirId,
     NodeLink? handshakeDetour,
+    bool? Function()? warpProfile,
     String? nameHint,
   }) =>
       UserServer(
@@ -573,6 +579,7 @@ final class UserServer extends ServerList {
             disableTaildropAutosave ?? this.disableTaildropAutosave,
         stateDirId: stateDirId ?? this.stateDirId,
         handshakeDetour: handshakeDetour ?? this.handshakeDetour,
+        warpProfile: warpProfile == null ? this.warpProfile : warpProfile(),
         nameHint: nameHint ?? this.nameHint,
         nodes: nodes ?? this.nodes,
       );
@@ -599,13 +606,14 @@ final class UserServer extends ServerList {
           disableTaildropCommands == other.disableTaildropCommands &&
           disableTaildropAutosave == other.disableTaildropAutosave &&
           stateDirId == other.stateDirId &&
-          handshakeDetour == other.handshakeDetour);
+          handshakeDetour == other.handshakeDetour &&
+          warpProfile == other.warpProfile);
 
   @override
   int get hashCode => Object.hash(id, enabled, tagPrefix, detourPolicy, tls,
       rawBody, dialect, _eq.hash(warnings), skipTailscalePresets, allowLocal,
       allowLan, allowGateway, ownRoutes, disableTaildropCommands,
-      disableTaildropAutosave, stateDirId, handshakeDetour);
+      disableTaildropAutosave, stateDirId, handshakeDetour, warpProfile);
 }
 
 /// §722 D — узел записи и его роль: `relay` — звено цепочки (на него
@@ -690,6 +698,9 @@ final class FolderMember {
   /// Помощник WARP MASQUE, как у `UserServer.handshakeDetour`.
   final NodeLink handshakeDetour;
 
+  /// Как у `UserServer.warpProfile`.
+  final bool? warpProfile;
+
   /// §636 — узловое переопределение TLS-ручек члена.
   final TlsPolicy tls;
 
@@ -712,6 +723,7 @@ final class FolderMember {
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
     this.handshakeDetour = NodeLink.none,
+    this.warpProfile,
     this.tls = TlsPolicy.none,
     SourceDialect? dialect,
     NodeSpec? node,
@@ -755,6 +767,7 @@ final class FolderMember {
     bool? disableTaildropAutosave,
     String? stateDirId,
     NodeLink? handshakeDetour,
+    bool? Function()? warpProfile,
     TlsPolicy? tls,
   }) =>
       FolderMember(
@@ -775,6 +788,7 @@ final class FolderMember {
             disableTaildropAutosave ?? this.disableTaildropAutosave,
         stateDirId: stateDirId ?? this.stateDirId,
         handshakeDetour: handshakeDetour ?? this.handshakeDetour,
+        warpProfile: warpProfile == null ? this.warpProfile : warpProfile(),
         tls: tls ?? this.tls,
         // Смена raw или имени → re-parse в конструкторе; иначе нода та же.
         node: raw == null && nameHint == null ? node : null,
@@ -801,6 +815,7 @@ final class FolderMember {
           disableTaildropAutosave == other.disableTaildropAutosave &&
           stateDirId == other.stateDirId &&
           handshakeDetour == other.handshakeDetour &&
+          warpProfile == other.warpProfile &&
           tls == other.tls &&
           _sameGroup(node, other.node));
 
@@ -831,6 +846,7 @@ final class FolderMember {
       disableTaildropAutosave,
       stateDirId,
       handshakeDetour,
+      warpProfile,
       tls);
 }
 
@@ -905,6 +921,12 @@ final class FolderServers extends ServerList {
   List<NodeLink> get nodeHandshakeDetours => [
         for (final m in members)
           if (m.enabled && m.node != null) m.handshakeDetour,
+      ];
+
+  /// Выбор официального формата WARP членами, выровнен с [nodes].
+  List<bool?> get nodeWarpProfiles => [
+        for (final m in members)
+          if (m.enabled && m.node != null) m.warpProfile,
       ];
 
   List<NodeLink> get nodeDetours => [

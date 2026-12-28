@@ -12,6 +12,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   // --- surface, предоставляемая SubscriptionController ---
   List<SubscriptionEntry> get _entries;
   set _busy(bool value);
+  List<RemovedLink> get _lastRemovedLinks;
+  set _lastRemovedLinks(List<RemovedLink> value);
   http.Client? get httpClientForTesting;
   List<ServerList> _lists();
   Future<void> _persist();
@@ -29,6 +31,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<UiMsg?> updateConnectionAt(int index, List<String> connections,
       {String? nameHint, SourceDialect? dialect});
   Future<List<String>> serverTargetTagsAt(int index, {Set<int>? members});
+  Future<List<String>> replaceTagsAt(int index);
+  Future<void> _dropReplaceIncludes(List<String> names);
   Future<void> _checkReplacement(List<String> targets, String to);
   Future<void> _retargetDeleted(List<String> targets, String to);
 
@@ -460,6 +464,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         disableTaildropAutosave: m.disableTaildropAutosave,
         stateDirId: m.stateDirId, // §707 1.1.160 — тот же узел, имя то же
         handshakeDetour: m.handshakeDetour,
+        warpProfile: m.warpProfile,
         tls: m.tls, // §636 — узловая политика едет с узлом
         nodes: [if (m.node != null) m.node!],
       );
@@ -709,8 +714,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
   Future<void> deleteFolderAt(int index,
       {required bool keepServers, String to = 'vpn-1'}) async {
     // До чтения папки: ожидание между чтением и записью потеряло бы правку.
+    final replaceTags = await replaceTagsAt(index);
     final targets =
-        keepServers ? const <String>[] : await serverTargetTagsAt(index);
+        keepServers ? replaceTags : await serverTargetTagsAt(index);
     await _checkReplacement(targets, to);
     if (index < 0 || index >= _entries.length) return;
     final list = _entries[index].list;
@@ -735,6 +741,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
     }
     final freed = await _freeNewNames(before);
     await _retargetDeleted(targets, to);
+    await _dropReplaceIncludes(replaceTags);
     // §439 — при `keepServers` члены остаются одиночными серверами: ссылки
     // на них переписываются с пары на корневой адрес (D-113). Без
     // keepServers уходит вся папка — ссылки на её членов гаснут (D-114).
@@ -925,6 +932,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
               warnings: m.warnings,
               detour: remap(m.detour),
               handshakeDetour: remap(m.handshakeDetour),
+              warpProfile: m.warpProfile,
               nameHint: m.nameHint,
               skipTailscalePresets: m.skipTailscalePresets,
               allowLocal: m.allowLocal,
@@ -960,19 +968,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return index + 1;
   }
 
-  /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
-  /// 1:1 по нодам. [nameFallback] — имя для нод без собственного (имя
-  /// файла); коллизии внутри вызова получают суффикс « 2», « 3»…
-  /// Возвращает '' при успехе, иначе текст ошибки.
-  Future<UiMsg?> addMembersToFolder(int index, String input,
-      {String? nameFallback}) async {
-    if (index < 0 || index >= _entries.length) {
-      return const ErrMsg(ErrKey.folderNotFound);
-    }
-    final entry = _entries[index];
-    final folder = entry.list;
-    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
-
+  /// Члены папки из одного текста вставки и их имена, как записаны в нём.
+  ({List<FolderMember> members, List<String> tags, UiMsg? refusal}) _membersOf(
+      FolderServers folder, String input,
+      {required String? nameFallback, required Set<String> usedNames}) {
     List<NodeSpec> nodes;
     // §506 — причины отбраковки записей: без них «серверов не найдено» не
     // отличалось от пустого ввода.
@@ -986,12 +985,18 @@ mixin _FolderOpsMixin on ChangeNotifier {
           decoded is ProfileConfig;
       nodes = parseForFolder(decoded, nameHint: nameFallback, dropped: dropped);
     } catch (e) {
-      return humanizeError(e);
+      return (members: const [], tags: const [], refusal: humanizeError(e));
     }
     if (nodes.isEmpty) {
       final sorted = maskSecretDropWarnings(sortedDropWarnings(dropped));
-      if (sorted.isEmpty) return const ErrMsg(ErrKey.noServersFoundInInput);
-      return ParseInputRejectedMsg(
+      if (sorted.isEmpty) {
+        return (
+          members: const [],
+          tags: const [],
+          refusal: const ErrMsg(ErrKey.noServersFoundInInput)
+        );
+      }
+      final refusal = ParseInputRejectedMsg(
         ErrKey.noServersFoundInInput,
         dropped: sorted,
         sourceLabel: inputSourceLabel(input),
@@ -999,6 +1004,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         // текст кода отказа.
         refusalText: records,
       );
+      return (members: const [], tags: const [], refusal: refusal);
     }
 
     // §741 (контракт 1.1.172) — голое тело JSON с комментариями — один член
@@ -1015,7 +1021,6 @@ mixin _FolderOpsMixin on ChangeNotifier {
       }
     }
 
-    final usedNames = <String>{};
     final added = <FolderMember>[];
     for (final n in nodes) {
       if (typed != null) {
@@ -1044,10 +1049,79 @@ mixin _FolderOpsMixin on ChangeNotifier {
       added.add(FolderMember(raw: raw, nameHint: name));
     }
     added.setAll(0, _bindAutoMembers(added, nodes, folder.id));
+    return (
+      members: added,
+      tags: [for (final n in nodes) n.tag],
+      refusal: null,
+    );
+  }
+
+  /// Добавить вход (paste / тело файла) в папку. Вход сплитится на членов
+  /// 1:1 по нодам. [nameFallback] — имя для нод без собственного (имя
+  /// файла); коллизии внутри вызова получают суффикс « 2», « 3»…
+  /// Возвращает '' при успехе, иначе текст ошибки.
+  Future<UiMsg?> addMembersToFolder(int index, String input,
+      {String? nameFallback}) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.folderNotFound);
+    }
+    final entry = _entries[index];
+    final folder = entry.list;
+    if (folder is! FolderServers) return const ErrMsg(ErrKey.notAFolder);
+
+    final links = resolvePastedLinks(input);
+    _lastRemovedLinks = links.removed;
+    final added = <FolderMember>[];
+    final tags = <String>[]; // имена как во вставке, до разведения тёзок
+    final usedNames = <String>{};
+    UiMsg? refusal;
+    Future<int?> take(String text) async {
+      final r = _membersOf(folder, text,
+          nameFallback: nameFallback, usedNames: usedNames);
+      if (r.refusal != null) {
+        refusal ??= r.refusal;
+        return null;
+      }
+      added.addAll(r.members);
+      tags.addAll(r.tags);
+      return added.length - r.members.length;
+    }
+
+    for (final t in links.texts) {
+      await take(t);
+    }
+    final warps = <(int, PastedWarp)>[];
+    for (final w in links.linked) {
+      final at = await take(w.text);
+      if (at != null) warps.add((at, w));
+    }
+    for (final (_, w) in warps) {
+      if (!tags.contains(w.helper) && w.helperText != null) {
+        await take(w.helperText!);
+      }
+    }
+    if (added.isEmpty) return refusal;
     final before = _lists();
     entry._replaceList(folder.copyWith(members: [...folder.members, ...added]));
     entry.nodeCount = entry.list.nodes.length;
     await _persistAdded(before);
+    for (final (at, w) in warps) {
+      final helper = tags.indexOf(w.helper);
+      final now = entry.list;
+      if (now is! FolderServers) break;
+      final to = helper < 0
+          ? null
+          : folderMemberAddress(now, folder.members.length + helper);
+      if (to == null) {
+        _lastRemovedLinks = [
+          ..._lastRemovedLinks,
+          (tag: tags[at], field: 'handshake_detour', target: w.helper),
+        ];
+      } else {
+        await setMemberHandshakeDetour(
+            _entries.indexOf(entry), folder.members.length + at, to);
+      }
+    }
     notifyListeners();
     AppLog.I.info('Folder "${folder.name}": +${added.length} servers');
     return null;
@@ -1607,6 +1681,33 @@ mixin _FolderOpsMixin on ChangeNotifier {
     return null;
   }
 
+  /// Официальный формат WARP: выбор человека для сервера [index] или члена
+  /// папки [memberIndex]; `null` возвращает умолчание приложения. Возвращает
+  /// null при успехе.
+  Future<UiMsg?> setWarpProfile(int index, int? memberIndex, bool? on) async {
+    if (index < 0 || index >= _entries.length) {
+      return const ErrMsg(ErrKey.serverNotFound);
+    }
+    final entry = _entries[index];
+    switch (entry.list) {
+      case final UserServer server:
+        entry._replaceList(server.copyWith(warpProfile: () => on));
+      case final FolderServers folder
+          when memberIndex != null &&
+              memberIndex >= 0 &&
+              memberIndex < folder.members.length:
+        final members = [...folder.members];
+        members[memberIndex] =
+            members[memberIndex].copyWith(warpProfile: () => on);
+        entry._replaceList(folder.copyWith(members: members));
+      default:
+        return const ErrMsg(ErrKey.serverNotFound);
+    }
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
   /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
   /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
@@ -1902,6 +2003,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                 enabled: server.enabled,
                 detour: personalDetour,
                 handshakeDetour: server.handshakeDetour,
+                warpProfile: server.warpProfile,
                 // §578/§656 — поля записи едут с узлом.
                 skipTailscalePresets: server.skipTailscalePresets,
                 allowLocal: server.allowLocal,
@@ -1922,6 +2024,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                   enabled: server.enabled,
                   detour: personalDetour,
                   handshakeDetour: server.handshakeDetour,
+                  warpProfile: server.warpProfile,
                   // §578/§656 — поля записи едут с узлами.
                   skipTailscalePresets: server.skipTailscalePresets,
                   allowLocal: server.allowLocal,

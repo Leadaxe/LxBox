@@ -17,7 +17,6 @@ class ProjectLinks {
       'https://github.com/Leadaxe/LxBox/releases/latest';
   static const core = 'https://github.com/Leadaxe/sing-box-lx';
   static const launcher = 'https://github.com/Leadaxe/singbox-launcher';
-  static const singboxUpstream = 'https://github.com/SagerNet/sing-box';
   static const telegram = 'https://t.me/singbox_launcher/4317';
   static const donate = 'https://t.me/singbox_launcher/340/3621';
   static const issues = 'https://github.com/Leadaxe/LxBox/issues';

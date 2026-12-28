@@ -1,12 +1,18 @@
+import '../../../controllers/subscription_controller.dart'
+    show SubscriptionEntry;
 import '../../../models/codec/auto_group_record.dart'
     show autoSelectParamsFromStrategy, autoSelectParamsToStrategy;
 import '../../../models/codec/link_group_record.dart';
+import '../../../models/codec/source_replace_record.dart'
+    show directionAutoToRecord;
 import '../../../models/direction.dart' show Direction, deleteReplacementTags;
 import '../../../models/link_group.dart';
 import '../../../models/server_list.dart';
 import '../../../config/consts.dart' show kBlockOutboundTag;
 import '../../builder/node_link_pool.dart';
+import '../../contract/group_genus.dart';
 import '../../link_groups/link_group_graph.dart';
+import '../../rule_target_servers.dart' show RuleTargetServer, replaceTargets;
 import '../../safe_regex.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
@@ -23,6 +29,8 @@ import '_shared.dart';
 ///
 /// Routes:
 /// - `GET    /groups`        → список
+/// - источник, заменённый группой, в списке с полем `replaces`; PATCH и
+///   DELETE по нему — 409 с путём правки
 /// - `POST   /groups`        → создать; `{tag?, enabled?, members?, strategy?}`
 /// - `GET    /groups/{tag}`  → одна
 /// - `PATCH  /groups/{tag}`  → subset тех же полей; `tag` переименовывает,
@@ -39,9 +47,13 @@ Future<DebugResponse> _route(DebugRequest req, DebugContext ctx) async {
   return switch ((req.method, s.length)) {
     ('GET', 1) => JsonResponse([
         for (final g in await SettingsStorage.getLinkGroups()) serializeGroup(g),
+        for (final (r, l) in await _replaced(ctx)) _serializeReplaced(r, l),
       ]),
     ('POST', 1) => _create(req, ctx),
-    ('GET', 2) => JsonResponse(serializeGroup(await _group(s[1]))),
+    ('GET', 2) => switch (await _replacedBy(s[1], ctx)) {
+        (final r, final l) => JsonResponse(_serializeReplaced(r, l)),
+        null => JsonResponse(serializeGroup(await _group(s[1]))),
+      },
     ('PATCH', 2) => _update(s[1], req, ctx),
     ('DELETE', 2) => _delete(s[1], req, ctx),
     (_, 1 || 2) =>
@@ -62,6 +74,77 @@ Map<String, Object?> serializeGroup(LinkGroup g) => {
 
 const _fields = {'tag', 'enabled', 'members', 'strategy'};
 
+/// 790 (27.12.2026) — папки и подписки, заменённые группой: для правил и DNS
+/// они такие же цели, как группы корня. Читаются здесь, правятся полем
+/// `replace` источника.
+Future<List<(RuleTargetServer, ServerList)>> _replaced(DebugContext ctx) async {
+  final lists = [
+    for (final e in ctx.sub?.entries ?? const <SubscriptionEntry>[]) e.list,
+  ];
+  if (!lists.any((l) => l.replace != null)) return const [];
+  final targets = replaceTargets(lists,
+      groups: await SettingsStorage.getLinkGroups(),
+      directions: await SettingsStorage.getDirections());
+  return [
+    for (final t in targets) (t, lists.firstWhere((l) => l.id == t.folderId)),
+  ];
+}
+
+Future<(RuleTargetServer, ServerList)?> _replacedBy(
+        String tag, DebugContext ctx) async =>
+    (await _replaced(ctx)).where((x) => x.$1.tag == tag).firstOrNull;
+
+Map<String, Object?> _serializeReplaced(RuleTargetServer t, ServerList l) {
+  final r = l.replace!;
+  return {
+    'tag': t.tag,
+    'enabled': true,
+    'group_type': r.hasSelector ? GroupGenus.manual : GroupGenus.auto,
+    'replaces': {
+      'folder_id': l.id,
+      'kind': _kindOf(l),
+      'name': t.folderName,
+      'mode': r.mode.name,
+    },
+    'members': [
+      {'type': _kindOf(l), 'folder_id': l.id},
+    ],
+    'members_count': t.count,
+    if (r.hasAuto) 'strategy': directionAutoToRecord(r.autoOrDefault),
+  };
+}
+
+String _kindOf(ServerList l) =>
+    l is SubscriptionServers ? 'subscription' : 'folder';
+
+/// Правка группы, которой заменён источник, — в самом источнике.
+Future<void> _refuseReplaced(String tag, DebugContext ctx) async {
+  if (await _replacedBy(tag, ctx) case (final t, final l)) {
+    throw Conflict('"$tag" is the ${_kindOf(l)} "${t.folderName}" replaced '
+        'with a group; change it with PATCH /subs/${l.id} {"replace": '
+        '{"mode"?, "tag"?, "auto"?}}, null = its servers again');
+  }
+}
+
+/// Новая группа из всех серверов источника, который уже заменён группой, —
+/// вторая такая же: заметка называет готовую (не отказ, паритет с лаунчером).
+Future<String?> _twinNote(LinkGroup g, DebugContext ctx) async {
+  final ids = {for (final m in g.members) m.link.folderId};
+  if (ids.length != 1 || g.members.any((m) => m.hasFilter)) return null;
+  for (final (t, l) in await _replaced(ctx)) {
+    if (l.id != ids.single) continue;
+    if (!g.members.any((m) => m.type.isContainer) &&
+        g.members.length < t.count) {
+      return null;
+    }
+    return 'The servers of the ${_kindOf(l)} "${t.folderName}" already are '
+        'one group, "${t.tag}" (mode ${l.replace!.mode.name}): it works as '
+        '"outbound" of a rule and "detour" of a DNS server, a second group is '
+        'not needed. Its settings: PATCH /subs/${l.id} {"replace": {...}}';
+  }
+  return null;
+}
+
 Future<LinkGroup> _group(String tag) async =>
     (await SettingsStorage.getLinkGroups())
         .where((g) => g.tag == tag)
@@ -78,12 +161,16 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   } on StateError catch (e) {
     throw Conflict(e.message);
   }
+  final note = await _twinNote(saved, ctx);
   final extras = await maybeRebuild(req, ctx);
-  return JsonResponse({...serializeGroup(saved), ...extras}, status: 201);
+  return JsonResponse(
+      {...serializeGroup(saved), 'note': ?note, ...extras},
+      status: 201);
 }
 
 Future<DebugResponse> _update(
     String tag, DebugRequest req, DebugContext ctx) async {
+  await _refuseReplaced(tag, ctx);
   final was = await _group(tag);
   final body = strictBody(req, _fields,
       ignored: kRebuildReplyFields, shown: [serializeGroup(was)]);
@@ -106,6 +193,7 @@ Future<DebugResponse> _update(
 
 Future<DebugResponse> _delete(
     String tag, DebugRequest req, DebugContext ctx) async {
+  await _refuseReplaced(tag, ctx);
   await _group(tag);
   final target = req.q('target') ?? 'vpn-1';
   final allowed =

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 
+import '../vpn/box_vpn_client.dart';
 import 'app_log.dart';
 import 'l10n/locale_controller.dart';
 import 'settings_storage.dart';
@@ -79,7 +80,7 @@ class DonateMethod {
   }
 }
 
-/// Способы для всех и те, что добавляются при русском интерфейсе.
+/// Способы для всех и те, что добавляются тем, кто читает по-русски.
 typedef _Methods = ({List<DonateMethod> all, List<DonateMethod> ru});
 
 class DonateMethods {
@@ -101,14 +102,27 @@ class DonateMethods {
 
   _Methods? _cache;
 
-  /// Порядок как в файле; при русском интерфейсе первыми идут рублёвые способы
-  /// (`methods_ru`, решение владельца 24.12.2026). Решает только язык, страну
-  /// приложение не определяет. Повторный вызов отдаёт кэш процесса.
+  /// Языки телефона для тестов.
+  @visibleForTesting
+  Future<List<String>> Function()? phoneLanguagesForTesting;
+
+  /// Порядок как в файле; первыми идут рублёвые способы (`methods_ru`, решения
+  /// владельца 24 и 27.12.2026), если приложение на русском или русский есть
+  /// среди языков телефона. Страну приложение не определяет. Повторный вызов
+  /// отдаёт кэш процесса.
   Future<List<DonateMethod>> load() async {
     final m = await _load();
-    return LocaleController.I.effectiveTag == 'ru'
-        ? [...m.ru, ...m.all]
-        : m.all;
+    return await _russian() ? [...m.ru, ...m.all] : m.all;
+  }
+
+  Future<bool> _russian() async {
+    if (LocaleController.I.effectiveTag == 'ru') return true;
+    try {
+      final read = phoneLanguagesForTesting ?? BoxVpnClient().getPhoneLanguages;
+      return (await read()).contains('ru');
+    } catch (_) {
+      return false; // канал не ответил: решает язык приложения
+    }
   }
 
   Future<_Methods> _load() async {

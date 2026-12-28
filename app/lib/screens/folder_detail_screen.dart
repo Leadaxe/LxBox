@@ -876,10 +876,9 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _clearFolder();
       return;
     }
-    final target = choice == 'keep'
-        ? 'vpn-1'
-        : await confirmFolderTargets(
-            context, widget.controller, widget.entry);
+    final target = await confirmFolderTargets(
+        context, widget.controller, widget.entry,
+        keepServers: choice == 'keep');
     if (target == null || !mounted) return;
     final at = _index;
     if (at < 0) return;
@@ -1906,9 +1905,12 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       // §568 / задача 570 — занятые имена для редактора свёртки.
       otherSources: [for (final e in widget.controller.entries) e.list],
       onReplaceChanged: (r) async {
-        final done = widget.controller.setSourceReplace(widget.entry, r);
-        setState(() {}); // значение уже в записи, до первого await
-        await done;
+        final to = r == null && widget.entry.replace != null
+            ? await confirmReplaceOff(context, widget.controller, widget.entry)
+            : 'vpn-1';
+        if (to == null || !mounted) return;
+        await widget.controller.setSourceReplace(widget.entry, r, to: to);
+        if (mounted) setState(() {});
       },
       // §393 A6 — каскад на regex-фильтры Направлений (см. подписку).
       onTagPrefixCommitted: (_) => unawaited(_commitTagPrefix()),

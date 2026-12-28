@@ -555,7 +555,8 @@ BackupServerMerge mergeBackupServers(
         final flags = srv.detourPolicy
             ?.copyWith(overrideDetour: local.detourPolicy.overrideDetour);
         final side = (flags != null && flags != local.detourPolicy) ||
-            (srv.tagPrefix != null && srv.tagPrefix != local.tagPrefix);
+            (srv.tagPrefix != null && srv.tagPrefix != local.tagPrefix) ||
+            (srv.warpProfile != null && srv.warpProfile != local.warpProfile);
         // §578/§656 — поля записи: `true` из файла, своё не сбрасывается.
         final rec = srv.flagsOver(
           skip: local.skipTailscalePresets,
@@ -570,6 +571,7 @@ BackupServerMerge mergeBackupServers(
           merged[hit] = local.copyWith(
             detourPolicy: flags,
             tagPrefix: srv.tagPrefix,
+            warpProfile: () => srv.warpProfile ?? local.warpProfile,
             skipTailscalePresets: rec?.skip,
             allowLocal: rec?.local,
             allowLan: rec?.lan,
@@ -606,6 +608,7 @@ BackupServerMerge mergeBackupServers(
         disableTaildropCommands: srv.disableTaildropCommands,
         disableTaildropAutosave: srv.disableTaildropAutosave,
         stateDirId: stateDirs.adopt(srv.stateDirId),
+        warpProfile: srv.warpProfile,
       ));
       pendingLinks.add((
         at: merged.length - 1,
@@ -1125,16 +1128,18 @@ int _mergeFolderMember(
       commandsOff: own.disableTaildropCommands,
       autosaveOff: own.disableTaildropAutosave,
     );
-    if (rec == null) return 0;
+    final profile = srv.warpProfile ?? own.warpProfile;
+    if (rec == null && profile == own.warpProfile) return 0;
     final members = folder.members.toList();
     members[hit] = own.copyWith(
-      skipTailscalePresets: rec.skip,
-      allowLocal: rec.local,
-      allowLan: rec.lan,
-      allowGateway: rec.gateway,
-      ownRoutes: rec.ownRoutes,
-      disableTaildropCommands: rec.commandsOff,
-      disableTaildropAutosave: rec.autosaveOff,
+      skipTailscalePresets: rec?.skip,
+      allowLocal: rec?.local,
+      allowLan: rec?.lan,
+      allowGateway: rec?.gateway,
+      ownRoutes: rec?.ownRoutes,
+      disableTaildropCommands: rec?.commandsOff,
+      disableTaildropAutosave: rec?.autosaveOff,
+      warpProfile: () => profile,
     );
     merged[folderAt] = folder.copyWith(members: members);
     return 1;
@@ -1156,6 +1161,7 @@ int _mergeFolderMember(
     disableTaildropCommands: srv.disableTaildropCommands,
     disableTaildropAutosave: srv.disableTaildropAutosave,
     stateDirId: stateDirs?.adopt(srv.stateDirId) ?? srv.stateDirId,
+    warpProfile: srv.warpProfile,
     tls: srv.tls ?? TlsPolicy.none, // §636
   );
   if (srv.name.isNotEmpty) {

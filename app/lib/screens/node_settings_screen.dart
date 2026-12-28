@@ -53,6 +53,7 @@ import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
 import '../services/warp/masque_sni.dart';
+import '../services/warp/warp_profile.dart';
 import '../services/warp/warp_endpoint_picker.dart';
 import '../widgets/masque_sni_field.dart';
 import '../services/wireguard/masquerade_source.dart';
@@ -61,8 +62,10 @@ import '../widgets/masquerade_fields.dart';
 import '../widgets/template_var_list.dart' show SettingsIsland;
 import '../widgets/tls_policy_tiles.dart';
 import '../widgets/auto_group_form.dart';
+import 'lazy_persist_mixin.dart' show tellRecordGone;
 import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
+import 'node_settings/own_record.dart';
 import 'subscription_detail_screen/widgets/node_notifications_view.dart';
 import 'subscriptions_screen/entry_warnings.dart';
 import 'target_delete_confirm.dart';
@@ -117,6 +120,14 @@ class NodeSettingsScreen extends StatefulWidget {
 
 class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     with SingleTickerProviderStateMixin {
+  /// Своя запись: номер в списке меняется и мимо экрана.
+  late final OwnRecord _record =
+      OwnRecord(widget.subController, widget.entry, widget.memberIndex);
+
+  /// Записанное, с которым экран показан: от него считаются правки человека.
+  Object? _shownState;
+  String _shownRaw = '';
+
   late TextEditingController _tagCtrl;
   late TextEditingController _jsonCtrl;
 
@@ -217,7 +228,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     _sourceCtrl = TextEditingController();
     // §581 — у узла Tailscale вкладка Network перед Diagnostics.
     final first = _member?.node ??
-        (widget.entry.list.nodes.isEmpty ? null : widget.entry.list.nodes.first);
+        (_record.entry.list.nodes.isEmpty ? null : _record.entry.list.nodes.first);
     _isTailscale = first is TailscaleSpec;
     // §686 п. 9 — у WireGuard/AmneziaWG вкладка INI после JSON.
     _isWireguard = first is WireguardSpec;
@@ -232,11 +243,64 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       initial = count - 1;
     }
     _tabs = TabController(length: count, vsync: this, initialIndex: initial);
+    widget.subController.addListener(_onSourcesChanged);
     unawaited(_load());
+  }
+
+  /// Экран закрывается: записи больше нет.
+  bool _leaving = false;
+
+  /// Список сменился, возможно мимо экрана (AI-чат, Debug API): экран
+  /// перечитывает запись, поле с правкой человека остаётся как есть.
+  void _onSourcesChanged() {
+    // notifyListeners может прийти во время build.
+    scheduleMicrotask(() {
+      if (!mounted || _leaving) return;
+      final now = _record.state;
+      if (now == null || _record.index < 0) return _leaveDeleted();
+      if (identical(now, _shownState)) return;
+      if (_saving || !_ready) return setState(() {});
+      _reloadKeepingEdits();
+    });
+  }
+
+  void _reloadKeepingEdits() {
+    final tag = _tagCtrl.text != _originalTag ? _tagCtrl.value : null;
+    final source = _sourceCtrl.text != _shownRaw ? _sourceCtrl.value : null;
+    final nodeTags = {
+      for (var i = 0; i < _nodeTagCtrls.length; i++)
+        if (_nodeTagCtrls[i].text != _recordNodes[i + 1].node.tag)
+          _recordNodes[i + 1].node.tag: _nodeTagCtrls[i].value,
+    };
+    // Поля меняются до первого ожидания внутри.
+    unawaited(_load());
+    if (tag != null) _tagCtrl.value = tag;
+    if (source != null) _sourceCtrl.value = source;
+    for (final c in _nodeTagCtrls) {
+      if (nodeTags[c.text] case final v?) c.value = v;
+    }
+  }
+
+  /// Как у экрана удалённой папки; несохранённая правка пропала — сказать.
+  void _leaveDeleted() {
+    _leaving = true;
+    if (_dirty) tellRecordGone(context, _originalTag);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isActive) return;
+      if (route.isCurrent) {
+        Navigator.pop(context);
+      } else {
+        Navigator.of(context).removeRoute(route);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   @override
   void dispose() {
+    widget.subController.removeListener(_onSourcesChanged);
     _tagCtrl.dispose();
     _jsonCtrl.dispose();
     _sourceCtrl.dispose();
@@ -258,7 +322,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
       return member.raw;
     }
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return list is UserServer ? list.rawBody : '';
   }
 
@@ -266,7 +330,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   SourceDialect get _containerDialect {
     final member = _member;
     if (member != null) return member.dialect;
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return list is UserServer ? list.dialect : SourceDialect.uri;
   }
 
@@ -275,14 +339,14 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// папки — по индексу члена, у одиночного сервера — его узел (индекс 0).
   /// Сохранённое состояние источника, а не несохранённая правка экрана.
   ProbeDetourRoute _probeDetourRoute() => probeDetourPlanOf(
-        widget.entry.list,
+        _record.entry.list,
         [for (final e in widget.subController.entries) e.list],
-      ).at(widget.memberIndex ?? 0);
+      ).at(_record.memberIndex ?? 0);
 
   FolderMember? get _member {
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     if (mi == null) return null;
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     if (list is! FolderServers) return null;
     if (mi < 0 || mi >= list.members.length) return null;
     return list.members[mi];
@@ -316,6 +380,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       'https': 'HTTPS',
       'wireguard': 'WireGuard',
       'masque': 'MASQUE',
+      'masque-client': 'MASQUE',
       'tailscale': 'Tailscale',
       'openconnect': 'OpenConnect',
       'openvpn-client': 'OpenVPN',
@@ -331,7 +396,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   }
 
   String get _folderId {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return list is FolderServers ? list.id : '';
   }
 
@@ -362,10 +427,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   void _showUnreadable() {
     final member = _member;
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     _node = null;
     _recordNodes = const [];
-    _sourceCtrl.text = _containerRaw;
+    _shownState = _record.state;
+    _sourceCtrl.text = _shownRaw = _containerRaw;
     _dialect = _containerDialect;
     _originalTag = unreadableName(
         member?.nameHint ?? (list is UserServer ? list.nameHint : ''),
@@ -385,18 +451,18 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       if (n == null) return false;
       node = n;
     } else {
-      final nodes = widget.entry.list.nodes;
+      final nodes = _record.entry.list.nodes;
       if (nodes.isEmpty) return false;
       node = nodes.first;
     }
 
     _node = node; // §392 — источник probe-ветки диагностики
     final emittedTag =
-        TagResolver.displayTag(widget.entry.list.tagPrefix, node.tag);
+        TagResolver.displayTag(_record.entry.list.tagPrefix, node.tag);
     // Задача 791 ч. 4 — пометки своей записи (член папки / одиночный
     // сервер), не первого владельца тега: при одном теге у корня и у члена
     // папки иначе экран показал бы пометки чужой записи.
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     final List<StoredWarning>? stored = member != null
         ? member.warnings
         : list is UserServer
@@ -443,7 +509,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // модели. §722 — гейт тот же, что у сборки (`verbatimBodyOf`): вид
     // записи, не нюх текста; у Xray вкладка показывает sing-box-тело модели.
     final raw = _containerRaw;
-    _sourceCtrl.text = raw;
+    _shownState = _record.state;
+    _shownRaw = raw;
+    if (_sourceCtrl.text != raw) _sourceCtrl.text = raw; // курсор на месте
     _dialect = _containerDialect;
     Object? bodyOf(NodeSpec n) {
       if (_dialect != SourceDialect.singbox ||
@@ -462,7 +530,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // §722 D — узлы записи: владелец и звенья его цепочки (у одиночного —
     // и прочие корни источника). Поля Tag не-владельцев — свои.
     _recordNodes = recordNodesOf(
-        member != null ? [node] : widget.entry.list.nodes);
+        member != null ? [node] : _record.entry.list.nodes);
     for (final c in _nodeTagCtrls) {
       c.dispose();
     }
@@ -486,7 +554,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ? wireguardIniOf(Map<String, dynamic>.from(preview))
         : null;
     _autoLastGroup = null;
-    _tagCtrl.text = _originalTag;
+    if (_tagCtrl.text != _originalTag) _tagCtrl.text = _originalTag;
     // Вкладки видны сразу; остальное ниже дочитывается из хранилища.
     _ready = true;
 
@@ -494,7 +562,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // личный `member.detour` (применяются builder'ом в server_list_build).
     // Раньше писали в JSON node.detour, но parseSingboxEntry это поле не
     // восстанавливает — терялось при save.
-    _detour = member != null ? member.detour : widget.entry.overrideDetour;
+    _detour = member != null ? member.detour : _record.entry.overrideDetour;
     _handshake = _storedHandshake();
 
     // §248 — Направления для подписи «⚙ <label>» сохранённого Направления detour
@@ -503,11 +571,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     _linkGroups = await SettingsStorage.getLinkGroups();
     _chains = await SettingsStorage.getChains();
     _handshakeMissing = await _helperMissing();
+    // Запись уже перечитана заново: дальше — признаки прежнего узла.
+    if (!identical(_node, node)) return true;
 
     // §656 — блок входящих из туннеля: своя запись и тип endpoint'а.
     final nodeBody = node.emit(TemplateVars.empty).map;
     _tunnelIngressVisible = tunnelIngressTogglesVisible(
-      list: widget.entry.list,
+      list: _record.entry.list,
       isMember: member != null,
       nodeBody: nodeBody,
     );
@@ -518,7 +588,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     try {
       final template = await TemplateLoader.load();
       _skipPresetsVisible = skipTailscalePresetsToggleVisible(
-        list: widget.entry.list,
+        list: _record.entry.list,
         isMember: member != null,
         nodeTag: node.tag,
         nodeBody: nodeBody,
@@ -546,7 +616,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   /// §239 — открыть единый пикер цели detour.
   Future<void> _pickDetour() async {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     final member = _member;
     // §248 — свежий список Направлений (мог измениться, пока экран открыт).
     _directions = await SettingsStorage.getDirections();
@@ -574,7 +644,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   }
 
   NodeLink _storedHandshake() {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return _member?.handshakeDetour ??
         (list is UserServer ? list.handshakeDetour : NodeLink.none);
   }
@@ -600,7 +670,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   /// Выбор помощника WARP: список тот же, что у detour, запись — сразу.
   Future<void> _pickHandshake() async {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     final member = _member;
     _directions = await SettingsStorage.getDirections();
     _linkGroups = await SettingsStorage.getLinkGroups();
@@ -623,12 +693,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       noneLabel: getLocalText.s("None"),
     );
     if (target == null || !mounted) return;
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     final err = mi != null
         ? await widget.subController
-            .setMemberHandshakeDetour(widget.index, mi, target.link)
+            .setMemberHandshakeDetour(_record.index, mi, target.link)
         : await widget.subController
-            .setServerHandshakeDetour(widget.index, target.link);
+            .setServerHandshakeDetour(_record.index, target.link);
     if (!mounted) return;
     if (err != null) _snack(err.render());
     _handshake = _storedHandshake();
@@ -639,7 +709,43 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
       .subController
-      .setHandshakeWarmup(widget.index, widget.memberIndex, on));
+      .setHandshakeWarmup(_record.index, _record.memberIndex, on));
+
+  /// Поле записи: пишется сразу, несохранённый текст узла не трогает.
+  Future<void> _setWarpProfile(bool on) async {
+    final err = await widget.subController
+        .setWarpProfile(_record.index, _record.memberIndex, on);
+    if (!mounted) return;
+    if (err != null) return _snack(err.render());
+    setState(() {});
+  }
+
+  Widget _warpProfileTile(WireguardSpec wg) {
+    final block =
+        warpProfileBlockOf(wg, coreVersion: CoreVersionCache.known);
+    return SwitchListTile(
+      key: const ValueKey('warp-profile'),
+      secondary: const Icon(Icons.cloud_outlined, size: 20),
+      title: Text(getLocalText.s("Official WARP format")),
+      subtitle: Text(switch (block) {
+        null => getLocalText.s(
+            "Connects the way the Cloudflare app does. If WARP does not connect, turn this off."),
+        WarpProfileBlock.headers => getLocalText.s(
+            "Not available: the server has AmneziaWG headers (S1–S4, H1–H4) that WARP does not understand."),
+        WarpProfileBlock.core => getLocalText.s(
+            "Not available: needs VPN core %s or newer.", kWarpProfileMinCore),
+      }),
+      value: block == null && warpProfileOf(wg, _warpProfile),
+      onChanged:
+          block != null ? null : (v) => unawaited(_setWarpProfile(v)),
+    );
+  }
+
+  bool? get _warpProfile {
+    final list = _record.entry.list;
+    return _member?.warpProfile ??
+        (list is UserServer ? list.warpProfile : null);
+  }
 
   Future<void> _pickSni(String current) async {
     if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
@@ -652,7 +758,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     );
     if (picked == null || picked == current || !mounted) return;
     await _editNode(() => widget.subController
-        .setMasqueSni(widget.index, widget.memberIndex, picked));
+        .setMasqueSni(_record.index, _record.memberIndex, picked));
   }
 
   /// Правка текста узла с этого экрана: пишется сразу, экран перечитывается.
@@ -693,8 +799,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   /// Ссылка на сам узел: член папки — пара, одиночный — финальная форма.
   List<NodeLink> _detourHolder() {
-    final list = widget.entry.list;
-    final mi = widget.memberIndex;
+    final list = _record.entry.list;
+    final mi = _record.memberIndex;
     if (mi != null && list is FolderServers) {
       return [?folderMemberAddress(list, mi)];
     }
@@ -703,12 +809,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   }
 
   String _detourDisplayPlain(NodeLink stored) {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return detourLinkDisplay(
       stored,
       directions: _directions,
       controller: widget.subController,
-      folder: (widget.memberIndex != null && list is FolderServers)
+      folder: (_record.memberIndex != null && list is FolderServers)
           ? list
           : null,
     );
@@ -730,19 +836,19 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         break;
       }
     }
-    tag ??= TagResolver.displayTag(widget.entry.list.tagPrefix, node.tag);
+    tag ??= TagResolver.displayTag(_record.entry.list.tagPrefix, node.tag);
     return byTag[tag] ?? const [];
   }
 
   /// §252 — полная цепочка хопов от цели detour вглубь (её собственный
   /// detour → …), по ходу пакета. Для превью «Phone → … → node → Internet».
   String _detourPath() {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return detourPathHops(
       _detour,
       controller: widget.subController,
       directions: _directions,
-      folder: (widget.memberIndex != null && list is FolderServers)
+      folder: (_record.memberIndex != null && list is FolderServers)
           ? list
           : null,
     ).join(' → ');
@@ -751,10 +857,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §237 — единая точка записи detour: член папки → setMemberDetour,
   /// одиночный → overrideDetour + persistSources.
   Future<void> _persistDetour(NodeLink value) async {
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     if (mi != null) {
       final err =
-          await widget.subController.setMemberDetour(widget.index, mi, value);
+          await widget.subController.setMemberDetour(_record.index, mi, value);
       if (err != null && mounted) {
         // §239 — отклонено (цикл/self): откатываем локальный выбор.
         setState(() => _detour = _member?.detour ?? NodeLink.none);
@@ -765,7 +871,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     }
     // Главное Направление не должно остаться без серверов: отказ — тем же
     // SnackBar'ом, что у отказа члена папки выше, выбор откатывается.
-    final entry = widget.entry;
+    final entry = _record.entry;
     final err = await widget.subController.mainDirectionDetourCheck(
         entry.withDetourPolicy(
             entry.detourPolicy.copyWith(overrideDetour: value)),
@@ -860,7 +966,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Отказ — сообщение, запись и текст в редакторе не меняются.
   Future<bool> _saveAutoSource() async {
     final group = _autoGroup;
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     if (group == null || mi == null) return false;
     final parsed = parseAutoGroupSource(_sourceCtrl.text, _folderId, group);
     if (parsed is AutoGroupSourceRejected) {
@@ -869,7 +975,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     }
     final ready = parsed as AutoGroupSourceReady;
     final err = await widget.subController.updateAutoMemberAt(
-        widget.index, mi, ready.group,
+        _record.index, mi, ready.group,
         enabled: ready.enabled);
     if (!mounted) return err == null;
     if (err != null) {
@@ -979,17 +1085,17 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       SourceDialect? dialect,
       required String Function() savedMessage}) async {
     try {
-      final mi = widget.memberIndex;
       // §237 — член папки: транзакционная правка raw (битый → откат).
       // §603 — одиночный сервер так же: битый источник не пишется.
       // Имя занято другим сервером — окно со свободным именем; отмена
       // оставляет правку на экране.
       final (:saved, error: err) = await saveWithFreeName(
         context,
-        (name) => mi != null
-            ? widget.subController.updateMemberAt(widget.index, mi, raw,
+        (name) => _record.memberIndex != null
+            ? widget.subController.updateMemberAt(
+                _record.index, _record.memberIndex!, raw,
                 nameHint: name, dialect: dialect)
-            : widget.subController.updateConnectionAt(widget.index, [raw],
+            : widget.subController.updateConnectionAt(_record.index, [raw],
                 nameHint: name, dialect: dialect),
         nameHint: nameHint,
       );
@@ -1004,9 +1110,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         _snack(savedMessage());
         unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
           builder: (_) => NodeSettingsScreen(
-            entry: widget.entry,
-            index: widget.index,
-            memberIndex: widget.memberIndex,
+            entry: _record.entry,
+            index: _record.index,
+            memberIndex: _record.memberIndex,
             subController: widget.subController,
           ),
         )));
@@ -1134,7 +1240,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool get _dirty =>
       _ready &&
       (_tagCtrl.text != _originalTag ||
-          _sourceCtrl.text != _containerRaw ||
+          _sourceCtrl.text != _shownRaw ||
           _ovpnRowsError != null ||
           _relayTagsEdited);
 
@@ -1229,7 +1335,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   if (_isTailscale)
                     TailscaleNetworkTab(
                       liveTag: TagResolver.displayTag(
-                          widget.entry.list.tagPrefix, _originalTag),
+                          _record.entry.list.tagPrefix, _originalTag),
                       body: _node is TailscaleSpec
                           ? (_node as TailscaleSpec).body
                           : const {},
@@ -1247,7 +1353,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   if (_isOpenConnect)
                     OpenConnectStatusTab(
                       liveTag: TagResolver.displayTag(
-                          widget.entry.list.tagPrefix, _originalTag),
+                          _record.entry.list.tagPrefix, _originalTag),
                     ),
                   // §392/§501 — диагностика + уведомления узла.
                   NodeDiagnosticsTab(
@@ -1255,7 +1361,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                     // §730 — detour источника в прогоне без VPN.
                     probeDetour: _probeDetourRoute(),
                     liveTag: TagResolver.displayTag(
-                        widget.entry.list.tagPrefix, _originalTag),
+                        _record.entry.list.tagPrefix, _originalTag),
                     warnings: _notifications,
                     scrollToNotifications: widget.initialTab ==
                         NodeSettingsScreen.diagnosticsTabIndex,
@@ -1383,6 +1489,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                 "AmneziaWG 1.5 parameters: decoy packets before the WireGuard handshake."),
               theme),
           _buildMasqueradeSection(wg),
+          if (isWarpWireguard(wg)) ...[
+            const SizedBox(height: 16),
+            // l10n-exempt: product name
+            _sectionHeader('WARP',
+                getLocalText.s("Only for Cloudflare WARP servers."), theme),
+            _warpProfileTile(wg),
+          ],
         ],
         // §322 — у узла автовыбора detour'а нет: он не соединение, а правило
         // выбора среди членов. Блок не рисуем вовсе (не «серым»).
@@ -1496,21 +1609,21 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   TlsPolicy get _tls {
     final member = _member;
     if (member != null) return member.tls;
-    return widget.entry.tls;
+    return _record.entry.tls;
   }
 
   /// §636 — узел идёт через detour (личный или папочный): флаги TLS ему не
   /// пишутся (только first-hop), секция об этом говорит.
   bool get _underDetour {
     if (_detour.isNotEmpty) return true;
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     if (_member == null || list is! FolderServers) return false;
     final p = list.detourPolicy;
     return p.useDetourServers && p.overrideDetour.isNotEmpty;
   }
 
   List<Widget> _buildTlsSection(ThemeData theme) {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     final folder = _member != null && list is FolderServers ? list : null;
     return [
       // §737 — без распознанного detour подзаголовок сам говорит, что под
@@ -1544,11 +1657,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §636 — запись сразу, как у detour: член папки → setMemberTls,
   /// одиночный → `entry.tls` + persistSources.
   Future<void> _persistTls(TlsPolicy value) async {
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     if (mi != null) {
       // Синхронная часть заменяет член до записи на диск — экран
       // перерисовывается сразу, не дожидаясь IO.
-      final pending = widget.subController.setMemberTls(widget.index, mi, value);
+      final pending = widget.subController.setMemberTls(_record.index, mi, value);
       setState(() {});
       final err = await pending;
       if (err != null && mounted) {
@@ -1558,7 +1671,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
       return;
     }
-    setState(() => widget.entry.tls = value);
+    setState(() => _record.entry.tls = value);
     await widget.subController.persistSources();
   }
 
@@ -1567,7 +1680,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool _recordFlag(NodeRecordFlag flag) {
     final member = _member;
     if (member != null) return flag.ofMember(member);
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     return list is UserServer && flag.ofServer(list);
   }
 
@@ -1659,7 +1772,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// что прочие поля записи. `true` — записано.
   Future<bool> _saveTaildropFlag(NodeRecordFlag flag, bool value) async {
     final err = await widget.subController
-        .setNodeRecordFlag(widget.index, widget.memberIndex, flag, value);
+        .setNodeRecordFlag(_record.index, _record.memberIndex, flag, value);
     if (!mounted) return err == null;
     if (err != null) {
       ScaffoldMessenger.of(context)
@@ -1670,7 +1783,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   Future<void> _setRecordFlag(NodeRecordFlag flag, bool value) async {
     final err = await widget.subController
-        .setNodeRecordFlag(widget.index, widget.memberIndex, flag, value);
+        .setNodeRecordFlag(_record.index, _record.memberIndex, flag, value);
     if (!mounted) return;
     if (err != null) {
       ScaffoldMessenger.of(context)
@@ -1685,7 +1798,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// формы; текст не объект — форма неактивна. Сохранение — Save экрана.
   /// Info, Masquerade, Detour и TLS у группы нет.
   Widget _buildAutoGroupSettingsTab(ThemeData theme) {
-    final list = widget.entry.list;
+    final list = _record.entry.list;
     final candidates = list is FolderServers
         ? autoPoolCandidates(list)
         : const <AutoPoolCandidate>[];
@@ -1870,12 +1983,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Удаление — теми же вопросами, что в списке Servers и в папке.
   Future<void> _deleteUnreadable() async {
     final c = widget.subController;
-    final mi = widget.memberIndex;
+    final mi = _record.memberIndex;
     final String? target;
     if (mi == null) {
-      target = await confirmSourceDelete(context, c, widget.entry);
+      target = await confirmSourceDelete(context, c, _record.entry);
     } else {
-      final tags = await c.serverTargetTagsAt(widget.index, members: {mi});
+      final tags = await c.serverTargetTagsAt(_record.index, members: {mi});
       if (!mounted) return;
       final message = getLocalText.s(
           "Remove \"%s\" from this folder?",
@@ -1891,11 +2004,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       );
     }
     if (target == null || !mounted) return;
-    final index = c.entries.indexOf(widget.entry);
+    final index = _record.index;
+    final at = _record.memberIndex;
     if (index < 0) return;
-    await (mi == null
+    _leaving = true;
+    await (at == null
         ? c.removeAt(index, to: target)
-        : c.removeMemberAt(index, mi, to: target));
+        : c.removeMemberAt(index, at, to: target));
     if (mounted) Navigator.pop(context);
   }
 

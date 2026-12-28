@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import '../routing_screen_helpers.dart';
 import '../../../config/consts.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/outbound_picker.dart';
 
-/// ListTile с дропдауном "Default traffic" (route.final) в хвосте таба Rules
+/// ListTile с полем выбора "Default traffic" (route.final) в хвосте таба Rules
 /// (§676; до того жил на Directions).
 class RouteFinalTile extends StatelessWidget {
   const RouteFinalTile({
@@ -20,7 +21,6 @@ class RouteFinalTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     // Литерал из бэкапа показываем тем, куда его ведёт сборка.
     final shown = kRouteFinalLiterals[routeFinal] ?? routeFinal;
     return ListTile(
@@ -32,26 +32,15 @@ class RouteFinalTile extends StatelessWidget {
       ),
       trailing: SizedBox(
         width: 120,
-        child: DropdownButton<String>(
-          isExpanded: true,
-          isDense: true,
-          value: options.any((o) => o.tag == shown)
-              ? shown
-              : options.first.tag,
-          // §201 — danger-опция (block) красным, как reject в правилах.
-          items: options
-              .map((o) => DropdownMenuItem(
-                  value: o.tag,
-                  child: Text(o.label,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: o.danger ? cs.error : null,
-                      ))))
-              .toList(),
-          onChanged: (val) {
-            if (val == null) return;
-            onChanged(val);
-          },
+        child: OutboundPicker(
+          value: shown,
+          options: [
+            for (final o in options)
+              OutboundOption(value: o.tag, label: o.label, danger: o.danger),
+          ],
+          allowReject: false,
+          width: 120,
+          onChanged: onChanged,
         ),
       ),
     );

@@ -701,6 +701,17 @@ class BoxVpnClient {
     return r?.map((k, v) => MapEntry('$k', v));
   }
 
+  /// Языки из настроек телефона по порядку (`en`, `ru`), без языка, который
+  /// выбран в самом приложении. Пусто — канал не ответил.
+  Future<List<String>> getPhoneLanguages() async {
+    final r = await _invoke<List<dynamic>>(
+      _Methods.getPhoneLanguages,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: null,
+    );
+    return [for (final x in r ?? const []) '$x'];
+  }
+
   /// Сети телефона: адреса, маршруты по умолчанию, DNS. Пусто — канал не
   /// ответил.
   /// Разрешения Android, данные приложению (`PermissionFacts.kt`).

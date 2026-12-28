@@ -83,6 +83,7 @@ code — about the logic and the order in which to set things up.
   - [ByeDPI and other local proxies connect as an ordinary server](#byedpi-and-other-local-proxies-connect-as-an-ordinary-server)
   - [Double hop: the last server does not see your IP](#double-hop-the-last-server-does-not-see-your-ip)
   - [A service closed in your country goes through its own direction](#a-service-closed-in-your-country-goes-through-its-own-direction)
+  - [SIP calls through your own WireGuard need the same address in TUN](#sip-calls-through-your-own-wireguard-need-the-same-address-in-tun)
 - [Get WARP adds a server without a subscription](#get-warp-adds-a-server-without-a-subscription)
 - [A Tailscale node adds the phone to your Tailscale network](#a-tailscale-node-adds-the-phone-to-your-tailscale-network)
   - [Devices shows how the phone is connected to each device](#devices-shows-how-the-phone-is-connected-to-each-device)
@@ -860,6 +861,13 @@ subscription; manual selection lists them. Detour links of the source join
 the group's auto-selection only with Register detour in auto group on (see
 [Detour](#detour-is-set-on-a-server-subscription-or-folder)).
 
+A replaced folder or subscription can be the target of a rule and of a DNS
+server: in the picker window its row is the group, and the arrow shows the
+servers of the folder. When you turn the replacement on, the group joins the
+directions its servers were in, even if their filter does not match its name.
+When you turn it off or delete the source while rules use the group, the app
+asks where to move them.
+
 When you rename the group, directions, rules, DNS servers, detours and chains
 that use it follow the new name. If the new name is already taken, they keep
 the old one.
@@ -1271,7 +1279,8 @@ no destination IP to match.
 
 Fixed IP is the way to point a name at an address: `nas.home` → `192.168.1.10`,
 or a site → the address of a server you trust. The DNS tab lists such a rule in
-the From routing rules group; its ✕ returns Answer to Default.
+the From routing rules group. To remove the address, open the rule and set
+Answer to Default.
 
 **IP version** sets which addresses the rule's domains resolve to: Not set
 (default), IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6. IPv4 only and IPv6
@@ -1502,13 +1511,12 @@ The window has these sections:
   settings of a folder and of its members;
 - **Directions** — detour directions; the section appears when such
   directions exist;
-- **Replace groups** — subscriptions and folders replaced with a group by
-  Replace with a group, in any mode; the section appears when such groups
-  exist. The group of the source you are assigning the detour to is not
-  shown;
 - **Standalone servers** — standalone servers;
 - one collapsed row per other folder, with the folder name and the number of
-  its servers — tap it to see the servers of that folder. Disabled folders
+  its servers — tap it to see the servers of that folder. A folder or a
+  subscription replaced with a group (Replace with a group) is picked by its
+  own row; the arrow on the right shows the servers of the folder. The group
+  of the source you are assigning the detour to is not shown. Disabled folders
   and disabled servers are not listed.
 
 A server whose path would come back to the one you are setting up (for
@@ -1518,10 +1526,11 @@ server or move it to another folder, the detour follows it; if you delete
 it, the detour is cleared and the app tells you; if you disable it or its
 folder, the server connects without the detour until you enable it again.
 
-This window and every other window that picks a node from a list have a
-magnifier in the header: a hop chain position, an auto group member, the
-Servers row of a rule's or DNS server's target, and Through in the STUN [UDP]
-and Network Quality tabs of Diagnostics. The search matches the name and the
+The same window opens in the centre of the screen wherever you choose where
+traffic goes or through what: the target of a rule and of a DNS server, Default
+traffic, Direction on the home screen, a hop chain position, an auto group
+member, and Through in the STUN [UDP] and Network Quality tabs of Diagnostics.
+The search field is under the title. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.
 
@@ -1532,7 +1541,7 @@ section lists only enabled directions with Use as detour. To go out through
 such a server anyway, add it as a standalone server (Copy URI in its
 long-press menu, then add the link), or select it in a direction with Use as
 detour and pick that direction. To go out through a whole subscription,
-replace it with a group and pick the group in Replace groups.
+replace it with a group and pick its row.
 
 If some servers of a subscription or folder already go out through another
 server, its Settings tab shows the **Detour servers** block instead of one
@@ -1600,8 +1609,8 @@ a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 Whether the tunnel is open and through which server is shown while the VPN is on:
 long press the server on Home → **View details** → the **Tunnel** section. If WARP
 does not connect, the reason is there too; pick another jump server. If it is connected
-but sites do not open, switch **Warm up the direct path** under Handshake detour, then try another name in the
-**SNI** line;
+but sites do not open, try another name in the **SNI** line. **Warm up the direct path**
+under Handshake detour can stay on: if it does not help, WARP tries without it by itself;
 [the next steps](explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
 
 Why the country stays, what it costs in speed, how to check it and what the error texts
@@ -1802,7 +1811,7 @@ your server's address there to measure the path to it.
 The result is the largest whole packet that got an answer, for example
 `Path MTU 1340` and `Network drops packets above 1340`. Under it,
 **Recommended tunnel MTU**: set the node's MTU not above the WireGuard / AWG
-number (`Path MTU − 60`) or the MASQUE one (`Path MTU − 79`). `Nothing is
+number (`Path MTU − 60`) or the MASQUE one (`Path MTU − 82`). `Nothing is
 cut on the way` means the network passes full-size packets.
 `Target does not answer ping` means the target ignores ping or the network
 forbids bypassing the VPN — try another target. **Probes** lists every size
@@ -2192,7 +2201,7 @@ turned on here too, but the decision and the order of steps are described in
 
 | Option | What it does | Default |
 |---|---|---|
-| **IPv4 address** | The tunnel's IPv4 address in CIDR form | `172.16.0.1/30` |
+| **IPv4 address** | The tunnel's IPv4 address in CIDR form; for SIP through WireGuard see [the recipe](#sip-calls-through-your-own-wireguard-need-the-same-address-in-tun) | `172.16.0.1/30` |
 | **Enable IPv6** | Gives the tunnel an IPv6 address; see the IPv6 section | Off |
 | **IPv6 address** | The tunnel's IPv6 address; applies only when Enable IPv6 is on | `fdfe:dcba:9876::1/126` |
 | **Split default route** | Sends all traffic into the tunnel as two half-ranges per address family instead of one default route. The traffic is the same; the setting adds no routes of its own. | Off |
@@ -3360,6 +3369,48 @@ server in a country where they work; the rest keeps its usual route.
 If a page loads only in part, Statistics → Conns shows which hosts it opens:
 add the missing ones to the rule. A service can refuse a server's address
 even in the right country; then try a server of another provider.
+
+### SIP calls through your own WireGuard need the same address in TUN
+
+A SIP app (Linphone and others) works badly through your own WireGuard or
+AmneziaWG server: it does not register, incoming calls do not arrive, or sound
+goes one way. The server sees requests from the WireGuard address, but answers
+to another one, `172.16.0.1` by default.
+
+Apps on the phone see the address of the TUN interface; the core holds the
+WireGuard address. The core replaces the sender's address in packets, not the
+text inside them, and SIP writes its own address into that text. Active FTP and
+other protocols that send their address inside messages behave the same way.
+
+Give the tunnel the address the phone has in WireGuard:
+
+1. Find that address: the `Address` line in the `[Interface]` section
+   of the WireGuard config, for example `172.16.123.222/32`.
+2. VPN Settings → Core → TUN → **IPv4 address**: the same address with the mask
+   `/30`, here `172.16.123.222/30`. Leave Stack at `go`.
+3. If the last number plus one is divisible by 4 (`.223`, `.227`), use `/24`
+   instead of `/30`. The phone takes the next address for DNS, and that address
+   has to fit under the mask. With `/32` the VPN does not start while Enable
+   IPv6 is off.
+4. Turn the VPN off and on, then close the SIP app fully and open it again.
+5. Check registration, an incoming call and sound both ways.
+
+The two addresses do not conflict: Android does not see the WireGuard one. The
+mask matters only on the phone; on the server the peer stays `/32`.
+
+Limitations:
+
+- Traffic to the home network has to go into this server. If it does not, add a
+  rule with the network's addresses and Action = this server's direction.
+- The address matches one WireGuard server. For another server, or after the
+  server gives the phone a new address, change the field by hand.
+- The next address is taken by DNS: another device of your network with that
+  address is unreachable from the phone.
+- An ordinary proxy server (VLESS, Trojan, Shadowsocks) has no address of its
+  own on the phone, and this setting does not help there.
+
+A user confirmed that Linphone works with siproxd at `/30`; other SIP apps were
+not checked.
 
 ---
 

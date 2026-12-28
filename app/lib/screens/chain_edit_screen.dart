@@ -37,6 +37,7 @@ import '../services/l10n/locale_controller.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/emoji_picker_button.dart';
 import '../widgets/reorder_grab_strip.dart';
+import '../widgets/nested_reorder_list.dart';
 import '../services/detour_loops.dart' show detourGroupLoopCheck;
 import '../widgets/urltest_mode_picker.dart' show urltestModeLabel;
 import '../services/chains/chain_form_validation.dart';
@@ -327,10 +328,8 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
           "Nothing left to add: every available target is already in the chain."));
       return;
     }
-    final picked = await showPickerSheet<String>(
+    final picked = await showPickerWindow<String>(
       context: context,
-      // Кандидатов у живого профиля сотни (все узлы подписок) — директива
-      // оператора 24.08: не выше 3/4 ([showPickerSheet]).
       builder: (ctx) => _HopPickerSheet(first: _hops.isEmpty, options: options),
     );
     if (picked == null || !mounted) return;
@@ -521,10 +520,7 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
     // Вложенный в скроллируемую форму список — как таб правил
     // ([routing_tabs.dart]) и список DNS-правил: shrinkWrap + отключённый
     // собственный скролл, drag-старт только с grab-strip.
-    return ReorderableListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      buildDefaultDragHandles: false,
+    return NestedReorderList(
       itemCount: _hops.length,
       onReorderItem: _reorderHop,
       itemBuilder: (ctx, i) =>
@@ -593,7 +589,7 @@ class _ChainEditScreenState extends State<ChainEditScreen> with SnackHelper {
 
 /// Пикер позиции: список существующих целей с видом. Уже занятые исключены —
 /// ядро отвергает цепочку с дублем. 🔍 в шапке фильтрует по тегу, имени и
-/// подписи ([SearchablePickerSheet]).
+/// подписи ([PickerWindow]).
 class _HopPickerSheet extends StatelessWidget {
   const _HopPickerSheet({required this.options, this.first = true});
 
@@ -605,10 +601,8 @@ class _HopPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sections = _sections();
-    return SearchablePickerSheet(
+    return PickerWindow(
       title: getLocalText.s("Add position"),
-      titleStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-      maxHeightFactor: 0.75,
       sections: sections,
       // Секции как в detour-пикере (директива оператора 25.08):
       // Направления / группы / серверы, у каждой строки человеческая подпись

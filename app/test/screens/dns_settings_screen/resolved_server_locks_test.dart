@@ -401,4 +401,18 @@ void main() {
     expect(find(list, 'google_doh').forceIncluded, isTrue);
     expect(enabledServerTags(list), ['opendns_udp']);
   });
+
+  test('больше 32 серверов: порядок человека цел', () {
+    final servers = [
+      for (var i = 0; i < 60; i++)
+        DnsServerInline(
+            enabled: true,
+            tag: 'mine-$i',
+            body: {'type': 'udp', 'server': '192.0.2.$i'}),
+    ];
+    final shown = resolveDisplayedServers(
+        [...servers, t('google_udp')], templateByTag, const {});
+    expect([for (final s in shown) s.tag],
+        ['google_udp', for (final s in servers) s.tag]);
+  });
 }

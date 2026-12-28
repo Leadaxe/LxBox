@@ -12,9 +12,11 @@ import '../models/source_chain.dart';
 import '../models/source_replace.dart';
 import '../services/detour_loops.dart';
 import '../services/node_link_address.dart';
+import '../services/rule_target_servers.dart' show replaceTargets;
 import '../services/selector_info.dart';
 import '../services/tag_resolver.dart';
 import '../services/l10n/locale_controller.dart';
+import 'outbound_picker_servers.dart' show RuleTargetKindLabel, ruleTargetKindText;
 import 'picker_search.dart';
 import 'urltest_mode_picker.dart' show urltestModeLabel;
 
@@ -78,7 +80,12 @@ String detourLinkDisplay(
   FolderServers? folder,
 }) {
   if (link.isEmpty) return '';
-  if (link.isRoot) return detourDirectionDisplay(link.tag, directions);
+  if (link.isRoot) {
+    final direction = detourDirectionDisplay(link.tag, directions);
+    return direction != link.tag
+        ? direction
+        : _replacedSourceTitle(link.tag, controller) ?? link.tag;
+  }
   if (folder != null && folder.id == link.folderId) return link.tag;
   for (final e in controller?.entries ?? const <SubscriptionEntry>[]) {
     if (e.list.id == link.folderId) {
@@ -86,6 +93,17 @@ String detourLinkDisplay(
     }
   }
   return link.tag;
+}
+
+/// 790 — имя папки или подписки, группа которой зовётся [tag] (как в окне
+/// выбора и в цели правила); `null` — такой группы сборка не выпустит.
+String? _replacedSourceTitle(String tag, SubscriptionController? controller) {
+  for (final e in controller?.entries ?? const <SubscriptionEntry>[]) {
+    if (e.list.enabled && e.list.replace?.tag.trim() == tag) {
+      return e.displayName;
+    }
+  }
+  return null;
 }
 
 /// §252 — разворот сохранённой detour-ссылки в цепочку хопов «как пакет
@@ -149,6 +167,11 @@ List<String> detourPathHops(
       hops.add(directionText);
       break;
     }
+    // 790 — группа источника: выбор в ней динамический, дальше не идём.
+    if (_replacedSourceTitle(current.tag, controller) case final title?) {
+      hops.add(title);
+      break;
+    }
     // 3) Свободная одиночка по финальному тегу → её личный detour.
     UserServer? owner;
     for (final e in controller.entries) {
@@ -201,10 +224,15 @@ List<Direction> visibleDetourDirections(
 }
 
 /// Задача 756 — группа свёртки источника как цель detour.
-typedef ReplaceGroupTarget = ({String tag, ReplaceMode mode, String source});
+typedef ReplaceGroupTarget = ({
+  String tag,
+  ReplaceMode mode,
+  String source,
+  String sourceId,
+});
 
-/// Задача 756 — группы свёртки (фича 565, «Replace with a group») для секции
-/// Replace groups пикера: включённые источники, все режимы. Имя свёртки —
+/// Задача 756 — группы свёртки (фича 565, «Replace with a group») для веток
+/// источников пикера (790, 27.12.2026: строка папки сама — цель): включённые источники, все режимы. Имя свёртки —
 /// корневая цель ссылок (`computeNodeLinkPool`), у `both` целью идёт
 /// селектор, двойник `<tag>-auto` отдельно не предлагается (как у
 /// Направлений). Скрыты: группа источника [selfSourceId] (узел не ходит через
@@ -227,7 +255,7 @@ List<ReplaceGroupTarget> visibleReplaceGroups(
     if (selfSourceId.isNotEmpty && list.id == selfSourceId) continue;
     final tag = r.tag.trim();
     if (tag.isEmpty || !taken.add(tag)) continue;
-    out.add((tag: tag, mode: r.mode, source: e.displayName));
+    out.add((tag: tag, mode: r.mode, source: e.displayName, sourceId: list.id));
   }
   return out;
 }
@@ -294,8 +322,8 @@ List<({FolderServers folder, String name, List<OtherFolderDetourRow> rows})>
 ///  - §248 — detour-Направления ([directions] с enabled && isDetour) — секцией
 ///    Directions выше Standalone; вызывающий грузит SettingsStorage.getDirections
 ///    перед показом;
-///  - задача 756 — группы свёртки чужих источников секцией Replace groups
-///    (см. [visibleReplaceGroups]); [selfSourceId] — источник, которому
+///  - задача 756, 790 — чужой источник, заменённый группой: выбирается сама
+///    строка его ветки (см. [visibleReplaceGroups]); [selfSourceId] — источник, которому
 ///    назначают detour, в контексте папки — она сама.
 ///
 /// Фича 033 — корневые группы из ссылок ([linkGroups], включённые) секцией
@@ -402,7 +430,7 @@ Future<DetourTarget?> showDetourTargetPicker(
   );
 
   // Строки пикера: одна плитка на строку и без поиска, и в результатах
-  // поиска (🔍 в шапке, [SearchablePickerSheet]).
+  // поиска (🔍 в шапке, [PickerWindow]).
   TextStyle sub(BuildContext ctx) => TextStyle(
       fontSize: 12, color: Theme.of(ctx).colorScheme.onSurfaceVariant);
   final noneItem = PickerItem(
@@ -442,27 +470,27 @@ Future<DetourTarget?> showDetourTargetPicker(
         ),
       ),
   ];
-  String replaceSub(ReplaceGroupTarget g) => [
-        switch (g.mode) {
-          ReplaceMode.manual => getLocalText.s("Manual"),
-          ReplaceMode.auto => getLocalText.s("Auto"),
-          ReplaceMode.both => getLocalText.s("Both"),
-        },
-        if (g.source.isNotEmpty && g.source != g.tag) g.source,
-      ].join(' · ');
-  final replaceItems = [
-    for (final g in replaceGroups)
-      PickerItem(
-        search: [g.tag, replaceSub(g)],
-        build: (ctx) => ListTile(
-          title: Text(g.tag, maxLines: 1, overflow: TextOverflow.ellipsis),
-          subtitle: Text(replaceSub(g),
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: sub(ctx)),
-          onTap: () => Navigator.pop(
-              ctx, DetourTarget(link: NodeLink(tag: g.tag), display: g.tag)),
-        ),
-      ),
-  ];
+  // Вид группы — той же подписью, что в окне цели правила.
+  final replaceKinds = {
+    for (final t in replaceTargets([for (final e in controller.entries) e.list],
+        groups: linkGroups, directions: directions))
+      t.folderId: t,
+  };
+  // Группа, из которой путь ведёт обратно к носителю, — приглушена.
+  bool replaceLoops(ReplaceGroupTarget g) {
+    if (holder.isEmpty) return false;
+    for (final e in controller.entries) {
+      final l = e.list;
+      if (l.id != g.sourceId) continue;
+      return containerRawTags(l)
+          .values
+          .any((t) => nodeLoops(NodeLink(folderId: l.id, tag: t)));
+    }
+    return false;
+  }
+
+  void pickReplace(BuildContext ctx, ReplaceGroupTarget g) => Navigator.pop(
+      ctx, DetourTarget(link: NodeLink(tag: g.tag), display: g.tag));
   String groupSub(LinkGroup group, bool loops) => loops
       ? getLocalText.s("leads back here")
       : getLocalText.plural(
@@ -532,34 +560,69 @@ Future<DetourTarget?> showDetourTargetPicker(
             target: DetourTarget(link: NodeLink(tag: display), display: display)),
       ),
   ];
+  // Ветка на источник, в порядке списка: папка с серверами, заменённая папка
+  // (выбирается сама) или заменённая подписка (только группа).
   final folderItems = [
-    for (final b in otherFolders)
-      (
-        title: '${b.name} (${b.rows.length})',
-        items: [
-          for (final (k, r) in b.rows.indexed)
-            PickerItem(
-              search: [r.bare, r.display, detourNodeSubline(r.node)],
-              build: (ctx) => nodeTile(ctx,
-                  key: ValueKey('detour-folder-${b.folder.id}-$k'),
-                  title: r.bare,
-                  node: r.node,
-                  loops: r.loops,
-                  padding: const EdgeInsets.only(left: 32, right: 16),
-                  target: DetourTarget(link: r.link, display: r.display)),
-            ),
-        ],
-      ),
+    for (final e in controller.entries)
+      if ((
+        otherFolders.where((b) => b.folder.id == e.list.id).firstOrNull,
+        replaceGroups.where((g) => g.sourceId == e.list.id).firstOrNull,
+      )
+          case (final b, final g) when b != null || g != null)
+        (
+          title: g?.source ?? '${b!.name} (${b.rows.length})',
+          group: g,
+          loops: g != null && replaceLoops(g),
+          items: [
+            for (final (k, r) in (b?.rows ?? const []).indexed)
+              PickerItem(
+                search: [r.bare, r.display, detourNodeSubline(r.node)],
+                build: (ctx) => nodeTile(ctx,
+                    key: ValueKey('detour-folder-${b!.folder.id}-$k'),
+                    title: r.bare,
+                    node: r.node,
+                    loops: r.loops,
+                    padding: const EdgeInsets.only(left: 32, right: 16),
+                    target: DetourTarget(link: r.link, display: r.display)),
+              ),
+          ],
+        ),
   ];
+  Widget branch(BuildContext ctx,
+          ({
+            String title,
+            ReplaceGroupTarget? group,
+            bool loops,
+            List<PickerItem> items,
+          }) f,
+          {bool withItems = true}) =>
+      PickerBranch(
+        title: f.title,
+        subtitle: f.loops
+            ? getLocalText.s("leads back here")
+            : f.group != null && f.group!.tag != f.group!.source
+                ? f.group!.tag
+                : null,
+        trailing: switch (replaceKinds[f.group?.sourceId]) {
+          final k? => RuleTargetKindLabel(k, fontSize: 15),
+          null => null,
+        },
+        enabled: !f.loops,
+        onPick: f.group == null ? null : () => pickReplace(ctx, f.group!),
+        children: [
+          if (withItems)
+            for (final i in f.items) i.build(ctx),
+        ],
+      );
   final thisFolder = folder == null
       ? null
       : getLocalText.s("This folder (%d)", members.length);
 
-  return showPickerSheet<DetourTarget>(
+  return showPickerWindow<DetourTarget>(
     context: context,
     builder: (ctx) {
       final muted = Theme.of(ctx).colorScheme.onSurfaceVariant;
-      return SearchablePickerSheet(
+      return PickerWindow(
         title: title ?? getLocalText.s("Detour server"),
         sections: [
           PickerSection(items: [noneItem]),
@@ -567,13 +630,23 @@ Future<DetourTarget?> showDetourTargetPicker(
             PickerSection(title: thisFolder, items: memberItems),
           PickerSection(
               title: getLocalText.s("Directions"), items: directionItems),
-          PickerSection(
-              title: getLocalText.s("Replace groups"), items: replaceItems),
           PickerSection(title: getLocalText.s("Auto groups"), items: groupItems),
           PickerSection(
               title: getLocalText.s("Standalone servers"), items: freeItems),
           for (final f in folderItems)
-            PickerSection(title: f.title, items: f.items),
+            PickerSection(title: f.title, items: [
+              if (f.group case final g?)
+                PickerItem(
+                  search: [
+                    g.source,
+                    g.tag,
+                    if (replaceKinds[g.sourceId] case final k?)
+                      ruleTargetKindText(k),
+                  ],
+                  build: (ctx) => branch(ctx, f, withItems: false),
+                ),
+              ...f.items,
+            ]),
         ],
         idle: [
           noneItem.build(ctx),
@@ -601,10 +674,6 @@ Future<DetourTarget?> showDetourTargetPicker(
             pickerSectionHeader(ctx, getLocalText.s("Directions")),
             for (final i in directionItems) i.build(ctx),
           ],
-          if (replaceItems.isNotEmpty) ...[
-            pickerSectionHeader(ctx, getLocalText.s("Replace groups")),
-            for (final i in replaceItems) i.build(ctx),
-          ],
           if (groupItems.isNotEmpty) ...[
             pickerSectionHeader(ctx, getLocalText.s("Auto groups")),
             for (final i in groupItems) i.build(ctx),
@@ -619,12 +688,7 @@ Future<DetourTarget?> showDetourTargetPicker(
                   style: TextStyle(color: muted)),
             ),
           // Члены других папок — свёрнутая ветка на папку (как This folder).
-          for (final f in folderItems)
-            ExpansionTile(
-              leading: const Icon(Icons.folder_outlined, size: 20),
-              title: Text(f.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              children: [for (final i in f.items) i.build(ctx)],
-            ),
+          for (final f in folderItems) branch(ctx, f),
           const SizedBox(height: 8),
         ],
       );

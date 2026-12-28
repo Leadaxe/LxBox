@@ -326,8 +326,13 @@ void main() {
     expect((ok as Map).containsKey('warning'), isFalse);
     // Папка одной группой: её серверы видны под именем группы.
     await call('PATCH', '/subs/f1', {'replace': {'mode': 'auto', 'tag': 'EU'}});
-    final none =
+    // Группа встала туда, где стоял её сервер (790): «серверов нет» — неправда.
+    final kept =
         await call('PATCH', '/directions/one', {'node_filter': '^m-de\$'});
+    expect(kept['include'], ['EU']);
+    expect(kept['warning'], contains('through what is in "include"'));
+    final none = await call('PATCH', '/directions/one',
+        {'node_filter': '^m-de\$', 'include': <String>[]});
     expect(none['servers_match'], 0);
     expect(none['warning'], contains('one group "EU"'));
     expect(none['warning'], contains('/subs/f1 {"replace": null}'));
@@ -484,6 +489,7 @@ void main() {
       'disable_taildrop_commands': 'PUT /taildrop/settings',
       'disable_taildrop_autosave': 'PUT /taildrop/settings',
       'handshake_detour': 'PATCH /nodes/{tag}',
+      'warp_profile': 'PATCH /nodes/{tag}',
       'nodes': '/folders/{id}/members',
       // На экране папки своих значений проверки нет: диалог правит общие.
       'ping_url': 'PUT /settings/ping_options',

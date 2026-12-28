@@ -116,6 +116,7 @@ Map<String, dynamic> _serverToRecord(UserServer u) {
     if (u.rawBody.isNotEmpty) 'origin': _originToRecord(u.rawBody, u.dialect),
     ..._detourLinkToRecord(u.detourPolicy),
     ..._handshakeDetourToRecord(u.handshakeDetour),
+    'warp_profile': ?u.warpProfile,
     // §578/§656 — пишется только `true` и только новые ключи.
     ..._recordFlagsToRecord(u.skipTailscalePresets, u.allowLocal, u.allowLan,
         u.allowGateway, u.ownRoutes, u.disableTaildropCommands,
@@ -166,6 +167,7 @@ Map<String, dynamic> _memberToRecord(FolderMember m, String folderId) {
     if (m.raw.isNotEmpty) 'origin': _originToRecord(m.raw, m.dialect),
     if (m.detour.isNotEmpty) 'detour': nodeLinkToRecord(m.detour),
     ..._handshakeDetourToRecord(m.handshakeDetour),
+    'warp_profile': ?m.warpProfile,
     if (node == null) 'reason': kMemberUnparsedReason,
     // §578/§656 — пишется только `true` и только новые ключи.
     ..._recordFlagsToRecord(m.skipTailscalePresets, m.allowLocal, m.allowLan,
@@ -308,7 +310,7 @@ const Set<String> kRecordSubscriptionKeys = {
 
 const Set<String> kRecordServerKeys = {
   'kind', 'id', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour',
-  'handshake_detour',
+  'handshake_detour', 'warp_profile',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
   'allow_lan', 'allow_gateway', 'own_routes', 'disable_taildrop_commands',
   'disable_taildrop_autosave',
@@ -325,7 +327,7 @@ const Set<String> kRecordFolderKeys = {
 
 const Set<String> kRecordMemberKeys = {
   'kind', 'tag', 'enabled', 'warnings', 'origin', 'body', 'detour', 'reason',
-  'handshake_detour',
+  'handshake_detour', 'warp_profile',
   'sections', 'skip_presets', 'skip_tailscale_presets', 'allow_local',
   'allow_lan', 'allow_gateway', 'own_routes', 'disable_taildrop_commands',
   'disable_taildrop_autosave',
@@ -477,6 +479,7 @@ UserServer _serverFromRecord(
     stateDirId: stateDirIdOf(j['state_dir_id']),
     handshakeDetour:
         nodeLinkFromRecord(j['handshake_detour']) ?? NodeLink.none,
+    warpProfile: _boolOrNull(j['warp_profile']),
     // Список растущий: контроллер дописывает узлы на месте (как fromJson).
     nodes: [...nodes],
   );
@@ -575,6 +578,7 @@ FolderMember? _memberFromRecord(
     stateDirId: stateDirIdOf(j['state_dir_id']),
     handshakeDetour:
         nodeLinkFromRecord(j['handshake_detour']) ?? NodeLink.none,
+    warpProfile: _boolOrNull(j['warp_profile']),
     tls: TlsPolicy.fromJson(j['tls']),
   );
   return member;
@@ -717,6 +721,8 @@ void _collectUnknown(
 String _string(Object? v) => v is String ? v : '';
 
 bool _bool(Object? v, bool fallback) => v is bool ? v : fallback;
+
+bool? _boolOrNull(Object? v) => v is bool ? v : null;
 
 int _int(Object? v, int fallback) => v is num ? v.toInt() : fallback;
 

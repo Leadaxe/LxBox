@@ -76,7 +76,12 @@ the `replace` setting of the source record, the user's member selection.
   servers, detours, `handshake_detour`, chain positions, root groups.
   `<tag>-auto` follows only if the mode is `both` before and after. References
   stay as they are when the old name still belongs to another root name or the
-  new one is taken. Turning the fold off or changing the mode rewrites nothing.
+  new one is taken. Changing the mode rewrites nothing.
+- Turning the fold off or deleting the source while rules, `route.final` or
+  DNS use the group asks for a replacement target; the ticks of the group in
+  Directions are cleared. Turning it on adds the group to `include` of the
+  Directions that had servers of the source and whose filter does not let its
+  name in (790, 27.12.2026).
 - Zero nodes or all disabled — no groups, a `replace_group_empty` line; a
   rule pointing to the fold goes to `route.final` or is removed.
 - A name taken by a Direction, by a node of another source or by another

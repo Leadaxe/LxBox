@@ -2044,9 +2044,6 @@
   "Clipboard is empty": {
     "value": "Буфер обмена пуст"
   },
-  "Close search": {
-    "value": "Закрыть поиск"
-  },
   "Close": {
     "value": "Закрыть"
   },
@@ -2573,8 +2570,23 @@
   "Warm up the direct path": {
     "value": "Прогрев прямой линии"
   },
-  "If WARP is connected but sites do not open, switch this.": {
-    "value": "Если WARP подключён, а сайты не открываются, переключите."
+  "Only for Cloudflare WARP servers.": {
+    "value": "Настройки только для серверов Cloudflare WARP."
+  },
+  "Not available: the server has AmneziaWG headers (S1–S4, H1–H4) that WARP does not understand.": {
+    "value": "Недоступно: у сервера заголовки AmneziaWG (S1–S4, H1–H4), которых WARP не понимает."
+  },
+  "Not available: needs VPN core %s or newer.": {
+    "value": "Недоступно: нужно ядро VPN %s или новее."
+  },
+  "Official WARP format": {
+    "value": "Официальный формат WARP"
+  },
+  "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
+    "value": "Соединяется так же, как приложение Cloudflare. Если WARP не подключается, выключите."
+  },
+  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
+    "value": "WARP сначала соединяется по прямой линии. Не вышло — сам пробует без прогрева. Выключайте, только если прогрев вам не нужен совсем."
   },
   "Empty: the core uses %s.": {
     "value": "Пусто: ядро возьмёт %s."
@@ -4118,11 +4130,11 @@
   "Server copied": {
     "value": "Сервер скопирован"
   },
-  "sing-box %s · via libbox": {
-    "value": "sing-box %s · через libbox"
+  "sing-box-lx %s · via libbox": {
+    "value": "sing-box-lx %s · через libbox"
   },
-  "sing-box (version unknown)": {
-    "value": "sing-box (версия неизвестна)"
+  "sing-box-lx (version unknown)": {
+    "value": "sing-box-lx (версия неизвестна)"
   },
   "Stream": {
     "value": "Поток"
@@ -4237,6 +4249,9 @@
   },
   "Not found (404) — subscription URL may be removed": {
     "value": "Не найдено (404) — URL подписки, возможно, удалён"
+  },
+  "“%s” was deleted. The change is not saved.": {
+    "value": "%s: уже удалено, правка не сохранена."
   },
   "Not found: %s": {
     "value": "Не найдено: %s"
@@ -8064,8 +8079,8 @@
   "Core: lx.wg.idle.lazy_build. An endpoint is built on its first dial instead of at core start.": {
     "value": "Ядро: lx.wg.idle.lazy_build. Эндпоинт собирается при первом подключении, а не на старте ядра."
   },
-  "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down.": {
-    "value": "Ядро: lx.wg.idle.build_max. Сверх лимита разбирается эндпоинт, простаивающий дольше всех."
+  "Core: lx.wg.idle.build_max. Over the limit the endpoint idle for the longest is torn down; if all are in use, one more is built (build_overflow: build).": {
+    "value": "Ядро: lx.wg.idle.build_max. Сверх лимита разбирается эндпоинт, простаивающий дольше всех; если заняты все, собирается ещё один (build_overflow: build)."
   },
   "Core: lx.wg.connected_socket. The tunnel socket is connected to the server; a failed send or a route change disconnects it, and it hears a server that moved to a new address only after the next handshake retry.": {
     "value": "Ядро: lx.wg.connected_socket. Сокет туннеля подключается к серверу; неудачная отправка или смена маршрута его отключает, а сервер, сменивший адрес, слышен только после следующего повтора рукопожатия."
@@ -10597,5 +10612,14 @@
   },
   "If turned on, someone on the network could pose as this proxy and see your username, password and unencrypted traffic.": {
     "value": "Если включить, кто-то в сети сможет выдать себя за этот прокси и увидеть имя пользователя, пароль и незашифрованный трафик."
+  },
+  "already in by the node filter": {
+    "value": "уже внутри по фильтру узлов"
+  },
+  "Turn off the group?": {
+    "value": "Выключить группу?"
+  },
+  "\"%s\" will no longer be one group.": {
+    "value": "«%s» больше не будет одной группой."
   }
 }

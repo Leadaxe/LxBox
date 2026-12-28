@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart' show mergeSort;
+
 import '../../models/custom_rule.dart';
 import '../../models/dns_ref.dart';
 import '../../models/parser_config.dart' show WizardVar;
@@ -125,10 +127,12 @@ List<ResolvedServer> resolveDisplayedServers(
     ));
   }
   // §044: render-order — template → preset → inline (см. ServerKind enum).
-  // Stable sort: внутри каждой группы insertion-order сохраняется.
+  // Внутри группы порядок человека; `List.sort` его держит только до 32 строк.
   // §695 — override стоит на месте своей записи: ключ — вид canonical'а.
-  out.sort((a, b) =>
-      (a.overrides ?? a.kind).index.compareTo((b.overrides ?? b.kind).index));
+  mergeSort(out,
+      compare: (a, b) => (a.overrides ?? a.kind)
+          .index
+          .compareTo((b.overrides ?? b.kind).index));
   final listRefs = dnsServerListRefs(
     out,
     dnsFinal: dnsFinal,

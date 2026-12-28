@@ -4,6 +4,8 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
@@ -14,6 +16,7 @@ import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/vpn/platform_channels.dart';
 
+import '../../parser/engine_test_setup.dart';
 import '../assistant/assistant_fixtures.dart';
 
 void main() {
@@ -21,6 +24,8 @@ void main() {
   const methods = MethodChannel(PlatformChannels.methods);
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+
+  setUpAll(loadEngineSections);
 
   late List<MethodCall> calls;
   late Object? Function(MethodCall call) answer;
@@ -69,6 +74,41 @@ void main() {
     final body = r.body as Map<String, dynamic>;
     expect(body['vpn_status'], 'connected');
     expect((body['directions'] as List).single['name'], 'Proxy');
+  });
+
+  // 790 — помощница начинает с этого ответа: папка стоит рядом с Направлениями.
+  test('GET /assistant/overview: папки и подписки с именем цели', () async {
+    answer = (_) => {'directions': <Object?>[]};
+    FolderServers folder(String id, SourceReplace? r) => FolderServers(
+          id: id,
+          name: id,
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          replace: r,
+          members: [
+            FolderMember(raw: 'trojan://pw@198.51.100.1:443?security=tls#$id-1'),
+          ],
+        );
+    final sub = SubscriptionController();
+    addTearDown(() {
+      DebugRegistry.I.sub = null;
+      sub.dispose();
+    });
+    DebugRegistry.I.sub = sub;
+    sub.debugSetEntries([
+      SubscriptionEntry(
+          list: folder(
+              'Big', const SourceReplace(mode: ReplaceMode.auto, tag: 'WG'))),
+      SubscriptionEntry(list: folder('Home', null)),
+    ]);
+    final r = await assistantHandler(req('GET', '/assistant/overview'), ctx())
+        as JsonResponse;
+    final sources = ((r.body as Map)['sources'] as List).cast<Map>();
+    expect([for (final s in sources) s['rule_target']], ['WG', null]);
+    expect(sources[1]['make_group']['body'], {
+      'replace': {'mode': 'auto', 'tag': 'Home'},
+    });
   });
 
   test('чтения передают аргументы нативу', () async {

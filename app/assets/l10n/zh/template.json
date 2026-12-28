@@ -842,8 +842,8 @@
   "Built tunnels limit": {
     "value": "已构建隧道上限"
   },
-  "Keep at most this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. Requires \"Lazy tunnel build\".": {
-    "value": "同时最多保持这么多已构建的 WireGuard 隧道；其余的会被拆除并按需重建。需要开启“延迟构建隧道”。"
+  "Keep this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. If all of them are in use, one more is built over the limit. Requires \"Lazy tunnel build\".": {
+    "value": "同时保持这么多已构建的 WireGuard 隧道；其余的会被拆除并按需重建。如果全部在用，则会超出上限再构建一个。需要开启“延迟构建隧道”。"
   },
   "0 (no limit)": {
     "value": "0（无上限）"

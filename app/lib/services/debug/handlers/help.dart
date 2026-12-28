@@ -279,6 +279,13 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  {"type":"logical","mode":"and"|"or","rules":[...]}, "invert":true on
                                                  any of them, rule sets in "refs":["https://….srs"]. It holds ALL the
                                                  conditions: a match field beside it → 400; "outbound" stays outside.
+                                                 "outbound" (and "detour" of a DNS server) = direct-out, block, reject
+                                                 (a rule), a Direction, or any name of GET /groups, a chain, a single
+                                                 server, a server of a folder. A whole folder or subscription is ONE
+                                                 target: its "rule_target" in GET /assistant/overview ("sources"),
+                                                 /subs and /folders. null there = it is not one group yet: send its
+                                                 "make_group" first; the rule can go in the same batch, under the tag
+                                                 of that request.
                                                  update_interval_hours = how often the rule sets are downloaded again
                                                  (0 = never).
                                                  An unknown field, a field of another kind or a rule without
@@ -379,7 +386,10 @@ PATCH  /subs/{id}[?rebuild=true][?reveal=true] Update, any subset: {raw,enabled,
                                                  "<name>","auto":{mode,url,interval,tolerance,idle_timeout,pool,
                                                  pool_tolerance,sticky_hash,interrupt_exist_connections}}; sent fields
                                                  go over the present ones, null = the servers again. A name taken by a
-                                                 Direction, chain or group → 409.
+                                                 Direction, chain or group → 409. The group joins the Directions its
+                                                 servers were in. null while rules, route_final or DNS servers use the
+                                                 group → 409 with the list; repeat with ?target=<replacement>.
+                                                 "lost_detours" = who had the group as detour and now goes without it.
                                                  skip_tailscale_presets (tailscale), allow_local, allow_lan,
                                                  allow_gateway, own_routes (WireGuard, Tailscale) = switches of a
                                                  single server; for a server of a folder — PATCH
@@ -487,16 +497,24 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  phone; the answer says direct_selected: true with a note (absent =
                                                  not known, the VPN is off). A new choice in a Direction or a group
                                                  acts the next time WARP opens, e.g. after a VPN restart. A subscription node → 409 (copy it first).
-                                                 "handshake_detour" inside the server text (raw, input) is not
-                                                 used: raw → 400, a new server → "handshake_detour_note".
+                                                 "handshake_detour" inside raw → 400. In input (a new server) it
+                                                 and "detour" follow the pasted text: the server they name is
+                                                 there → the link is kept, it is not → the link is dropped, the
+                                                 answer has links_removed:[{tag, field, target}].
                                                  → {ok, tag, entry_id, kind, handshake_detour, direct_selected?,
                                                  note?, warning?}.
+                                                 Or {"warp_profile": true|false|null}, only for WARP over WireGuard:
+                                                 true = the official WARP format (core key "profile":"cloudflare",
+                                                 core 1.15), WARP connects the way the Cloudflare app does; false =
+                                                 off, also when the server JSON has the key; null = the default of
+                                                 the app, off now. If WARP does not connect, set false.
                                                  Or {"handshake_detour_warmup": true|false}, default true, only
                                                  for WARP over MASQUE: before WARP moves from the handshake detour
-                                                 to the direct path, it makes a connection over that path. When
-                                                 WARP is connected through a handshake detour but sites do not
-                                                 open, switch this; next, change "sni" to the name WARP opens
-                                                 with without the detour. Without a
+                                                 to the direct path, it makes a connection over that path; if that
+                                                 fails, the core tries without it by itself. false only if the
+                                                 warm-up is not wanted at all. When WARP is connected through a
+                                                 handshake detour but sites do not open, change "sni" to the name
+                                                 WARP opens with without the detour. Without a
                                                  handshake detour the key does nothing. /subs and /folders show
                                                  it next to handshake_detour. A core older than 1.15.0-lx.1-rc.14
                                                  does not get the key.
@@ -507,7 +525,10 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
 === Assistant (§750 — AI assistant functions for an agent on a computer) ===
 
 GET    /assistant/overview                       {vpn_status, default_route, directions:[{tag,name,exit_count,
-                                                 current_exit}], connections:[{id,name,type,enabled,state}]}
+                                                 current_exit}], connections:[{id,name,type,enabled,state}],
+                                                 sources:[{kind: folder|subscription, title, enabled,
+                                                 rule_target, make_group?}]}; rule_target = the name to put
+                                                 in "outbound" of a rule, null = send make_group first
 GET    /assistant/exits?direction=<tag>[&q=sub]  Exit names of a direction as written (flag, city), q = case-
                                                  insensitive substring → {direction, exits[≤200], total, truncated}
 POST   /assistant/check-url                      Body {url, app?}: URL Check to depth http, fresh, as package app;
@@ -654,6 +675,10 @@ only chains declared ABOVE it, which is what rules out cycles.
 
 GET    /groups                                   Auto groups in the root of the server list (a group picks one of its
                                                  members by itself): [{tag, enabled, group_type, members, strategy}].
+                                                 A folder or a subscription replaced with a group is here too, with
+                                                 "replaces": {folder_id, kind, name, mode}: ready to use as a target.
+                                                 To get an auto group of a whole folder, replace it: PATCH /subs/{id}
+                                                 {"replace":{"mode":"auto"}}. PATCH and DELETE of it here → 409.
 GET    /groups/{tag}                             One group (404 if unknown)
 POST   /groups[?rebuild=true]                    Create → 201. All optional: {tag, enabled, members, strategy}; no
                                                  tag → group-N. members = [{"type":"node","tag":"<server, chain or
@@ -665,6 +690,8 @@ POST   /groups[?rebuild=true]                    Create → 201. All optional: {
                                                  idle_timeout, pool, pool_tolerance, sticky_hash,
                                                  interrupt_exist_connections}; new groups are failover (order of
                                                  members = priority). No such member or a loop → 400; taken tag → 409.
+                                                 All servers of a source that is already one group: "note" in the
+                                                 answer names the ready one; use it instead of a second group.
 PATCH  /groups/{tag}[?rebuild=true]              Same fields. members is replaced whole, strategy fields go over the
                                                  present ones. tag renames; rules, detours and chains follow.
 DELETE /groups/{tag}[?target=T&rebuild=true]     Remove; rules, route_final and DNS servers on it move to target T
@@ -1165,7 +1192,8 @@ POST /backup/import?merge=false&rebuild=false  Accepts the same shape export ret
                                                  record sent with a part of its fields loses the rest (prefix, interval,
                                                  HWID, replace…). merge=true only adds what is missing: a subscription or
                                                  server whose id is already here stays as it is. To change one record use
-                                                 its PATCH. `rebuild=true` — auto-rebuild config after restore.
+                                                 its PATCH. Nothing in the body (no storage and no vpn_settings, or an
+                                                 empty storage) → 400, nothing changes. `rebuild=true` — auto-rebuild config after restore.
                                                  A `storage` block without `storage_version` (2.23.2 form) is migrated first:
                                                  `applied.migrated: true` + `applied.migration` {info, warnings}.
 
@@ -1346,7 +1374,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
     {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"sni": "<domain>"|null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through'},
     // Assistant (§750)
-    {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}]}'},
+    {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
     {'method': 'POST', 'path': '/assistant/check-url', 'body': '{url, app?}', 'description': 'URL Check (depth http, fresh) as package app; waits ≤20 s → {outcome, failed_stage, error, http_status, elapsed_ms, route, findings, advice}'},
     {'method': 'POST', 'path': '/assistant/check-exit', 'body': '{direction (tag)}', 'description': 'Actual exit of a direction via 1.1.1.1/cdn-cgi/trace → {outcome, country, ip, exit, error}'},
@@ -1379,7 +1407,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/mixins/reorder', 'params': {'rebuild': 'true|false'}, 'body': '{"order":[id,...]}', 'description': 'Reorder (exactly the current ids). Order = apply order.'},
     {'method': 'GET', 'path': '/mixins/{id}/preview', 'description': 'Preview as in the edit form: {id, matches, issue:{reason,message}|null, fragment:{parent_path, rows:[{marker: " "|"+"|"~"|"-", text, value}]}|null}. Base = last built config before mixins + enabled mixins above this one; 409 if nothing was built in this session.'},
     // Chains CRUD (hop chains, SPEC 110)
-    {'method': 'GET', 'path': '/groups', 'description': 'Auto groups in the root of the server list: [{tag, enabled, group_type, members, strategy}]'},
+    {'method': 'GET', 'path': '/groups', 'description': 'Auto groups in the root of the server list: [{tag, enabled, group_type, members, strategy}]; a folder or subscription replaced with a group is listed with "replaces": {folder_id, kind, name, mode} and is changed by PATCH /subs/{id} {"replace"}'},
     {'method': 'GET', 'path': '/groups/{tag}', 'description': 'One auto group (404 if unknown)'},
     {'method': 'POST', 'path': '/groups', 'params': {'rebuild': 'true|false'}, 'body': '{"tag"?:"...","enabled"?:true,"members"?:[{"type":"node","folder_id"?:"...","tag":"..."}|{"type":"direction","tag":"vpn-1"}|{"type":"folder|subscription","folder_id":"...","filter"?:"<regex>","invert"?:true}],"strategy"?:{"mode":"fastest|balancer|hold|failover","url","interval","tolerance","idle_timeout","pool","pool_tolerance","sticky_hash","interrupt_exist_connections"}}', 'description': 'Create an auto group → 201. Default mode failover: order of members = priority. No such member or a loop → 400, taken tag → 409'},
     {'method': 'PATCH', 'path': '/groups/{tag}', 'params': {'rebuild': 'true|false'}, 'body': 'Any subset of the POST fields', 'description': 'members is replaced whole, strategy fields go over the present ones; tag renames the group, references follow'},
@@ -1527,7 +1555,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/background_mode', 'body': '{"mode":"never|lazy|always"}', 'description': 'Set tunnel sleep mode — apply on next VPN connect'},
     // Backup
     {'method': 'GET', 'path': '/backup/export', 'params': {'include': 'storage,vpn_settings (default both)', 'from': 'v0_bak (storage from lxbox_settings.json.v0.bak, 404 without a copy)'}, 'description': 'Pure-data snapshot (no diag noise)'},
-    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
+    {'method': 'POST', 'path': '/backup/import', 'params': {'merge': 'true|false', 'rebuild': 'true|false'}, 'body': '{storage?, vpn_settings?}', 'description': 'Restore from a WHOLE export. merge=false replaces everything, a record with a part of its fields loses the rest; merge=true only adds what is missing. To change one record use its PATCH. Nothing in the body (no storage and no vpn_settings, or an empty storage) → 400, nothing changes. A storage block without storage_version is migrated (applied.migrated, applied.migration); unknown keys and settings with a value outside the closed list are not applied and are listed (applied.dropped_keys)'},
     // Action additions
     {'method': 'POST', 'path': '/action/preview-empty-state', 'params': {'on': 'true|false'}, 'description': 'Toggle empty-state preview in HomeScreen UI without losing data'},
   ],

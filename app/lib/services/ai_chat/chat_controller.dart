@@ -20,6 +20,7 @@ import 'batch_runner.dart';
 import 'chat_client.dart';
 import 'chat_store.dart';
 import 'data_kinds.dart';
+import 'letter_details.dart';
 import 'link_check.dart';
 import 'link_secrets.dart';
 import 'model_path.dart';

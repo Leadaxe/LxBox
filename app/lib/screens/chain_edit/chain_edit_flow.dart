@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../controllers/subscription_controller.dart';
+import '../../models/codec/chain_record.dart';
 import '../../models/source_chain.dart';
 import '../../services/builder/node_link_pool.dart';
+import '../../services/outside_edits.dart';
 import '../../services/settings_storage.dart';
 import '../chain_edit_screen.dart';
+import '../lazy_persist_mixin.dart' show tellRecordGone;
 import '../../services/builder/link_group_build.dart' show linkGroupsReferencing;
 import '../../services/link_groups/link_group_refs.dart';
 import '../../services/l10n/locale_controller.dart';
@@ -53,6 +56,13 @@ Future<ChainEditOutcome?> editChainAndPersist(
   final chains = await SettingsStorage.getChains();
   final linkGroups = await SettingsStorage.getLinkGroups();
   if (!context.mounted) return null;
+  // Список вызывающего мог устареть: открываем записанное.
+  final stored = chains.where((c) => c.tag == chain.tag).firstOrNull;
+  if (stored == null) {
+    tellRecordGone(context, chain.tag);
+    return null;
+  }
+  chain = stored;
   final lists = [for (final e in subController.entries) e.list];
   final result = await openChainEditor(
     context,
@@ -80,11 +90,31 @@ Future<ChainEditOutcome?> editChainAndPersist(
   if (result.saved == null) return null;
   // §609 — тег редактируется: переименование переписывает ссылки на старый
   // тег в storage, контроллер зеркалит detour-ссылки.
-  final saved = await SettingsStorage.renameChain(chain.tag, result.saved!);
+  final edited = await _overCurrent(chain, result.saved!);
+  if (edited == null) {
+    if (context.mounted) tellRecordGone(context, chain.tag);
+    return null;
+  }
+  final saved = await SettingsStorage.renameChain(chain.tag, edited);
   if (saved.tag != chain.tag) {
     subController.syncDetourRefsRetargeted({chain.tag: saved.tag});
   }
   return const ChainEditOutcome(deleted: false);
+}
+
+/// Правка [edited], начатая с [opened], поверх записанной сейчас. `null` —
+/// цепочки больше нет.
+Future<SourceChain?> _overCurrent(
+    SourceChain opened, SourceChain edited) async {
+  final now = (await SettingsStorage.getChains())
+      .where((c) => c.tag == opened.tag)
+      .firstOrNull;
+  if (now == null) return null;
+  final base = chainToRecord(opened), theirs = chainToRecord(now);
+  if (sameStored(base, theirs)) return edited;
+  final merged = mergeOutside(base, chainToRecord(edited), theirs);
+  return chainFromRecord((merged! as Map).cast<String, dynamic>()).value ??
+      edited;
 }
 
 /// §731 — снимок целей редактора цепочки не старше источников: настройки

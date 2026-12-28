@@ -116,7 +116,8 @@ class _VpnModeTabState extends State<VpnModeTab>
         await SettingsStorage.getNativeBool(NativePrefsKeys.keepOnExit);
     final bypass =
         await SettingsStorage.getNativeBool(NativePrefsKeys.allowBypass);
-    if (!mounted) return;
+    await rememberStored();
+    if (!mounted || rereadOutdated) return;
     setState(() {
       _cfg = cfg;
       _portCtl.text = cfg.proxyPort.toString();
@@ -146,6 +147,12 @@ class _VpnModeTabState extends State<VpnModeTab>
         SettingsStorage.setNativeBool(NativePrefsKeys.allowBypass, val));
     widget.homeController.markConfigChangedNeedRestart();
   }
+
+  @override
+  List<String> get stagedSections => const ['vpn_mode'];
+
+  @override
+  Future<void> rereadBuffers() => _load();
 
   @override
   Future<void> stageChanges() async {

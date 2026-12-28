@@ -14,8 +14,8 @@ import '../../builder/check_payload.dart' show coreRejectionOf;
 import '../../builder/core_chain_capability.dart' show CoreVersionCache;
 import '../../builder/handshake_detour.dart'
     show
-        handshakeRefusal,
         kHandshakeDetourUnavailableCode,
+        handshakeRefusal,
         sourceHandshakeDetourOf,
         takesHandshakeDetour;
 import '../../core_duration.dart';
@@ -25,6 +25,7 @@ import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
+import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
 import '../context.dart';
 import '../contract/errors.dart';
@@ -210,7 +211,8 @@ TlsPolicy? fieldTlsPatch(Map<String, dynamic> m, TlsPolicy current) {
 /// Задача 790 — `?target=`: куда уходят правила, `route_final` и DNS-серверы
 /// удаляемых серверов [tags]. На серверы ссылаются, а замены нет — 409 со
 /// списком ссылок: молча трафик не переводим (владелец, 19.12.2026).
-Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
+Future<String> deleteTarget(DebugRequest req, List<String> tags,
+    {String nothing = 'nothing deleted'}) async {
   final target = req.q('target');
   final allowed =
       deleteReplacementTags(await SettingsStorage.getDirections(), '');
@@ -235,7 +237,7 @@ Future<String> deleteTarget(DebugRequest req, List<String> tags) async {
       'DNS servers ${refs.dnsServers.map((n) => '"$n"').join(', ')}',
   ].join('; ');
   throw Conflict(
-      'in use by $who; nothing deleted. Repeat with ?target=<replacement>: '
+      'in use by $who; $nothing. Repeat with ?target=<replacement>: '
       '${allowed.join(', ')}',
       conflicts: conflicts);
 }
@@ -373,18 +375,26 @@ const kHandshakeFieldNote = 'field "handshake_detour" is not changed here; use '
 String? _foreignHelper(Iterable<NodeSpec> nodes) =>
     nodes.map(sourceHandshakeDetourOf).nonNulls.firstOrNull;
 
-/// Хвост отказа, когда разбор отверг узел из-за ключа в его тексте ([dropped] —
-/// причины разбора); иначе пусто.
+/// Хвост отказа правке текста, когда разбор отверг узел из-за ключа в нём
+/// ([dropped] — причины разбора); иначе пусто.
 String handshakeKeyHint(Iterable<NodeWarning> dropped) => dropped.any((w) =>
         w is RegistryWarning && w.code == kHandshakeDetourUnavailableCode)
     ? '. $kHandshakeKeyInText'
     : '';
 
-/// Поле ответа на создание узлов [nodes]: ключ в их тексте не действует.
-Map<String, Object?> handshakeKeyNote(Iterable<NodeSpec> nodes) =>
-    _foreignHelper(nodes) == null
+/// Поле ответа на вставку: ссылки, убранные из текста, — серверов с такими
+/// тегами в нём не было.
+Map<String, Object?> removedLinksField(SubscriptionController sub) =>
+    sub.lastRemovedLinks.isEmpty
         ? const {}
-        : const {'handshake_detour_note': kHandshakeKeyInText};
+        : {
+            'links_removed': [
+              for (final l in sub.lastRemovedLinks)
+                {'tag': l.tag, 'field': l.field, 'target': l.target},
+            ],
+            'links_note': 'no such servers in the pasted text; set a link with '
+                'PATCH /nodes/{tag} {"detour": ...} or {"handshake_detour": ...}',
+          };
 
 /// Помощник WARP [link] узла [node] источника [list]: те же условия, что на
 /// экране узла и у сборки. Иначе узел молча остался бы вне конфига — 400 с
@@ -497,3 +507,16 @@ String tagIgnoringSpaces(Iterable<String> tags, String name) {
   ];
   return fit.length == 1 ? fit.single : name;
 }
+
+/// 790 — имя цели для правила или запрос, которым папка [list] станет группой.
+Future<Map<String, Object?>> sourceTargetFields(
+        SubscriptionController sub, ServerList list) async =>
+    list is UserServer
+        ? const {}
+        : (await ruleTargetFacts(sub)).ofSource(list);
+
+Future<RuleTargetFacts> ruleTargetFacts(SubscriptionController sub) =>
+    RuleTargetFacts.load(
+      [for (final e in sub.entries) e.list],
+      titles: {for (final e in sub.entries) e.id: e.displayName},
+    );

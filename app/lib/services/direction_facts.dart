@@ -34,6 +34,20 @@ Future<Map<String, Object?>> directionMatch(
             'one is used instead',
     };
   }
+  // 790 — группа папки, стоящая здесь опцией: выход у Направления есть.
+  final groups = [
+    for (final l in lists)
+      if (l.enabled && d.include.contains(l.replace?.tag.trim()))
+        l.replace!.tag.trim(),
+  ];
+  if (groups.isNotEmpty) {
+    return {
+      'servers_match': 0,
+      'warning': 'no server fits node_filter by itself; the traffic goes '
+          'through what is in "include", with the group of a folder or a '
+          'subscription there: ${groups.map((g) => '"$g"').join(', ')}',
+    };
+  }
   final hidden = [
     for (final l in lists)
       if (l.enabled && l.replace != null)

@@ -76,7 +76,7 @@ docs/spec/processes/night-work/spec.md — прочитай его ПЕРЕД л
     оператора.
 
 Окружение (всегда запускать перед test/analyze/build):
-  export PATH="/Users/macbook/projects/flutter-sdk/bin:$PATH"
+  export PATH="/usr/local/share/flutter/bin:$PATH"
   export ANDROID_SDK_ROOT=/usr/local/share/android-commandlinetools
 
 Бюджет (замени при старте): 10 часов

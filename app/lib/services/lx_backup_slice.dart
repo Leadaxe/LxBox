@@ -130,6 +130,7 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.server, 'detour', _c),
   // Помощник WARP MASQUE (запрос в контракт): едет как есть.
   BackupField(BackupRecord.server, 'handshake_detour', _c),
+  BackupField(BackupRecord.server, 'warp_profile', _c),
   // §575 — секции узла упразднены (контракт 1.1.85): ключ ещё может лежать
   // в записи хранения, в файл он не едет и не называется.
   BackupField(BackupRecord.server, 'sections', _r),
@@ -179,6 +180,7 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.folderNode, 'body', _c),
   BackupField(BackupRecord.folderNode, 'detour', _c),
   BackupField(BackupRecord.folderNode, 'handshake_detour', _c),
+  BackupField(BackupRecord.folderNode, 'warp_profile', _c),
   BackupField(BackupRecord.folderNode, 'reason', _c),
   BackupField(BackupRecord.folderNode, 'sections', _r), // §575
   BackupField(BackupRecord.folderNode, 'skip_presets', _c),

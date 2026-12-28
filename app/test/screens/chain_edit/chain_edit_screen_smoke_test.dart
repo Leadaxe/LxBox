@@ -7,6 +7,7 @@ import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/screens/chain_edit_screen.dart';
+import 'package:lxbox/widgets/nested_reorder_list.dart';
 
 import '../../contract_paths.dart';
 
@@ -120,9 +121,9 @@ void main() {
     // Логика порядка, не жест: дёргаем колбэк списка так же, как это сделал бы
     // drag позиции 1 на место позиции 2. onReorderItem уже нормализует
     // newIndex под удалённый элемент, поэтому «вниз на одну» это ровно 1.
-    final list = tester.widget<ReorderableListView>(
-        find.byType(ReorderableListView));
-    list.onReorderItem!(0, 1);
+    final list = tester.widget<NestedReorderList>(
+        find.byType(NestedReorderList));
+    list.onReorderItem(0, 1);
     await tester.pumpAndSettle();
     // Порядок читаем по номерам-аватарам: позиция 1 теперь de-exit.
     final tiles = tester.widgetList<ListTile>(find.byType(ListTile)).toList();

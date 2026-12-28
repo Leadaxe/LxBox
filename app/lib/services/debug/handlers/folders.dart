@@ -4,7 +4,7 @@ import '../../../models/codec/auto_group_record.dart';
 import '../../../models/codec/node_link_record.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/ui_msg.dart'
-    show MainDirectionWithoutServers, ParseInputRejectedMsg, ServerNameTaken;
+    show MainDirectionWithoutServers, ServerNameTaken;
 import '../../../models/server_list.dart';
 import '../../copy_names.dart';
 import '../../node_link_address.dart';
@@ -156,16 +156,24 @@ int _memberIndex(String seg, FolderServers folder) {
 Future<DebugResponse> _list(DebugRequest req, DebugContext ctx) async {
   final sub = ctx.requireSub();
   final reveal = req.qBool('reveal');
+  final targets = await ruleTargetFacts(sub);
   return JsonResponse([
     for (final e in sub.entries)
-      if (e.list is FolderServers) serializeFolderEntry(e, reveal: reveal),
+      if (e.list is FolderServers)
+        {
+          ...serializeFolderEntry(e, reveal: reveal),
+          ...targets.ofSource(e.list),
+        },
   ]);
 }
 
 Future<DebugResponse> _single(String id, DebugRequest req, DebugContext ctx) async {
   final sub = ctx.requireSub();
   final (_, entry, _) = _requireFolder(sub, id);
-  return JsonResponse(serializeFolderEntry(entry, reveal: req.qBool('reveal')));
+  return JsonResponse({
+    ...serializeFolderEntry(entry, reveal: req.qBool('reveal')),
+    ...await sourceTargetFields(sub, entry.list),
+  });
 }
 
 Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
@@ -219,7 +227,9 @@ Future<DebugResponse> _deleteFolder(String id, DebugRequest req, DebugContext ct
   final (idx, _, folder) = _requireFolder(sub, id);
   final keepServers = req.qBool('keep_servers');
   final retargeted =
-      keepServers ? const <String>[] : await sub.serverTargetTagsAt(idx);
+      keepServers
+          ? await sub.replaceTagsAt(idx)
+          : await sub.serverTargetTagsAt(idx);
   final target = await deleteTarget(req, retargeted);
   await sub.deleteFolderAt(idx, keepServers: keepServers, to: target);
   final extras = await maybeRebuild(req, ctx);
@@ -255,9 +265,7 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     final err = await sub.addMembersToFolder(idx, input,
         nameFallback: fieldString(body, 'name_fallback'));
     if (err != null) {
-      final hint =
-          err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
-      throw BadRequest('add members rejected: ${err.renderEn()}$hint');
+      throw BadRequest('add members rejected: ${err.renderEn()}');
     }
   } else {
     if (url!.trim().isEmpty) throw const BadRequest('field "url" is empty');
@@ -274,10 +282,7 @@ Future<DebugResponse> _addMembers(String id, DebugRequest req, DebugContext ctx)
     'action': 'folder-members-add',
     'added': after - before,
     'folder': serializeFolderEntry(entry, reveal: req.qBool('reveal')),
-    ...handshakeKeyNote([
-      for (final m in (entry.list as FolderServers).members.skip(before))
-        ?m.node,
-    ]),
+    if (input != null) ...removedLinksField(sub),
     ...extras,
   }, status: 201);
 }

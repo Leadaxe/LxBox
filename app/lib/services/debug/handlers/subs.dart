@@ -153,11 +153,15 @@ Future<DebugResponse> _list(DebugContext ctx, DebugRequest req) async {
   final sub = ctx.requireSub();
   final reveal = req.qBool('reveal');
   final live = {for (final e in sub.entries) sourceKeyForIdOf(e.id): e};
+  final targets = await ruleTargetFacts(sub);
   final out = <Map<String, Object?>>[];
   for (final e in await sub.sourceEntries()) {
     final liveEntry = live[e.sourceKey];
     if (e is ContainerEntry && liveEntry == null) continue;
-    out.add(serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry));
+    out.add({
+      ...serializeSourceEntry(e, reveal: reveal, liveEntry: liveEntry),
+      if (liveEntry != null) ...targets.ofSource(liveEntry.list),
+    });
   }
   return JsonResponse(out);
 }
@@ -246,6 +250,7 @@ Future<DebugResponse> _single(String id, DebugContext ctx, DebugRequest req) asy
     if (e.id == id) {
       return JsonResponse({
         ...serializeSubEntry(e, reveal: reveal),
+        ...await sourceTargetFields(sub, e.list),
         if (warnings) ...{
           ...entrySourceKinds(e),
           'warnings': serializeEntryWarnings(e),
@@ -321,8 +326,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
           if (w is RegistryWarning) serializeParseDrop(w),
       ];
     }
-    final hint = err is ParseInputRejectedMsg ? handshakeKeyHint(err.dropped) : '';
-    throw BadRequest('addFromInput rejected: ${err.renderEn()}$hint',
+    throw BadRequest('addFromInput rejected: ${err.renderEn()}',
         dropped: dropped);
   }
   // Находим новую запись (или записи — JSON outbounds могут создать несколько).
@@ -345,7 +349,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'problem': ?subProblem(added.first),
         ...nodeCutFields(added.first),
       },
-      ...handshakeKeyNote(added.first.list.nodes),
+      ...removedLinksField(sub),
       ...extras,
     }, status: 201);
   }
@@ -355,7 +359,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
     'ids': added.map((e) => e.id).toList(),
     'count': added.length,
     'tags': [for (final e in added) ..._finalTags(e, sub)],
-    ...handshakeKeyNote([for (final e in added) ...e.list.nodes]),
+    ...removedLinksField(sub),
     ...extras,
   }, status: 201);
 }
@@ -421,6 +425,9 @@ const _entryComputed = {
   'source_kind',
   'warnings',
   'raw_extras_dropped',
+  'lost_detours',
+  'rule_target',
+  'make_group',
   ...kRebuildReplyFields,
 };
 
@@ -525,6 +532,17 @@ Future<DebugResponse> _update(
       : const <NodeRecordFlag, bool>{};
   final hasReplace = body.containsKey('replace');
   final replace = hasReplace ? await _replaceField(body['replace'], entry, sub) : null;
+  // 790 — замена снимается, а на группу ведут правила или DNS: нужна цель.
+  final ungrouped = hasReplace && replace == null && entry.replace != null
+      ? await sub.replaceTagsAt(idx)
+      : const <String>[];
+  final ungroupTo =
+      await deleteTarget(req, ungrouped, nothing: 'nothing changed');
+  // Detour через группу перевести не на что: узел пойдёт без него.
+  final lostDetours = {
+    for (final t in ungrouped)
+      ...(await SettingsStorage.linkGroupDeleteImpact(t)).detours,
+  }.toList();
   // Главное Направление не должно остаться без серверов: detour-поля тела,
   // наложенные на текущую политику, проверяются до первых записей (409).
   final patchedOverride = fieldNodeLink(body, 'override_detour');
@@ -621,7 +639,7 @@ Future<DebugResponse> _update(
     await sub.relinkServerTagPrefix(entry, prefixBefore);
   }
 
-  if (hasReplace) await sub.setSourceReplace(entry, replace);
+  if (hasReplace) await sub.setSourceReplace(entry, replace, to: ungroupTo);
   for (final MapEntry(:key, :value) in flags.entries) {
     final err = await sub.setNodeRecordFlag(
         sub.entries.indexOf(entry), null, key, value);
@@ -632,7 +650,9 @@ Future<DebugResponse> _update(
   final extras = await maybeRebuild(req, ctx);
   return JsonResponse({
     ...serializeSubEntry(entry, reveal: reveal),
+    ...await sourceTargetFields(sub, entry.list),
     if (raw != null && raw.extrasDropped) 'raw_extras_dropped': true,
+    if (lostDetours.isNotEmpty) 'lost_detours': lostDetours,
     ...extras,
   });
 }

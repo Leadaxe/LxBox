@@ -11,6 +11,7 @@ import 'package:lxbox/models/home_state.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/services/ai_chat/app_snapshot.dart';
 import 'package:lxbox/services/ai_chat/batch_runner.dart';
 import 'package:lxbox/services/ai_chat/data_kinds.dart';
@@ -80,6 +81,52 @@ void main() {
     expect(await SettingsStorage.getAllVars(),
         isNot(contains('wg_read_datagram_count')));
     expect(await SettingsStorage.getVar('wg_read_datagram_count', ''), '2');
+  });
+
+  // 790 — без имени цели помощница ведёт правило в обход группы папки.
+  test('цель правила: у группы папки — её имя, у серверов — своё', () async {
+    FolderServers folder(String id, String name, List<String> tags,
+            {String prefix = '', SourceReplace? replace}) =>
+        FolderServers(
+          id: id,
+          name: name,
+          enabled: true,
+          tagPrefix: prefix,
+          detourPolicy: DetourPolicy.defaults,
+          replace: replace,
+          members: [
+            for (final t in tags)
+              FolderMember(
+                  raw: 'trojan://pw@198.51.100.1:443?security=tls#$t'),
+          ],
+        );
+    final lists = [
+      folder('f-warp', 'QA WARP', ['WARP-Alpha', 'WARP-Beta'],
+          replace: const SourceReplace(mode: ReplaceMode.auto, tag: 'WG')),
+      folder('f-big', 'QA Big', ['Big-01', 'Big-02', 'Big-03'], prefix: 'B:'),
+      subscription('s1', [wgNode('wg-0')]),
+    ];
+    await SettingsStorage.saveServerLists(lists);
+    DebugRegistry.I.sub!
+        .debugSetEntries([for (final l in lists) SubscriptionEntry(list: l)]);
+    final c = (await snapshot.build({AiDataKind.config}))['config'] as Map;
+    expect({
+      for (final x in c['sources'] as List)
+        (x as Map)['id']: x['rule_target'],
+    }, {'f-warp': 'WG', 'f-big': null, 's1': null});
+    expect((c['sources'] as List)[1]['make_group']['path'], '/subs/f-big');
+    expect({
+      for (final x in (c['servers'] as Map)['items'] as List)
+        (x as Map)['tag']: x['rule_target'],
+    }, {
+      'WARP-Alpha': 'WARP-Alpha',
+      'WARP-Beta': 'WARP-Beta',
+      'Big-01': 'B: Big-01',
+      'Big-02': 'B: Big-02',
+      'Big-03': 'B: Big-03',
+      // Узел подписки целью правила не бывает.
+      'wg-0': null,
+    });
   });
 
   test('Направления: выходы видны и без VPN', () async {

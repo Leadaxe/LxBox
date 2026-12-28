@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 
+import '../../models/node_spec.dart' show NodeSpec;
 import '../../models/server_list.dart';
 import '../../models/template_vars.dart';
 import '../../controllers/subscription_controller.dart';
@@ -9,6 +10,8 @@ import '../../vpn/box_vpn_client.dart';
 import '../app_info_cache.dart';
 import '../debug/debug_registry.dart';
 import '../direction_facts.dart';
+import '../rule_target_facts.dart';
+import '../rule_target_servers.dart' show serverTargetTags;
 import '../settings_storage.dart';
 import '../url_launcher.dart';
 import '../url_mask.dart' show publicLinkKeys;
@@ -90,6 +93,18 @@ class AiAppSnapshot {
     final built = sub == null
         ? null
         : AiBuiltConfig(sub, _registry.home?.state.configModel);
+    // Имя, которое ставится целью правила: у сервера и у источника,
+    // заменённого группой (790).
+    final lists = [for (final e in sub?.entries ?? const []) e.list as ServerList];
+    final linkGroups = await SettingsStorage.getLinkGroups();
+    final allDirections = await SettingsStorage.getDirections();
+    final targetOf = serverTargetTags(lists,
+        groups: linkGroups, directions: allDirections);
+    final targets = await RuleTargetFacts.load(lists, titles: {
+      for (final e in sub?.entries ?? const <SubscriptionEntry>[])
+        e.id: e.displayName,
+    });
+    final groupOf = {for (final l in lists) l.id: targets.ofSource(l)};
     // Какие у Направления выходы, видно и без VPN: из собранного конфига.
     final facts = {
       for (final d in await SettingsStorage.getDirections())
@@ -127,7 +142,7 @@ class AiAppSnapshot {
               ],
             'sources' when e.value is List => [
                 for (final s in _sorted(e.value as List))
-                  _source(s, full: whole),
+                  _withTarget(_source(s, full: whole), groupOf),
               ],
             _ => e.value,
           },
@@ -153,7 +168,7 @@ class AiAppSnapshot {
           'full': whole,
           // Настройки новее собранного конфига: `in_config` — о прежнем.
           'config_stale': built?.stale ?? false,
-          'items': await _items(listed, built,
+          'items': await _items(listed, built, targetOf,
               body: (f) =>
                   whole && !(allServers && public.contains(f.list.id))),
           if (without.isNotEmpty)
@@ -219,6 +234,7 @@ class AiAppSnapshot {
   static const _portion = 25;
 
   Future<List<Object?>> _items(List<AiServerFact> nodes, AiBuiltConfig? built,
+      Map<NodeSpec, String> targetOf,
       {required bool Function(AiServerFact) body}) async {
     final out = <Object?>[];
     for (var at = 0; at < nodes.length; at += _portion) {
@@ -237,6 +253,7 @@ class AiAppSnapshot {
                 'server': f.node.server,
               },
               ...built!.stateOf(f),
+              'rule_target': ?targetOf[f.node],
             },
         ],
       }) as Map;
@@ -277,6 +294,10 @@ class AiAppSnapshot {
           '${e.key}': e.value,
     };
   }
+
+  static Object? _withTarget(
+          Object? source, Map<String, Map<String, Object?>> groupOf) =>
+      source is Map ? {...source, ...?groupOf[source['id']]} : source;
 
   static Future<List<Object?>> _apps() async => [
         for (final a in await AppInfoCache.loadAllApps())

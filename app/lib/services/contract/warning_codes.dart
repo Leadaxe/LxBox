@@ -85,3 +85,42 @@ String? handwrittenWarningPath(NodeWarning w) => switch (w) {
       XhttpParamResetWarning(:final field) => 'transport.$field',
       _ => null,
     };
+
+/// Подстановки текстов реестра для рукописного класса: его поля под именами,
+/// которые код объявил в `params`. `null` — у класса нет кода.
+RegistryWarning? registryFormOf(NodeWarning w) {
+  if (w is RegistryWarning) return w;
+  final code = kWarningCodes[w.runtimeType];
+  if (code == null) return null;
+  return RegistryWarning(
+    code: code,
+    path: handwrittenWarningPath(w),
+    value: switch (w) {
+      PacketEncodingUnknownWarning(:final value) ||
+      UnknownFingerprintWarning(:final value) ||
+      RealityFingerprintWarning(:final value) ||
+      UnknownObfsWarning(:final value) =>
+        value,
+      // Пусто — значения у этой причины нет.
+      XhttpParamResetWarning(:final value) => value.isEmpty ? null : value,
+      _ => null,
+    },
+    params: switch (w) {
+      UnsupportedProtocolWarning(:final scheme) => {'scheme': scheme},
+      XhttpParamResetWarning(:final field) => {'field': field},
+      MissingObfsPasswordWarning(:final type) => {'type': type},
+      DetourCycleBrokenWarning(:final target) ||
+      DetourTargetMissingWarning(:final target) ||
+      DetourToGroupWarning(:final target) ||
+      DialerProxyUnusableWarning(:final target) =>
+        {'target': target},
+      DetourChainTooDeepWarning(:final limit) => {'limit': '$limit'},
+      GroupMemberMissingWarning(:final count) => {'count': '$count'},
+      Awg3PaddingTooShortWarning(:final field, :final min) => {
+          'field': field,
+          'min': '$min',
+        },
+      _ => const {},
+    },
+  );
+}

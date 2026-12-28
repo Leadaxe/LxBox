@@ -816,7 +816,7 @@ live_events_tab.dart         # the Stats “Profiler” subtab (371 lines): even
 tun_apps_tab.dart            # the per-app VPN routing subtab (384 lines) — shared by Stats and Routing
 app_settings_screen.dart     # the application settings (516 lines): the General and Diagnostics tabs plus update_section
 backup_screen.dart           # the snapshot export/import (229 lines) plus export_card/import_card/preview
-lazy_persist_mixin.dart      # LazyPersistMixin — deferred persistence on the settings screens (flushed on exit)
+lazy_persist_mixin.dart      # LazyPersistMixin — deferred persistence on the settings screens (flushed on exit); an edit is laid over the current storage (services/outside_edits.dart), outside changes are reread
 # the monolithic single screens (no subfolder, 60–505 lines): about · add_server_wizard ·
 #   app_picker · auto_group_edit (§322, an auto-select node) · direction_edit (§125/§393) ·
 #   chain_edit (§393 C — the hop-chain editor, d&d over positions) ·
