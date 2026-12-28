@@ -8,6 +8,19 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Direction on the home screen is a drop-down list under its field again,** as before 2.27.4.
+  Rules, DNS, detour, chains and groups keep the window in the centre of the screen. (RU:
+  Direction на главном экране снова выбирают в выпадающем списке под полем, как до 2.27.4.
+  У правил, DNS, detour, цепочек и групп остаётся окно по центру экрана.)
+- **Custom User-Agent: Happ in the list of clients is version 4.13.0,** before 3.5.0. A value you
+  have already saved does not change. (RU: Custom User-Agent: Happ в списке клиентов теперь
+  версии 4.13.0, раньше 3.5.0. Уже сохранённое значение не меняется.)
+- **AI chat and Debug API: the help shows how to replace a value in all servers of a subscription,**
+  for example the fingerprint qq with chrome. (RU: AI-чат и Debug API: справка показывает, как
+  заменить значение у всех серверов подписки, например fingerprint qq на chrome.)
+
 ### Fixed
 
 - **VPN starts again after a new Direction is created.** 2.27.4 stored every new Direction twice,
@@ -17,6 +30,12 @@
   Направление дважды, и запуск падал с «duplicate outbound/endpoint tag». Настройки, рабочие
   пространства и копии, где оно уже записано дважды, исправляются при открытии: остаётся то
   Направление, которое вы настроили.)
+- **After a restore from a backup the subscription is requested with the User-Agent and device
+  data from the backup at once.** Before, the app kept the old ones until it was restarted, and
+  the first update went to the provider with them. The same for switching workspaces. (RU: После
+  восстановления из копии подписка сразу запрашивается с User-Agent и данными устройства из
+  копии. Раньше до перезапуска приложения действовали прежние, и первое обновление уходило
+  провайдеру с ними. То же при переключении рабочих пространств.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)

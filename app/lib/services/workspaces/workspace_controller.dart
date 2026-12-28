@@ -7,7 +7,9 @@ import '../automation/automation_sync.dart';
 import '../l10n/locale_controller.dart';
 import '../pending_group_picks.dart';
 import '../settings_storage.dart';
+import '../subscription/subscription_identity.dart';
 import '../template_loader.dart';
+import '../wifi_history_listener.dart';
 import 'workspace_store.dart';
 
 /// §417 — оркестрация Workspaces над [WorkspaceStore]: справочник для UI,
@@ -305,6 +307,15 @@ class WorkspaceController extends ChangeNotifier {
     });
     // §605 — гейты + receiver'ы: набор мог принести другой тумблер приёма.
     await _step('automation', syncAutomationFromStorage);
+    // 781 — то, что приложение держит в памяти со старта. Идентификация — до
+    // нового `HomeScreen`: он сразу качает подписки, и провайдер увидел бы
+    // прежний User-Agent и HWID.
+    await _step('subscription identity', SubscriptionIdentity.init);
+    await _step('node list columns', SettingsStorage.getNodeListTwoColumns);
+    await _step('wifi history', () async {
+      await WifiHistoryListener.I
+          .setEnabled(await SettingsStorage.getAutoRecordWifi());
+    });
   }
 
   static Future<void> _step(String what, Future<void> Function() f) async {

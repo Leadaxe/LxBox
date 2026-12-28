@@ -87,7 +87,7 @@ class UserAgentPreset {
 /// нет — Clash YAML мы не разбираем.
 const kUserAgentPresets = <UserAgentPreset>[
   UserAgentPreset('LxBox (default)', ''),
-  UserAgentPreset('Happ', 'Happ/3.5.0'),
+  UserAgentPreset('Happ', 'Happ/4.13.0'),
   UserAgentPreset('v2RayTun', 'v2raytun/android'),
   UserAgentPreset('Streisand', 'Streisand'),
   UserAgentPreset('Karing', 'Karing/1.1'),
