@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Задача 372 — приложением сейчас управляют с клавиш (пульт TV, клавиатура).
 /// На касании — `false`.
@@ -89,4 +90,74 @@ ThemeData withKeyFocusRing(ThemeData theme) {
       trackOutlineWidth: focused(_ringWidth),
     ),
   );
+}
+
+/// Задача 372 — фокус возвращается на кнопку, которая на время своего действия
+/// стала недоступной (Start: подключение, системный запрос VPN). Flutter
+/// забирает фокус у недоступной кнопки, и пульт потом начинал с кнопки меню.
+///
+/// Только при [KeyFocusMode]. Человек ушёл стрелкой, открыл другой экран или
+/// поле ввода — фокус остаётся у него.
+class KeyFocusReturn extends StatefulWidget {
+  const KeyFocusReturn({super.key, required this.enabled, required this.builder});
+
+  /// Доступна ли кнопка сейчас.
+  final bool enabled;
+
+  /// Строит кнопку с этим фокусным узлом.
+  final Widget Function(BuildContext context, FocusNode node) builder;
+
+  @override
+  State<KeyFocusReturn> createState() => _KeyFocusReturnState();
+}
+
+class _KeyFocusReturnState extends State<KeyFocusReturn> {
+  final _node = FocusNode(debugLabel: 'key-focus-return');
+  bool _due = false;
+
+  static final _arrows = {
+    LogicalKeyboardKey.arrowUp,
+    LogicalKeyboardKey.arrowDown,
+    LogicalKeyboardKey.arrowLeft,
+    LogicalKeyboardKey.arrowRight,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _node.dispose();
+    super.dispose();
+  }
+
+  bool _onKey(KeyEvent event) {
+    if (event is KeyDownEvent && _arrows.contains(event.logicalKey)) {
+      _due = false;
+    }
+    return false;
+  }
+
+  @override
+  void didUpdateWidget(KeyFocusReturn old) {
+    super.didUpdateWidget(old);
+    if (old.enabled && !widget.enabled) {
+      _due = KeyFocusMode.I.value && _node.hasPrimaryFocus;
+    } else if (!old.enabled && widget.enabled && _due) {
+      _due = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+        final now = FocusManager.instance.primaryFocus?.context;
+        if (now?.findAncestorStateOfType<EditableTextState>() != null) return;
+        _node.requestFocus();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _node);
 }

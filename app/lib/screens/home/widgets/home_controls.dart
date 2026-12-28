@@ -122,7 +122,10 @@ class HomeControls extends StatelessWidget {
             final guardActive = CoreRejectState.I.guardActive;
             final pressable =
                 checking || (!guardActive && toggleEnabled);
-            return FilledButton.icon(
+            return KeyFocusReturn(
+                enabled: pressable,
+                builder: (context, node) => FilledButton.icon(
+          focusNode: node,
           // §372 — D-pad: на Android TV фокус при открытии экрана должен
           // стоять на главном действии, иначе первое нажатие пульта
           // уходит в никуда и выглядит как «кнопки не работают».
@@ -156,7 +159,7 @@ class HomeControls extends StatelessWidget {
                       "Checking servers… (%d disabled)",
                       CoreRejectState.I.disabled.length)
                   : getLocalText.s("Start")),
-            );
+            ));
           },
         ),
         const SizedBox(width: 8),

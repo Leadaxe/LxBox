@@ -12,10 +12,11 @@
 
 - **Android TV remote: the left and right arrows reach the switch and the button inside a row** of a
   list, on every screen; before, the focus jumped over them. The button or the switch in focus has a visible
-  frame while the app is controlled with keys. (RU: Пульт Android TV: стрелки влево и вправо
+  frame while the app is controlled with keys. After the system VPN request the focus is back on
+  Start. (RU: Пульт Android TV: стрелки влево и вправо
   доходят до переключателя и кнопки внутри строки списка, на всех экранах; раньше фокус их
   перескакивал. У кнопки и переключателя в фокусе видна рамка, пока приложением
-  управляют с клавиш.)
+  управляют с клавиш. После системного запроса VPN фокус возвращается на «Старт».)
 - **Start works again at once after the VPN permission is refused.** It stayed grey for about 45
   seconds. (RU: После отказа в разрешении VPN кнопка «Старт» сразу снова работает. Раньше она
   около 45 секунд оставалась серой.)

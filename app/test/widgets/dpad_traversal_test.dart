@@ -140,5 +140,57 @@ void main() {
         FocusHighlightStrategy.alwaysTouch;
     await tester.pump();
     expect(width(), 0);
+
+    // Кнопка на время действия недоступна: фокус возвращается на неё, но не
+    // отбирается у того, кто ушёл стрелкой, и на касании не ставится.
+    final enabled = ValueNotifier(true);
+    addTearDown(enabled.dispose);
+    Widget screen() => Row(children: [
+          IconButton(
+              key: const ValueKey('menu'),
+              onPressed: () {},
+              icon: const Icon(Icons.menu)),
+          ValueListenableBuilder(
+            valueListenable: enabled,
+            builder: (_, on, _) => KeyFocusReturn(
+              enabled: on,
+              builder: (_, node) => FilledButton(
+                key: const ValueKey('start'),
+                focusNode: node,
+                autofocus: true,
+                onPressed: on ? () {} : null,
+                child: const Text('Start'),
+              ),
+            ),
+          ),
+        ]);
+    Future<void> busy({LogicalKeyboardKey? key}) async {
+      enabled.value = false;
+      await tester.pump();
+      await tester.pump();
+      if (key != null) await press(tester, key);
+      enabled.value = true;
+      await tester.pump();
+      await tester.pump();
+    }
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    await open(tester, screen());
+    await tester.pump();
+    expect(focused(), 'start');
+    await busy();
+    expect(focused(), 'start');
+    await busy(key: LogicalKeyboardKey.arrowLeft);
+    expect(focused(), isNot('start'));
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, screen());
+    await tester.pump();
+    expect(focused(), 'start');
+    await busy();
+    expect(focused(), isNot('start'));
   });
 }
