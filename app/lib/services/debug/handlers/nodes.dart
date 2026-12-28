@@ -16,6 +16,7 @@ import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
 import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../settings_storage.dart';
+import '../../builder/core_chain_capability.dart' show CoreVersionCache;
 import '../../warp/masque_sni.dart' show isWarpMasque;
 import '../../warp/warp_profile.dart';
 import '../../wireguard/masquerade_source.dart' show masqueradeDomainError;
@@ -425,6 +426,16 @@ Future<DebugResponse> _editWarp(
       'entry_id': e.id,
       'kind': member == null ? 'UserServer' : 'FolderServers',
       field: value,
+      if (field == kWarpProfileRecordKey && value == true)
+        'warning': ?switch (warpProfileBlockOf(node,
+            coreVersion: CoreVersionCache.known)) {
+          null => null,
+          WarpProfileBlock.headers =>
+            'saved, but has no effect: the server has AmneziaWG headers '
+                '(S1–S4, H1–H4) that WARP does not understand',
+          WarpProfileBlock.core => 'saved, but has no effect: needs VPN core '
+              '$kWarpProfileMinCore or newer',
+        },
       ...extras,
     });
   }

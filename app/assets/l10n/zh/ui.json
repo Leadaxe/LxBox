@@ -2333,6 +2333,12 @@
   "Only for Cloudflare WARP servers.": {
     "value": "仅适用于 Cloudflare WARP 服务器。"
   },
+  "Not available: the server has AmneziaWG headers (S1–S4, H1–H4) that WARP does not understand.": {
+    "value": "不可用：服务器带有 WARP 无法识别的 AmneziaWG 头部（S1–S4、H1–H4）。"
+  },
+  "Not available: needs VPN core %s or newer.": {
+    "value": "不可用：需要 VPN 内核 %s 或更高版本。"
+  },
   "Official WARP format": {
     "value": "WARP 官方格式"
   },

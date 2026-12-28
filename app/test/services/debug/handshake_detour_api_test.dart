@@ -12,6 +12,8 @@ import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/services/ai_chat/api_call_class.dart';
+import 'package:lxbox/services/builder/core_chain_capability.dart'
+    show CoreVersionCache;
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -369,6 +371,12 @@ void main() {
     final list = jsonEncode(
         ((await subsHandler(req('GET', '/subs'), ctx())) as JsonResponse).body);
     expect(list, contains('"warp_profile":true'));
+    // Поставить можно, но ответ говорит, что на этом ядре не действует.
+    CoreVersionCache.resetForTest('1.15.0-lx.1-rc.14');
+    addTearDown(CoreVersionCache.resetForTest);
+    expect((await patch('wg', {'warp_profile': true}))['warning'],
+        contains('needs VPN core'));
+    expect((await patch('wg', {'warp_profile': false}))['warning'], isNull);
     for (final (tag, v) in [('de', true), ('warp', true), ('wg', 'yes')]) {
       await expectLater(
           patch(tag, {'warp_profile': v}), throwsA(isA<BadRequest>()));

@@ -720,6 +720,27 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     setState(() {});
   }
 
+  Widget _warpProfileTile(WireguardSpec wg) {
+    final block =
+        warpProfileBlockOf(wg, coreVersion: CoreVersionCache.known);
+    return SwitchListTile(
+      key: const ValueKey('warp-profile'),
+      secondary: const Icon(Icons.cloud_outlined, size: 20),
+      title: Text(getLocalText.s("Official WARP format")),
+      subtitle: Text(switch (block) {
+        null => getLocalText.s(
+            "Connects the way the Cloudflare app does. If WARP does not connect, turn this off."),
+        WarpProfileBlock.headers => getLocalText.s(
+            "Not available: the server has AmneziaWG headers (S1–S4, H1–H4) that WARP does not understand."),
+        WarpProfileBlock.core => getLocalText.s(
+            "Not available: needs VPN core %s or newer.", kWarpProfileMinCore),
+      }),
+      value: block == null && warpProfileOf(wg, _warpProfile),
+      onChanged:
+          block != null ? null : (v) => unawaited(_setWarpProfile(v)),
+    );
+  }
+
   bool? get _warpProfile {
     final list = _record.entry.list;
     return _member?.warpProfile ??
@@ -1473,15 +1494,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             // l10n-exempt: product name
             _sectionHeader('WARP',
                 getLocalText.s("Only for Cloudflare WARP servers."), theme),
-            SwitchListTile(
-              key: const ValueKey('warp-profile'),
-              secondary: const Icon(Icons.cloud_outlined, size: 20),
-              title: Text(getLocalText.s("Official WARP format")),
-              subtitle: Text(getLocalText.s(
-                  "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.")),
-              value: warpProfileOf(wg, _warpProfile),
-              onChanged: (v) => unawaited(_setWarpProfile(v)),
-            ),
+            _warpProfileTile(wg),
           ],
         ],
         // §322 — у узла автовыбора detour'а нет: он не соединение, а правило

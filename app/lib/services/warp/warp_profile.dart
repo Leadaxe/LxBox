@@ -47,6 +47,22 @@ bool _foreignHeaders(Map<String, dynamic> body) {
   ].contains(true);
 }
 
+/// Почему включённый формат не дойдёт до ядра; `null` — дойдёт. Версия ядра
+/// ещё не известна — о ней не говорим.
+enum WarpProfileBlock { core, headers }
+
+WarpProfileBlock? warpProfileBlockOf(NodeSpec node, {String? coreVersion}) {
+  if (_foreignHeaders(node.emit(TemplateVars.empty).map)) {
+    return WarpProfileBlock.headers;
+  }
+  if (coreVersion != null &&
+      coreVersion.isNotEmpty &&
+      !coreKnownAtLeast(coreVersion, kWarpProfileMinCore)) {
+    return WarpProfileBlock.core;
+  }
+  return null;
+}
+
 /// Выбор [chosen] в записи конфига [body] узла [node]. Ядру без ключа он не
 /// пишется, узел остаётся; с заголовками не от WARP — тоже.
 void applyWarpProfile(Map<String, dynamic> body, NodeSpec node, bool? chosen,

@@ -2573,6 +2573,12 @@
   "Only for Cloudflare WARP servers.": {
     "value": "Настройки только для серверов Cloudflare WARP."
   },
+  "Not available: the server has AmneziaWG headers (S1–S4, H1–H4) that WARP does not understand.": {
+    "value": "Недоступно: у сервера заголовки AmneziaWG (S1–S4, H1–H4), которых WARP не понимает."
+  },
+  "Not available: needs VPN core %s or newer.": {
+    "value": "Недоступно: нужно ядро VPN %s или новее."
+  },
   "Official WARP format": {
     "value": "Официальный формат WARP"
   },
