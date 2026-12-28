@@ -79,6 +79,8 @@
 
 ### Added
 
+- **Android TV: a banner of L×Box** in the list of apps of the TV. (RU: Android TV: баннер L×Box в
+  списке приложений телевизора.)
 - **WARP over WireGuard: a switch “Official WARP format”** on the server screen, off for now
   (record field `warp_profile`, core key `"profile": "cloudflare"`; Debug API
   `PATCH /nodes/{tag}` `{"warp_profile": true|false|null}`). An older core does not get the
