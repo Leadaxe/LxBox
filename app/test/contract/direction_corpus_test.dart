@@ -339,6 +339,7 @@ Direction _toDirection(Map<String, dynamic> c) {
     enabled: c['enabled'] as bool? ?? true,
     includeDirect: c['include_direct'] as bool? ?? false,
     includeBlock: c['include_block'] as bool? ?? false,
+    preferBlock: c['prefer_block'] as bool? ?? false,
     include: ((c['include'] as List?) ?? const []).cast<String>().toList(),
     nodeFilter: c['filter'] as String? ?? '',
     nodeFilterInvert: c['invert'] as bool? ?? false,
