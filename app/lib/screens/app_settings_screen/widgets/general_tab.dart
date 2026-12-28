@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../services/l10n/locale_controller.dart';
 import '../../../services/settings_storage.dart';
-import '../../../widgets/template_var_list.dart';
+import '../../../widgets/blocks.dart';
 import 'update_status_row.dart';
 import 'usage_stats_block.dart';
 
@@ -102,17 +102,11 @@ class GeneralTab extends StatelessWidget {
   final Map<String, bool> notificationButtons;
   final void Function(String button, bool enabled)? onNotificationButtonChanged;
 
-  Widget _notificationButton(
-    String button,
-    IconData icon,
-    String title, {
-    String? subtitle,
-  }) =>
-      SwitchListTile(
+  Widget _notificationButton(String button, String title, {String? subtitle}) =>
+      BlockSwitchRow(
         key: ValueKey('notification-button-$button'),
-        secondary: Icon(icon),
-        title: Text(title),
-        subtitle: subtitle == null ? null : Text(subtitle),
+        title: title,
+        subtitle: subtitle,
         value: notificationButtons[button] ?? true,
         onChanged: loaded && onNotificationButtonChanged != null
             ? (v) => onNotificationButtonChanged!(button, v)
@@ -126,97 +120,74 @@ class GeneralTab extends StatelessWidget {
       children: [
         // §425 — регион использования: общая настройка, потребители — пулы
         // WARP (loc.<cc>), дальше региональные дефолты правил.
-        SettingsIsland(
-          title: getLocalText.s("Region"),
+        Block(
           children: [
-            ListTile(
-              leading: const Icon(Icons.public_outlined),
-              title: Text(getLocalText.s("Usage region")),
-              subtitle: Text(regionLabel(region, detectedRegion)),
-              trailing: const Icon(Icons.edit_outlined),
+            BlockValueRow(
+              title: getLocalText.s("Usage region"),
+              value: regionLabel(region, detectedRegion),
+              subtitle: getLocalText.s("The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale."),
               onTap: loaded ? onEditRegion : null,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                getLocalText.s("The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale."),
-                style: TextStyle(
-                    fontSize: 11,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ),
             ),
           ],
         ),
-        SettingsIsland(
-          title: getLocalText.s("Behavior"),
+        BlockTitle(getLocalText.s("Behavior")),
+        Block(
           children: [
-            SwitchListTile(
-              title: Text(getLocalText.s("Auto-start on boot")),
-              subtitle: Text(getLocalText.s("Start VPN when device turns on")),
-              secondary: const Icon(Icons.power_settings_new),
+            BlockSwitchRow(
+              title: getLocalText.s("Auto-start on boot"),
+              subtitle: getLocalText.s("Start VPN when device turns on"),
               value: autoStart,
               onChanged: loaded ? onAutoStartChanged : null,
             ),
             // §338 — автоприменение изменений конфига к живому туннелю. Настройка
             // не про подписки: источник изменения любой (узел, detour, DNS,
             // routing, per-app), поэтому живёт в Behavior, а не в Subscriptions.
-            SwitchListTile(
-              title: Text(getLocalText.s("Auto-restart VPN on settings change")),
-              subtitle: Text(getLocalText.s("Apply every config change to the running tunnel by itself, so no banner is left to tap. Each apply drops the tunnel for about 3 seconds and kills open connections.")),
-              secondary: const Icon(Icons.restart_alt),
+            BlockSwitchRow(
+              title: getLocalText.s("Auto-restart VPN on settings change"),
+              subtitle: [
+                getLocalText.s("Apply every config change to the running tunnel by itself, so no banner is left to tap. Each apply drops the tunnel for about 3 seconds and kills open connections."),
+                getLocalText.s("While this is on, the per-subscription \"On update\" setting is hidden — everything is applied immediately. Turning it off brings each subscription's own choice back."),
+              ].join('\n'),
               value: autoReloadOnChange,
               onChanged: loaded ? onAutoReloadOnChangeChanged : null,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text(
-                getLocalText.s("While this is on, the per-subscription \"On update\" setting is hidden — everything is applied immediately. Turning it off brings each subscription's own choice back."),
-                style: TextStyle(
-                  fontSize: 11,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
           ],
         ),
-        SettingsIsland(
-          title: getLocalText.s("Quick connect"),
+        BlockTitle(getLocalText.s("Quick connect")),
+        Block(
           children: [
-            ListTile(
-              leading: const Icon(Icons.dashboard_customize_outlined),
-              title: Text(getLocalText.s("Quick Settings tile")),
-              subtitle: Text(getLocalText.s("Add to status-bar shade for one-tap toggle. Android 13+ shows a system prompt; on older versions edit the shade manually.")),
-              trailing: TextButton(
+            BlockRow(
+              title: getLocalText.s("Quick Settings tile"),
+              subtitle: getLocalText.s("Add to status-bar shade for one-tap toggle. Android 13+ shows a system prompt; on older versions edit the shade manually."),
+              trailing: FilledButton.tonal(
                 onPressed: onAddQuickSettingsTile,
                 child: Text(getLocalText.s("Add")),
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.touch_app_outlined),
-              title: Text(getLocalText.s("Home-screen shortcut")),
-              subtitle: Text(getLocalText.s("Long-press the L×Box icon on your home screen → \"Connect\" when the VPN is off, \"Disconnect\" when it is on. Android 11 and newer.")),
+            BlockRow(
+              title: getLocalText.s("Home-screen shortcut"),
+              subtitle: getLocalText.s("Long-press the L×Box icon on your home screen → \"Connect\" when the VPN is off, \"Disconnect\" when it is on. Android 11 and newer."),
             ),
-            ListTile(
-              leading: const Icon(Icons.notifications_outlined),
-              title: Text(getLocalText.s("VPN notification buttons")),
-            ),
-            _notificationButton('stop', Icons.stop_outlined, getLocalText.s("Stop")),
-            _notificationButton('restart', Icons.refresh, getLocalText.s("Restart")),
+          ],
+        ),
+        BlockTitle(getLocalText.s("VPN notification buttons")),
+        Block(
+          children: [
+            _notificationButton('stop', getLocalText.s("Stop")),
+            _notificationButton('restart', getLocalText.s("Restart")),
             _notificationButton(
               'send',
-              Icons.content_paste,
               getLocalText.s("Send"),
               subtitle: getLocalText.s("Appears only while a Tailscale node has Allow Taildrop."),
             ),
           ],
         ),
-        SettingsIsland(
-          title: getLocalText.s("Updates"),
+        BlockTitle(getLocalText.s("Updates")),
+        Block(
           children: [
-            SwitchListTile(
-              title: Text(getLocalText.s("Check for updates on launch")),
-              subtitle: Text(getLocalText.s("Pings github.com once a day for new releases. Tap the message to open the update page — the GitHub release or the app's store page. Later hides it until the next launch, Ignore skips this version.")),
-              secondary: const Icon(Icons.system_update_alt),
+            BlockSwitchRow(
+              title: getLocalText.s("Check for updates on launch"),
+              subtitle: getLocalText.s("Pings github.com once a day for new releases. Tap the message to open the update page — the GitHub release or the app's store page. Later hides it until the next launch, Ignore skips this version."),
               value: autoCheckUpdates,
               onChanged: loaded ? onAutoCheckUpdatesChanged : null,
             ),
@@ -224,48 +195,74 @@ class GeneralTab extends StatelessWidget {
           ],
         ),
         const UsageStatsBlock(),
-        SettingsIsland(
-          title: getLocalText.s("Feedback"),
+        BlockTitle(getLocalText.s("Feedback")),
+        Block(
           children: [
-            SwitchListTile(
-              title: Text(getLocalText.s("Auto-ping after connect")),
-              subtitle: Text(getLocalText.s("Ping nodes of active group 5s after VPN starts (once per connect)")),
-              secondary: const Icon(Icons.network_ping),
+            BlockSwitchRow(
+              title: getLocalText.s("Auto-ping after connect"),
+              subtitle: getLocalText.s("Ping nodes of active group 5s after VPN starts (once per connect)"),
               value: autoPing,
               onChanged: loaded ? onAutoPingChanged : null,
             ),
-            PingConcurrencyTile(
+            // §713 — параллельность проверки серверов.
+            BlockNumberRow(
+              key: const ValueKey('ping-concurrency'),
+              title: getLocalText.s("Parallel checks"),
+              subtitle: getLocalText.s(
+                  "How many servers the ping and Test servers measure at once. Fewer requests look quieter to the network, more finish faster. Range %1\$d..%2\$d, default %3\$d",
+                  SettingsStorage.pingConcurrencyMin,
+                  SettingsStorage.pingConcurrencyMax,
+                  SettingsStorage.pingConcurrencyDefault),
               enabled: loaded,
               value: pingConcurrency,
+              defaultValue: SettingsStorage.pingConcurrencyDefault,
+              min: SettingsStorage.pingConcurrencyMin,
+              max: SettingsStorage.pingConcurrencyMax,
               onChanged: onPingConcurrencyChanged,
             ),
-            NodeBudgetTile(
-              enabled: loaded,
-              value: nodeBudget,
-              onChanged: onNodeBudgetChanged,
-            ),
-            SwitchListTile(
-              title: Text(getLocalText.s("Haptic feedback")),
-              subtitle: Text(getLocalText.s("Vibrate on connect, disconnect and errors. Respects system \"Touch feedback\" setting")),
-              secondary: const Icon(Icons.vibration),
+            _nodeBudget(context),
+            BlockSwitchRow(
+              title: getLocalText.s("Haptic feedback"),
+              subtitle: getLocalText.s("Vibrate on connect, disconnect and errors. Respects system \"Touch feedback\" setting"),
               value: haptic,
               onChanged: loaded ? onHapticChanged : null,
             ),
           ],
         ),
-        SettingsIsland(
-          title: getLocalText.s("Backup & restore"),
+        const SizedBox(height: 12),
+        Block(
           children: [
-            ListTile(
-              leading: const Icon(Icons.import_export),
-              title: Text(getLocalText.s("Backup & restore")),
-              subtitle: Text(getLocalText.s("Export subscriptions, routing setup and preferences as JSON.")),
-              trailing: const Icon(Icons.chevron_right),
+            BlockLinkRow(
+              title: getLocalText.s("Backup & restore"),
+              subtitle: getLocalText.s("Export subscriptions, routing setup and preferences as JSON."),
               onTap: onOpenBackup,
             ),
           ],
         ),
       ],
+    );
+  }
+
+  /// Общий лимит узлов приложения. Верхнего потолка нет; больше умолчания —
+  /// предупреждение цветом.
+  Widget _nodeBudget(BuildContext context) {
+    final over = nodeBudget > SettingsStorage.nodeBudgetDefault;
+    return BlockNumberRow(
+      key: const ValueKey('node-budget'),
+      title: getLocalText.s("Node budget"),
+      details: Text(
+        getLocalText.s("Above %d the app may freeze or be killed by the system",
+            SettingsStorage.nodeBudgetDefault),
+        style: over
+            ? TextStyle(color: blockToneColor(context, BlockTone.warning))
+            : null,
+      ),
+      enabled: loaded,
+      value: nodeBudget,
+      defaultValue: SettingsStorage.nodeBudgetDefault,
+      min: SettingsStorage.nodeBudgetMin,
+      fieldWidth: 76,
+      onChanged: onNodeBudgetChanged,
     );
   }
 
@@ -278,239 +275,5 @@ class GeneralTab extends StatelessWidget {
           : getLocalText.s("Auto · %s", detected.toUpperCase());
     }
     return region.toUpperCase();
-  }
-}
-
-/// §713 — строка «Parallel checks»: числовое поле + сброс к дефолту.
-/// Значение фиксируется по Enter и по потере фокуса; пустое поле = дефолт,
-/// выход за диапазон приводится к границе.
-class PingConcurrencyTile extends StatefulWidget {
-  const PingConcurrencyTile({
-    super.key,
-    required this.enabled,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final bool enabled;
-  final int value;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  State<PingConcurrencyTile> createState() => _PingConcurrencyTileState();
-}
-
-class _PingConcurrencyTileState extends State<PingConcurrencyTile> {
-  late final TextEditingController _ctl =
-      TextEditingController(text: '${widget.value}');
-  final _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _commit(_ctl.text);
-    });
-  }
-
-  @override
-  void didUpdateWidget(PingConcurrencyTile old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value && !_focus.hasFocus) {
-      _ctl.text = '${widget.value}';
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  void _commit(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) {
-      widget.onChanged(null);
-      _ctl.text = '${SettingsStorage.pingConcurrencyDefault}';
-      return;
-    }
-    final parsed = int.tryParse(text);
-    if (parsed == null) {
-      _ctl.text = '${widget.value}';
-      return;
-    }
-    final clamped = parsed.clamp(SettingsStorage.pingConcurrencyMin,
-        SettingsStorage.pingConcurrencyMax);
-    _ctl.text = '$clamped';
-    if (clamped != widget.value) widget.onChanged(clamped);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDefault = widget.value == SettingsStorage.pingConcurrencyDefault;
-    return ListTile(
-      key: const ValueKey('ping-concurrency'),
-      leading: const Icon(Icons.stacked_line_chart),
-      title: Text(getLocalText.s("Parallel checks")),
-      subtitle: Text(getLocalText.s(
-          "How many servers the ping and Test servers measure at once. Fewer requests look quieter to the network, more finish faster. Range %1\$d..%2\$d, default %3\$d",
-          SettingsStorage.pingConcurrencyMin,
-          SettingsStorage.pingConcurrencyMax,
-          SettingsStorage.pingConcurrencyDefault)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 56,
-            child: TextField(
-              controller: _ctl,
-              focusNode: _focus,
-              enabled: widget.enabled,
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: _commit,
-            ),
-          ),
-          IconButton(
-            tooltip: getLocalText.s("Reset to default"),
-            icon: const Icon(Icons.restart_alt),
-            onPressed: widget.enabled && !isDefault
-                ? () {
-                    _ctl.text = '${SettingsStorage.pingConcurrencyDefault}';
-                    widget.onChanged(null);
-                  }
-                : null,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Строка «Node budget»: общий лимит узлов приложения, числовое поле + сброс
-/// к дефолту (образец — [PingConcurrencyTile]). Пустое поле = дефолт, ниже
-/// минимума → минимум, верхнего потолка нет.
-class NodeBudgetTile extends StatefulWidget {
-  const NodeBudgetTile({
-    super.key,
-    required this.enabled,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final bool enabled;
-  final int value;
-  final ValueChanged<int?> onChanged;
-
-  @override
-  State<NodeBudgetTile> createState() => _NodeBudgetTileState();
-}
-
-class _NodeBudgetTileState extends State<NodeBudgetTile> {
-  late final TextEditingController _ctl =
-      TextEditingController(text: '${widget.value}');
-  final _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus) _commit(_ctl.text);
-    });
-  }
-
-  @override
-  void didUpdateWidget(NodeBudgetTile old) {
-    super.didUpdateWidget(old);
-    if (old.value != widget.value && !_focus.hasFocus) {
-      _ctl.text = '${widget.value}';
-    }
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  void _commit(String raw) {
-    final text = raw.trim();
-    if (text.isEmpty) {
-      widget.onChanged(null);
-      _ctl.text = '${SettingsStorage.nodeBudgetDefault}';
-      return;
-    }
-    final parsed = int.tryParse(text);
-    if (parsed == null) {
-      _ctl.text = '${widget.value}';
-      return;
-    }
-    final clamped = parsed < SettingsStorage.nodeBudgetMin
-        ? SettingsStorage.nodeBudgetMin
-        : parsed;
-    _ctl.text = '$clamped';
-    if (clamped != widget.value) widget.onChanged(clamped);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDefault = widget.value == SettingsStorage.nodeBudgetDefault;
-    final scheme = Theme.of(context).colorScheme;
-    return ListTile(
-      key: const ValueKey('node-budget'),
-      leading: const Icon(Icons.dns_outlined),
-      title: Text(getLocalText.s("Node budget")),
-      subtitle: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2, right: 4),
-            child: Icon(Icons.warning_amber_rounded,
-                size: 14, color: scheme.error),
-          ),
-          Expanded(
-            child: Text(getLocalText.s(
-                "Above %d the app may freeze or be killed by the system",
-                SettingsStorage.nodeBudgetDefault)),
-          ),
-        ],
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 72,
-            child: TextField(
-              controller: _ctl,
-              focusNode: _focus,
-              enabled: widget.enabled,
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              decoration: const InputDecoration(
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: _commit,
-            ),
-          ),
-          IconButton(
-            tooltip: getLocalText.s("Reset to default"),
-            icon: const Icon(Icons.restart_alt),
-            onPressed: widget.enabled && !isDefault
-                ? () {
-                    _ctl.text = '${SettingsStorage.nodeBudgetDefault}';
-                    widget.onChanged(null);
-                  }
-                : null,
-          ),
-        ],
-      ),
-    );
   }
 }

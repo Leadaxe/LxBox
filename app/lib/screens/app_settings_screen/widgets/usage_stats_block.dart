@@ -8,7 +8,7 @@ import '../../../services/project_links.dart';
 import '../../../services/url_launcher.dart' as ul;
 import '../../../services/usage_stats/usage_identity.dart';
 import '../../../services/usage_stats/usage_sender.dart';
-import '../../../widgets/template_var_list.dart';
+import '../../../widgets/blocks.dart';
 import '../../usage_stats_screen.dart';
 
 /// Статистика использования — блок вкладки General. Своё состояние: обе
@@ -169,68 +169,69 @@ class _UsageStatsBlockState extends State<UsageStatsBlock> {
   Widget build(BuildContext context) {
     final s = _s;
     final share = s?.share ?? false;
-    final link = TextStyle(color: Theme.of(context).colorScheme.primary);
-    return SettingsIsland(
-      title: getLocalText.s("Usage statistics"),
+    final cs = Theme.of(context).colorScheme;
+    final canDelete = s?.id != null && !_busy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          title: Text(getLocalText.s("Share usage statistics")),
-          subtitle: Text(_chat && share
-              ? getLocalText.s("On while the AI chat is active. Turning it off also turns off the AI chat.")
-              : _letters && share
-                  ? getLocalText.s("On while you can write to L×Box. Turning it off also closes writing.")
-                  : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you.")),
-          secondary: const Icon(Icons.insights_outlined),
-          value: share,
-          onChanged: s == null || _busy ? null : _setShare,
-        ),
-        ListTile(
-          leading: const Icon(Icons.policy_outlined),
-          title: Text(getLocalText.s("Privacy policy"), style: link),
-          trailing: const Icon(Icons.open_in_new, size: 18),
-          onTap: () => ul.UrlLauncher.open(
-              ProjectLinks.privacyUsageStatsFor(LocaleController.I.effectiveTag)),
-        ),
-        SwitchListTile(
-          title: Text(getLocalText.s("Send only through the VPN or proxy")),
-          subtitle: Text(getLocalText.s("Never send from your real address.")),
-          secondary: const Icon(Icons.vpn_lock_outlined),
-          value: s?.onlyTunnel ?? true,
-          onChanged: share ? _setOnlyTunnel : null,
-        ),
-        SwitchListTile(
-          title: Text(getLocalText.s("Don't send while roaming")),
-          subtitle: Text(getLocalText.s("Wait for a network that is not roaming.")),
-          secondary: const Icon(Icons.public_off_outlined),
-          value: s?.noRoaming ?? true,
-          onChanged: share ? _setNoRoaming : null,
-        ),
-        ListTile(
-          leading: const Icon(Icons.data_object),
-          title: Text(getLocalText.s("See what is sent")),
-          // Когда ушла прошлая сводка или регистрация: время с этого
-          // устройства, в его часовом поясе.
-          subtitle: s == null
-              ? null
-              : Text(s.lastSent == null
-                  ? getLocalText.s("Not sent yet")
-                  : getLocalText.s("Last sent: %s",
-                      formatDayMonthTime(s.lastSent!.toLocal()))),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => const UsageStatsScreen())),
-        ),
-        ListTile(
-          leading: const Icon(Icons.delete_outline),
-          title: Text(getLocalText.s("Delete my data")),
-          enabled: s?.id != null && !_busy,
-          trailing: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : null,
-          onTap: _delete,
+        BlockTitle(getLocalText.s("Usage statistics")),
+        Block(
+          children: [
+            BlockSwitchRow(
+              title: getLocalText.s("Share usage statistics"),
+              subtitle: _chat && share
+                  ? getLocalText.s("On while the AI chat is active. Turning it off also turns off the AI chat.")
+                  : _letters && share
+                      ? getLocalText.s("On while you can write to L×Box. Turning it off also closes writing.")
+                      : getLocalText.s("Once a day: app version, Android version, language, which features are on and what failed. A random ID, not linked to you."),
+              value: share,
+              onChanged: s == null || _busy ? null : _setShare,
+            ),
+            BlockSwitchRow(
+              title: getLocalText.s("Send only through the VPN or proxy"),
+              subtitle: getLocalText.s("Never send from your real address."),
+              value: s?.onlyTunnel ?? true,
+              onChanged: share ? _setOnlyTunnel : null,
+            ),
+            BlockSwitchRow(
+              title: getLocalText.s("Don't send while roaming"),
+              subtitle: getLocalText.s("Wait for a network that is not roaming."),
+              value: s?.noRoaming ?? true,
+              onChanged: share ? _setNoRoaming : null,
+            ),
+            BlockLinkRow(
+              title: getLocalText.s("See what is sent"),
+              // Когда ушла прошлая сводка или регистрация: время с этого
+              // устройства, в его часовом поясе.
+              subtitle: s == null
+                  ? null
+                  : s.lastSent == null
+                      ? getLocalText.s("Not sent yet")
+                      : getLocalText.s("Last sent: %s",
+                          formatDayMonthTime(s.lastSent!.toLocal())),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const UsageStatsScreen())),
+            ),
+            BlockRow(
+              title: getLocalText.s("Privacy policy"),
+              trailing:
+                  Icon(Icons.open_in_new, size: 18, color: cs.onSurfaceVariant),
+              onTap: () => ul.UrlLauncher.open(ProjectLinks.privacyUsageStatsFor(
+                  LocaleController.I.effectiveTag)),
+            ),
+            BlockRow(
+              title: getLocalText.s("Delete my data"),
+              titleColor: cs.error,
+              enabled: canDelete,
+              trailing: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : null,
+              onTap: _delete,
+            ),
+          ],
         ),
       ],
     );

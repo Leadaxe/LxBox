@@ -519,7 +519,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
           child: Scaffold(
             appBar: AppBar(
               title: Text(getLocalText.s("App Settings")),
-              bottom: _FadingTabBar(
+              bottom: BlockTabBar(
                 tabs: [
                   Tab(text: getLocalText.s("General")),
                   Tab(text: getLocalText.s("Appearance")),
@@ -726,7 +726,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
       nodeBudget: _nodeBudget,
       haptic: _haptic,
       autoReloadOnChange: _autoReloadOnChange, // §338
-      padding: _tabPadding(context),
+      // Поля по бокам даёт сам блок.
+      padding: _tabPadding(context).copyWith(left: 0, right: 0),
       onAutoStartChanged: (val) {
         setState(() => _autoStart = val);
         // §189 — через NativePrefs (JSON-истина + зеркало в native).
@@ -808,17 +809,13 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
         title: Text(getLocalText.s("Usage region")),
         children: [
           for (final o in options)
-            RadioListTile<String>(
-              value: o,
-              // ignore: deprecated_member_use
-              groupValue: _region,
-              title: Text(GeneralTab.regionLabel(o, _detectedRegion)),
-              // ignore: deprecated_member_use
-              onChanged: (v) => Navigator.of(ctx).pop(v),
+            BlockPickRow(
+              title: GeneralTab.regionLabel(o, _detectedRegion),
+              selected: o == _region,
+              onTap: () => Navigator.of(ctx).pop(o),
             ),
-          ListTile(
-            leading: const Icon(Icons.edit_outlined),
-            title: Text(getLocalText.s("Other country code…")),
+          BlockLinkRow(
+            title: getLocalText.s("Other country code…"),
             onTap: () => Navigator.of(ctx).pop(other),
           ),
         ],
@@ -913,48 +910,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> with WidgetsBindi
         content: Text(enabled
             ? getLocalText.s("Auto-record on. Networks added after 5 min of stay.")
             : getLocalText.s("Auto-record off. Existing history kept.")),
-      ),
-    );
-  }
-}
-
-/// Centered scrollable [TabBar] whose left & right edges fade to transparent,
-/// so a tab clipped by the screen edge dissolves instead of being cut off —
-/// a soft hint that the bar scrolls. The fade is a fixed-width edge gradient
-/// (no scroll-metrics tracking) so it always renders on the first frame.
-class _FadingTabBar extends StatelessWidget implements PreferredSizeWidget {
-  const _FadingTabBar({required this.tabs});
-
-  final List<Widget> tabs;
-
-  // Width of each edge fade, in px.
-  static const double _fadeWidth = 32;
-
-  @override
-  Size get preferredSize => const TabBar(tabs: []).preferredSize;
-
-  @override
-  Widget build(BuildContext context) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (rect) {
-        final stop = (_fadeWidth / rect.width).clamp(0.0, 0.5);
-        return LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: const [
-            Colors.transparent,
-            Colors.white,
-            Colors.white,
-            Colors.transparent,
-          ],
-          stops: [0.0, stop, 1.0 - stop, 1.0],
-        ).createShader(rect);
-      },
-      child: TabBar(
-        isScrollable: true,
-        tabAlignment: TabAlignment.center,
-        tabs: tabs,
       ),
     );
   }

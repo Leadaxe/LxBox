@@ -7,8 +7,9 @@ import '../../../services/settings_storage.dart';
 import '../../../services/update_checker.dart';
 import '../../../services/version_info.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/blocks.dart';
 
-/// "Last check: …" + Check now-кнопка под Updates-toggle. Подписан на
+/// Строка «Check now» с итогом прошлой проверки под Updates-toggle. Подписан на
 /// `UpdateChecker.latest` чтобы при успешном fetch'е результат сразу
 /// отрендерился.
 class UpdateStatusRow extends StatefulWidget {
@@ -64,33 +65,23 @@ class _UpdateStatusRowState extends State<UpdateStatusRow> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final lastCheckText = _lastCheck == null
         ? getLocalText.s("Last check: never")
         : getLocalText.s("Last check: %s",
             relativeTime(DateTime.now(), _lastCheck!));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(72, 0, 16, 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _resultLine ?? lastCheckText,
-              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-            ),
-          ),
-          if (_checking)
-            const SizedBox(
-              width: 14,
-              height: 14,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            TextButton(
-              onPressed: _checkNow,
-              child: Text(getLocalText.s("Check now")),
-            ),
-        ],
+    return BlockRow(
+      title: getLocalText.s("Check now"),
+      subtitle: _resultLine ?? lastCheckText,
+      onTap: _checking ? null : _checkNow,
+      trailing: SizedBox.square(
+        dimension: 24,
+        child: _checking
+            ? const Padding(
+                padding: EdgeInsets.all(3),
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(Icons.refresh,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }

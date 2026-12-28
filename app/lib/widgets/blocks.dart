@@ -55,6 +55,77 @@ class BlockTitle extends StatelessWidget {
   }
 }
 
+/// Черта между строками блока.
+class BlockDivider extends StatelessWidget {
+  const BlockDivider({super.key});
+
+  @override
+  Widget build(BuildContext context) => Divider(
+      height: 1,
+      thickness: 1,
+      indent: 14,
+      endIndent: 14,
+      color:
+          Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.6));
+}
+
+/// Полоса вкладок: выбранная — плашкой. Края тают: вкладка, срезанная краем
+/// экрана, растворяется — видно, что полоса прокручивается.
+class BlockTabBar extends StatelessWidget implements PreferredSizeWidget {
+  const BlockTabBar({super.key, required this.tabs, this.controller});
+
+  final List<Widget> tabs;
+
+  /// `null` — берётся `DefaultTabController`.
+  final TabController? controller;
+
+  static const double _left = 10;
+  static const double _right = 24;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight + 2);
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => LinearGradient(
+        colors: const [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent,
+        ],
+        stops: [
+          0,
+          (_left / rect.width).clamp(0.0, 0.5),
+          1 - (_right / rect.width).clamp(0.0, 0.5),
+          1,
+        ],
+      ).createShader(rect),
+      child: TabBar(
+        controller: controller,
+        isScrollable: true,
+        tabAlignment: TabAlignment.start,
+        padding: const EdgeInsets.only(left: _left, right: _right),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+        dividerHeight: 0,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicatorPadding: const EdgeInsets.symmetric(vertical: 5),
+        indicator: BoxDecoration(
+          color: cs.primaryContainer,
+          borderRadius: BorderRadius.circular(_kRadius),
+        ),
+        splashBorderRadius: BorderRadius.circular(_kRadius),
+        labelColor: cs.onPrimaryContainer,
+        unselectedLabelColor: cs.onSurfaceVariant,
+        tabs: tabs,
+      ),
+    );
+  }
+}
+
 /// Пояснение к разделу под заголовком.
 class BlockNote extends StatelessWidget {
   const BlockNote(this.text, {super.key});
@@ -93,13 +164,7 @@ class Block extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             for (final (i, child) in children.indexed) ...[
-              if (i > 0)
-                Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 14,
-                    endIndent: 14,
-                    color: cs.outlineVariant.withValues(alpha: 0.6)),
+              if (i > 0) const BlockDivider(),
               child,
             ],
           ],
@@ -304,6 +369,9 @@ class BlockSwitchRow extends StatelessWidget {
   Widget build(BuildContext context) => BlockRow(
         title: title,
         subtitle: subtitle,
+        titleColor: onChanged == null
+            ? Theme.of(context).colorScheme.onSurfaceVariant
+            : null,
         onTap: onChanged == null ? null : () => onChanged!(!value),
         trailing: Semantics(
           label: title,
@@ -390,12 +458,14 @@ class BlockPickRow extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.titleColor,
     required this.selected,
     required this.onTap,
   });
 
   final String title;
   final String? subtitle;
+  final Color? titleColor;
   final bool selected;
   final VoidCallback? onTap;
 
@@ -406,6 +476,7 @@ class BlockPickRow extends StatelessWidget {
         child: BlockRow(
           title: title,
           subtitle: subtitle,
+          titleColor: titleColor,
           onTap: onTap,
           trailing: SizedBox(
             width: 24,
@@ -414,6 +485,189 @@ class BlockPickRow extends StatelessWidget {
                     color: Theme.of(context).colorScheme.primary)
                 : null,
           ),
+        ),
+      );
+}
+
+/// Окно выбора одного значения: строки с отметкой справа.
+/// [danger] — варианты цветом ошибки (block).
+Future<T?> pickBlockValue<T>(
+  BuildContext context, {
+  required String title,
+  required List<(T, String)> options,
+  required T selected,
+  Set<T> danger = const {},
+}) =>
+    showDialog<T>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(title),
+        children: [
+          for (final (value, label) in options)
+            BlockPickRow(
+              title: label,
+              titleColor: danger.contains(value)
+                  ? Theme.of(ctx).colorScheme.error
+                  : null,
+              selected: value == selected,
+              onTap: () => Navigator.of(ctx).pop(value),
+            ),
+        ],
+      ),
+    );
+
+/// Строка с числом: поле и сброс к умолчанию. Значение фиксируется по Enter и
+/// по потере фокуса; пустое поле = умолчание (`onChanged(null)`), выход за
+/// диапазон приводится к границе.
+class BlockNumberRow extends StatefulWidget {
+  const BlockNumberRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.details,
+    required this.enabled,
+    required this.value,
+    required this.defaultValue,
+    required this.min,
+    this.max,
+    this.fieldWidth = 64,
+    required this.onChanged,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? details;
+  final bool enabled;
+  final int value;
+  final int defaultValue;
+  final int min;
+
+  /// `null` — верхней границы нет.
+  final int? max;
+  final double fieldWidth;
+  final ValueChanged<int?> onChanged;
+
+  @override
+  State<BlockNumberRow> createState() => _BlockNumberRowState();
+}
+
+class _BlockNumberRowState extends State<BlockNumberRow> {
+  late final _ctl = TextEditingController(text: '${widget.value}');
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit(_ctl.text);
+    });
+  }
+
+  @override
+  void didUpdateWidget(BlockNumberRow old) {
+    super.didUpdateWidget(old);
+    if (old.value != widget.value && !_focus.hasFocus) {
+      _ctl.text = '${widget.value}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  void _reset() {
+    _ctl.text = '${widget.defaultValue}';
+    widget.onChanged(null);
+  }
+
+  void _commit(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty) return _reset();
+    final parsed = int.tryParse(text);
+    if (parsed == null) {
+      _ctl.text = '${widget.value}';
+      return;
+    }
+    final max = widget.max;
+    final fixed = parsed < widget.min
+        ? widget.min
+        : (max != null && parsed > max ? max : parsed);
+    _ctl.text = '$fixed';
+    if (fixed != widget.value) widget.onChanged(fixed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return BlockRow(
+      title: widget.title,
+      subtitle: widget.subtitle,
+      details: widget.details,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: getLocalText.s("Reset to default"),
+            icon: const Icon(Icons.restart_alt),
+            onPressed: widget.enabled && widget.value != widget.defaultValue
+                ? _reset
+                : null,
+          ),
+          SizedBox(
+            // Число не режется и при крупном шрифте телефона.
+            width: MediaQuery.textScalerOf(context)
+                .scale(widget.fieldWidth)
+                .clamp(widget.fieldWidth, widget.fieldWidth * 1.6),
+            child: Semantics(
+              label: widget.title,
+              child: TextField(
+                controller: _ctl,
+                focusNode: _focus,
+                enabled: widget.enabled,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: cs.surfaceContainerHighest,
+                  constraints: const BoxConstraints(minHeight: _kMinTouch),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 6, vertical: 12),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onSubmitted: _commit,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ручка перестановки слева от строки списка (`ReorderableListView` с
+/// `buildDefaultDragHandles: false`).
+class BlockGrip extends StatelessWidget {
+  const BlockGrip({super.key, required this.index});
+
+  final int index;
+
+  /// Ширина ручки: строка, которую двигать нельзя, получает такой же отступ.
+  static const double width = 40;
+
+  @override
+  Widget build(BuildContext context) => ReorderableDragStartListener(
+        index: index,
+        child: SizedBox(
+          width: width,
+          height: _kMinTouch,
+          child: Icon(Icons.drag_indicator,
+              size: 20, color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       );
 }
