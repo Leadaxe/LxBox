@@ -13,24 +13,37 @@ class KeyFocusMode extends ValueNotifier<bool> {
       FocusManager.instance.highlightMode == FocusHighlightMode.traditional;
 }
 
-/// Рамка вокруг кнопки в фокусе: обычное лёгкое затемнение с дивана не видно.
-/// Ставится только при [KeyFocusMode], на касании тема прежняя.
+const double _ringWidth = 3;
+
+/// Рамка залитой кнопки: снаружи, на заливке её не видно.
+BorderSide keyFocusRing(ColorScheme colors) => BorderSide(
+      color: colors.onSurface,
+      width: _ringWidth,
+      strokeAlign: BorderSide.strokeAlignOutside,
+    );
+
+/// Рамка вокруг кнопки и переключателя в фокусе: обычное лёгкое затемнение с
+/// дивана не видно. Ставится только при [KeyFocusMode], на касании тема
+/// прежняя.
 ThemeData withKeyFocusRing(ThemeData theme) {
   if (!KeyFocusMode.I.value) return theme;
-  final ring = ButtonStyle(
-    side: WidgetStateProperty.resolveWith((states) =>
-        states.contains(WidgetState.focused)
-            ? BorderSide(
-                color: theme.colorScheme.onSurface,
-                width: 3,
-                strokeAlign: BorderSide.strokeAlignOutside,
-              )
-            : null),
-  );
+  WidgetStateProperty<T?> focused<T>(T value) =>
+      WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.focused) ? value : null);
+  final outside = ButtonStyle(side: focused(keyFocusRing(theme.colorScheme)));
+  // Кнопка-значок своей заливки не имеет и стоит вплотную к краям панели и
+  // строки: рамка внутри, снаружи её обрезает.
+  final inside = ButtonStyle(
+      side: focused(BorderSide(
+          color: theme.colorScheme.onSurface, width: _ringWidth)));
   return theme.copyWith(
-    filledButtonTheme: FilledButtonThemeData(style: ring),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: ring),
-    textButtonTheme: TextButtonThemeData(style: ring),
-    iconButtonTheme: IconButtonThemeData(style: ring),
+    filledButtonTheme: FilledButtonThemeData(style: outside),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: inside),
+    textButtonTheme: TextButtonThemeData(style: inside),
+    iconButtonTheme: IconButtonThemeData(style: inside),
+    switchTheme: theme.switchTheme.copyWith(
+      trackOutlineColor: focused(theme.colorScheme.onSurface),
+      trackOutlineWidth: focused(_ringWidth),
+    ),
   );
 }
