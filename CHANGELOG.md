@@ -20,6 +20,9 @@
   WARP через WARP больше не перестаёт открывать сайты. Если у имени верхнего сервера был и адрес
   IPv6, цепочка могла подключиться по нему, и сайты по HTTPS не открывались. Теперь сервер WireGuard
   за другим сервером WireGuard сначала подключается по IPv4.)
+- **Two Tailscale servers waiting for sign-in show two notifications,** each with its own link.
+  Before, the second one replaced the first. (RU: Два сервера Tailscale, которым нужен вход,
+  показывают два уведомления, у каждого своя ссылка. Раньше второе заменяло первое.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)
