@@ -14,6 +14,12 @@
   (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. (RU: Проверка серверов при
   выключенном VPN ждёт туннель сервера WARP или MASQUE в самом ядре, и ожидание не входит в
   показанную задержку.)
+- **WARP through WARP no longer stops opening sites** (core 1.15.0-lx.1-rc.16). When the name of the
+  upper server also had an IPv6 address, the chain could connect over it, and then HTTPS sites did
+  not open. A WireGuard server behind another WireGuard server now connects over IPv4 first. (RU:
+  WARP через WARP больше не перестаёт открывать сайты. Если у имени верхнего сервера был и адрес
+  IPv6, цепочка могла подключиться по нему, и сайты по HTTPS не открывались. Теперь сервер WireGuard
+  за другим сервером WireGuard сначала подключается по IPv4.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)
