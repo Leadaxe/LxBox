@@ -1624,7 +1624,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                         "server" to a.server,
                         "serverType" to a.serverType,
                         "outcome" to a.outcome,
-                        "rttMs" to a.rttms,
+                        "rttMs" to a.rttMs,
                     )
                 },
                 "fanned" to query.fanned,
