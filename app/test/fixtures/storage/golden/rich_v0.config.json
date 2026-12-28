@@ -5,6 +5,7 @@
         "suspend": "30s",
         "lazy_build": true,
         "build_max": 5,
+        "build_overflow": "build",
         "suspend_reachable": "5m"
       }
     }

@@ -842,8 +842,8 @@
   "Built tunnels limit": {
     "value": "Лимит собранных туннелей"
   },
-  "Keep at most this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. Requires \"Lazy tunnel build\".": {
-    "value": "Держать собранными одновременно не больше стольких туннелей WireGuard; остальные разбираются и собираются заново по требованию. Требует «Ленивая сборка туннелей»."
+  "Keep this many WireGuard tunnels built at once; the rest are torn down and rebuilt on demand. If all of them are in use, one more is built over the limit. Requires \"Lazy tunnel build\".": {
+    "value": "Сколько туннелей WireGuard держать собранными одновременно; остальные разбираются и собираются заново по требованию. Если все заняты, сверх лимита собирается ещё один. Требует «Ленивая сборка туннелей»."
   },
   "0 (no limit)": {
     "value": "0 (без лимита)"

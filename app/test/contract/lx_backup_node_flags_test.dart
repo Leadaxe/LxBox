@@ -47,6 +47,32 @@ List<ServerList> _apply(List<ServerList> lists, LxBackupFile file) =>
 void main() {
   setUpAll(loadEngineSections);
 
+  test('warp_profile: новый узел берёт из файла; совпавший — тоже, а без поля '
+      'в файле держит своё', () {
+    LxBackupFile file(Object? v) => parseLxBackup(_file([
+          _node('a', {'warp_profile': ?v}),
+          {
+            'kind': 'folder',
+            'id': 'f',
+            'name': 'F',
+            'nodes': [
+              _node('m', {'warp_profile': ?v}),
+            ],
+          },
+        ]));
+    List<bool?> of(List<ServerList> l) => [
+          l.whereType<UserServer>().single.warpProfile,
+          l.whereType<FolderServers>().single.members.single.warpProfile,
+        ];
+    for (final v in [true, false]) {
+      final first = _apply(const [], file(v));
+      expect(of(first), [v, v]);
+      expect(of(_apply(first, file(null))), [v, v]);
+      expect(of(_apply(first, file(!v))), [!v, !v]);
+    }
+    expect(of(_apply(const [], file(null))), [null, null]);
+  });
+
   group('импорт: чтение полей', () {
     test('свой сервер: skip_presets читается как skip_tailscale_presets', () {
       final file = parseLxBackup(

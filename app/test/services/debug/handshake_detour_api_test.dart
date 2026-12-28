@@ -12,6 +12,8 @@ import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/services/ai_chat/api_call_class.dart';
+import 'package:lxbox/services/builder/core_chain_capability.dart'
+    show CoreVersionCache;
 import 'package:lxbox/services/debug/context.dart';
 import 'package:lxbox/services/debug/contract/errors.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
@@ -21,6 +23,8 @@ import 'package:lxbox/services/debug/handlers/subs.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/usage_stats/usage_features.dart'
+    show kWarpPeerPublicKey;
 
 import '../../parser/engine_test_setup.dart';
 
@@ -28,6 +32,12 @@ String _warp(String tag, {String vhttp = 'h3'}) =>
     'masque://${base64Encode(utf8.encode('key-$tag'))}@162.159.198.2:443'
     '?publickey=cHVibGljLWtleQ%3D%3D&address=172.16.0.2%2F32'
     '&profile=cloudflare&vhttp=$vhttp&mtu=1280#$tag';
+
+String _wgWarp(String tag) =>
+    'wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D'
+    '@162.159.192.1:2408'
+    '?publickey=${Uri.encodeComponent(kWarpPeerPublicKey)}'
+    '&address=172.16.0.2%2F32&mtu=1280#$tag';
 
 String _vless(String tag) =>
     'vless://11111111-1111-1111-1111-111111111111@$tag.example:443'
@@ -70,6 +80,7 @@ void main() {
       members: [
         FolderMember(raw: _warp('m-warp')),
         FolderMember(raw: _vless('m-de')),
+        FolderMember(raw: _wgWarp('m-wg')),
       ],
     );
     await File('${tmp.path}/lxbox_settings.json').writeAsString(jsonEncode({
@@ -94,6 +105,7 @@ void main() {
         _server('warp2', _warp('warp2', vhttp: 'h2')),
         _server('de', _vless('de')),
         _server('nl', _vless('nl')),
+        _server('wg', _wgWarp('wg')),
         sourceToRecord(folder),
         {'kind': 'chain', 'tag': 'chain', 'enabled': true, 'hops': const []},
       ],
@@ -340,6 +352,35 @@ void main() {
       await expectLater(set('warp', 'no'), throwsA(isA<BadRequest>()));
       await expectLater(set('none', false), throwsA(isA<NotFound>()));
     });
+  });
+
+  test('warp_profile: ставится, снимается и видно в чтении; чужое — отказ',
+      () async {
+    bool? stored(String tag) => tag == 'wg'
+        ? server('wg').warpProfile
+        : folder().members.last.warpProfile;
+    for (final tag in ['wg', 'm-wg']) {
+      for (final v in [true, false, null]) {
+        final r = await patch(tag, {'warp_profile': v});
+        expect(r['warp_profile'], v);
+        sub = await boot(); // прочитано с диска
+        expect(stored(tag), v, reason: '$tag $v');
+      }
+    }
+    await patch('wg', {'warp_profile': true});
+    final list = jsonEncode(
+        ((await subsHandler(req('GET', '/subs'), ctx())) as JsonResponse).body);
+    expect(list, contains('"warp_profile":true'));
+    // Поставить можно, но ответ говорит, что на этом ядре не действует.
+    CoreVersionCache.resetForTest('1.15.0-lx.1-rc.14');
+    addTearDown(CoreVersionCache.resetForTest);
+    expect((await patch('wg', {'warp_profile': true}))['warning'],
+        contains('needs VPN core'));
+    expect((await patch('wg', {'warp_profile': false}))['warning'], isNull);
+    for (final (tag, v) in [('de', true), ('warp', true), ('wg', 'yes')]) {
+      await expectLater(
+          patch(tag, {'warp_profile': v}), throwsA(isA<BadRequest>()));
+    }
   });
 
   test('sni: в ссылке меняется только имя, null снимает; чужое — отказ',

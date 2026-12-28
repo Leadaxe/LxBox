@@ -717,7 +717,7 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
       } else {
         // §257: объединённый блок DNS-аспектов правила — заголовок = имя,
         // под-строки «Server» (RuleDns.enabled) и «Force IPv4»
-        // (RuleDns.forceIpv4), каждая со своим свитчем. Блок виден, когда
+        // (версия IP правила); свитч — только у «Server». Блок виден, когда
         // настроен ХОТЬ ОДИН аспект — Force IPv4-правило без dedicated-
         // сервера больше не невидимка (гейт не требует serverTag).
         // §683 — при Answer = Fixed IP строки сервера нет: режимы
@@ -777,13 +777,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                   ].join(' · '),
                 )
               : null,
-          // §257: Force-строка только когда галка стоит (вариант A). У неё
-          // НЕ свитч, а крестик-удаление (снял = убрал, помнить нечего).
-          // Убрав Force и не имея server-аспекта → правило уходит из секции
-          // (_toggleRuleForceIpv4(false) обнуляет dns). Галка активна →
-          // serverless-mirror собран → forceBody не null (fallback defensive).
-          // §683 — Answer = Fixed IP: ✕ = Answer → Default (адреса
-          // остаются в правиле).
+          // §257: Fixed IP, Block HTTPS и версия IP — только для чтения: их
+          // правят в редакторе правила.
           fixedIpRow: hasFixedAspect
               ? DnsAspectRow(
                   body: fixedBody ?? const <String, dynamic>{},
@@ -794,7 +789,6 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                   note: cr.kind == CustomRuleKind.srs
                       ? getLocalText.s("matches only domains in the rule-set")
                       : null,
-                  onRemove: () => _removeRuleFixedIp(cr),
                 )
               : null,
           blockHttpsRow: hasBlockHttpsAspect
@@ -806,7 +800,6 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                         'rcode': 'NOERROR',
                       },
                   enabled: true,
-                  onRemove: () => _toggleRuleBlockHttps(cr, false),
                 )
               : null,
           forceIpv4Row: hasForceAspect
@@ -818,7 +811,6 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                         'rcode': 'NOERROR',
                       },
                   enabled: true,
-                  onRemove: () => _clearRuleIpVersion(cr),
                 )
               : null,
           ipv6Only: cr.ipStrategy == 'ipv6_only',
@@ -1295,67 +1287,6 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
               enabled: value, fixedIps: value ? const [] : null)),
       _ => cr,
     };
-    setState(() {
-      _customRules = [..._customRules]..[idx] = updated;
-      _markRulesDirty();
-    });
-  }
-
-  /// §683: ✕ у строки Fixed IP — Answer → Default: адреса `fixedIps`
-  /// стираются (отдельного флага режима нет).
-  void _removeRuleFixedIp(CustomRule cr) {
-    final idx = _customRules.indexWhere((r) => r.id == cr.id);
-    if (idx < 0 || cr.dns == null) return;
-    final next = cr.dns!.copyWith(fixedIps: const []);
-    final updated = switch (cr) {
-      CustomRuleTree() => cr.copyWith(dns: next),
-      _ => cr,
-    };
-    if (identical(updated, cr)) return;
-    setState(() {
-      _customRules = [..._customRules]..[idx] = updated;
-      _markRulesDirty();
-    });
-  }
-
-  /// §755: ✕ у строки Block HTTPS — пишет `RuleDns.blockHttps` тем же
-  /// путём, что Force IPv4 ([_saveRuleDns]).
-  void _toggleRuleBlockHttps(CustomRule cr, bool value) => _saveRuleDns(
-      cr, (cr.dns ?? const RuleDns()).copyWith(blockHttps: value));
-
-  /// ✕ у строки версии IP правила (IPv4 only / IPv6 only): версия IP
-  /// снимается — `resolve.strategy` и сохранённая галка `dns.forceIpv4`.
-  /// `resolve` без других опций (он стоял только ради версии IP)
-  /// снимается целиком; пустой `dns` — тоже (clearDns, §256-инвариант).
-  void _clearRuleIpVersion(CustomRule cr) {
-    final idx = _customRules.indexWhere((r) => r.id == cr.id);
-    if (idx < 0 || cr is! CustomRuleTree) return;
-    final dns = (cr.dns ?? const RuleDns()).copyWith(forceIpv4: false);
-    final r = cr.resolve?.copyWith(strategy: '');
-    final dropResolve = r == null || r == const RuleResolve();
-    final updated = cr.copyWith(
-      dns: dns.isEmpty ? null : dns,
-      clearDns: dns.isEmpty,
-      resolve: dropResolve ? null : r,
-      clearResolve: dropResolve,
-    );
-    setState(() {
-      _customRules = [..._customRules]..[idx] = updated;
-      _markRulesDirty();
-    });
-  }
-
-  /// Запись `RuleDns` правила; пустой объект снимается целиком (clearDns).
-  void _saveRuleDns(CustomRule cr, RuleDns next) {
-    final idx = _customRules.indexWhere((r) => r.id == cr.id);
-    if (idx < 0) return;
-    final clear = next.isEmpty;
-    final updated = switch (cr) {
-      CustomRuleTree() =>
-        clear ? cr.copyWith(clearDns: true) : cr.copyWith(dns: next),
-      _ => cr,
-    };
-    if (identical(updated, cr)) return;
     setState(() {
       _customRules = [..._customRules]..[idx] = updated;
       _markRulesDirty();

@@ -195,8 +195,8 @@ tunnel has to open again.
 
 1. **Switch “Warm up the direct path”.** The switch is on the screen of the WARP server,
    right under Handshake detour. When it is on, WARP first makes a connection over the
-   direct path and only then moves to it. It is on by default: turn it off, and if that
-   does not help, turn it on again.
+   direct path and only then moves to it. If that fails, the next attempts go without it
+   and with it in turn, by themselves. Turn it off only if you do not need it at all.
 2. **Change the name in the SNI line** on the same screen: pick one from the list or type
    your own. Take a name WARP opens with for you without
    Handshake detour, for example `2gis.com`. To find one, set Handshake detour to

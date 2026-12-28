@@ -181,7 +181,6 @@ class DnsAspectRow {
     required this.body,
     required this.enabled,
     this.onToggle,
-    this.onRemove,
     this.note,
     this.preview,
   });
@@ -190,13 +189,10 @@ class DnsAspectRow {
   final Map<String, dynamic> body;
   final bool enabled;
 
-  /// §257: свитч вкл/выкл. null → свитча нет (Force-аспект — только крестик,
-  /// «выключить» нечего: снял = убрал).
+  /// §257: свитч вкл/выкл. null → свитча нет: строка только для чтения,
+  /// аспект правят в редакторе правила.
   final ValueChanged<bool>? onToggle;
 
-  /// §257: крестик-удаление аспекта (Server — стереть serverTag; Force —
-  /// снять галку). Убрав ОБА аспекта, правило исчезает из DNS-секции.
-  final VoidCallback? onRemove;
   final String? note;
 
   /// §683 — свой текст превью вместо [formatRulePreview] (Fixed IP: одна
@@ -205,8 +201,8 @@ class DnsAspectRow {
 }
 
 /// §257 — объединённый блок DNS-аспектов ОДНОГО пользовательского правила
-/// (inline/srs) внутри [DnsMirrorGroupCard]. Правило может нести до двух
-/// независимых DNS-аспектов — каждый со своим свитчем:
+/// (inline/srs) внутри [DnsMirrorGroupCard]. Свитч есть только у «Server»,
+/// остальные строки — для чтения:
 /// - «Server» — mirror на dedicated DNS-сервер (`RuleDns.enabled`, §117);
 /// - «IPv4 only» / «IPv6 only» — пустой ответ на запрос другой версии IP
 ///   (версия IP правила: `resolve.strategy`, сохранённая галка
@@ -302,7 +298,7 @@ class DnsRuleAspectsTile extends StatelessWidget {
       onTap: () =>
           showRuleBodyDialog(context, '$title · $label', 'rule', row.body),
       // Server: свитч (вкл/выкл, сервер помнится — удаление в редакторе).
-      // Force IPv4: свитча нет (onToggle == null) — только крестик-удаление.
+      // Остальные строки — без свитча (onToggle == null).
       leading: row.onToggle != null
           ? Switch(value: row.enabled, onChanged: row.onToggle)
           : Icon(Icons.dns_outlined, size: 20, color: cs.onSurfaceVariant),
@@ -323,14 +319,6 @@ class DnsRuleAspectsTile extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: row.onRemove == null
-          ? null
-          : IconButton(
-              icon: Icon(Icons.close, size: 18, color: cs.error),
-              tooltip: getLocalText.s("Remove"),
-              visualDensity: VisualDensity.compact,
-              onPressed: row.onRemove,
-            ),
     );
   }
 }

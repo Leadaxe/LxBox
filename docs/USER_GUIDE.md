@@ -1279,7 +1279,8 @@ no destination IP to match.
 
 Fixed IP is the way to point a name at an address: `nas.home` → `192.168.1.10`,
 or a site → the address of a server you trust. The DNS tab lists such a rule in
-the From routing rules group; its ✕ returns Answer to Default.
+the From routing rules group. To remove the address, open the rule and set
+Answer to Default.
 
 **IP version** sets which addresses the rule's domains resolve to: Not set
 (default), IPv4 only, IPv6 only, Prefer IPv4, Prefer IPv6. IPv4 only and IPv6
@@ -1608,8 +1609,8 @@ a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 Whether the tunnel is open and through which server is shown while the VPN is on:
 long press the server on Home → **View details** → the **Tunnel** section. If WARP
 does not connect, the reason is there too; pick another jump server. If it is connected
-but sites do not open, switch **Warm up the direct path** under Handshake detour, then try another name in the
-**SNI** line;
+but sites do not open, try another name in the **SNI** line. **Warm up the direct path**
+under Handshake detour can stay on: if it does not help, WARP tries without it by itself;
 [the next steps](explained/handshake-detour.md#if-it-is-connected-but-sites-do-not-open).
 
 Why the country stays, what it costs in speed, how to check it and what the error texts

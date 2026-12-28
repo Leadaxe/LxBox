@@ -20,6 +20,10 @@ import 'package:lxbox/services/builder/core_chain_capability.dart'
 import 'package:lxbox/services/builder/direction_pool_preview.dart';
 import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/usage_stats/usage_features.dart'
+    show kWarpPeerPublicKey;
+import 'package:lxbox/services/warp/warp_profile.dart'
+    show kWarpProfileMinCore;
 import 'package:lxbox/vpn/cc_channel.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -391,6 +395,52 @@ void main() {
       }
     });
   }
+
+  testWidgets('формат WARP: строка у WARP по WireGuard, пишется сразу',
+      (tester) async {
+    const row = ValueKey('warp-profile');
+    CoreVersionCache.resetForTest(kWarpProfileMinCore);
+    addTearDown(CoreVersionCache.resetForTest);
+    String wg(String peer, {String extra = ''}) =>
+        'wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D'
+        '@162.159.192.1:2408?publickey=${Uri.encodeComponent(peer)}'
+        '&address=172.16.0.2%2F32&mtu=1280$extra#W';
+    final c = await open(tester, [_server('w', wg(kWarpPeerPublicKey))],
+        warp: false);
+    bool on() => tester.widget<SwitchListTile>(find.byKey(row)).value;
+    await tester.ensureVisible(find.byKey(row));
+    await tester.pumpAndSettle();
+    expect(on(), isFalse);
+    for (final next in [true, false]) {
+      await tester.tap(find.byKey(row));
+      await settle(tester, () => on() == next);
+      expect((c.entries.first.list as UserServer).warpProfile, next);
+    }
+
+    // Не дойдёт до ядра: приглушено, причина рядом.
+    for (final (extra, core, text) in [
+      ('&s1=20', kWarpProfileMinCore, 'AmneziaWG headers'),
+      ('', '1.15.0-lx.1-rc.14', 'needs VPN core $kWarpProfileMinCore'),
+    ]) {
+      CoreVersionCache.resetForTest(core);
+      await tester.pumpWidget(const SizedBox());
+      SettingsStorage.resetCacheForTesting();
+      await open(tester, [_server('w', wg(kWarpPeerPublicKey, extra: extra))],
+          warp: false);
+      await tester.ensureVisible(find.byKey(row));
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(find.byKey(row)).onChanged, isNull);
+      expect(find.textContaining(text), findsOneWidget);
+    }
+
+    await tester.pumpWidget(const SizedBox());
+    SettingsStorage.resetCacheForTesting();
+    await open(
+        tester,
+        [_server('v', wg('bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbA='))],
+        warp: false);
+    expect(find.byKey(row), findsNothing);
+  });
 
   testWidgets('без помощника строки прогрева нет', (tester) async {
     await open(tester, [_server('s1', _warp())]);

@@ -8,17 +8,29 @@
 
 ## [Unreleased]
 
+## [2.27.4] — 2026-12-28
+
 ### Fixed
 
+- **WireGuard and WARP: a server that does not answer the handshake is tried from a new port
+  after 5 s,** before after 15 s (core 1.15.0-lx.1-rc.15). A server with `listen_port` or a
+  detour, or with another peer connected, keeps the old timing. (RU: WireGuard и WARP: если
+  сервер не отвечает на рукопожатие, новый порт пробуется через 5 с, раньше через 15. У сервера
+  с `listen_port` или detour и пока подключён другой его пир всё по-старому.)
+- **WireGuard through WireGuard no longer hangs** (core 1.15.0-lx.1-rc.15): the lower node of a
+  chain does not fall asleep under the upper one, and the limit of built tunnels does not take
+  down a node that is connecting. (RU: WireGuard через WireGuard больше не зависает: нижний узел
+  цепочки не засыпает под верхним, а предел собранных туннелей не разбирает узел, который
+  подключается.)
 - **About → VPN core opens sing-box-lx**, the core the app runs on, and names it; it used to
   open the original sing-box. (RU: «О приложении» → «Ядро VPN» открывает sing-box-lx, ядро
   приложения, и называет его; раньше открывался исходный sing-box.)
-- **Android 8: connections no longer lose their app, so rules by app keep working and Unknown
+- **Older Android versions (confirmed on 8 and 10): connections no longer lose their app, so rules by app keep working and Unknown
   traffic does not take them.** R8 merged the callbacks of the core into one large method, and
-  the compiler of Android 8 built it wrong within a minute of work. Since 2.27.0. CI now checks
-  the code of the release build. (RU: Android 8: соединения больше не теряют приложение,
+  the compiler of these versions built it wrong within a minute of work. Since 2.27.0. CI now checks
+  the code of the release build. (RU: Старые версии Android (подтверждено на 8 и 10): соединения больше не теряют приложение,
   правила по приложениям работают, Unknown traffic их не забирает. R8 сливал обратные вызовы
-  ядра в один большой метод, и компилятор Android 8 за минуту работы собирал его с ошибкой.
+  ядра в один большой метод, и компилятор этих версий за минуту работы собирал его с ошибкой.
   Так с 2.27.0. CI теперь проверяет код готовой сборки.)
 - **A change made on a server screen no longer lands in another server.** When the AI chat or
   the Debug API deleted or moved servers while the screen was open, Save wrote into the server
@@ -67,6 +79,14 @@
 
 ### Added
 
+- **Android TV: a banner of L×Box** in the list of apps of the TV. (RU: Android TV: баннер L×Box в
+  списке приложений телевизора.)
+- **WARP over WireGuard: a switch “Official WARP format”** on the server screen, off for now
+  (record field `warp_profile`, core key `"profile": "cloudflare"`; Debug API
+  `PATCH /nodes/{tag}` `{"warp_profile": true|false|null}`). An older core does not get the
+  key. (RU: WARP по WireGuard: переключатель «Официальный формат WARP» на экране сервера,
+  пока выключен; поле записи `warp_profile`, ставится и снимается в Debug API. Старому ядру
+  ключ не пишется.)
 - **A MASQUE server in the form of core 1.15** (`"type": "masque-client"`): paste the JSON of one
   server, a whole config or a subscription. It was added as an “Unknown node type” or skipped.
   The text is kept as written; a core older than `1.15.0-lx.1-rc.6` does not get the server.
@@ -79,6 +99,18 @@
 
 ### Changed
 
+- **DNS tab: what came from a routing rule is edited in that rule.** The rows Fixed IP, IPv4 only,
+  IPv6 only and Block HTTPS/SVCB records have no ✕ any more: it changed the routing rule without
+  asking. An IP version left on a rule without domains can be cleared in the rule. (RU: Вкладка
+  DNS: то, что пришло из правила маршрутизации, правится в этом правиле. У строк Fixed IP, IPv4
+  only, IPv6 only и Block HTTPS/SVCB records больше нет ✕: он менял правило маршрутизации без
+  вопроса. Версию IP, оставшуюся у правила без доменов, можно снять в самом правиле.)
+- **WireGuard: when every built tunnel is in use, one more is built over the limit at once**
+  (`lx.wg.idle.build_overflow: build`). A new chain used to wait for a place. (RU: WireGuard:
+  если заняты все собранные туннели, ещё один собирается сверх лимита сразу. Раньше новая
+  цепочка ждала места.)
+- **“Warm up the direct path”:** the hint says that WARP tries without the warm-up by itself.
+  (RU: «Прогрев прямой линии»: пояснение говорит, что WARP сам пробует без прогрева.)
 - **A folder or a subscription replaced with a group can be the target of a rule and of a DNS
   server.** Its row in the picker is the group, the arrow shows the servers of the folder. The
   group joins the directions its servers were in; turning it off or deleting the folder while
@@ -91,10 +123,8 @@
   targets, DNS, Default traffic, detour, chains, groups, Direction on the home screen. (RU:
   Куда идёт трафик, выбирают в одном окне по центру экрана, с поиском: цель правила, DNS,
   Default traffic, detour, цепочки, группы, Direction на главном экране.)
-- **A message to the L×Box chat carries the phone model and a summary of usage.** The summary has no
-  statistics ID and no dates. The policies say what is sent and how long it is kept. (RU: С сообщением
-  в чат L×Box уходят модель телефона и сводка об использовании, без номера статистики и дат. Что
-  уходит и сколько хранится, описано в политиках.)
+- **A message to the L×Box chat is sent together with usage statistics.** (RU: Вместе с
+  сообщением в чат L×Box отправляется статистика.)
 - **Support window: the ways to pay in roubles are also shown when Russian is among the languages
   of the phone,** not only when the app is in Russian. (RU: Окно поддержки: оплата рублями видна
   и тогда, когда русский есть среди языков телефона, а не только при приложении на русском.)

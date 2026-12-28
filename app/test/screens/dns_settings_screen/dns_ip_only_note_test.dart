@@ -192,6 +192,39 @@ void main() {
     ]);
   }
 
+  testWidgets('строки из правила маршрутизации — для чтения, без крестика',
+      (tester) async {
+    await tester.runAsync(() => SettingsStorage.saveCustomRules([
+          CustomRuleTree.flat(
+            id: 'fixed',
+            name: 'Fixed',
+            domainSuffixes: const ['nas.home'],
+            dns: const RuleDns(fixedIps: ['192.168.1.10'], blockHttps: true),
+          ),
+          CustomRuleTree.flat(
+            id: 'v4',
+            name: 'V4',
+            domainSuffixes: const ['example.com'],
+            dns: const RuleDns(
+                enabled: true, serverTag: 'google_doh', forceIpv4: true),
+          ),
+        ]));
+    await openScreen(tester);
+    final tiles = find.byType(DnsRuleAspectsTile);
+    expect(tiles, findsNWidgets(2));
+    Finder within(Finder f) => find.descendant(of: tiles, matching: f);
+    for (final row in [
+      'Fixed IP', 'Block HTTPS/SVCB records', 'Server', 'IPv4 only', //
+    ]) {
+      expect(within(find.text(row)), findsOneWidget, reason: row);
+    }
+    expect(within(find.byType(IconButton)), findsNothing);
+    expect(within(find.byIcon(Icons.close)), findsNothing);
+    expect(within(find.byType(Switch)), findsOneWidget,
+        reason: 'свитч только у Server');
+    await close(tester);
+  });
+
   testWidgets('причина стоит только у правил из одних адресов',
       (tester) async {
     await tester.runAsync(seed);

@@ -199,14 +199,9 @@ L×Box server for 30 days. Before it is sent, an AI model by Anthropic checks th
 message: it rewrites rudeness and swearing, and you see what was sent. The original
 text is then not kept. A person replies. No name, email or phone number is needed.
 
-Along with the message the app sends data about the phone: maker and model, Android
-version, processor type, core version, network type, and whether background work is
-allowed. It also sends a summary of how the app is used: which features and settings are
-on, what failed and how often things happen, with no addresses, names or keys, as
-described in [Usage statistics](#usage-statistics). This data is kept with the message for the same 30
-days under the same device number and helps us understand the problem. The statistics ID
-is not sent with the message, and messages are not matched with the records of the
-statistics server.
+Usage statistics are sent along with the message: [how you use the app](#usage-statistics) and details of the phone (model,
+Android version, processor, core, network type, background work). They hold no addresses, names
+or keys and are kept with the message.
 
 You can write after you press **Write** in the L×Box chat (menu → **Chats**) and agree;
 this turns [usage statistics](#usage-statistics) on. The app asks for the answer as described in

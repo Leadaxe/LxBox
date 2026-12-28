@@ -40,6 +40,7 @@ void main() {
           'suspend_reachable': '5m',
           'lazy_build': true,
           'build_max': 5,
+          'build_overflow': 'build',
         },
       },
     });
