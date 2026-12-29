@@ -51,7 +51,7 @@ class ConditionsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (items.isEmpty)
+        if (items.isEmpty || stack.ruleSet.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(

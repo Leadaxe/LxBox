@@ -36,6 +36,9 @@
 
 ### Fixed
 
+- **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
+  understand a language with a script, such as `zh-Hans-CN`. (RU: Usage region на Auto узнаёт Китай по языку
+  телефона без SIM-карты. Приложение не понимало язык с указанием письменности, например `zh-Hans-CN`.)
 - **A routing rule whose only condition is a rule set named in its body shows it** in the list and in the form.
   Before, it said “No conditions yet”, though the rule worked. (RU: Правило маршрутизации, у которого
   единственное условие — набор, вписанный в тело по имени, показывает его в списке и в форме. Раньше было

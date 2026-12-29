@@ -31,6 +31,16 @@ void main() {
     await tmp.delete(recursive: true);
   });
 
+  test('страна из имени локали, с письменностью и без', () {
+    expect([
+      for (final l in const [
+        'ru_RU', 'en-US', 'zh_Hans_CN', 'zh-Hant-TW', 'sr_Latn_RS',
+        'zh_CN_#Hans', 'ru_RU.UTF-8', 'en', 'zh_Hans', 'es_419',
+      ])
+        UsageRegion.countryOfLocale(l),
+    ], ['RU', 'US', 'CN', 'TW', 'RS', 'CN', 'RU', '', '', '']);
+  });
+
   test('normalizeRegion: auto/default/cc; мусор → auto', () {
     expect(SettingsStorage.normalizeRegion('auto'), 'auto');
     expect(SettingsStorage.normalizeRegion('None'), 'none');
