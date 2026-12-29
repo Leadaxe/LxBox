@@ -416,15 +416,18 @@ class DnsController {
       };
 
   /// Чего не хватает DNS-правилу [entry], чтобы попасть в конфиг: сервера или
-  /// набора. `null` — всего хватает. [servers] — включённые серверы вкладки.
+  /// набора. `null` — всего хватает. [servers] — включённые серверы
+  /// вкладки, [listed] — все.
   static ({String? server, String? ruleSet})? missingFor(DnsRuleRef entry,
-      List<Map<String, dynamic>> ruleSets, Set<String> servers) {
+      List<Map<String, dynamic>> ruleSets, Set<String> servers,
+      {required Set<String> listed}) {
     final (rule, server) = switch (entry) {
       DnsRuleInline(:final rule) => (rule, rule['server']),
       DnsRuleSrs(:final server, :final body) => (null, server ?? body?['server']),
       _ => (null, null),
     };
-    if (server is String && liveTagOf(server, servers) == null) {
+    if (server is String &&
+        !isLiveServerRef(server, servers, listed: listed)) {
       return (server: server, ruleSet: null);
     }
     if (rule == null) return null;

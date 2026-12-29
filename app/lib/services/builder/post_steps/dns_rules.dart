@@ -147,6 +147,12 @@ Future<void> applyCustomDns(
       if (s['tag'] is String) s['tag'] as String,
     ...detourDropped,
   };
+  final listedServerTags = {
+    for (final s in resolvedServers) s.tag,
+    ...emittedServerTags,
+  };
+  bool serverAlive(String ref) =>
+      isLiveServerRef(ref, emittedServerTags, listed: listedServerTags);
 
   // §033: resolve DNS rules — auto-discover + orphan cleanup + persist
   final templateRules = (templateDnsOptions['rules'] as List<dynamic>? ?? const [])
@@ -200,7 +206,7 @@ Future<void> applyCustomDns(
           e.enabled &&
           dnsSrsCachedPaths[e.id] != null &&
           switch (e.server ?? e.body?['server']) {
-            final String s => liveTagOf(s, emittedServerTags) != null,
+            final String s => serverAlive(s),
             _ => false,
           })
         e.name.isNotEmpty ? e.name : 'dns_srs_${e.id}',
@@ -251,7 +257,7 @@ Future<void> applyCustomDns(
         // тег сервера пресета живой, как у наборов.
         final ruleServer = kept['server'];
         if (ruleServer is String &&
-            liveTagOf(ruleServer, emittedServerTags) == null) {
+            !serverAlive(ruleServer)) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -283,7 +289,7 @@ Future<void> applyCustomDns(
         final rule = legacyRule ?? body;
         // §604 — без `server` или со `server` на отсутствующий сервер правило
         // выпадает с кодом (раньше — молча).
-        if (server == null || liveTagOf(server, emittedServerTags) == null) {
+        if (server == null || !serverAlive(server)) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -375,6 +381,13 @@ Map<String, dynamic>? cleanDanglingDnsRuleSet(
   // §104 (контракт 1.1.107) — то же в под-правилах логического правила.
   return cleanRuleSetRefsDeep(rule, (ref) => liveTagOf(ref, live) != null);
 }
+
+/// Указывает ли [ref] на работающий DNS-сервер. [live] — включённые, [listed] —
+/// все серверы списка: свой сервер главнее серверов пресетов и выключенным, а
+/// имя, общее у двух пресетов, не угадывается.
+bool isLiveServerRef(String ref, Set<String> live,
+        {required Set<String> listed}) =>
+    live.contains(liveTagOf(ref, listed));
 
 /// Тег из [live], на который указывает [ref]: он сам либо единственный
 /// `<preset_id>:<ref>`. `null` — такого нет или их несколько.
