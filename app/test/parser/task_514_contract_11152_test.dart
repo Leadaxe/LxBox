@@ -172,6 +172,21 @@ void main() {
       });
     }
 
+    // Контракт 1.1.286, решение владельца 29.12.2026: Vision поверх TLS/REALITY
+    // заголовка не допускает, запись о нём пустая.
+    test('Vision + REALITY + headerType=http → чистый TCP, без кода', () {
+      const link = 'vless://$_uuid@192.0.2.14:443?encryption=none&type=tcp'
+          '&headerType=http&flow=xtls-rprx-vision&security=reality'
+          '&pbk=AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw&sid=ab'
+          '&sni=w.example.com&fp=chrome#t';
+      final node = parseUri(link)!;
+      final body = node.emit(const TemplateVars()).map;
+      expect(body.containsKey('transport'), isFalse);
+      expect(body['flow'], 'xtls-rprx-vision');
+      expect(node.warnings, isEmpty);
+      expect(node.rawSource, link, reason: 'исходник не меняется');
+    });
+
     test('`header.type = none` — отсутствие обфускации, кода нет', () {
       final dropped = <NodeWarning>[];
       final nodes = parseAll(
