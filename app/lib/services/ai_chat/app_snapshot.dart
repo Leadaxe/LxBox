@@ -90,6 +90,9 @@ class AiAppSnapshot {
     // говорит, поэтому сами серверы идут отдельным списком разобранных узлов.
     final sub = _registry.sub;
     final nodes = sub == null ? const <AiServerFact>[] : aiServerFacts(sub);
+    final notLoaded = sub == null
+        ? const <(SubscriptionEntry, int)>[]
+        : aiNotLoaded(sub);
     final built = sub == null
         ? null
         : AiBuiltConfig(sub, _registry.home?.state.configModel);
@@ -163,7 +166,7 @@ class AiAppSnapshot {
       // источники (папки, цепочки и группы, подписки), остальное.
       return {
         'servers': {
-          'total': nodes.length,
+          'total': notLoaded.fold(nodes.length, (n, x) => n + x.$2),
           'listed': listed.length,
           'full': whole,
           // Настройки новее собранного конфига: `in_config` — о прежнем.
@@ -171,8 +174,18 @@ class AiAppSnapshot {
           'items': await _items(listed, built, targetOf,
               body: (f) =>
                   whole && !(allServers && public.contains(f.list.id))),
-          if (without.isNotEmpty)
-            'not_listed': labels.mask(_left(nodes.where(without.contains))),
+          if (without.isNotEmpty || notLoaded.isNotEmpty)
+            'not_listed': labels.mask([
+              ..._left(nodes.where(without.contains)),
+              for (final (e, count) in notLoaded)
+                {
+                  'source': e.name,
+                  'source_id': e.list.id,
+                  'count': count,
+                  if (!e.list.enabled) 'enabled': 0,
+                  'not_loaded': true,
+                },
+            ]),
         },
         for (final k in const ['directions', 'sources'])
           if (rest.containsKey(k)) k: rest[k],
