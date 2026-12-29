@@ -2558,7 +2558,8 @@ subscriptions are checked:
 Rule sets (`.srs` lists in rules and presets) are checked 30 seconds after the
 app window opens and 30 seconds after the VPN connects, while the window is on
 screen. After a check without errors, they are not checked again until the
-window is opened anew; a failed check is retried once after 20 seconds.
+window is opened anew; a failed check is retried once after 20 seconds,
+and then when the network comes back or changes.
 
 With the window closed or minimized, Android wakes the app about once an hour
 when a network is available. If the Update interval of a subscription or the

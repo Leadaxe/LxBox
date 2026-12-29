@@ -214,7 +214,8 @@ POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose
                                                  {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
                                                  changed,failed,skipped}; not in time → 504 still_loading.
 
-POST /action/download-srs?ruleId=<id>          Download SRS for a rule
+POST /action/download-srs?ruleId=<id>          Download all rule sets of a rule or of a preset in the rules, then
+                                                 rebuild-config. Not loaded → 502 with the names
 POST /action/clear-srs?ruleId=<id>             Delete cached SRS
 POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]  §725: Path MTU past the tunnel (ICMP, DF; default target 8.8.8.8;
                                                  limit — probe up to it even above the interface MTU). Sync, ≤~25 s.
@@ -293,6 +294,9 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  "vars_values": {"outbound": "vpn-1"}; a var with a closed
                                                  list takes only its values, else 400 that lists them.
                                                  (409 for a preset already in the rules: one rule per preset).
+                                                 A preset with rule sets to download is added turned off unless
+                                                 "enabled" is given: POST /action/download-srs?ruleId=<id>, then
+                                                 PATCH {"enabled":true} and rebuild-config.
                                                  kind=srs: {"name":"YouTube","kind":"srs","srs_urls":["https://….srs"],
                                                  "outbound":"vpn-1"}. The files are NOT downloaded with the rule: call
                                                  POST /action/download-srs?ruleId=<id>, then rebuild-config; until then
@@ -1350,7 +1354,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
     {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones (the disabled too if the app is set to update them), not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
-    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
+    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule, or all rule sets of a preset in the rules; needed after a rule of kind srs or a preset with rule sets is created or its srs_urls change, then rebuild-config. Not loaded → 502 with the names of the sets.'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},
     {'method': 'POST', 'path': '/action/emulate-error', 'params': {'kind': 'socket|timeout|http-401|http-404|http-410|http-429|http-503|format|fs|plain|all'}, 'description': 'Demo humanizeError in /logs'},
@@ -1363,7 +1367,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
-    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. Match fields and "outbound" go at the top level; "body" only for condition groups (and/or) and inverted conditions, sing-box form: {"type":"logical","mode":"and","rules":[{"refs":["https://….srs"]},{"domain_suffix":["example.com"],"invert":true}]}. update_interval_hours = refresh of the rule sets. An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
+    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. kind preset with rule sets to download is added turned off unless "enabled" is given: download-srs, then PATCH {"enabled":true} and rebuild-config. Match fields and "outbound" go at the top level; "body" only for condition groups (and/or) and inverted conditions, sing-box form: {"type":"logical","mode":"and","rules":[{"refs":["https://….srs"]},{"domain_suffix":["example.com"],"invert":true}]}. update_interval_hours = refresh of the rule sets. An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
     {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" (condition groups) is replaced whole.'},
     {'method': 'DELETE', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Delete'},
     {'method': 'POST', 'path': '/rules/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (all ids required). Renumbers the num axis so the order survives a reload.'},

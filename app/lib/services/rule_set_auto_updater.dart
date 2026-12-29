@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
-
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting, setEquals;
 
 import '../models/custom_rule.dart';
 import '../models/parser_config.dart';
@@ -23,6 +23,9 @@ enum RuleSetUpdateTrigger {
 
   /// Повтор после неудачного прохода, через [RuleSetAutoUpdater.retryDelay].
   retry,
+
+  /// Сеть сменилась или вернулась после неудачного прохода.
+  networkChanged,
 }
 
 /// Один кандидат на обновление: `.srs`, чей кэш протух по своему TTL.
@@ -62,10 +65,13 @@ class _Candidate {
 ///   загрузкой конфига, подписками и подъёмом UI).
 /// - `vpnConnected` — через 30 с после connected, даёт туннелю устояться.
 /// - Неудача → ровно один повтор через 20 с. Дальше ждём следующего старта
-///   VPN.
+///   VPN или смены сети ([networkChanged]): подписка на неё живёт только пока
+///   есть что докачать, таймеров нет.
 /// - **Успешный проход (или «обновлять нечего») усыпляет механику до
 ///   перезапуска процесса** — [_sessionDone]. Пользователь просил именно так:
-///   раз в сессию проверили и больше не трогаем.
+///   раз в сессию проверили и больше не трогаем. Исключение — включённое
+///   правило совсем без файла (добавили помощница или API): его файл проход
+///   после подъёма туннеля докачивает.
 /// - Только на переднем плане: уход в фон отменяет запланированную попытку.
 ///   Ничего не делаем за спиной у свёрнутого приложения.
 ///
@@ -75,7 +81,17 @@ class _Candidate {
 /// Что НЕ делаем при неудаче: не удаляем старый `.srs` и не выключаем
 /// правило — даже на 404. Устаревший рабочий список лучше выключенного.
 class RuleSetAutoUpdater {
-  RuleSetAutoUpdater();
+  RuleSetAutoUpdater({
+    @visibleForTesting Stream<List<ConnectivityResult>> Function()? networks,
+    @visibleForTesting Future<List<ConnectivityResult>> Function()? networkNow,
+  })  : _networks = networks ?? (() => Connectivity().onConnectivityChanged),
+        _networkNow = networkNow ?? (() => Connectivity().checkConnectivity());
+
+  final Stream<List<ConnectivityResult>> Function() _networks;
+  final Future<List<ConnectivityResult>> Function() _networkNow;
+
+  /// Задержка перед проходом после смены сети: ей нужно устояться.
+  static const Duration networkDelay = Duration(seconds: 5);
 
   /// Задержка перед проходом на старте приложения.
   static const Duration appStartDelay = Duration(seconds: 30);
@@ -124,31 +140,105 @@ class RuleSetAutoUpdater {
     _timer = null;
   }
 
-  void onAppResumed() => _foreground = true;
+  void onAppResumed() {
+    _foreground = true;
+    // В фоне смену сети пропустили.
+    if (_networkSub != null) unawaited(_lookAtNetwork());
+  }
+
+  StreamSubscription<List<ConnectivityResult>>? _networkSub;
+
+  /// Сеть, на которой не скачалось; свой туннель сетью не считается.
+  Set<ConnectivityResult>? _failedOn;
+
+  static Set<ConnectivityResult> _real(List<ConnectivityResult> r) =>
+      {...r}..removeAll(const [ConnectivityResult.none, ConnectivityResult.vpn]);
+
+  Future<Set<ConnectivityResult>?> _networkOrNull() async {
+    try {
+      return _real(await _networkNow());
+    } catch (e) {
+      AppLog.I.warning('RuleSetAutoUpdater: network state not read: $e');
+      return null;
+    }
+  }
+
+  /// Проход и его повтор не удались на сети [on] — ждать другую. Сменилась,
+  /// пока шёл проход, — это уже она.
+  @visibleForTesting
+  Future<void> waitForNetwork(Set<ConnectivityResult>? on) async {
+    final now = await _networkOrNull();
+    if (now == null) return;
+    _failedOn = on ?? now;
+    _networkSub ??= _networks().listen((r) => _onNetwork(_real(r)),
+        onError: (Object e) =>
+            AppLog.I.warning('RuleSetAutoUpdater: network watch failed: $e'));
+    _onNetwork(now);
+  }
+
+  Future<void> _lookAtNetwork() async {
+    final now = await _networkOrNull();
+    if (now != null) _onNetwork(now);
+  }
+
+  /// Та же сеть — не повод: сервер списка не ответил на ней. Пропала —
+  /// запомнить, чтобы возвращение той же считалось сменой. В фоне не смотрим:
+  /// сеть сверит [onAppResumed].
+  void _onNetwork(Set<ConnectivityResult> real) {
+    if (_networkSub == null || !_foreground || setEquals(real, _failedOn)) {
+      return;
+    }
+    if (real.isEmpty) {
+      _failedOn = real;
+    } else {
+      _schedule(RuleSetUpdateTrigger.networkChanged, networkDelay);
+    }
+  }
+
+  void _stopWaiting() {
+    unawaited(_networkSub?.cancel());
+    _networkSub = null;
+    _failedOn = null;
+  }
 
   void dispose() {
+    _stopWaiting();
     _timer?.cancel();
     _timer = null;
   }
 
   void _schedule(RuleSetUpdateTrigger trigger, Duration delay) {
-    if (_sessionDone || _running || !_foreground) return;
+    if (_running || !_foreground) return;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(_run(trigger)));
   }
 
+  @visibleForTesting
+  Future<void> runForTesting() => _run(RuleSetUpdateTrigger.vpnConnected);
+
   /// Один проход. No-throw: зовётся из таймера через `unawaited`.
   Future<void> _run(RuleSetUpdateTrigger trigger) async {
-    if (_sessionDone || _running) return;
+    if (_running) return;
     // Момент срабатывания — последняя точка, где фон ещё можно поймать:
     // между планированием и выстрелом приложение могли свернуть.
     if (!_foreground) return;
     _running = true;
     try {
+      final network = await _networkOrNull();
       final candidates = await _collectCandidates();
+      if (_sessionDone) {
+        final missing = <_Candidate>[
+          for (final c in candidates)
+            if (!await RuleSetDownloader.isCached(c.cacheId)) c,
+        ];
+        candidates
+          ..clear()
+          ..addAll(missing);
+      }
       if (candidates.isEmpty) {
         // «Обновлять нечего» — тоже успех: спим до перезапуска.
         _sessionDone = true;
+        _stopWaiting();
         AppLog.I.debug('RuleSetAutoUpdater: ${trigger.name} — nothing stale');
         return;
       }
@@ -186,13 +276,18 @@ class RuleSetAutoUpdater {
 
       if (failed == 0) {
         _sessionDone = true;
+        _stopWaiting();
         AppLog.I.info('RuleSetAutoUpdater: pass complete — sleeping until restart');
       } else if (trigger != RuleSetUpdateTrigger.retry) {
-        // Один повтор за триггер. После него — только следующий старт VPN.
+        // Один повтор за триггер. После него — следующий старт VPN или другая
+        // сеть.
         AppLog.I.info('RuleSetAutoUpdater: $failed failed — retry in 20s');
         _running = false; // иначе `_schedule` отобьёт собственный повтор
         _schedule(RuleSetUpdateTrigger.retry, retryDelay);
         return;
+      } else {
+        _running = false;
+        await waitForNetwork(network);
       }
     } catch (e) {
       AppLog.I.warning('RuleSetAutoUpdater: pass error: $e');

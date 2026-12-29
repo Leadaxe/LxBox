@@ -8,6 +8,18 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Rule sets that did not download for lack of a network are downloaded when it comes back,** without
+  restarting the app. (RU: Наборы правил, которые не скачались без сети, скачиваются, когда она
+  вернулась, без перезапуска приложения.)
+- **AI chat and Debug API: the rule sets of a library preset can be downloaded by a request,** before it was
+  refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
+  AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
+  Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
+  «Направление» в фокусе нет полос по бокам.)
+
 ## [2.27.5] — 2026-12-29
 
 ### Added
