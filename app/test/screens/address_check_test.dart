@@ -11,6 +11,7 @@ import 'package:lxbox/services/diagnostics/connection_test.dart';
 import 'package:lxbox/services/diagnostics/url_check_history.dart';
 import 'package:lxbox/services/format_utils.dart' show keepUnits;
 import 'package:lxbox/vpn/platform_channels.dart';
+import 'package:lxbox/widgets/connection_test_stages.dart';
 
 import '../parser/engine_test_setup.dart';
 import '../services/assistant/assistant_fixtures.dart';
@@ -265,6 +266,44 @@ void main() {
     expect(find.text(title), findsWidgets);
     expect(UrlCheckHistory.instance.items.single.summary, title);
     expect(find.textContaining('wlan0'), findsWidgets);
+  });
+
+  testWidgets('раскрытый во время проверки этап не сворачивается, когда он '
+      'оказался причиной отказа; свёрнутый остаётся свёрнутым', (t) async {
+    await open(t);
+    await t.enterText(field(), 'a.com');
+    await t.testTextInput.receiveAction(TextInputAction.go);
+    await settle(t);
+    Future<void> send(List<Map<String, Object?>> events) async {
+      sink!.success(events);
+      await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await settle(t);
+    }
+
+    Future<void> tapStep() async {
+      await t.tap(find.text('Connection'));
+      await settle(t);
+    }
+
+    const raw = 'connect: connection refused';
+    await send([
+      {'event': 'stage', 'id': 1, 'kind': 'dial', 'subject': 'a', 'result': 0},
+    ]);
+    final inStep = find.byType(ConnectionTestStages);
+    await tapStep();
+    expect(inStep, findsOneWidget);
+    await send([
+      {'event': 'stage', 'id': 1, 'kind': 'dial', 'result': 2, 'error': raw},
+      {'event': 'result', 'root_cause': 1, 'elapsed_ms': 50},
+    ]);
+    expect(inStep, findsOneWidget);
+    await tapStep();
+    expect(inStep, findsNothing);
+    await send([
+      {'event': 'stage', 'id': 2, 'kind': 'dns', 'result': 1},
+    ]);
+    expect(inStep, findsNothing);
   });
 
   test('ошибки соединения словами, незнакомая — концом текста', () {

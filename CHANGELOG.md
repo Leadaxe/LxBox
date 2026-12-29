@@ -36,6 +36,8 @@
 
 ### Fixed
 
+- **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
+  раскрытый вами этап не сворачивается сам, когда приходит итог.)
 - **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
   understand a language with a script, such as `zh-Hans-CN`. (RU: Usage region на Auto узнаёт Китай по языку
   телефона без SIM-карты. Приложение не понимало язык с указанием письменности, например `zh-Hans-CN`.)
