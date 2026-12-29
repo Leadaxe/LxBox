@@ -71,7 +71,18 @@ actually emitted servers.
   (`reason` — `rule_set` or `server`). Rules without a server (`reject`,
   `predefined`) are not checked.
 - Custom rule: empty name — "Name is required"; body is not a JSON object —
-  "Invalid JSON: …"; the client does not check the body's contents.
+  "Invalid JSON: …"; of the body's contents the client checks only the names
+  of DNS servers and rule sets.
+- A server or a rule set of a preset has its full name in a rule,
+  `<preset_id>:<tag>` (`ru-direct:yandex_doh`), and the build does not guess
+  short ones. On saving, a short name that only one preset has becomes full;
+  the user's own server with that name comes first, a disabled one too. A name
+  that does not exist or that several presets have — the rule is not saved and
+  the reason is named. A server that is known but off is accepted; the line
+  of the rule says that it does not work. The Debug API does the same.
+- Short names in stored settings, workspaces, backups and imported files are
+  rewritten once in the same way; unclear and missing ones stay as they are.
+- A new rule starts with `example.com` and the server of DNS Final.
 - A custom rule is added and edited on a full-screen editor: the name field
   and the JSON body taking the rest of the screen, Save in the app bar.
   Leaving it with Back with a name or body that differs from the opened one
