@@ -1,5 +1,6 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 
 import 'app_log.dart';
@@ -53,16 +54,22 @@ class UsageRegion {
     return _detected = RegExp(r'^[a-z]{2}$').hasMatch(norm) ? norm : '';
   }
 
-  /// Страна из `Platform.localeName` (`ru_RU`, `en-US`, `he_IL`).
   static String _localeCountry() {
     try {
-      final m = RegExp(r'^[A-Za-z]{2,3}[_-]([A-Za-z]{2})\b')
-          .firstMatch(Platform.localeName);
-      return m?.group(1) ?? '';
+      return countryOfLocale(Platform.localeName);
     } catch (_) {
       return '';
     }
   }
+
+  /// Страна из имени локали: `ru_RU`, `en-US`; между языком и страной бывает
+  /// письменность (`zh_Hans_CN`), так Android пишет китайский. Нет — `''`.
+  @visibleForTesting
+  static String countryOfLocale(String name) =>
+      RegExp(r'^[A-Za-z]{2,3}(?:[_-][A-Za-z]{4})?[_-]([A-Za-z]{2})(?![A-Za-z])')
+          .firstMatch(name)
+          ?.group(1) ??
+      '';
 
   /// Сброс кэша детекта (тесты; смена SIM в рантайме не отслеживается).
   static void resetForTest() => _detected = null;

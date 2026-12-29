@@ -185,23 +185,14 @@ Nothing is required — versioning is computed entirely at build time
 
 ### 2.3. RELEASE_NOTES.md → the archive
 
-1. Tidy `RELEASE_NOTES.md` (in the repo root) into its final shape — this is the body CI uploads into the GitHub Release. The structure: an intro (both languages) → the English section → the Russian section → Install → a link to the previous release.
+1. Tidy `RELEASE_NOTES.md` (in the repo root) into its final shape — this is the body CI uploads into the GitHub Release. The format is the same as the launcher's (decision of 2026-12-29):
 
-   **The notes are always bilingual — English and Russian, both versions complete.** Not “a main language plus a short summary in the second”: the content is duplicated in full, section for section. Each language section is wrapped in a spoiler so the release page does not grow twice as long:
+   - `## Download` — a table with direct links to every APK (arm64-v8a first, in bold), Google Play and F-Droid; then “How to install · checksums”. No install instructions in the body: they are in README.
+   - `## 🇬🇧 English` — the **full** list of changes, open, no short digest. Sections `### New`, `### Fixed`, `### What may change after the update`.
+   - `<details><summary>На русском</summary>` — the full Russian text, inside it the real heading `## 🇷🇺 Русский`.
+   - the link to the previous release with its full GitHub address.
 
-   ```markdown
-   <details open>
-   <summary><h2>🇬🇧 English</h2></summary>
-   …the full text…
-   </details>
-
-   <details open>
-   <summary><h2>🇷🇺 Русский</h2></summary>
-   …the full text…
-   </details>
-   ```
-
-   `v2.17.0` is the reference for the format. Inside the sections, follow the previous releases: breaking → highlights → tools/process → tests. The Install section and the link to the previous release are shared, outside the spoilers, and duplicated in both languages.
+   The support bot posts the release from these headings: the language headings hold only the language, news items are bullets that start with a bold phrase of 12–160 characters (the first of each section, then the rest, five in all), and items of “What may change” stay without bold.
 2. Copy the finished file to `docs/releases/vX.Y.Z.md` (the per-version archive, useful for cross-links from future releases and from specs).
 3. Check that nothing is left over from the previous version: the `# L×Box vX.Y.Z` heading, the number in the `adb install` command, the link at the bottom `Previous release / Предыдущий релиз: [v...](docs/releases/v...md).` And make sure both language sections describe the same set of changes (during edits it is easy to update one and forget the other).
 4. F-Droid changelogs — `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same under `ru/`, one file per build block (armeabi-v7a and arm64-v8a), ≤ 500 characters each, plain text, one paragraph:

@@ -82,8 +82,9 @@ class _UrlCheckTabState extends State<UrlCheckTab>
   int _runNo = 0;
   Map<String, String> _names = const {};
 
-  /// Раскрытые этапы итога.
-  final Set<UrlCheckStep> _openSteps = {};
+  /// Что человек сам раскрыл (`true`) или свернул: до новой проверки это
+  /// главнее раскрытия из-за причины отказа.
+  final Map<UrlCheckStep, bool> _userOpen = {};
 
   final _scroll = ScrollController();
 
@@ -354,7 +355,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     _savedAt = null;
     _stagesEpoch++;
     _focus = const {};
-    _openSteps.clear();
+    _userOpen.clear();
   }
 
   Future<void> _pickApp() async {
@@ -597,7 +598,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     final open =
         part != null && _stepOpen(trace!, UrlCheckStep.route, part);
     final onTap =
-        part == null ? null : () => _toggleStep(UrlCheckStep.route);
+        part == null ? null : () => _toggleStep(UrlCheckStep.route, open);
     final arrow = part == null
         ? null
         : Icon(open ? Icons.expand_less : Icons.expand_more, size: 20);
@@ -770,18 +771,32 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         UrlCheckStep.reply => getLocalText.s("Response"),
       };
 
-  /// Этап с причиной отказа или выбранной находкой раскрыт сам; нажатие меняет.
+  /// Этап с причиной отказа или выбранной находкой раскрыт сам, пока человек
+  /// не раскрыл или не свернул его нажатием.
   bool _stepOpen(
       ConnectionTestTrace trace, UrlCheckStep step, ConnectionTestTrace part) {
     final cause = trace.result != null &&
         part.stage(trace.result!.rootCause) != null &&
         !_blockedBy(trace);
     final focused = _focus.any((id) => part.stage(id) != null);
-    return (cause || focused) != _openSteps.contains(step);
+    return _userOpen[step] ?? (cause || focused);
   }
 
-  void _toggleStep(UrlCheckStep step) => setState(() =>
-      _openSteps.contains(step) ? _openSteps.remove(step) : _openSteps.add(step));
+  void _toggleStep(UrlCheckStep step, bool open) =>
+      setState(() => _userOpen[step] = !open);
+
+  /// Нажатие на находку подсвечивает её стадии и раскрывает их этап, даже
+  /// свёрнутый раньше; повторное — снимает подсветку.
+  void _focusStages(Set<int> ids, bool focused) => setState(() {
+        _focus = focused ? const {} : ids;
+        final trace = _trace;
+        if (focused || trace == null) return;
+        for (final e in urlCheckSteps(trace).entries) {
+          if (ids.any((id) => e.value.stage(id) != null)) {
+            _userOpen.remove(e.key);
+          }
+        }
+      });
 
   /// Стадии ядра под строкой этапа.
   Widget _stepDetails(UrlCheckStep step, ConnectionTestTrace part) {
@@ -821,7 +836,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
         title: _stepName(step),
         about: _stepAbout(step, trace, part),
         open: open,
-        onTap: () => _toggleStep(step),
+        onTap: () => _toggleStep(step, open),
         state: result == StageResult.failed
             ? (text: getLocalText.s("Failed"), tone: BlockTone.error)
             : _running &&
@@ -960,7 +975,7 @@ class _UrlCheckTabState extends State<UrlCheckTab>
     return InkWell(
       onTap: ids.isEmpty
           ? null
-          : () => setState(() => _focus = focused ? const {} : ids),
+          : () => _focusStages(ids, focused),
       child: Container(
         color: focused
             ? Theme.of(
