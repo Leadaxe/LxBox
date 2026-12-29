@@ -738,7 +738,7 @@
     },
     {
       "preset_id": "ru-direct",
-      "ui": {"label": "Ru internet segment", "description": "Route Russian TLDs (.ru/.su/IDN), service CDNs (Yandex/VK/Avito/2GIS/banks/etc), Russian IP ranges and Russian apps (by package name) directly.", "default": true, "num": 1120, "isSortable": true},
+      "ui": {"label": "Ru internet segment", "description": "Route Russian TLDs (.ru/.su/IDN), service CDNs (Yandex/VK/Avito/2GIS/banks/etc), Russian IP ranges and Russian apps (by package name) directly.", "default": false, "default_regions": ["ru"], "num": 1120, "isSortable": true},
       "vars": [
         {"name": "outbound", "type": "outbound", "default_value": "direct-out", "required": true, "title": "Outbound", "tooltip": "Where to route traffic for Russian domains and IPs"},
         {"name": "dns_enable", "type": "bool", "default_value": "true", "title": "DNS", "tooltip": "Send matched domains to this preset's DNS server and apply DNS-level options like IPv4 only. Turn off to keep routing without DNS changes."},
@@ -862,7 +862,7 @@
     },
     {
       "preset_id": "cn-direct",
-      "ui": {"label": "China internet segment", "description": "Route Chinese sites, services and IP ranges directly. Chinese names are resolved by a Chinese DNS server.", "default": false, "num": 1125, "isSortable": true},
+      "ui": {"label": "China internet segment", "description": "Route Chinese sites, services and IP ranges directly. Chinese names are resolved by a Chinese DNS server.", "default": false, "default_regions": ["cn"], "num": 1125, "isSortable": true},
       "vars": [
         {"name": "outbound", "type": "outbound", "default_value": "direct-out", "required": true, "title": "Outbound", "tooltip": "Where to route traffic for Chinese domains and IPs"},
         {"name": "dns_enable", "type": "bool", "default_value": "true", "title": "DNS", "tooltip": "Send matched domains to this preset's DNS server and apply DNS-level options like IPv4 only. Turn off to keep routing without DNS changes."},

@@ -8,6 +8,7 @@ import 'package:lxbox/services/backup_service.dart';
 import 'package:lxbox/services/builder/post_steps.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
+import 'package:lxbox/services/usage_region.dart';
 
 /// Merge на новой установке: маршрутизация получателя заводская — категория
 /// Routing берётся из файла целиком. Изменено хоть что-то — обычное слияние.
@@ -17,7 +18,13 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late Directory tmp;
 
+  void region(String cc) {
+    UsageRegion.resetForTest();
+    UsageRegion.detectorOverride = () async => cc;
+  }
+
   setUp(() {
+    region('ru');
     messenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
         (c) async => tmp.path);
@@ -35,6 +42,8 @@ void main() {
   });
 
   tearDown(() async {
+    UsageRegion.resetForTest();
+    UsageRegion.detectorOverride = null;
     SettingsStorage.resetCacheForTesting();
     if (tmp.existsSync()) await tmp.delete(recursive: true);
   });
@@ -129,6 +138,25 @@ void main() {
         merge: true, include: include ?? c.availableCategories());
     await SettingsStorage.seedDefaultPresets();
     return (preview, await disk());
+  }
+
+  for (final merge in [true, false]) {
+    test('RU file on a new phone in China (${merge ? 'Merge' : 'Replace'}): '
+        'presets as in the file, the region adds nothing', () async {
+      final file = await oldPhoneExport();
+      region('cn');
+      await freshInstall();
+      expect(preset(await disk(), 'cn-direct'), isNotNull);
+      final c = await svc.parseImport(file);
+      await svc.applyImport(c,
+          merge: merge, include: c.availableCategories());
+      await SettingsStorage.seedDefaultPresets();
+      await SettingsStorage.seedLateDefaultPresets();
+      final got = await disk();
+      expect(preset(got, 'ru-direct')!['vars'], {'outbound': 'telegram'});
+      expect(preset(got, 'cn-direct'), isNull);
+      expect(preset(got, 'bittorrent'), isNull);
+    });
   }
 
   for (final dnsSeeded in [false, true]) {

@@ -129,10 +129,11 @@ Future<bool> _isFactoryRouting(Map<String, dynamic> doc) async {
   // каждой установки свой.
   final rules = doc[kRulesKey];
   if (rules != null) {
+    final region = await UsageRegion.effective();
     final expected = [
       for (final r in normalizePresetRulesVars([
         for (final sr in t.selectableRules)
-          if (sr.defaultEnabled) selectableRuleToCustom(sr, t),
+          if (sr.enabledByDefaultIn(region)) selectableRuleToCustom(sr, t),
       ], decls))
         ruleToRecord(r)..remove('id'),
     ];
