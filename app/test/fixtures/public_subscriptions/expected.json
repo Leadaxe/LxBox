@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.266",
+  "contract_version": "1.1.286",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -291,18 +291,18 @@
       }
     },
     "27-github-ru-white-all-white": {
-      "nodes_total": 4025,
+      "nodes_total": 4026,
       "dropped": {
         "field_missing": 2,
         "ss_method_invalid": 1,
-        "transport_header_unsupported": 56,
+        "transport_header_unsupported": 55,
         "vless_encryption_invalid": 2
       },
       "warnings": {
         "duplicates_collapsed": 1007,
         "field_missing": 22,
         "reality_fp_not_chrome": 399,
-        "reality_fp_random_pinned": 219,
+        "reality_fp_random_pinned": 220,
         "ss_method_legacy": 14,
         "tls_alpn_item_invalid": 2,
         "tls_insecure": 118,
@@ -392,9 +392,9 @@
       }
     },
     "36-github-alive-full": {
-      "nodes_total": 595,
+      "nodes_total": 596,
       "dropped": {
-        "transport_header_unsupported": 9
+        "transport_header_unsupported": 8
       },
       "warnings": {
         "duplicates_collapsed": 118,
@@ -403,7 +403,7 @@
         "reality_fp_random_pinned": 53,
         "reality_short_id_invalid": 2,
         "tls_insecure": 4,
-        "uri_param_unknown": 25
+        "uri_param_unknown": 26
       }
     },
     "37-github-sub": {
@@ -490,8 +490,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -511,8 +510,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -544,8 +542,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 592,
@@ -565,8 +562,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -586,8 +582,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -605,8 +600,7 @@
     "54-gitverse-whitelist": {
       "nodes_total": 112,
       "dropped": {
-        "provider_banner_link": 1,
-        "transport_header_unsupported": 7
+        "provider_banner_link": 1
       },
       "warnings": {
         "duplicates_collapsed": 10,
@@ -618,8 +612,7 @@
     "55-gitverse-other": {
       "nodes_total": 818,
       "dropped": {
-        "provider_banner_link": 1,
-        "transport_header_unsupported": 13
+        "provider_banner_link": 1
       },
       "warnings": {
         "duplicates_collapsed": 201,
@@ -635,8 +628,7 @@
     "56-gitverse-1": {
       "nodes_total": 922,
       "dropped": {
-        "provider_banner_link": 1,
-        "transport_header_unsupported": 20
+        "provider_banner_link": 1
       },
       "warnings": {
         "duplicates_collapsed": 208,
@@ -652,8 +644,7 @@
     "57-gitverse-2": {
       "nodes_total": 922,
       "dropped": {
-        "provider_banner_link": 1,
-        "transport_header_unsupported": 20
+        "provider_banner_link": 1
       },
       "warnings": {
         "duplicates_collapsed": 208,
@@ -683,8 +674,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 592,
@@ -704,8 +694,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -725,8 +714,7 @@
       "dropped": {
         "form_unrecognized": 431,
         "provider_banner_link": 2,
-        "scheme_unsupported": 1,
-        "transport_header_unsupported": 1
+        "scheme_unsupported": 1
       },
       "warnings": {
         "duplicates_collapsed": 623,
@@ -868,9 +856,9 @@
       }
     },
     "72-gitverse-alive-full": {
-      "nodes_total": 595,
+      "nodes_total": 596,
       "dropped": {
-        "transport_header_unsupported": 9
+        "transport_header_unsupported": 8
       },
       "warnings": {
         "duplicates_collapsed": 118,
@@ -879,7 +867,7 @@
         "reality_fp_random_pinned": 53,
         "reality_short_id_invalid": 2,
         "tls_insecure": 4,
-        "uri_param_unknown": 25
+        "uri_param_unknown": 26
       }
     },
     "73-github-full": {
