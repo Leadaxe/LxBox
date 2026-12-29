@@ -798,10 +798,20 @@ Future<DebugResponse> _clearSrs(DebugRequest req, DebugContext ctx) async {
   final id = req.requiredQuery('ruleId');
   // §757 — файлы всех наборов правила (кэш по ссылке) и файл старой схемы.
   final rules = await SettingsStorage.getCustomRules();
+  final preset = rules
+      .whereType<CustomRulePreset>()
+      .where((r) => r.id == id)
+      .firstOrNull;
   final cacheIds = {
     id,
     for (final r in rules)
       if (r.id == id) ...r.cacheIds,
+    // У пресета — все его наборы, и выключенные гейтом.
+    if (preset != null)
+      for (final p in (await TemplateLoader.load()).selectableRules)
+        if (p.presetId == preset.presetId)
+          for (final s in remoteRuleSetsOfPreset(p))
+            RuleSetDownloader.presetCacheId(preset.presetId, s.tag),
   };
   for (final c in cacheIds) {
     await RuleSetDownloader.delete(c);

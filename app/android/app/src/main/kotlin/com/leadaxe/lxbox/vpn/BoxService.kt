@@ -1789,6 +1789,10 @@ class BoxService(
                 NotificationManager.IMPORTANCE_HIGH,
             )
             nm.createNotificationChannel(channel)
+            // До 2.27.6 канал заводился на каждый узел — лишние убрать.
+            nm.notificationChannels.map { it.id }
+                .filter { it.startsWith("$channelId/") }
+                .forEach(nm::deleteNotificationChannel)
         }
 
         val pendingIntent: PendingIntent? = if (notification.openURL.isNotBlank()) {
