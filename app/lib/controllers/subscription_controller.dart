@@ -56,6 +56,7 @@ import '../services/builder/handshake_detour.dart'
 import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/builder/build_config.dart';
+import '../services/own_only_fields.dart' show withoutOwnOnlyFields;
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;

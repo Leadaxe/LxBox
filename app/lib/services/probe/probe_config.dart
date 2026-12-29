@@ -16,6 +16,7 @@ import '../builder/omit_defaults.dart' show omitDefaults;
 import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
 import '../builder/registry_gate.dart';
 import '../builder/sniff_guard.dart' show probeSniffGuard;
+import '../own_only_fields.dart';
 import '../settings_storage.dart' show SettingsStorage;
 import 'probe_detour.dart';
 
@@ -347,6 +348,8 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
       ...raw.detours,
       raw.main,
     ];
+    // Задача 824 — проба поднимает узел так же, как боевой конфиг.
+    entries.forEach(stripOwnOnlyFields);
     // §546 — гард реестра, как у боевой сборки (`build_config.dart`): эмиттер
     // значений не судит, и без гарда probe был бы единственным путём в ядро
     // мимо реестра. Тело переписывается на месте. Снятая запись — узел не

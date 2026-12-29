@@ -47,6 +47,7 @@ import 'record_vars.dart';
 import 'storage_migration/ip_version_not_forced.dart'
     show liftBackupRootResolveStrategy;
 import 'storage_migration/urltest_mode_names.dart';
+import 'own_only_fields.dart' show withoutOwnOnlyFields;
 import 'settings_storage.dart' show NativePrefsKeys;
 import 'storage_migration/legacy_autogroup.dart';
 import 'tag_resolver.dart';

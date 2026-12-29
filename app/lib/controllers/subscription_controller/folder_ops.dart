@@ -861,7 +861,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (src is! SubscriptionServers || node.rawSource.trim().isEmpty) {
       return null;
     }
-    final stored = storedSourceOf(node.rawSource);
+    // Задача 824 — копия станет своим сервером.
+    final stored = withoutOwnOnlyFields(storedSourceOf(node.rawSource));
     final nodes = parseAll(decode(stored), own: true);
     if (nodes.isEmpty) return null;
     final server = UserServer(
@@ -1158,7 +1159,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final added = _bindAutoMembers(
           result.nodes
               .map((n) => FolderMember(
-                  raw: memberRawFor(n),
+                  // Задача 824 — член станет своим сервером.
+                  raw: withoutOwnOnlyFields(memberRawFor(n)),
                   nameHint: memberNameHintFor(n)))
               .toList(),
           result.nodes,

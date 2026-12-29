@@ -266,6 +266,7 @@ LxServer? _server10(
   );
   _dropForeignSections(j, _str(j['kind']), warnings);
   if (j.containsKey('sections')) j = {...j}..remove('sections');
+  j = _withoutOwnOnly(j);
   final tag = _trimmed(j['tag']);
   final origin = _obj(j['origin']);
   final hasOrigin = _str(origin?['raw']).trim().isNotEmpty;
@@ -342,6 +343,21 @@ LxServer? _server10(
   );
 }
 
+/// Задача 824 — узел с `origin.sub_url` прислала подписка, а хранится он своим
+/// сервером: поля своего сервера снимаются здесь, пока признак виден.
+Map<String, dynamic> _withoutOwnOnly(Map<String, dynamic> j) {
+  final origin = _obj(j['origin']);
+  if (origin == null || _trimmed(origin['sub_url']).isEmpty) return j;
+  final raw = origin['raw'];
+  final body = j['body'];
+  return {
+    ...j,
+    if (raw is String) 'origin': {...origin, 'raw': withoutOwnOnlyFields(raw)},
+    if (body is Map)
+      'body': jsonDecode(withoutOwnOnlyFields(jsonEncode(body))),
+  };
+}
+
 /// Член папки 1.0. `server` — узел; `unsupported` с исходником — у LxBox
 /// есть дом: нечитаемый член папки хранит текст и виден в списке (§234);
 /// `auto` — узел автовыбора кодеком хранения (§439 N2, род `selector` —
@@ -375,7 +391,7 @@ LxServer? _folderMember10(
         folderRef: folder.key,
       );
     case 'unsupported':
-      final raw = _str(_obj(node['origin'])?['raw']);
+      final raw = _str(_obj(_withoutOwnOnly(node)['origin'])?['raw']);
       if (raw.trim().isNotEmpty) {
         _dropForeignSections(node, kind, warnings);
         return LxServer(

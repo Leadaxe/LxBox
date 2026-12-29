@@ -272,7 +272,9 @@ Delete node / Workspace delete → index record removed → directory removed wh
 - The node key of the identity index: an own server — its id (`#2`, `#3` for
   further Tailscale nodes of the same server); a folder member or a
   subscription node — the container id plus the raw tag. A body with its own
-  `state_directory` gets no record and its directory is never deleted.
+  `state_directory` gets no record and its directory is never deleted. That
+  holds for an own server; a subscription node's path is ignored, and it gets
+  a record like any other node.
 - Workspace slots share identities by records, never by copying files: "Save
   as" copies the records (both slots are one tailnet device), Rename moves
   them, Delete drops them and removes unreferenced directories at once
