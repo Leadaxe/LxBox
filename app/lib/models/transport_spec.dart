@@ -81,11 +81,17 @@ final class GrpcTransport extends TransportSpec {
 final class HttpTransport extends TransportSpec {
   final String path;
   final List<String> hosts;
+
+  /// Метод запроса; пусто — поле не пишется. Без TLS и с методом это
+  /// маскировка Xray `headerType=http` (контракт 1.1.289): ссылка различает
+  /// её и `type=http` по методу.
+  final String method;
   final Map<String, String> headers;
 
   const HttpTransport({
     this.path = '/',
     this.hosts = const [],
+    this.method = '',
     this.headers = const {},
   });
 
@@ -93,6 +99,7 @@ final class HttpTransport extends TransportSpec {
   (Map<String, dynamic>, List<NodeWarning>) toSingbox(TemplateVars vars) {
     final m = <String, dynamic>{'type': 'http', 'path': path};
     if (hosts.isNotEmpty) m['host'] = List<String>.from(hosts);
+    if (method.isNotEmpty) m['method'] = method;
     if (headers.isNotEmpty) m['headers'] = Map<String, String>.from(headers);
     return (m, const []);
   }

@@ -10,6 +10,12 @@
 
 ### Added
 
+- **Servers with HTTP camouflage (`headerType=http`) work when they have no TLS:** VLESS, Trojan and VMess
+  links and Xray configs. VLESS and Trojan ones were left out before, and VMess ones were added
+  but did not connect. With TLS or REALITY and without Vision such servers are left out, now VMess ones too.
+  (RU: Серверы с маскировкой под HTTP (`headerType=http`) без TLS работают: ссылки VLESS, Trojan и VMess и
+  конфиги Xray. Раньше VLESS и Trojan с ней отбрасывались, а VMess добавлялись, но не
+  подключались. С TLS или REALITY и без Vision такие серверы отбрасываются, теперь и VMess.)
 - **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
   per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
   погашенном экране, с открытым приложением и всего за сутки.)

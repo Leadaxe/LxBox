@@ -97,6 +97,10 @@ abstract final class EmitNames {
   /// Причина отсутствия обратного хода (проза, только для человека).
   static const roundTripWhy = 'round_trip_why';
 
+  /// Условие обратного хода по готовому телу (контракт 1.1.289,
+  /// MAPPER_ENGINE §9.5): карта — конъюнкция, список карт — «хотя бы одна».
+  static const emitIf = 'emit_if';
+
   /// Сборка ОДНОГО параметра из НЕСКОЛЬКИХ путей тела — обращение `extract`.
   ///
   /// `"compose": {"template": "{plugin};{opts}", "from": {...}, "omit_when_empty": [...]}`
@@ -1258,10 +1262,41 @@ final class _Emit {
     return s.isEmpty ? null : s;
   }
 
+  /// Выполнено ли `emit_if` записи на готовом теле. Операторы те же, что у
+  /// `when`; отсутствующий путь — отсутствие, а не «не опровергнуто».
+  bool _emitAllowed(MapperParam p) {
+    final raw = p.raw[EmitNames.emitIf];
+    if (raw == null) return true;
+    final any = raw is List ? raw : [raw];
+    return any.any((conds) =>
+        conds is Map &&
+        conds.entries.every((e) => _conditionHolds(_read('${e.key}'), e.value)));
+  }
+
+  static bool _conditionHolds(dynamic actual, dynamic expected) {
+    if (expected is! Map) return _matches(actual, expected);
+    if (expected['present'] case final bool want) {
+      return (actual != null) == want;
+    }
+    if (expected['absent'] case final bool want) {
+      return (actual == null) == want;
+    }
+    if (expected['in'] case final List list) {
+      return list.any((v) => _matches(actual, v));
+    }
+    if (expected['not_in'] case final List list) {
+      return !list.any((v) => _matches(actual, v));
+    }
+    return false;
+  }
+
   /// **`round_trip: false`** — запись, у которой обратного хода нет, с
   /// причиной прозой. Её путь считается ОБЪЯВЛЕННОЙ потерей: он не едет в
   /// ссылку и не попадает в [EmitResult.lost] как разрыв.
   bool _roundTripOff(MapperParam p) {
+    // Запись, чьё `emit_if` тело не выполняет, молчит; путь остаётся за той,
+    // что его пишет.
+    if (!_emitAllowed(p)) return true;
     if (_paramEmitAttr(p, EmitNames.roundTrip) != false) return false;
     final path = p.mapsTo;
     if (path != null) _consumed.add(path);
@@ -1767,7 +1802,7 @@ final class _Emit {
   String? _paramSpelling(String name) {
     final p = section.params[name];
     final path = p?.mapsTo;
-    if (p == null || path == null) return null;
+    if (p == null || path == null || !_emitAllowed(p)) return null;
     final v = _read(path);
     if (v == null) return null;
     final back = p.raw[EmitNames.emitValueMap];
@@ -1955,7 +1990,7 @@ final class _Emit {
       // могло не доехать по другой причине, и терять из-за этого ключ хуже.
       final actual = _read(key);
       if (actual == null) continue;
-      if (!_matches(actual, e.value)) return false;
+      if (!_conditionHolds(actual, e.value)) return false;
     }
     return true;
   }
