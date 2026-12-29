@@ -33,7 +33,8 @@ List<String> dropDuplicateDirectionsIn(Map<String, dynamic> doc) {
     final keepSecond = _edited(second) > _edited(first);
     final (one, other) = keepSecond ? (second, first) : (first, second);
     kept[i] = !_named(one) && _named(other)
-        ? {...one, 'label': other['label']}
+        // Тип записи — как после jsonDecode: чтение списка берёт только его.
+        ? <String, dynamic>{...one, 'label': other['label']}
         : one;
   }
   if (healed.isNotEmpty) doc['directions'] = kept;
