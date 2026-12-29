@@ -604,7 +604,8 @@ class AiSecretLabels {
   static final _endpointRe = RegExp(r'^\s*Endpoint\s*=\s*(\S+)',
       caseSensitive: false, multiLine: true);
   static final _iniKeyRe = RegExp(
-      r'(?:PrivateKey|PresharedKey|HeaderProtectionKey)\s*=\s*(\S+)',
+      r'(?:Private[_-]?Key|Pre[_-]?Shared[_-]?Key|Header[_-]?Protection[_-]?Key)'
+      r'\s*=\s*(\S+)',
       caseSensitive: false);
   static final _pemRe = RegExp(
       r'-----BEGIN [A-Z0-9 ]*(?:PRIVATE KEY|Static key)[A-Z0-9 ]*-----'
