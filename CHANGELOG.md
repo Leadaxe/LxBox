@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.5] — 2026-12-29
+
 ### Added
 
 - **Rule library: China internet segment.** Chinese sites, the Chinese servers of Microsoft, Apple
