@@ -81,6 +81,8 @@ class BoxApplication : Application() {
 
         runCatching { QuickShortcuts.refresh(this) }
             .onFailure { android.util.Log.w(TAG, "QuickShortcuts.refresh failed: ${it.message}") }
+        runCatching { QuickShortcuts.migrateIntents(this) }
+            .onFailure { android.util.Log.w(TAG, "QuickShortcuts.migrateIntents failed: ${it.message}") }
 
         // Статистика использования: журнал туннеля держит только окно хранения.
         UsageJournal.trimNow(this)

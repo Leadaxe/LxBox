@@ -7,7 +7,6 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Log
-import com.leadaxe.lxbox.MainActivity
 import com.leadaxe.lxbox.R
 
 /// Long-press menu shortcuts on the launcher icon.
@@ -29,6 +28,10 @@ object QuickShortcuts {
 
     private const val ID_CONNECT = "qc_connect"
     private const val ID_DISCONNECT = "qc_disconnect"
+
+    /// Поколение интента ярлыков; растёт, когда меняется то, что собирает
+    /// [build], кроме надписи и значка. 1 — запуск через [QuickAction].
+    private const val INTENT_REV = 1
 
     fun refresh(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
@@ -64,13 +67,13 @@ object QuickShortcuts {
     private fun buildConnect(ctx: Context): ShortcutInfo = build(
         ctx, ID_CONNECT,
         L10n.str(ctx, R.string.qc_connect_label),
-        MainActivity.ACTION_CONNECT,
+        QuickAction.CONNECT,
     )
 
     private fun buildDisconnect(ctx: Context): ShortcutInfo = build(
         ctx, ID_DISCONNECT,
         L10n.str(ctx, R.string.qc_disconnect_label),
-        MainActivity.ACTION_DISCONNECT,
+        QuickAction.DISCONNECT,
     )
 
     /// §279 (спека §6.3, шаг 3) — relabel при смене языка. НЕ doRefresh:
@@ -93,6 +96,7 @@ object QuickShortcuts {
                 false
             }
             BootReceiver.setShortcutRelabelPending(ctx, !ok)
+            if (ok) NativeCache.setShortcutIntentRev(ctx, INTENT_REV)
         } catch (t: Throwable) {
             Log.w(TAG, "relabel failed: ${t.message}")
             BootReceiver.setShortcutRelabelPending(ctx, true)
@@ -110,6 +114,17 @@ object QuickShortcuts {
         }
     }
 
+    /// Ярлыки прежней версии, в том числе закреплённые, переводятся на
+    /// текущий интент ([relabel] переписывает их целиком). Один раз на
+    /// поколение; отказ системы по частоте повторяют следующий запуск
+    /// процесса и возврат в окно. До перевода они работают как есть
+    /// ([QuickAction.accepted]).
+    fun migrateIntents(ctx: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (NativeCache.shortcutIntentRev(ctx) >= INTENT_REV) return
+        relabel(ctx)
+    }
+
     private fun build(ctx: Context, id: String, label: String, action: String): ShortcutInfo {
         // §032 polish: разные цветные adaptive-иконки на Connect / Disconnect
         // (зелёный ▶ / красный ■). Launcher не тонирует bitmap-фронт adaptive-
@@ -117,13 +132,12 @@ object QuickShortcuts {
         // ic_lxbox_tile (monochrome shield) — на случай неизвестного action,
         // не должно реально срабатывать.
         val iconRes = when (action) {
-            MainActivity.ACTION_CONNECT -> R.mipmap.ic_qc_connect
-            MainActivity.ACTION_DISCONNECT -> R.mipmap.ic_qc_disconnect
+            QuickAction.CONNECT -> R.mipmap.ic_qc_connect
+            QuickAction.DISCONNECT -> R.mipmap.ic_qc_disconnect
             else -> R.drawable.ic_lxbox_tile
         }
-        val intent = Intent(ctx, MainActivity::class.java).apply {
+        val intent = QuickAction.intent(ctx, action).apply {
             this.action = Intent.ACTION_MAIN
-            putExtra(MainActivity.EXTRA_ACTION, action)
             // Каждый shortcut — самостоятельный launch. SINGLE_TOP +
             // CLEAR_TOP избегают наложения старого taskState'а.
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

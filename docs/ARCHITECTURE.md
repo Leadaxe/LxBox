@@ -1155,6 +1155,9 @@ appfunctions/                # §721/§750 Android AppFunctions behind a toggle:
                              #   checks, exits, app search (native) + getApiHelp/callApi (gateway to the Debug API handlers)
 vpn/LxBoxTileService.kt      # the QS tile toggle (§032) with optimistic rendering
 vpn/QuickShortcuts.kt        # dynamic launcher shortcuts (Connect/Disconnect)
+vpn/QuickAction.kt           # connect/disconnect/toggle through the window: accepted only from the app itself —
+                             #   via the non-exported alias .QuickActionActivity, or (shortcuts pinned by an older
+                             #   version) when the system names our package as the launcher
 vpn/LxBoxIntentReceiver.kt   # the §047 raw broadcast API: nine incoming actions, an optional permission gate, setEnabled
 vpn/WifiInfoReader.kt        # §051 the single source of the Wi-Fi SSID/BSSID (a permission preflight, a sealed Result)
 vpn/WifiStateCache.kt        # §569 API 31+: NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) → cached SSID/BSSID for WifiInfoReader
