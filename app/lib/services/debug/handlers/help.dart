@@ -214,7 +214,8 @@ POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose
                                                  {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
                                                  changed,failed,skipped}; not in time → 504 still_loading.
 
-POST /action/download-srs?ruleId=<id>          Download SRS for a rule
+POST /action/download-srs?ruleId=<id>          Download all rule sets of a rule or of a preset in the rules, then
+                                                 rebuild-config. Not loaded → 502 with the names
 POST /action/clear-srs?ruleId=<id>             Delete cached SRS
 POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]  §725: Path MTU past the tunnel (ICMP, DF; default target 8.8.8.8;
                                                  limit — probe up to it even above the interface MTU). Sync, ≤~25 s.
@@ -1350,7 +1351,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
     {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones (the disabled too if the app is set to update them), not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
-    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
+    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule, or all rule sets of a preset in the rules; needed after a rule of kind srs or a preset with rule sets is created or its srs_urls change, then rebuild-config. Not loaded → 502 with the names of the sets.'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},
     {'method': 'POST', 'path': '/action/emulate-error', 'params': {'kind': 'socket|timeout|http-401|http-404|http-410|http-429|http-503|format|fs|plain|all'}, 'description': 'Demo humanizeError in /logs'},
