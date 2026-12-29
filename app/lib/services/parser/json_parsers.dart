@@ -1673,6 +1673,7 @@ TransportSpec? _transportFromSingbox(dynamic raw) {
         hosts:
             (raw['host'] as List?)?.map((e) => e.toString()).toList() ??
             const [],
+        method: raw['method']?.toString() ?? '',
         // §476 — заголовки ЧИТАЮТСЯ: `HttpTransport.headers` их эмитит, а эта
         // ветка не читала вовсе. У http-транспорта `Host` живёт отдельным
         // полем `host` (списком), поэтому карта берётся целиком.

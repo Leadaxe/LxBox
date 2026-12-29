@@ -116,16 +116,16 @@ void main() {
   });
 
   // ───────────────────────────────────────────────────────────────────────
-  group('3b — обфускация заголовком → отбраковка узла', () {
-    // D133-58, решение владельца 24.09.2026. Оба пути: ссылочный и Xray-JSON.
-    // Перенести значение в `transport.type: "http"` НЕЛЬЗЯ — у ядра это
-    // транспорт HTTP/2, на проводе другой протокол.
+  group('3b — маскировка заголовком поверх TLS → отбраковка узла', () {
+    // D133-58. Оба пути: ссылочный и Xray-JSON. С TLS транспорт `http` ядра —
+    // HTTP/2, на проводе другой протокол. Без TLS узел собирается (1.1.289),
+    // это держит `header_type_http_test.dart`.
     test('URI `headerType=http` → узла нет, код `transport_header_unsupported`',
         () {
       final dropped = XrayDropVerdict();
       final node = parseUri(
         'vless://$_uuid@192.0.2.14:58387'
-        '?encryption=none&type=raw&headerType=http&security=none#t',
+        '?encryption=none&type=raw&headerType=http&security=tls#t',
         dropped: dropped,
       );
       expect(node, isNull,
@@ -157,7 +157,7 @@ void main() {
             ..._vlessSettings(),
             'streamSettings': {
               'network': 'tcp',
-              'security': 'none',
+              'security': 'tls',
               spelling: {
                 'header': {'type': 'http'},
               },
@@ -171,6 +171,21 @@ void main() {
         expect(_codes(dropped), contains('transport_header_unsupported'));
       });
     }
+
+    // Контракт 1.1.286, исключение из D133-58: Vision поверх TLS/REALITY
+    // заголовка не допускает, запись о нём пустая.
+    test('Vision + REALITY + headerType=http → чистый TCP, без кода', () {
+      const link = 'vless://$_uuid@192.0.2.14:443?encryption=none&type=tcp'
+          '&headerType=http&flow=xtls-rprx-vision&security=reality'
+          '&pbk=AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw&sid=ab'
+          '&sni=w.example.com&fp=chrome#t';
+      final node = parseUri(link)!;
+      final body = node.emit(const TemplateVars()).map;
+      expect(body.containsKey('transport'), isFalse);
+      expect(body['flow'], 'xtls-rprx-vision');
+      expect(node.warnings, isEmpty);
+      expect(node.rawSource, link, reason: 'исходник не меняется');
+    });
 
     test('`header.type = none` — отсутствие обфускации, кода нет', () {
       final dropped = <NodeWarning>[];

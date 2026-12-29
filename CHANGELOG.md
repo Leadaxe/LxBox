@@ -10,12 +10,31 @@
 
 ### Added
 
+- **Servers with HTTP camouflage (`headerType=http`) work when they have no TLS:** VLESS, Trojan and VMess
+  links and Xray configs. VLESS and Trojan ones were left out before, and VMess ones were added
+  but did not connect. With TLS or REALITY and without Vision such servers are left out, now VMess ones too.
+  (RU: Серверы с маскировкой под HTTP (`headerType=http`) без TLS работают: ссылки VLESS, Trojan и VMess и
+  конфиги Xray. Раньше VLESS и Trojan с ней отбрасывались, а VMess добавлялись, но не
+  подключались. С TLS или REALITY и без Vision такие серверы отбрасываются, теперь и VMess.)
 - **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
   per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
   погашенном экране, с открытым приложением и всего за сутки.)
 
 ### Fixed
 
+- **AI chat and Debug API: the number of servers in the settings includes subscriptions that are turned off,**
+  also after a restart or a rollback, when their servers are not loaded yet. Before, the number dropped, as
+  if servers were lost. (RU: AI-чат и Debug API: число серверов в настройках учитывает выключенные подписки и
+  после перезапуска или отката, когда их серверы ещё не загружены. Раньше число уменьшалось, как будто
+  серверы пропали.)
+- **AI chat: a WireGuard key written in a `.conf` as `preshared_key` is replaced with a label,** like
+  `PresharedKey`. Before, it was sent as is. (RU: AI-чат: ключ WireGuard, записанный в `.conf` как
+  `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)
+- **VLESS servers with Vision and `headerType=http` are no longer dropped** from a subscription, a link or an
+  Xray config. Some panels write this setting although it does nothing with Vision, and the app left such
+  servers out. Without Vision they are still left out. (RU: Серверы VLESS с Vision и `headerType=http` больше
+  не выпадают из подписки, ссылки и конфига Xray. Некоторые панели пишут эту настройку, хотя с Vision она
+  ничего не делает, а приложение такие серверы отбрасывало. Без Vision они отбрасываются, как раньше.)
 - **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
   (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
   answer is named by its address in the error. (RU: Проверка серверов при

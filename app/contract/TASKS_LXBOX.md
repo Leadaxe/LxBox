@@ -12593,3 +12593,74 @@ missing».
    пресетом `ru-blocked`, а номера не повторяются. `force_ipv4` действует и при выключенном
    `dns_enable`, как у его пресета `russian`. У правила `resolve` нет `server`: эти домены на
    `dns_server` ведёт DNS-правило пресета.
+
+## 280. Контракт 1.1.286 — Vision и `headerType=http` (29.12.2026)
+
+Панели пишут `headerType=http` серверам с `flow=xtls-rprx-vision` и `security=reality`; такой узел
+снимался целиком. У Xray эта пара работать не может: Vision принимает только голое соединение
+TLS или REALITY (`proxy/vless/outbound/outbound.go`), а заголовок оборачивает его сверху
+(`transport/internet/tcp/dialer.go`). Запись о заголовке пустая.
+
+1. `registry/transports.json`, `blocks.uri.$selector.headerType` и `blocks.xray.raw.header`: при
+   vless, `flow` из `xtls-rprx-vision`, `xtls-rprx-vision-udp443` и `security` из `tls`, `reality`
+   заголовок не учитывается. Узел — чистый TCP, без `transport`, без кода и предупреждения.
+2. Отбраковка `transport_header_unsupported` остаётся: без Vision; без TLS; со слоем VLESS
+   Encryption (Vision тогда работает поверх него, и заголовок может действовать); у других
+   протоколов.
+3. `when` — конъюнкция, поэтому остальные случаи держат соседние записи с тем же `source` и
+   суффиксами `_not_vless`, `_no_tls`, `_encryption` (у xray ещё и `_flat`). Движок не менялся.
+4. Корпус: `uri/vless/vision_headertype_http_kept`, `vision_udp443_headertype_http_tls_kept`,
+   `vision_headertype_http_no_tls_dropped`, `headertype_http_reality_no_flow_dropped`,
+   `body/xray/vision_header_http`.
+
+## 281. Контракт 1.1.287 — `ui.default_regions` (29.12.2026)
+
+Описано в `docs/TEMPLATE_LANG.md` §6.1 по вашему письму. Читает только L×Box; реестр, корпус и код
+лаунчера не меняются.
+
+## 282. Контракт 1.1.288 — `type` и `network` не указаны (29.12.2026)
+
+Решение владельца 29.12.2026: такие ссылки ведут себя как у Xray, где отсутствующий `type`
+(`network`) — это tcp. Лаунчер не отбраковывал `headerType=http` без `type`: узел собирался чистым
+TCP и не соединялся.
+
+1. `when` с `in`: источника нет — сравнивается пустая строка, `""` в списке срабатывает. У вас так
+   уже есть (`_Op.inSet`), код менять не нужно. `not_in` прежний. Записано в
+   `docs/MAPPER_ENGINE.md` §10.2.
+2. Реестр не менялся: списки `["tcp", "raw", ""]` уже говорят это сами.
+3. Корпус: `uri/vless/headertype_http_no_type_dropped`, `uri/vless/vision_headertype_http_no_type_kept`,
+   `body/xray/header_http_no_network`.
+
+## 283. Контракт 1.1.289 — `headerType=http` без TLS собирается (29.12.2026)
+
+Решение владельца 29.12.2026: «поправьте поведение как у хапа … делайте чтобы работали эти ссылки в
+следующей версии да». Заменяет отбраковку D133-58 для случая без TLS. Сессия ядра проверила
+транспорт на Xray v26.12.22 с VLESS, VMess и Trojan; ядро не менялось.
+
+1. Тело: `"transport": {"type": "http", "method": "GET", "host": […], "path": "/video"}`. `method`
+   обязателен: без него ядро шлёт PUT. Свой метод из Xray JSON сохраняется. `host` — все значения, без
+   них поля нет; `path` — первый, без него `/`. Прочие заголовки маскировки не переносятся и кодов не дают.
+2. Входы: ссылки vless и trojan (`headerType=http` при `type` tcp, raw или без него), vmess v2rayN
+   (`type: http` при `net: tcp`; раньше в L×Box поле не читалось и узел выходил чистым TCP, а в лаунчере — транспортом http без метода), Xray JSON вложенный
+   и плоский, `tcpSettings` и `rawSettings`.
+3. TLS нет: `security=none`; у vless ещё и ссылка без `security` (умолчание TLS для неё снимается); у
+   vmess `tls` не равен `tls`. У trojan без `security` TLS есть.
+4. Отбраковка `transport_header_unsupported` остаётся: TLS или REALITY без Vision (у vmess с TLS — новая),
+   Vision без TLS, прочие заголовки. Vision поверх TLS или REALITY — §280.
+5. Обратная ссылка: транспорт http с методом и без TLS — `headerType=http`, `host`, `path`, без `type`; у
+   vmess `net: tcp, type: http`. Транспорт http без метода и поверх TLS — `type=http`, как прежде.
+   Свой метод в ссылку не пишется.
+6. Движок: атрибут записи `emit_if` — условие обратного хода по готовому телу (MAPPER_ENGINE §9.5).
+7. Корпус: `uri/vless/headertype_http_plain_kept`, `headertype_http_lists`, `headertype_http_bare`,
+   `headertype_other_dropped`, `type_http_no_tls`, `uri/trojan/headertype_http_plain_kept`,
+   `headertype_http_default_tls_dropped`, `uri/vmess/tcp_type_http_kept`, `tcp_type_http_tls_dropped`,
+   `tcp_type_other_kept`, `no_net_type_http_kept`, `empty_net_type_http_kept`,
+   `tcp_type_http_upper_kept`, `ws_type_http_ignored`, `grpc_type_http_ignored`, `body/xray/header_http_plain`. Ожидания `uri/vless/raw_headertype_http` и
+   `body/xray/raw_header_http` (было `raw_header_http_dropped`) сменились: узлы собираются.
+8. Порога ядра нет. Живьём проверены lx.63 и rc.16. По исходникам путь без TLS (`dialHTTP` в
+   `transport/v2rayhttp/client.go`) от v1.13.13-lx.1 до текущего ядра тот же: запрос HTTP/1.1 с
+   `method` тела, без него PUT. Разница одна: адрес IPv6 в Host, взятый от сервера, раньше шёл без скобок.
+9. У контейнера v2rayN ключ `type` — только маскировка: общая запись `$selector.type` его больше не
+   читает, и `net=ws` с `type=http` остаётся ws. В L×Box это уже держал оверлей.
+10. Тело с `tls: {enabled: false}` — это `security=none`: запись `security_off` блока
+    `tls#uri_security`, только на выходе.
