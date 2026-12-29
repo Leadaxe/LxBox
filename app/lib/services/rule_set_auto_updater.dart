@@ -69,7 +69,9 @@ class _Candidate {
 ///   есть что докачать, таймеров нет.
 /// - **Успешный проход (или «обновлять нечего») усыпляет механику до
 ///   перезапуска процесса** — [_sessionDone]. Пользователь просил именно так:
-///   раз в сессию проверили и больше не трогаем.
+///   раз в сессию проверили и больше не трогаем. Исключение — включённое
+///   правило совсем без файла (добавили помощница или API): его файл проход
+///   после подъёма туннеля докачивает.
 /// - Только на переднем плане: уход в фон отменяет запланированную попытку.
 ///   Ничего не делаем за спиной у свёрнутого приложения.
 ///
@@ -206,14 +208,17 @@ class RuleSetAutoUpdater {
   }
 
   void _schedule(RuleSetUpdateTrigger trigger, Duration delay) {
-    if (_sessionDone || _running || !_foreground) return;
+    if (_running || !_foreground) return;
     _timer?.cancel();
     _timer = Timer(delay, () => unawaited(_run(trigger)));
   }
 
+  @visibleForTesting
+  Future<void> runForTesting() => _run(RuleSetUpdateTrigger.vpnConnected);
+
   /// Один проход. No-throw: зовётся из таймера через `unawaited`.
   Future<void> _run(RuleSetUpdateTrigger trigger) async {
-    if (_sessionDone || _running) return;
+    if (_running) return;
     // Момент срабатывания — последняя точка, где фон ещё можно поймать:
     // между планированием и выстрелом приложение могли свернуть.
     if (!_foreground) return;
@@ -221,6 +226,15 @@ class RuleSetAutoUpdater {
     try {
       final network = await _networkOrNull();
       final candidates = await _collectCandidates();
+      if (_sessionDone) {
+        final missing = <_Candidate>[
+          for (final c in candidates)
+            if (!await RuleSetDownloader.isCached(c.cacheId)) c,
+        ];
+        candidates
+          ..clear()
+          ..addAll(missing);
+      }
       if (candidates.isEmpty) {
         // «Обновлять нечего» — тоже успех: спим до перезапуска.
         _sessionDone = true;
