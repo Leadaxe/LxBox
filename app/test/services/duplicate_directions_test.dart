@@ -76,6 +76,14 @@ void main() {
       expect(onDisk['directions'], hasLength(2));
     });
 
+    test('имя перешло из второй записи — Направление видно сразу', () async {
+      box.settingsFile.writeAsStringSync(
+          jsonEncode(doc([v1, filtered, fresh.copyWith(label: 'Мой')])));
+      SettingsStorage.resetCacheForTesting();
+      final last = (await SettingsStorage.getDirections()).last;
+      expect((last.tag, last.label, last.nodeFilter), ('vpn-4', 'Мой', 'DE'));
+    });
+
     for (final merge in [false, true]) {
       test('копия с дублем: merge=$merge', () async {
         await SettingsStorage.replaceRaw(doc([v1, fresh, filtered]),
