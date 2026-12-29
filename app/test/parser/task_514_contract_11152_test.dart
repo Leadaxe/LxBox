@@ -172,7 +172,7 @@ void main() {
       });
     }
 
-    // Контракт 1.1.286, решение владельца 29.12.2026: Vision поверх TLS/REALITY
+    // Контракт 1.1.286, исключение из D133-58: Vision поверх TLS/REALITY
     // заголовка не допускает, запись о нём пустая.
     test('Vision + REALITY + headerType=http → чистый TCP, без кода', () {
       const link = 'vless://$_uuid@192.0.2.14:443?encryption=none&type=tcp'
