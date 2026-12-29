@@ -54,6 +54,17 @@ void main() {
     }
   });
 
+  test('clear-srs убирает файлы пресета', () async {
+    final id = (await download('cn-direct'))['rule_id'];
+    await actionHandler(
+      DebugRequest.forTest(
+          method: 'POST', path: '/action/clear-srs', query: {'ruleId': '$id'}),
+      DebugContext(registry: DebugRegistry.I, appStartedAt: DateTime.utc(2026)),
+    );
+    expect(await RuleSetDownloader.cachedPathForPreset('cn-direct', 'geoip-cn'),
+        isNull);
+  });
+
   test('один не скачался — 502 называет его', () async {
     await expectLater(
         download('cn-direct', missing: 'geoip-cn'),

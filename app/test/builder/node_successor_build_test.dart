@@ -249,7 +249,7 @@ void main() {
     expect(jsonEncode(old.config), contains('"w-http"'));
   });
 
-  test('проба: на 1.15 новая форма ждёт туннель, на 1.14 — прежний конфиг',
+  test('проба: на 1.15 новая форма, на 1.14 — прежний конфиг',
       () {
     final nodes = [_node(_uri('w-h2', 'h2')), _node(_uri('w-auto', 'auto'))];
     final c115 = buildProbeConfig(nodes, coreVersion: _core115);
@@ -257,13 +257,13 @@ void main() {
     final j = jsonDecode(c115.configJson!) as Map<String, dynamic>;
     final eps = _list(j, 'endpoints');
     expect(eps.map((e) => e['type']), ['masque-client', 'masque-client']);
-    expect(eps.every((e) => e['on_demand'] == true), isTrue);
+    expect(c115.configJson, isNot(contains('on_demand')),
+        reason: 'туннеля замер ждёт в ядре; спящий узел ему отказал бы');
     expect(eps.map((e) => e['tag']).toList(),
         [c115.tagByIndex[0], c115.tagByIndex[1]]);
     final c114 = buildProbeConfig(nodes, coreVersion: _core114);
     _dump('probe-114', c114.configJson!);
     expect(c114.configJson, isNot(contains('masque-client')));
-    expect(c114.configJson, isNot(contains('on_demand')));
   });
 
   test('подпись узла: версия HTTP та же, что у старой формы', () async {

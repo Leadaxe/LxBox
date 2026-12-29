@@ -441,6 +441,17 @@ class MainActivity : FlutterActivity() {
         handleQuickAction(intent)
     }
 
+    // Статистика: процессорное время, пока окно на экране.
+    override fun onStart() {
+        super.onStart()
+        com.leadaxe.lxbox.vpn.UsageCpu.window(this, open = true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        com.leadaxe.lxbox.vpn.UsageCpu.window(this, open = false)
+    }
+
     override fun onResume() {
         super.onResume()
         // §279 — гарантированный retry relabel'а shortcuts, отложенного из-за

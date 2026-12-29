@@ -270,6 +270,7 @@ List<NodeSpec> parseXrayElement(
           value: r?.value,
           params: r?.params ?? const {},
           ownerTag: obTag,
+          ownerName: label,
         );
         dropped?.add(w);
         continue;
@@ -278,7 +279,7 @@ List<NodeSpec> parseXrayElement(
       // либо ни одна форма секции — элемент): причина — код PARSING_PRINCIPLES §4.1 с
       // тегом записи (D-088), в `dropped[]` и только туда.
       if (spec == null) {
-        dropped?.add(_unreadEntry(verdict.reason, ob, obTag));
+        dropped?.add(_unreadEntry(verdict.reason, ob, obTag, label));
         continue;
       }
 
@@ -355,7 +356,10 @@ List<NodeSpec> parseXrayElement(
       // TypeError внутри конвертера — пропускаем этот outbound, соседи по
       // элементу и остальная подписка живут. §561 — пропажа не молчаливая:
       // форма не прочитана (PARSING_PRINCIPLES §4.1), запись — в `dropped[]`.
-      dropped?.add(RegistryWarning(code: 'form_unrecognized', ownerTag: obTag));
+      dropped?.add(RegistryWarning(
+          code: 'form_unrecognized',
+          ownerTag: obTag,
+          ownerName: remarks.isEmpty ? null : remarks));
     }
   }
 
@@ -399,7 +403,8 @@ const kXrayBalancerDefaultInterval = '3m';
 /// (реестр предупреждений): движок ставит код без него — дописываем значение
 /// поля `protocol` самой записи, чтобы текст шторки назвал протокол.
 RegistryWarning _unreadEntry(
-    RegistryWarning? reason, Map<String, dynamic> ob, String obTag) {
+    RegistryWarning? reason, Map<String, dynamic> ob, String obTag,
+    String label) {
   final code = reason?.code ?? 'form_unrecognized';
   final params = <String, String>{...?reason?.params};
   final proto = ob['protocol']?.toString() ?? '';
@@ -408,7 +413,8 @@ RegistryWarning _unreadEntry(
       !params.containsKey('scheme')) {
     params['scheme'] = proto;
   }
-  return RegistryWarning(code: code, params: params, ownerTag: obTag);
+  return RegistryWarning(
+      code: code, params: params, ownerTag: obTag, ownerName: label);
 }
 
 /// §589 — «тег outbound'а — член балансировщика элемента»: `selector`

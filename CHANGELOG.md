@@ -8,8 +8,32 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
+  per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
+  погашенном экране, с открытым приложением и всего за сутки.)
+
 ### Fixed
 
+- **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
+  (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
+  answer is named by its address in the error. (RU: Проверка серверов при
+  выключенном VPN ждёт туннель сервера WARP или MASQUE в самом ядре, и ожидание не входит в
+  показанную задержку. Если сервер MASQUE не отвечает, в ошибке назван его адрес.)
+- **WARP through WARP no longer stops opening sites** (core 1.15.0-lx.1-rc.16). When the name of the
+  upper server also had an IPv6 address, the chain could connect over it, and then HTTPS sites did
+  not open. A WireGuard server behind another WireGuard server now connects over IPv4 first. (RU:
+  WARP через WARP больше не перестаёт открывать сайты. Если у имени верхнего сервера был и адрес
+  IPv6, цепочка могла подключиться по нему, и сайты по HTTPS не открывались. Теперь сервер WireGuard
+  за другим сервером WireGuard сначала подключается по IPv4.)
+- **The notification “sign in to Tailscale” goes away** after the sign-in, when the VPN is turned off
+  and when the server is turned off (core 1.15.0-lx.1-rc.16). Before, it stayed. (RU: Уведомление о
+  входе в Tailscale исчезает после входа, при выключении VPN и при выключении сервера. Раньше оно
+  оставалось.)
+- **Two Tailscale servers waiting for sign-in show two notifications,** each with its own link.
+  Before, the second one replaced the first. (RU: Два сервера Tailscale, которым нужен вход,
+  показывают два уведомления, у каждого своя ссылка. Раньше второе заменяло первое.)
 - **Rule sets that did not download for lack of a network are downloaded when it comes back,** without
   restarting the app. (RU: Наборы правил, которые не скачались без сети, скачиваются, когда она
   вернулась, без перезапуска приложения.)
@@ -17,6 +41,19 @@
   refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
   AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
   Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **Servers from full Xray configs in the current form are read** — VLESS, VMess, Trojan, Shadowsocks,
+  SOCKS and HTTP with the address right in `settings`, as new Xray and v2rayN write them. Before, a
+  subscription of such configs gave no servers: "empty server address". (RU: Серверы из полных
+  конфигов Xray в нынешнем виде читаются — VLESS, VMess, Trojan, Shadowsocks, SOCKS и HTTP, где адрес
+  записан прямо в `settings`, как пишут новый Xray и v2rayN. Раньше из такой подписки серверы не
+  добавлялись: «empty server address».)
+- **A subscription of full Xray configs names every server it could not read,** by its own name. Before, all
+  of them were "proxy" and counted as one. (RU: Подписка из полных конфигов Xray называет каждый
+  сервер, который не удалось прочитать, его именем. Раньше все они были «proxy» и считались одним.)
+- **The reason why a server was not read is said in plain words:** “Server address is missing” instead of
+  “Required field empty server address is missing”; the same for the port, the password, the user ID
+  and the WireGuard keys. (RU: Причина, по которой сервер не прочитан, названа понятно: «Не указан
+  адрес сервера»; так же — порт, пароль, ID пользователя и ключи WireGuard.)
 - **DNS tab: a rule that does not work because its DNS server or rule set is off or missing says so.** A rule
   that names a server of a preset by its short name works again. (RU: Вкладка DNS: у правила, которое не
   работает, потому что его DNS-сервер или набор выключен или отсутствует, это написано. Правило, где

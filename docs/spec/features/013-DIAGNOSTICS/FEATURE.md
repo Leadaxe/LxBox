@@ -126,7 +126,8 @@ The feature protects two principles:
   grouping across levels.
 - **P23. A core notification with a link leads to the link.** Tapping a system
   notification that came from the core opens its address; the address is
-  duplicated into the core log. **Witness:** manual check with an
+  duplicated into the core log. Two Tailscale nodes waiting for sign-in show two
+  notifications, each with its own link. **Witness:** manual check with an
   unauthorised Tailscale node. **Mutation:** a notification with no tap
   action.
 - **P24. A profiler snapshot — only with a live core.** Without the tunnel up

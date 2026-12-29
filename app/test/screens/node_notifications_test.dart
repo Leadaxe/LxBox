@@ -264,6 +264,21 @@ void main() {
       expect(find.text('Details'), findsOneWidget);
     });
 
+    testWidgets('отбраковки разных записей: строка группы называет запись',
+        (tester) async {
+      await pumpView(tester, [
+        for (final name in ['Riga', 'Oslo'])
+          RegistryWarning(
+              code: 'field_missing',
+              path: 'server',
+              params: const {'field': 'server'},
+              ownerTag: 'proxy',
+              ownerName: name),
+      ]);
+      expect(find.text('Entry: Riga · server'), findsOneWidget);
+      expect(find.text('Entry: Oslo · server'), findsOneWidget);
+    });
+
     testWidgets('один код на разных уровнях в группу не сливается',
         (tester) async {
       // `unknown_node_type` — per-app код (§585): класс даёт info, а

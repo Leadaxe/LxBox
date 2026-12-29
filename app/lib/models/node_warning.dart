@@ -105,6 +105,10 @@ sealed class NodeWarning {
   /// [props]: говорит «с какой записью», а не «что случилось».
   String get ownerTag => '';
 
+  /// Имя той же записи для человека. В полных конфигах Xray тег у всех
+  /// серверов один (`proxy`), различает их имя элемента.
+  String get ownerName => ownerTag;
+
   /// §577 — правка по правилу реестра применена к телу узла. `false` — тело
   /// авторское, правило мягкое, и приложение тело НЕ меняло (реестр только
   /// сообщает, PARSING_PRINCIPLES §10). Уровень от признака не зависит.
@@ -163,7 +167,7 @@ List<NodeWarning> maskSecretDropWarnings(List<NodeWarning> dropped) {
 /// источника: по старшему уровню, секретные значения скрыты.
 ///
 /// §570 — одинаковые записи РАЗНЫХ элементов (тот же код с теми же
-/// параметрами у той же записи-источника, [NodeWarning.ownerTag]) сводятся в
+/// параметрами у той же записи-источника, [NodeWarning.ownerName]) сводятся в
 /// одну: сводка называет причины, а не повторяет их. Записи разных владельцев
 /// остаются порознь — это разные записи источника.
 List<NodeWarning> summaryDropped(List<NodeWarning> dropped) {
@@ -171,14 +175,13 @@ List<NodeWarning> summaryDropped(List<NodeWarning> dropped) {
   final seen = <(NodeWarning, String)>{};
   final unique = [
     for (final w in dropped)
-      if (seen.add((w, w.ownerTag))) w,
+      if (seen.add((w, w.ownerName))) w,
   ];
   return List.unmodifiable(
       maskSecretDropWarnings(sortedDropWarnings(unique)));
 }
 
-// `transport_unsupported` — текст в реестре (`transports.json` → fallback
-// транспорта). Класс снят (§485): код ставит движок, не парсер.
+// `transport_unsupported` — текст в реестре, узел снимается. Класс снят (§485): код ставит движок, не парсер.
 
 final class UnsupportedProtocolWarning extends NodeWarning {
   final String scheme;
@@ -741,7 +744,8 @@ final class RegistryWarning extends NodeWarning {
     this.ownerTag = '',
     this.applied = true,
     this.displayParams = const {},
-  });
+    String? ownerName,
+  }) : _ownerName = ownerName;
 
   /// Код из `registry/warnings.json` — он же код конформанса (PARSING_PRINCIPLES §6).
   final String code;
@@ -778,6 +782,10 @@ final class RegistryWarning extends NodeWarning {
   @override
   final String ownerTag;
 
+  final String? _ownerName;
+  @override
+  String get ownerName => _ownerName ?? ownerTag;
+
   /// §577 — см. [NodeWarning.applied]. В идентичность ([props]) входит
   /// только `false`: применённая запись равна прежней записи без признака.
   @override
@@ -793,6 +801,7 @@ final class RegistryWarning extends NodeWarning {
           ownerTag: ownerTag,
           applied: false,
           displayParams: displayParams,
+          ownerName: _ownerName,
         )
       : this;
 
@@ -808,6 +817,7 @@ final class RegistryWarning extends NodeWarning {
       ownerTag: ownerTag,
       applied: applied,
       displayParams: displayParams,
+      ownerName: _ownerName,
     );
   }
 

@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 28 December 2026
+**Last updated:** 29 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -78,8 +78,9 @@ last successful send (up to 30 days): the app version, the install channel
 (GitHub, Google Play, F-Droid, other), the Android version, the interface
 language, the language and region set in the phone settings, the date the app was first installed (the day during the first month, then only the month), the days of the period on which
 the VPN was on, the average share of the day it was on and VPN starts per
-day, and the features and settings in use, the failures and how often things
-happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
+day, and the features and settings in use, the failures, how often things
+happen, and how much processor time L×Box uses: with the screen off, with the app
+open, and per day in total — as numbers from a fixed list. Never: server addresses, IPs, domains,
 subscription addresses or their hashes, names and tags, rule values, Wi-Fi
 names, package names, keys, exact times or your location: the country is not
 determined from the SIM, the network or your address, only the region set in

@@ -12538,8 +12538,58 @@ WARP: некоторые сети обрывают соединение, нач�
 3. Пишет приложение при создании Направления человеком, через API или помощницей.
    Направления шаблона, существующие и пришедшие из копии без поля остаются без него. Правка,
    копия и перенос поле сохраняют.
-4. Лаунчер поле читает, исполняет на сборке и переносит копией; при создании Направления пока
-   не ставит.
+4. Лаунчер поле читает, исполняет на сборке, переносит копией и ставит при создании
+   Направления в окне, через API и помощницей.
 
 Кейсы: `direction/prefer_block_starts_blocked`, `prefer_block_yields_to_default`,
 `prefer_block_needs_direct`; `include_direct_and_block` не изменился.
+
+## 277. Контракт 1.1.283 — плоская запись Xray (29.12.2026)
+
+Жалоба на подписку из полных конфигов v2rayN: 0 узлов, `empty server address`. Xray-core
+перенёс адрес, порт и ключи пользователя прямо в `settings`, а `settings.vnext` и
+`settings.servers` больше не читает (`infra/conf`).
+
+1. `mappers.xray` у `vless`, `vmess`, `trojan`, `shadowsocks`, `socks`, `http`: новая форма
+   `flat`, первой в `forms`. Условие: есть `settings.address`, нет `settings.vnext`
+   (`settings.servers`). Есть и то и другое — действует прежняя форма.
+2. Источники записей пользователя — по формам: `users.0.id` у прежней, `id` у плоской; так же
+   `flow`, `encryption`, `security`, `alterId`, `experiments`, `user`, `pass`.
+3. `vmess`, `experiments`: условие записи называло оператор `contains`, которого у `when` нет, и
+   `authenticated_length` не писался никогда. Теперь `$value` + `matches` и `implies`. Проверьте,
+   что ваш движок знает `$value` и `matches` в `when`.
+
+Кейс: `body/xray/flat_settings` — все шесть протоколов, прежняя запись VMess с `experiments` и
+элемент с обеими записями сразу.
+
+## 278. Контракт 1.1.284 — `field_missing`: свой заголовок у частых полей (29.12.2026)
+
+В L×Box фраза `desc_en` попадала на место `{field}`: «Required field empty server address is
+missing».
+
+1. Параметр `field` у `field_missing` — путь тела: `server`, `server_port`, `password`, `uuid`,
+   `private_key`, `peers[].public_key`. `desc_en` записи — причина для журнала, в параметр она
+   не идёт. Лаунчер так и делал.
+2. `registry/warnings.json`, `field_missing.titles_by_field`: заголовок для названного поля,
+   `{en, ru}`. Перед поиском номер строки списка убирается: `peers[0].public_key` →
+   `peers[].public_key`. Совпадает путь целиком: `token.password` — это не `password`. Поля в
+   карте нет — общий заголовок.
+3. `fix_en` и `fix_ru`: вторым пунктом — проверить, не закончилась ли подписка.
+
+4. `transport_unsupported`: заголовок и текст говорили «Транспорт заменён на {fallback}», хотя
+   узел снимается (`on_invalid: drop`) на обеих сторонах. Теперь «Транспорт {transport} не
+   поддержан», параметр `fallback` убран. `severity` прежний.
+
+Корпус не менялся: `reason` не нормативен.
+
+## 279. Контракт 1.1.285 — пресет `cn-direct` в шаблоне лаунчера (29.12.2026)
+
+Запись `cn-direct` в `registry/presets.json` теперь `in: both` (§275, п. 3).
+
+1. Те же id, vars (`outbound`, `dns_enable`, `dns_server`, `force_ipv4`), их умолчания, шесть
+   списков и три DNS-сервера; выключен по умолчанию. Копия с таким правилом
+   переносится между приложениями без замены.
+2. Отличия лаунчера, L×Box менять не нужно. `num` — 1127: 1125 в его шаблоне занят
+   пресетом `ru-blocked`, а номера не повторяются. `force_ipv4` действует и при выключенном
+   `dns_enable`, как у его пресета `russian`. У правила `resolve` нет `server`: эти домены на
+   `dns_server` ведёт DNS-правило пресета.
