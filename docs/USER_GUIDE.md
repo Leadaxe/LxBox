@@ -998,6 +998,10 @@ section of the editor. Only directions listed above can be included: this
 order rules out loops. Reorder the list and you change both what can be
 included and the order of directions in the config.
 
+With both direct and block on, a direction created in 2.27.5 or later starts
+with block until you choose a server on the home screen. A direction created
+earlier starts with direct.
+
 You reorder directions by dragging a row by its handle; `vpn-1` moves like
 any other. While you drag, the rows where the direction cannot be dropped are
 tinted in the error color: below — the first direction that includes the
@@ -1179,6 +1183,7 @@ Catalog presets, in the order the tab shows them:
 | Traffic Processing | Traffic pre-processing: detects the protocol and domain from the first packets, intercepts apps' DNS queries and resolves destinations so that IP rules match. | In Rules, on |
 | Block Ads | Rejects connections to ad domains by a downloadable 1 MB list; the list updates every 7 days. | No |
 | Ru internet segment | Sends Russian domain zones (`.ru`, `.su`, `.рф` and others), domains of Russian services, Russian IP ranges and Russian apps by package name direct. The Yandex DNS server group `dns_ru` resolves the domains. | In Rules, direct |
+| China internet segment | Sends Chinese sites, the Chinese servers of Microsoft, Apple and games, and Chinese IP ranges direct, by downloadable lists. A Chinese DNS server resolves these sites. | No |
 | FakeIP | DNS answers at once with a substitute address from `198.18.0.0/15`, and the name resolves inside the tunnel. DNS answers arrive faster, and DNS queries do not reach the network ahead of the tunnel. Does not help against DPI. | No |
 | Russia-only services | Routes services available only from Russia by a downloadable list. Direct by default; from abroad, change the exit to a Russian direction. | No |
 | BitTorrent | Sends traffic detected as BitTorrent to the chosen exit. | In Rules, direct |
@@ -1226,6 +1231,9 @@ The other parameters:
 | Ru internet segment | GeoIP IP-range fallback | On | Also checks the IP against Russian ranges: catches connections where the domain is not detected. Downloads a 150 KB list. |
 | Ru internet segment | Russian apps by package | On | Routes Russian apps (banks, marketplaces, Gosuslugi, Yandex, VK) by package name, whatever domains they open. Downloads a 4 KB list. |
 | Ru internet segment, Russia-only services, VoWiFi (carrier calling), Google push (FCM) | IPv4 only | On | Resolves the preset's domains to IPv4 only: on a network without working IPv6, connections do not hang. Turn it off if your network has working IPv6. The box changes only the address family; Ru internet segment resolves its domains through its Yandex DNS group either way. |
+| China internet segment | DNS | On | The preset's DNS server resolves the preset's domains; without it IPv4 only does not work. |
+| China internet segment | DNS server | `AliDNS DoH` | AliDNS DoH, DNSPod DoH or AliDNS UDP. Queries go to it directly. |
+| China internet segment | IPv4 only | Off | Resolves the preset's domains to IPv4 only. |
 | FakeIP | DNS | On | Turns on substitute addresses; turning it off removes FakeIP without deleting the preset. |
 | FakeIP | Block HTTPS records | On | Answers HTTPS and SVCB DNS records with an empty response, and apps fall back to plain A and AAAA. |
 | FakeIP | IPv4 pool | `198.18.0.0/15` | The range substitute IPv4 addresses come from. Change it when the network already uses this range or excludes it from the tunnel. |
@@ -1528,8 +1536,9 @@ folder, the server connects without the detour until you enable it again.
 
 The same window opens in the centre of the screen wherever you choose where
 traffic goes or through what: the target of a rule and of a DNS server, Default
-traffic, Direction on the home screen, a hop chain position, an auto group
-member, and Through in the STUN [UDP] and Network Quality tabs of Diagnostics.
+traffic, a hop chain position, an auto group member, and Through in the
+STUN [UDP] and Network Quality tabs of Diagnostics. Direction on the home
+screen is a drop-down list under its field.
 The search field is under the title. The search matches the name and the
 line under it (protocol, address, kind, source) and ignores case; sections
 without a match are hidden, and `No matches` shows when nothing is found.
@@ -3978,7 +3987,7 @@ The mode sits below the list:
 
 | Mode | What it does |
 |---|---|
-| **Merge with existing (recommended)** (default) | Adds what you don't have and keeps everything you do. Servers, chains, rules, directions, DNS servers and DNS rules from the file join yours; an entry you already have stays yours. New rules go after your own, so yours keep priority. A preset is on if it is on in either place. Tunnel apps: the app lists are joined, your mode stays unless it is Off. A setting you already have keeps your value; one you don't have comes from the file. Under each category the window shows `new: 3, already here: 12`. Routing that was never changed on this phone (a new install: directions, rules, presets, DNS servers, Tunnel apps and the default outbound as installed) is taken from the file whole, as with Replace all: VPN ① gets the file's filter, a VPN ② removed in the file does not appear, presets off or removed in the file stay so. The window then shows `Not changed on this phone: taken from the file` under Routing. |
+| **Merge with existing (recommended)** (default) | Adds what you don't have and keeps everything you do. Servers, chains, rules, directions, DNS servers and DNS rules from the file join yours; an entry you already have stays yours. New rules go after your own, so yours keep priority. A preset is on if it is on in either place. Tunnel apps: the app lists are joined, your mode stays unless it is Off. A setting you already have keeps your value; one you don't have comes from the file. The HWID comes from the file while the phone has no subscriptions. Under each category the window shows `new: 3, already here: 12`. Routing that was never changed on this phone (a new install: directions, rules, presets, DNS servers, Tunnel apps and the default outbound as installed) is taken from the file whole, as with Replace all: VPN ① gets the file's filter, a VPN ② removed in the file does not appear, presets off or removed in the file stay so. The window then shows `Not changed on this phone: taken from the file` under Routing. |
 | **Replace all (destructive)** | The file's contents replace the ticked categories entirely; unticked ones stay untouched. Before applying, the app asks Replace all data?; the replacement cannot be undone. Debug API settings missing from the file stay yours. |
 
 After import the app shows the summary: `Imported: 2 server lists,

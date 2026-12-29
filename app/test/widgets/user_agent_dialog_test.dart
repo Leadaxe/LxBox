@@ -44,11 +44,11 @@ void main() {
   testWidgets('выбор пресета подставляет его строку', (tester) async {
     await open(tester);
     await pickPreset(tester, 'Happ');
-    expect(fieldText(tester), 'Happ/3.5.0');
+    expect(fieldText(tester), 'Happ/4.13.0');
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(closed, isTrue);
-    expect(result, 'Happ/3.5.0');
+    expect(result, 'Happ/4.13.0');
   });
 
   testWidgets('строку пресета можно дописать руками', (tester) async {
@@ -79,6 +79,15 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(result, '');
+  });
+
+  testWidgets('сохранённая строка прежнего пресета видна и не меняется',
+      (tester) async {
+    await open(tester, initial: 'Happ/3.5.0');
+    expect(fieldText(tester), 'Happ/3.5.0');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(result, 'Happ/3.5.0');
   });
 
   testWidgets('Cancel → null', (tester) async {

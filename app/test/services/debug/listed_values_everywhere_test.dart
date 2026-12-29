@@ -359,7 +359,9 @@ void main() {
           expect(dropped(await import(raws(v))),
               unorderedEquals([...names, if (!open) 'vars.urltest_interval']));
           final raw = await SettingsStorage.exportRaw();
-          expect(raw['vars'], {
+          // HWID импорт заводит, как старт приложения (§658), — не из файла.
+          final vars = {...raw['vars'] as Map}..remove('subscription_hwid');
+          expect(vars, {
             if (own) ...{'tun_stack': 'system', 'log_level': 'info'},
             if (open) 'urltest_interval': v,
           });

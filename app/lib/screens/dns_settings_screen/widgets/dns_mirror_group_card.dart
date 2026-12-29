@@ -131,10 +131,10 @@ class DnsMirrorTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final (String badgeText, Color badgeColor) = switch (sourceKind) {
-      'preset' => ('preset', cs.primary),
+      'preset' => (getLocalText.s("preset"), cs.primary),
       // §435 — правило из секций узла: read-only, плашка «node».
-      'node' => ('node', cs.tertiary),
-      _ => ('rule', cs.secondary),
+      'node' => (getLocalText.s("node"), cs.tertiary),
+      _ => (getLocalText.s("rule"), cs.secondary),
     };
     final preview = formatRulesPreview(previewBodies, kind: sourceKind);
     final subtitle = (note != null && note!.isNotEmpty)
@@ -257,7 +257,7 @@ class DnsRuleAspectsTile extends StatelessWidget {
                         fontSize: 13, fontWeight: FontWeight.w500),
                   ),
                 ),
-                DnsBadge('rule', cs.secondary),
+                DnsBadge(getLocalText.s("rule"), cs.secondary),
               ],
             ),
           ),

@@ -893,6 +893,9 @@
   "(no conditions)": {
     "value": "(нет условий)"
   },
+  "(no DNS rules emitted)": {
+    "value": "(DNS-правил нет)"
+  },
   "(no owner)": {
     "value": "(без владельца)"
   },
@@ -6927,6 +6930,9 @@
   },
   "regex pattern": {
     "value": "regex-шаблон"
+  },
+  "rule": {
+    "value": "правило"
   },
   "routing rule": {
     "value": "правило маршрутизации"

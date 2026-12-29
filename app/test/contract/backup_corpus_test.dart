@@ -448,6 +448,8 @@ void _checkDirections(LxBackupFile file, Map<String, dynamic> expected) {
         reason: '$tag: инверсия отбора');
     expect(got.includeDirect, want['include_direct'] ?? false,
         reason: '$tag: опция direct');
+    expect(got.preferBlock, want['prefer_block'] ?? false,
+        reason: '$tag: prefer_block');
     expect(got.includeBlock, want['include_block'] ?? false,
         reason: '$tag: опция block');
     expect(got.auto != null, want['has_auto'] ?? false,

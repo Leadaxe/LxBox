@@ -13,6 +13,7 @@ import 'package:lxbox/services/l10n/locale_controller.dart';
 import 'package:lxbox/services/lx_backup_import.dart';
 import 'package:lxbox/services/pending_group_picks.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/subscription/subscription_identity.dart';
 import 'package:lxbox/services/template_loader.dart';
 import 'package:lxbox/services/workspaces/workspace_controller.dart';
 
@@ -150,6 +151,38 @@ void main() {
       );
     },
   );
+
+  test('идентификация и колонки списка из копии действуют без перезапуска, '
+      'до нового главного экрана', () async {
+    // Старт чистого приложения: свои значения в памяти.
+    await SubscriptionIdentity.init();
+    final firstHwid = SubscriptionIdentity.hwid;
+    addTearDown(() => SettingsStorage.nodeListTwoColumns.value = true);
+
+    await WorkspaceController.I.runExternalWrite(
+      () => SettingsStorage.replaceRaw({
+        'vars': {
+          SubscriptionIdentity.varUserAgent: 'Client/1.0',
+          SubscriptionIdentity.varSendHwid: 'true',
+          SubscriptionIdentity.varHwid: 'hwid-from-backup',
+          SubscriptionIdentity.varDeviceOs: 'os-from-backup',
+          SubscriptionIdentity.varVerOs: '99',
+          SubscriptionIdentity.varDeviceModel: 'model-from-backup',
+          'node_list_two_columns': 'false',
+        },
+      }, merge: false),
+    );
+
+    expect(firstHwid, isNot('hwid-from-backup'));
+    expect(SubscriptionIdentity.userAgentOverride, 'Client/1.0');
+    expect(SubscriptionIdentity.fetchHeaders(), {
+      'x-hwid': 'hwid-from-backup',
+      'x-device-os': 'os-from-backup',
+      'x-ver-os': '99',
+      'x-device-model': 'model-from-backup',
+    });
+    expect(SettingsStorage.nodeListTwoColumns.value, isFalse);
+  });
 
   test('POST /backup/import: тот же remount, мутация прежнего контроллера '
       'не затирает импортированное', () async {

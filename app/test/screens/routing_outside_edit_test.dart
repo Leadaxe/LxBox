@@ -20,6 +20,7 @@ import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/screens/chain_edit/chain_edit_flow.dart';
 import 'package:lxbox/screens/chain_edit_screen.dart';
 import 'package:lxbox/screens/custom_rule_edit_screen.dart';
+import 'package:lxbox/screens/direction_edit_screen.dart';
 import 'package:lxbox/screens/dns_server_edit_screen.dart';
 import 'package:lxbox/screens/link_group/link_group_edit_flow.dart';
 import 'package:lxbox/screens/link_group_edit_screen.dart';
@@ -219,6 +220,29 @@ void main() {
     await steps(tester);
     expect(find.byType(RoutingDirectionTile), findsNWidgets(4));
     await unmount(tester);
+  });
+
+  testWidgets('новое Направление записано один раз, и его фильтр тоже',
+      (tester) async {
+    await pumpScreen(tester);
+    await tester.tap(find.textContaining('Add direction'));
+    await steps(tester, 10);
+    await tester.tap(find.text('Create'));
+    await pumpUntil(tester,
+        () async => find.byType(DirectionEditScreen).evaluate().isNotEmpty,
+        what: 'редактор');
+    await steps(tester);
+    expect(await storedOrder(tester), ['vpn-1', 'vpn-2', 'vpn-3', 'vpn-4']);
+    final created =
+        (await tester.runAsync(SettingsStorage.getDirections))!.last;
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop(
+        DirectionEditResult.saved(created.copyWith(nodeFilter: 'DE')));
+    await steps(tester);
+    expect(find.byType(RoutingDirectionTile), findsNWidgets(4));
+    await unmount(tester);
+    final stored = (await tester.runAsync(SettingsStorage.getDirections))!;
+    expect([for (final d in stored) (d.tag, d.nodeFilter)],
+        [('vpn-1', ''), ('vpn-2', ''), ('vpn-3', ''), ('vpn-4', 'DE')]);
   });
 
   testWidgets('правка удалённого извне Направления: отказ виден, оно не вернулось',
