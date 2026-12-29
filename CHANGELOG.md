@@ -16,6 +16,9 @@
 
 ### Fixed
 
+- **AI chat: a WireGuard key written in a `.conf` as `preshared_key` is replaced with a label,** like
+  `PresharedKey`. Before, it was sent as is. (RU: AI-чат: ключ WireGuard, записанный в `.conf` как
+  `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)
 - **VLESS servers with Vision and `headerType=http` are no longer dropped** from a subscription, a link or an
   Xray config. Some panels write this setting although it does nothing with Vision, and the app left such
   servers out. Without Vision they are still left out. (RU: Серверы VLESS с Vision и `headerType=http` больше

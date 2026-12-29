@@ -199,6 +199,24 @@ void main() {
     expect(t, contains('MTU = 1280'));
   });
 
+  test('ключ .conf скрыт при любом написании имени и возвращается', () {
+    const key = 'AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM=';
+    for (final name in [
+      'PresharedKey', 'preshared_key', 'pre_shared_key', 'Pre-Shared-Key',
+      'private_key', 'header_protection_key', //
+    ]) {
+      final conf = '[Interface]\nPrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB'
+          'AQEBAQEBAQE=\nAddress = 10.0.0.2/32\n[Peer]\n$name = $key\n'
+          'Endpoint = a.example.com:1\n';
+      for (final sent in [labels.mask({'raw': conf}), labels.maskText(conf)]) {
+        final text = sent is Map ? sent['raw'] as String : sent as String;
+        expect(text, isNot(contains(key)), reason: name);
+        expect(text, contains('Endpoint = a.example.com:1'), reason: name);
+        expect(labels.restoreBody(text), conf, reason: name);
+      }
+    }
+  });
+
   test('разделитель в чужих данных сам становится меткой', () {
     final t = labels.maskText('подделка ${d}KEY1$d');
     expect(t, isNot('подделка ${d}KEY1$d'));
