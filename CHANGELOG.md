@@ -47,6 +47,9 @@
   конфигов Xray в нынешнем виде читаются — VLESS, VMess, Trojan, Shadowsocks, SOCKS и HTTP, где адрес
   записан прямо в `settings`, как пишут новый Xray и v2rayN. Раньше из такой подписки серверы не
   добавлялись: «empty server address».)
+- **A subscription of full Xray configs names every server it could not read,** by its own name. Before, all
+  of them were "proxy" and counted as one. (RU: Подписка из полных конфигов Xray называет каждый
+  сервер, который не удалось прочитать, его именем. Раньше все они были «proxy» и считались одним.)
 - **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
   «Направление» в фокусе нет полос по бокам.)
 

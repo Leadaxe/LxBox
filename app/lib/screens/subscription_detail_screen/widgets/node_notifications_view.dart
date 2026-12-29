@@ -276,11 +276,11 @@ class _NotificationTile extends StatelessWidget {
         style: theme.textTheme.bodyMedium?.copyWith(color: color),
       ),
       // §561 / задача 570 — отбраковка называет свою запись источника.
-      subtitle: warning.ownerTag.isEmpty
+      subtitle: warning.ownerName.isEmpty
           ? null
           : Text(
-              getLocalText.s("Entry: %s", warning.ownerTag),
-              key: ValueKey('notification-owner-${warning.ownerTag}'),
+              getLocalText.s("Entry: %s", warning.ownerName),
+              key: ValueKey('notification-owner-${warning.ownerName}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall,
@@ -406,7 +406,7 @@ String _groupRowText(NodeWarning w) {
           : '$path = $value'; // l10n-exempt: путь и значение поля, wire
     }
   }
-  if (w.ownerTag.isNotEmpty) return getLocalText.s("Entry: %s", w.ownerTag);
+  if (w.ownerName.isNotEmpty) return getLocalText.s("Entry: %s", w.ownerName);
   return w.message();
 }
 

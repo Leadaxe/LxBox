@@ -33,6 +33,20 @@ class _FakePathProvider extends PathProviderPlatform
 void main() {
   setUpAll(loadEngineSections);
 
+  test('полные конфиги Xray: у всех тег proxy — в сводке каждый сервер своим '
+      'именем', () {
+    String config(String name) => '{"remarks":"$name","outbounds":[{'
+        '"tag":"proxy","protocol":"trojan","settings":{"servers":[{'
+        '"address":"","port":443,"password":"p"}]}}]}';
+    final dropped = <NodeWarning>[];
+    final nodes = parseAll(decode('[${config('Riga')},${config('Oslo')}]'),
+        dropped: dropped);
+    expect(nodes, isEmpty);
+    final shown = summaryDropped(dropped);
+    expect([for (final w in shown) w.ownerName], ['Riga', 'Oslo']);
+    expect([for (final w in shown) w.ownerTag], ['proxy', 'proxy']);
+  });
+
   test('сводка: дубль (код, параметры, владелец) — одна запись', () {
     const a = RegistryWarning(
         code: 'scheme_unsupported', params: {'scheme': 'x'}, ownerTag: 'L1');
