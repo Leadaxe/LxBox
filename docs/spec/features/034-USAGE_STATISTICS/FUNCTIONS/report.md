@@ -128,7 +128,7 @@ update check.
 | `lang` | interface language | — |
 | `sys_lang` | language set in the phone settings: the first system language, not the app's own; 2–3 lowercase Latin letters (`ru`, `fil`); absent when the phone gives none or it does not fit the format | language only, no script or variant |
 | `region` | region set in the phone settings, from the same system language: 2 uppercase Latin letters (`RU`, `DE`) or 3 digits (`419`); absent when the language has no region or it does not fit the format | — |
-| `app_region` | the region the app goes by: the Usage region setting; on Auto, the country of the mobile network, then of the SIM, then of the phone locale; 2 uppercase Latin letters; absent when there is none or the setting is "Not set" | country only |
+| `app_region` | the region the app goes by: the Usage region setting; on Auto, the country of the mobile network, then of the SIM, then of the phone locale; 2 uppercase Latin letters; an empty string when there is none or the setting is "Not set"; computed when the summary is built | country only |
 | `inst` | date of the first install, from the system's install time: `YYYY-MM-DD` while fewer than 30 days have passed to the last day of the report, then `YYYY-MM` | day in the first 30 days, then month |
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |

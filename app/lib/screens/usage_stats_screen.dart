@@ -71,11 +71,16 @@ class _UsageStatsScreenState extends State<UsageStatsScreen> {
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ),
-        // Язык и регион из настроек телефона — из шапки отчёта, как в JSON.
+        // Язык и регион телефона и регион приложения — из шапки отчёта.
         for (final (label, value) in [
           (getLocalText.s("Phone language"), view.report['sys_lang']),
           (getLocalText.s("Phone region"), view.report['region']),
-          (getLocalText.s("Usage region"), view.report['app_region']),
+          (
+            getLocalText.s("Usage region"),
+            view.report['app_region'] == ''
+                ? getLocalText.s("Not set")
+                : view.report['app_region'],
+          ),
         ])
           if (value is String)
             Padding(

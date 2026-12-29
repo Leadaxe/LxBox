@@ -36,7 +36,7 @@ class UsageReportContext {
   final String? region;
 
   /// Регион, по которому решило приложение (`UsageRegion.effective()`): `RU`;
-  /// `null` — поля нет.
+  /// `''` — региона нет; `null` — поля нет.
   final String? appRegion;
 
   /// Время первой установки; в отчёт — день, пока с установки меньше 30
