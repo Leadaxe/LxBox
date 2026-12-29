@@ -392,22 +392,20 @@ class _NotificationGroupTile extends StatelessWidget {
   }
 }
 
-/// §572 — строка записи в группе: путь поля (с `= value`, если значение
-/// есть), иначе запись источника (§561 / задача 570 — у отбраковок разных
-/// записей подзаголовка `Entry:` у группы нет, запись называет строка),
-/// иначе собственный текст записи.
+/// §572 — строка записи в группе: запись источника (§561 / задача 570 — у
+/// отбраковок разных записей подзаголовка `Entry:` у группы нет, запись
+/// называет строка) и путь поля (с `= value`, если значение есть); нет ни
+/// того, ни другого — собственный текст записи.
 String _groupRowText(NodeWarning w) {
-  if (w is RegistryWarning) {
-    final path = w.path;
-    if (path != null && path.isNotEmpty) {
-      final value = w.value;
-      return value == null || value.isEmpty
+  final parts = [
+    if (w.ownerName.isNotEmpty) getLocalText.s("Entry: %s", w.ownerName),
+    if (w case RegistryWarning(:final path?, :final value)
+        when path.isNotEmpty)
+      value == null || value.isEmpty
           ? path // l10n-exempt: путь поля в теле узла, wire-имя
-          : '$path = $value'; // l10n-exempt: путь и значение поля, wire
-    }
-  }
-  if (w.ownerName.isNotEmpty) return getLocalText.s("Entry: %s", w.ownerName);
-  return w.message();
+          : '$path = $value', // l10n-exempt: путь и значение поля, wire
+  ];
+  return parts.isEmpty ? w.message() : parts.join(' · ');
 }
 
 const _monospace = TextStyle(fontSize: 12, fontFamily: 'monospace');
