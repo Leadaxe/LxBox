@@ -147,12 +147,6 @@ Future<void> applyCustomDns(
       if (s['tag'] is String) s['tag'] as String,
     ...detourDropped,
   };
-  final listedServerTags = {
-    for (final s in resolvedServers) s.tag,
-    ...emittedServerTags,
-  };
-  bool serverAlive(String ref) =>
-      isLiveServerRef(ref, emittedServerTags, listed: listedServerTags);
 
   // §033: resolve DNS rules — auto-discover + orphan cleanup + persist
   final templateRules = (templateDnsOptions['rules'] as List<dynamic>? ?? const [])
@@ -205,10 +199,8 @@ Future<void> applyCustomDns(
       if (e is DnsRuleSrs &&
           e.enabled &&
           dnsSrsCachedPaths[e.id] != null &&
-          switch (e.server ?? e.body?['server']) {
-            final String s => serverAlive(s),
-            _ => false,
-          })
+          ((e.server ?? e.body?['server']) is String) &&
+          emittedServerTags.contains(e.server ?? e.body?['server']))
         e.name.isNotEmpty ? e.name : 'dns_srs_${e.id}',
   };
 
@@ -253,11 +245,9 @@ Future<void> applyCustomDns(
         // выключен, выпал): ядро отвечало бы «DNS server not found» на каждый
         // запрос. Правило выпадает с кодом. Serverless-действия (без `server`)
         // не проверяются; выпавшие по detour (§441) входят в
-        // [emittedServerTags] — их лечит [healDetourDroppedDnsRefs]. Локальный
-        // тег сервера пресета живой, как у наборов.
+        // [emittedServerTags] — их лечит [healDetourDroppedDnsRefs].
         final ruleServer = kept['server'];
-        if (ruleServer is String &&
-            !serverAlive(ruleServer)) {
+        if (ruleServer is String && !emittedServerTags.contains(ruleServer)) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -289,7 +279,7 @@ Future<void> applyCustomDns(
         final rule = legacyRule ?? body;
         // §604 — без `server` или со `server` на отсутствующий сервер правило
         // выпадает с кодом (раньше — молча).
-        if (server == null || !serverAlive(server)) {
+        if (server == null || !emittedServerTags.contains(server)) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -372,32 +362,10 @@ Future<void> applyCustomDns(
 ///   сохраняется);
 /// - висячие ВСЕ → `null`: правило выпадает целиком, ссылку не снимаем с
 ///   сохранением правила по `server`.
-///
-/// Живой считается и локальный тег, однозначно принадлежащий одному
-/// префиксованному `<preset_id>:<tag>`: его позже перепишет
-/// [healPresetTagPrefix] (§103 C7).
 Map<String, dynamic>? cleanDanglingDnsRuleSet(
     Map<String, dynamic> rule, Set<String> live) {
   // §104 (контракт 1.1.107) — то же в под-правилах логического правила.
-  return cleanRuleSetRefsDeep(rule, (ref) => liveTagOf(ref, live) != null);
-}
-
-/// Указывает ли [ref] на работающий DNS-сервер. [live] — включённые, [listed] —
-/// все серверы списка: свой сервер главнее серверов пресетов и выключенным, а
-/// имя, общее у двух пресетов, не угадывается.
-bool isLiveServerRef(String ref, Set<String> live,
-        {required Set<String> listed}) =>
-    live.contains(liveTagOf(ref, listed));
-
-/// Тег из [live], на который указывает [ref]: он сам либо единственный
-/// `<preset_id>:<ref>`. `null` — такого нет или их несколько.
-String? liveTagOf(String ref, Set<String> live) {
-  if (live.contains(ref)) return ref;
-  final named = live.where((t) {
-    final sep = t.indexOf(':');
-    return sep > 0 && t.substring(sep + 1) == ref;
-  }).toList();
-  return named.length == 1 ? named.single : null;
+  return cleanRuleSetRefsDeep(rule, live.contains);
 }
 
 /// §061 + §033: разрешает текущий список DNS-правил из storage.

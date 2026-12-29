@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../app_log.dart';
 import '../automation/automation_sync.dart';
+import '../dns/preset_full_names.dart';
 import '../l10n/locale_controller.dart';
 import '../pending_group_picks.dart';
 import '../settings_storage.dart';
@@ -304,6 +305,7 @@ class WorkspaceController extends ChangeNotifier {
       );
       // §757 — слот без маркера несёт ссылки на прежние теги наборов правил.
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(t);
+      await migratePresetNames();
     });
     // §605 — гейты + receiver'ы: набор мог принести другой тумблер приёма.
     await _step('automation', syncAutomationFromStorage);

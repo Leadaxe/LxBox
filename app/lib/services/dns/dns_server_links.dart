@@ -470,6 +470,21 @@ class DnsServerLinks {
     }
   }
 
+  /// Правила маршрута через [change]; ответ — сколько из них изменилось.
+  int updateRules(CustomRule Function(CustomRule) change) {
+    var n = 0;
+    customRules = [
+      for (final r in customRules)
+        () {
+          final next = change(r);
+          if (!identical(next, r)) n++;
+          return next;
+        }(),
+    ];
+    if (n > 0) _rulesChanged = true;
+    return n;
+  }
+
   static bool _mixinTargetNames(String target) =>
       target == 'dns.final' ||
       RegExp(r'domain_resolver(\.server)?$').hasMatch(target);

@@ -59,7 +59,6 @@ part 'post_steps/heal_tun_route_exclude.dart';
 part 'post_steps/dns_rules.dart';
 part 'post_steps/custom_rules.dart';
 part 'post_steps/dns_servers.dart';
-part 'post_steps/heal_preset_tag_prefix.dart';
 part 'post_steps/heal_dangling_resolve_servers.dart';
 part 'post_steps/heal_core_strict_options.dart';
 part 'post_steps/heal_dangling_dns_resolvers.dart';

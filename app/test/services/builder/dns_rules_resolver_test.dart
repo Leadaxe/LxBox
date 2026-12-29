@@ -504,25 +504,6 @@ void main() {
         ]);
         expect(tw.items, isEmpty);
       });
-
-      test('локальный тег пресета жив: его перепишет healPresetTagPrefix',
-          () async {
-        await SettingsStorage.saveDnsRulesList([
-          const DnsRuleInline(
-            name: 'RU',
-            rule: {'rule_set': 'ru-domains', 'server': 'y'},
-          ),
-        ]);
-        final config = configWithSets(const ['ru-direct:ru-domains']);
-        final tw = TemplateWarnings();
-        await collectTemplateWarnings(tw,
-            () => applyCustomDns(config, dnsAll));
-
-        expect((config['dns'] as Map)['rules'], [
-          {'rule_set': 'ru-domains', 'server': 'y'},
-        ]);
-        expect(tw.items, isEmpty);
-      });
     });
 
     group('§604: своё правило на сервер вне dns.servers', () {
@@ -559,45 +540,16 @@ void main() {
         ]);
       });
 
-      test('свой сервер главнее, выключенный — не подменяется, общее имя двух '
-          'пресетов не угадывается', () {
-        bool live(Set<String> on, Set<String> listed) =>
-            isLiveServerRef('doh', on, listed: listed);
-        expect(live({'a:doh'}, {'a:doh'}), isTrue);
-        expect(live({'doh', 'a:doh'}, {'doh', 'a:doh'}), isTrue);
-        expect(live({'a:doh'}, {'doh', 'a:doh'}), isFalse);
-        expect(live({'a:doh', 'b:doh'}, {'a:doh', 'b:doh'}), isFalse);
-        expect(live({'a:doh'}, {'a:doh', 'b:doh'}), isFalse);
-
-        Object? server(List<String> tags) {
-          final config = <String, dynamic>{
-            'dns': <String, dynamic>{
-              'servers': [
-                for (final t in tags) <String, dynamic>{'tag': t},
-              ],
-              'rules': [
-                <String, dynamic>{'server': 'doh'},
-              ],
-            },
-          };
-          healPresetTagPrefix(config);
-          return (config['dns'] as Map)['rules'].single['server'];
-        }
-
-        expect(server(['a:doh']), 'a:doh');
-        expect(server(['doh', 'a:doh']), 'doh');
-      });
-
-      test('короткое имя сервера пресета — живая ссылка', () async {
-        const rule = {'domain_suffix': ['a.example'], 'server': 'dns_ru'};
-        await SettingsStorage.saveDnsRulesList(
-            [const DnsRuleInline(name: 'Short', rule: rule)]);
+      test('короткое имя сервера пресета сборка не угадывает', () async {
+        await SettingsStorage.saveDnsRulesList([
+          const DnsRuleInline(
+              name: 'Short',
+              rule: {'domain_suffix': ['a.example'], 'server': 'dns_ru'}),
+        ]);
         final config = <String, dynamic>{};
-        await applyCustomDns(config, dnsAll);
-        expect((config['dns'] as Map)['rules'], [rule]);
-        healPresetTagPrefix(config);
-        expect((config['dns'] as Map)['rules'].single['server'],
-            'ru-direct:dns_ru');
+        await collectTemplateWarnings(
+            TemplateWarnings(), () => applyCustomDns(config, dnsAll));
+        expect((config['dns'] as Map)['rules'], anyOf(isNull, isEmpty));
       });
 
       test('srs со скачанным файлом, но без server — выпадает с кодом',

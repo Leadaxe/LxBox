@@ -259,10 +259,10 @@ void main() {
           'rule_set': 'gone-set',
           'server': 'google_doh',
         }),
-        // Короткое имя сервера пресета — живое.
-        DnsRuleInline(name: 'short', rule: {
+        // Полное имя сервера пресета — живое.
+        DnsRuleInline(name: 'full', rule: {
           'domain': ['example.org'],
-          'server': 'dns_ru',
+          'server': 'ru-direct:dns_ru',
         }),
       ]);
     });

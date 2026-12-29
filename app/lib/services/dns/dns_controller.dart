@@ -384,26 +384,18 @@ class DnsController {
         if (r is DnsRuleSrs)
           srsRuleSetKey(r): ?await RuleSetDownloader.cachedPath(r.id),
     };
-    final live = {for (final rs in ruleSets) if (rs['tag'] case final String t) t};
-    final asked = dnsRuleSetTags([
-      for (final r in rules)
-        if (r is DnsRuleInline) r.rule,
-      for (final m in mirrors) m.body,
-    ]);
-    // Локальный тег набора пресета (`geoip-ru`) — тот же набор.
-    final byRef = {for (final t in asked) t: liveTagOf(t, live) ?? t};
-    final found = await ruleSetContentsByTag([
+    return ruleSetContentsByTag([
       ...ruleSets,
       for (final e in srs.entries)
         {'type': 'local', 'tag': e.key, 'path': e.value},
     ], {
       ...srs.keys,
-      ...byRef.values,
+      ...dnsRuleSetTags([
+        for (final r in rules)
+          if (r is DnsRuleInline) r.rule,
+        for (final m in mirrors) m.body,
+      ]),
     });
-    return {
-      ...found,
-      for (final e in byRef.entries) e.key: ?found[e.value],
-    };
   }
 
   /// 692 — DNS-правило [entry] не попадёт в конфиг: в нём одни IP-адреса.
@@ -417,17 +409,15 @@ class DnsController {
 
   /// Чего не хватает DNS-правилу [entry], чтобы попасть в конфиг: сервера или
   /// набора. `null` — всего хватает. [servers] — включённые серверы
-  /// вкладки, [listed] — все.
+  /// вкладки.
   static ({String? server, String? ruleSet})? missingFor(DnsRuleRef entry,
-      List<Map<String, dynamic>> ruleSets, Set<String> servers,
-      {required Set<String> listed}) {
+      List<Map<String, dynamic>> ruleSets, Set<String> servers) {
     final (rule, server) = switch (entry) {
       DnsRuleInline(:final rule) => (rule, rule['server']),
       DnsRuleSrs(:final server, :final body) => (null, server ?? body?['server']),
       _ => (null, null),
     };
-    if (server is String &&
-        !isLiveServerRef(server, servers, listed: listed)) {
+    if (server is String && !servers.contains(server)) {
       return (server: server, ruleSet: null);
     }
     if (rule == null) return null;
@@ -439,8 +429,7 @@ class DnsController {
     if (cleanDanglingDnsRuleSet(rule, live) != null) return null;
     return (
       server: null,
-      ruleSet: dnsRuleSetTags([rule])
-          .firstWhere((t) => liveTagOf(t, live) == null),
+      ruleSet: dnsRuleSetTags([rule]).firstWhere((t) => !live.contains(t)),
     );
   }
 

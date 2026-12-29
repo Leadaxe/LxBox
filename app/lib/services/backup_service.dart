@@ -8,6 +8,7 @@ import '../models/server_list.dart';
 import '../models/source_chain.dart';
 import 'app_log.dart';
 import 'backup_merge.dart';
+import 'dns/preset_full_names.dart';
 import 'json_clone.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
@@ -557,6 +558,14 @@ class BackupService {
             await TemplateLoader.load());
       } catch (e) {
         errors.add('Rule set tag references migration: $e');
+      }
+
+      // Короткие имена серверов и наборов пресета → полные. При слиянии
+      // маркер свой, а правила из архива.
+      try {
+        await migratePresetNames(always: true);
+      } catch (e) {
+        errors.add('Full names of preset servers: $e');
       }
 
       // 782 — узлы автовыбора «все узлы» из архива не мигрируют: маркер

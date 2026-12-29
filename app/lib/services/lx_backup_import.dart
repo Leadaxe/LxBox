@@ -31,6 +31,7 @@ import '../models/source_chain.dart';
 import 'builder/rule_order.dart' show pinRequiredRuleNums;
 import 'direction_mutations.dart';
 import 'dns/dns_backup.dart';
+import 'dns/preset_full_names.dart';
 import 'listed_values.dart';
 import 'lx_backup.dart';
 import 'record_vars.dart';
@@ -776,6 +777,10 @@ class LxBackupImportService {
     if (file.rulesDeclared) await SettingsStorage.saveCustomRules(plan.rules);
 
     final settings = await _applySections(plan);
+    // Короткие имена серверов и наборов пресета из файла → полные.
+    if (file.rulesDeclared || plan.dns != null || plan.appliedMixins > 0) {
+      await migratePresetNames(always: true);
+    }
     // Цепочки — после источников: цепочка папки ложится узлом своей папки, и
     // папка, заведённая этим импортом, к записи цепочек уже обязана быть в
     // списке (иначе писатель положил бы цепочку в корень).

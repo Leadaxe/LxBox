@@ -22,6 +22,7 @@ import '../services/app_log.dart';
 import '../services/pending_group_picks.dart';
 import '../services/builder/direction_pool_preview.dart';
 import '../services/direction_mutations.dart';
+import '../services/dns/preset_full_names.dart';
 import '../services/error_format.dart';
 import '../services/file_export.dart';
 import '../services/file_import.dart';
@@ -1193,6 +1194,11 @@ class _RoutingScreenState extends State<RoutingScreen>
             format: contents.format,
           ),
       ];
+      final names = (await PresetFullNames.load()).withServers({
+        ...existingServerTags,
+        for (final it in dnsServerItems)
+          if (it.item case final server?) server.tag,
+      });
       final dnsRuleItems = [
         for (final entry in contents.rawDnsRules)
           sanitizeImportedDnsRule(
@@ -1200,6 +1206,7 @@ class _RoutingScreenState extends State<RoutingScreen>
             existingRules: existingDnsRules,
             template: template,
             format: contents.format,
+            names: names,
           ),
       ];
 
@@ -1221,6 +1228,7 @@ class _RoutingScreenState extends State<RoutingScreen>
         template: template,
         takenNames: visibleRuleNames(_customRules, template),
         format: contents.format,
+        names: names,
       );
       if (!mounted) return;
       final picked = await showRuleImportPreview(
