@@ -66,6 +66,12 @@ Desktop (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox
 - **Keep the battery.** The core suspends unreachable tunnels instead of retrying them
   in a loop, and subscription auto-update is gated against request spam.
 
+## Installation
+
+Get L×Box from [Google Play](https://play.google.com/store/apps/details?id=com.leadaxe.lxbox), [F-Droid](https://f-droid.org/en/packages/com.leadaxe.lxbox/) or take an APK from the [latest release](https://github.com/Leadaxe/LxBox/releases/latest): `arm64-v8a` fits most phones, `universal` fits any.
+
+To update, install the new APK over the old one, without removing the app: settings and subscriptions stay. APKs from GitHub, Google Play and F-Droid may be signed with different keys, so update from the same place.
+
 ## Frequently asked questions
 
 **Is L×Box free?** Yes — free and open source under GPL-3.0, with no ads, no trackers,

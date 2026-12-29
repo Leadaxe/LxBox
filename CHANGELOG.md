@@ -8,6 +8,10 @@
 
 ## [Unreleased]
 
+---
+
+## [2.27.6] — 2026-12-30
+
 ### Added
 
 - **The fingerprint of a server certificate is checked, so servers with their own certificate connect without
