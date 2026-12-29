@@ -1147,7 +1147,8 @@ checked on it:
   groups, subscriptions; inside a kind the enabled ones first. Disabled members of folders are in the
   list too. What does not fit into the step (1.5 MB) goes short; if that is not enough, disabled
   servers leave the list first and are counted by source in `servers.not_listed[]` (`source`,
-  `source_id`, `count`, `enabled`). Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
+  `source_id`, `count`, `enabled`). A subscription whose servers are not loaded (after a start or a
+  rollback only enabled ones are) is there too, with `not_loaded: true`; `servers.total` counts it. Size, measured with made-up servers: 1000 — 121 KB, 3000 — 365 KB.
 - `"full": true` in the server's `request` item: it takes all the servers with their bodies, keys as
   labels. The owner, 25.12: the client does not cut information, saving tokens is the server's task.
   A subscription on a public site (the same list as for links, no key in the link) has an open `url`,
@@ -1167,7 +1168,7 @@ checked on it:
   same as in `GET /directions`; not known is `null`, not zero.
   The owner, 25.12: it was not clear whether a server is on and would get into the build.
 - With the VPN off `nodes_count` of `GET /state` is `null`, not 0;
-  `servers_in_settings` counts the servers in the settings.
+  `servers_in_settings` counts the servers in the settings, loaded or not.
 - The app was closed during reads: when the person opens the chat screen they go on by
   themselves, only if allowed without a question and the conversation is younger than 30 days,
   with a line above. A change is never repeated, the model is told to read the state.

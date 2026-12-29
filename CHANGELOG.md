@@ -22,6 +22,11 @@
 
 ### Fixed
 
+- **AI chat and Debug API: the number of servers in the settings includes subscriptions that are turned off,**
+  also after a restart or a rollback, when their servers are not loaded yet. Before, the number dropped, as
+  if servers were lost. (RU: AI-чат и Debug API: число серверов в настройках учитывает выключенные подписки и
+  после перезапуска или отката, когда их серверы ещё не загружены. Раньше число уменьшалось, как будто
+  серверы пропали.)
 - **AI chat: a WireGuard key written in a `.conf` as `preshared_key` is replaced with a label,** like
   `PresharedKey`. Before, it was sent as is. (RU: AI-чат: ключ WireGuard, записанный в `.conf` как
   `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)

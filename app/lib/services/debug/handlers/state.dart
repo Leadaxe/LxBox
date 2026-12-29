@@ -42,8 +42,7 @@ Future<DebugResponse> _root(DebugRequest req, DebugContext ctx) async {
   // не в HomeState). Computed read-only для диагностики lazy rebuild flow.
   final sub = ctx.requireSub();
   json['config_dirty'] = sub.configDirty;
-  json['servers_in_settings'] =
-      aiServerFacts(sub).length;
+  json['servers_in_settings'] = aiServerTotal(sub);
   return JsonResponse(json);
 }
 

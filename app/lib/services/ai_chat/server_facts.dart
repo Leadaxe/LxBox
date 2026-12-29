@@ -60,6 +60,20 @@ List<AiServerFact> aiServerFacts(SubscriptionController sub) {
   ];
 }
 
+/// Подписки, чьи узлы ещё не прочитаны из кэша: после запуска и отката
+/// читаются только включённые. Сколько в них серверов, говорит `lastNodeCount`.
+List<(SubscriptionEntry, int)> aiNotLoaded(SubscriptionController sub) => [
+      for (final e in sub.entries)
+        if (e.list case final SubscriptionServers l
+            when l.nodes.isEmpty && l.lastNodeCount > 0)
+          (e, l.lastNodeCount),
+    ];
+
+/// Сколько всего серверов в настройках, прочитаны их узлы или нет.
+int aiServerTotal(SubscriptionController sub) =>
+    aiServerFacts(sub).length +
+    aiNotLoaded(sub).fold(0, (n, x) => n + x.$2);
+
 Iterable<AiServerFact> _factsOf(SubscriptionEntry e) sync* {
   final list = e.list;
   StoredWarning? verdict(Iterable<StoredWarning>? w) =>
