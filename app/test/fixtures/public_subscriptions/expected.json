@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.289",
+  "contract_version": "1.1.291",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -285,7 +285,7 @@
         "reality_fp_random_pinned": 78,
         "tls_alpn_item_invalid": 1,
         "tls_insecure": 40,
-        "uri_param_unknown": 315,
+        "uri_param_unknown": 313,
         "utls_fp_unknown": 2,
         "ws_early_data_converted": 50
       }
@@ -305,7 +305,7 @@
         "ss_method_legacy": 14,
         "tls_alpn_item_invalid": 2,
         "tls_insecure": 118,
-        "uri_param_unknown": 248,
+        "uri_param_unknown": 243,
         "utls_fp_unknown": 1,
         "ws_early_data_converted": 13,
         "xhttp_param_reset": 1
@@ -420,7 +420,7 @@
         "ss_method_legacy": 13,
         "tls_alpn_item_invalid": 1,
         "tls_insecure": 59,
-        "uri_param_unknown": 1802,
+        "uri_param_unknown": 1801,
         "utls_fp_unknown": 48,
         "ws_early_data_converted": 67
       }

@@ -196,6 +196,7 @@ vless://UUID@host:port?query_params#label
 | Packet encoding | `packetEncoding` (case-insensitive) | An allow-list of `xudp` / `packetaddr`. The xray-style `none`, and any garbage, is dropped silently — sing-box `NewOutbound` accepts only those two values, and anything else panics inside libbox. |
 | Encryption | `encryption` | The post-quantum layer (§335, core SPEC 032). Its **shape** is checked against the registry, and a value that fails **drops the node** (§477, contract 1.1.9) — see the note below. |
 | Insecure | `insecure`, `allowInsecure` | Skip certificate verification |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 
 ### sing-box Outbound Mapping
 
@@ -376,6 +377,7 @@ Decoded as `method:uuid@host:port`. The method is normalized to a sing-box VMess
 | ALPN | `alpn` | Comma-separated ALPN |
 | Fingerprint | `fp` | UTLS fingerprint |
 | Insecure | `insecure` | `"1"` to skip cert verify |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 
 ### Security Normalization
 
@@ -449,6 +451,7 @@ trojan://password@host:port?query_params#label
 | Fingerprint | `fp` | UTLS fingerprint |
 | ALPN | `alpn` | Comma-separated ALPN |
 | Insecure | `insecure`, `allowInsecure` | Skip cert verify |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 | Transport | `type` | `ws`, `grpc`, `http`, `httpupgrade`, `xhttp` (native since §097, see [XHTTP transport](#xhttp-transport)) |
 | Path | `path` | Transport path |
 | Host | `host` | Transport host |
@@ -588,6 +591,7 @@ Both `hysteria2://` and `hy2://` schemes are supported (the latter is normalized
 | Password | userinfo | Authentication password |
 | SNI | `sni` | TLS server name |
 | Insecure | `insecure`, `allowInsecure`, `skip-cert-verify` | Skip cert verify |
+| Fingerprint | `pinSHA256` | SHA-256 of the server certificate, hex → `tls.certificate_sha256`; a base64 value is the hash of the public key → `tls.certificate_public_key_sha256` |
 | Fingerprint | `fp` or `fingerprint` | UTLS fingerprint |
 | ALPN | `alpn` | Comma-separated ALPN |
 | Obfuscation | `obfs` | Obfuscation type (only `salamander` supported) |
@@ -641,8 +645,8 @@ as one: `short_id` and `key_share` inside it produce no codes of their own.
 The node's body is unchanged by this — the blocks never reached the config.
 
 Everything else in the TLS block is fine over QUIC and is kept:
-`server_name`, `alpn`, `insecure`, `certificate_public_key_sha256` (the
-`pinSHA256=` pin), certificates and TLS versions.
+`server_name`, `alpn`, `insecure`, `certificate_sha256` and
+`certificate_public_key_sha256` (the `pinSHA256=` pin), certificates and TLS versions.
 
 ### Notes
 
@@ -2041,6 +2045,20 @@ The parser tries multiple base64 variants in order:
 ### URI Length Limit
 
 URIs exceeding the maximum length (defined by `maxURILength`) are rejected with a `FormatException`.
+
+### Fingerprint of the server certificate
+
+`tls.certificate_sha256` (contract 1.1.291): SHA-256 of the whole certificate in base64, a list. It comes from
+`pinnedPeerCertSha256` of an Xray config, `pcs` of VLESS, VMess and Trojan links and `pinSHA256` of Hysteria 2
+links; there it is hex, colons are allowed. With a match the certificate is not checked against the trust store,
+so a server with its own certificate needs no `insecure`. A bad value is left out with `type_invalid`.
+
+- The core compares only the certificate of the server itself. Xray also takes the fingerprint of an authority
+  from the chain: such a server does not connect.
+- It does not go together with `certificate` and `certificate_path`: the fingerprints are left out.
+- The older `pinnedPeerCertificateChainSha256` is the hash of the whole chain. It is not carried over, the server
+  gets the note `xray_cert_chain_pin_unsupported`.
+- A core older than 1.15 does not know the key; the build leaves it out of the config.
 
 ### TLS Insecure Flag
 

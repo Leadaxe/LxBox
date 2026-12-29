@@ -151,7 +151,7 @@
     },
     "b480:pinsha256_lower": {
       "uri": "hy2://pass123@example-1.com:443?pinsha256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&sni=example-1.com#pin-lower",
-      "identity": "65540b133c7bc8d9acaf26cc87bda4a047bee090ea200a3276569c4a3d9c1827",
+      "identity": "973db6877e5865b474b84dfe900e663cc7fbe2a0c8b6cd970c89c3ec9fca7935",
       "tag": "pin-lower",
       "body": {
         "type": "hysteria2",
@@ -162,15 +162,15 @@
         "tls": {
           "enabled": true,
           "server_name": "example-1.com",
-          "certificate_public_key_sha256": [
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "certificate_sha256": [
+            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo="
           ]
         }
       }
     },
     "b480:pinsha256_pair": {
       "uri": "hy2://pass123@example-1.com:443?pinSHA256=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Cbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb&sni=example-1.com#pin-pair",
-      "identity": "f8cfae314d30f85660b4c32cb89e3ee53a3c893e1e2a04a67e5664bf5f4907ce",
+      "identity": "a9dda6bc0a7230897f1024728f6c36d531bb233b16ce9a34d1faa25e9b43d001",
       "tag": "pin-pair",
       "body": {
         "type": "hysteria2",
@@ -181,9 +181,9 @@
         "tls": {
           "enabled": true,
           "server_name": "example-1.com",
-          "certificate_public_key_sha256": [
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          "certificate_sha256": [
+            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=",
+            "u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7s="
           ]
         }
       },

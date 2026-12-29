@@ -1319,9 +1319,23 @@ final class _Emit {
     return null;
   }
 
+  /// Обращение нормализатора `hex_sha256_base64`; не base64 — как есть.
+  static dynamic _base64ToHex(dynamic value) {
+    if (value is List) return [for (final v in value) _base64ToHex(v)];
+    try {
+      return [
+        for (final b in base64.decode('$value'))
+          b.toRadixString(16).padLeft(2, '0'),
+      ].join();
+    } on FormatException {
+      return value;
+    }
+  }
+
   /// Значение параметра текстом — по объявленному `emit_as`, а при его
   /// отсутствии по типу значения.
   String? _serializeValue(MapperParam p, dynamic value) {
+    if (p.raw['emit_normalize'] == 'base64_hex') value = _base64ToHex(value);
     final mode = _emitAs(p);
     switch (mode) {
       case EmitNames.emitAsBool01:

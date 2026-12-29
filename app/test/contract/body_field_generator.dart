@@ -793,6 +793,7 @@ const _kBuildManaged = {'tag', 'detour', 'handshake_detour', 'domain_resolver'};
 const _kTlsExclusive = <String>[
   'tls.disable_sni',
   'tls.spoof',
+  'tls.certificate_sha256',
   'tls.certificate_public_key_sha256',
 ];
 
