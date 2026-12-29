@@ -181,8 +181,7 @@ List<NodeWarning> summaryDropped(List<NodeWarning> dropped) {
       maskSecretDropWarnings(sortedDropWarnings(unique)));
 }
 
-// `transport_unsupported` — текст в реестре (`transports.json` → fallback
-// транспорта). Класс снят (§485): код ставит движок, не парсер.
+// `transport_unsupported` — текст в реестре, узел снимается. Класс снят (§485): код ставит движок, не парсер.
 
 final class UnsupportedProtocolWarning extends NodeWarning {
   final String scheme;

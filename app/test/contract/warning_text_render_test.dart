@@ -44,6 +44,15 @@ const Map<String, String> _knownUndeclared = {};
 void main() {
   setUpAll(loadTestRegistry);
 
+  test('field_missing: у известного поля — своя фраза, путь целиком', () {
+    String title(String field, [RegistryLang lang = RegistryLang.en]) =>
+        registryTitle('field_missing', lang, params: {'field': field});
+    expect(title('server'), 'Server address is missing');
+    expect(title('server', RegistryLang.ru), 'Не указан адрес сервера');
+    expect(title('peers[0].public_key'), 'Peer public key is missing');
+    expect(title('token.password'), 'Required field token.password is missing');
+  });
+
   group('§474 — тексты кодов реестра рендерятся без дыр', () {
     test('у каждого кода все тексты заполнены на en и ru', () {
       final codes = _allCodes();

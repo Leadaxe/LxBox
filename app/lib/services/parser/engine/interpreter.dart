@@ -2324,7 +2324,7 @@ final class _Run {
         return v != null && !(v is String && v.isEmpty);
       });
       if (!any) {
-        _rejectFieldMissing(bodyPath: paths.first, param: p);
+        _rejectFieldMissing(paths.first);
         return null;
       }
     }
@@ -2608,21 +2608,13 @@ final class _Run {
       p.sourceByForm[space.formId] ?? p.source;
 
   /// §484 — обязательная запись маппера не наполнилась: узел снимается с
-  /// `field_missing`, как у санитайзера на корне тела, а текст `{field}` берёт
-  /// `desc_en` записи, если реестр его объявил, иначе путь тела.
-  void _rejectFieldMissing({
-    required String bodyPath,
-    MapperParam? param,
-    String? fallbackField,
-  }) {
-    final descEn = param?.raw['desc_en'] as String?;
-    final field = (descEn != null && descEn.isNotEmpty)
-        ? descEn
-        : (fallbackField ?? bodyPath);
+  /// `field_missing`, как у санитайзера на корне тела. `field` — путь тела
+  /// (контракт 1.1.284), фразу по нему выбирает `titles_by_field` реестра.
+  void _rejectFieldMissing(String bodyPath) {
     final w = RegistryWarning(
       code: 'field_missing',
       path: bodyPath,
-      params: {'field': field},
+      params: {'field': bodyPath},
     );
     warnings.add(w);
     if (_dropped != null) {
@@ -2685,7 +2677,7 @@ final class _Run {
       if (u.required) {
         final path =
             u.singleInto ?? (u.into.isNotEmpty ? u.into.first : 'userinfo');
-        _rejectFieldMissing(bodyPath: path, fallbackField: path);
+        _rejectFieldMissing(path);
         return false;
       }
       if (u.into.isNotEmpty) return true;

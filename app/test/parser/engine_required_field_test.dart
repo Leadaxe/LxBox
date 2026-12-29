@@ -55,7 +55,7 @@ void main() {
       final w = dropped.single as RegistryWarning;
       expect(w.code, 'field_missing');
       expect(w.path, 'server_port');
-      expect(w.params['field'], 'server port is missing or out of range');
+      expect(w.params['field'], 'server_port');
       expect(w.ownerTag, 'proxy');
     });
 

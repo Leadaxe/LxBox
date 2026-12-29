@@ -50,6 +50,10 @@
 - **A subscription of full Xray configs names every server it could not read,** by its own name. Before, all
   of them were "proxy" and counted as one. (RU: Подписка из полных конфигов Xray называет каждый
   сервер, который не удалось прочитать, его именем. Раньше все они были «proxy» и считались одним.)
+- **The reason why a server was not read is said in plain words:** “Server address is missing” instead of
+  “Required field empty server address is missing”; the same for the port, the password, the user ID
+  and the WireGuard keys. (RU: Причина, по которой сервер не прочитан, названа понятно: «Не указан
+  адрес сервера»; так же — порт, пароль, ID пользователя и ключи WireGuard.)
 - **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
   «Направление» в фокусе нет полос по бокам.)
 
