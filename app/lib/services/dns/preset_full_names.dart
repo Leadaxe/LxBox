@@ -192,6 +192,21 @@ class PresetFullNames {
   }
 }
 
+/// Правило из редактора с полными именами. Имена вписывают руками только в
+/// JSON, поэтому у остальных правил списки не читаются. Не прочитались —
+/// правило остаётся как есть: сохранённое человеком не теряется.
+Future<CustomRule> withFullPresetNames(CustomRule rule) async {
+  if (rule is CustomRulePreset) return rule;
+  final body = jsonEncode(ruleToRecord(rule)['body']);
+  if (!body.contains('"rule_set"') && !body.contains('"server"')) return rule;
+  try {
+    return (await PresetFullNames.load()).completeRule(rule);
+  } catch (e) {
+    AppLog.I.warning('Rule "${rule.name}": names of presets not checked: $e');
+    return rule;
+  }
+}
+
 /// Один раз переписать однозначные короткие имена в сохранённых настройках на
 /// полные; неоднозначные и пропавшие остаются. [always] — и после того, как
 /// это уже сделано: настройки пришли из копии.

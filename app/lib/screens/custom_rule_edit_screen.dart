@@ -567,11 +567,7 @@ Future<CustomRuleEditResult?> openCustomRuleEditor(
   );
   if (result == null) return null;
   final saved = result.saved;
-  if (saved == null || saved is CustomRulePreset) {
-    return CustomRuleEditResult._internal(result);
-  }
-  // Короткие имена серверов и наборов пресета в JSON правила → полные.
-  final names = await PresetFullNames.load();
-  return CustomRuleEditResult._internal(
-      _CustomRuleEditResult.saved(names.completeRule(saved)));
+  return CustomRuleEditResult._internal(saved == null
+      ? result
+      : _CustomRuleEditResult.saved(await withFullPresetNames(saved)));
 }
