@@ -12678,3 +12678,51 @@ RU и всё, что на него ссылается.
 4. Корпус: `backup/v10_preset_pair_ru_direct` (ваша копия у лаунчера) и `backup/v10_preset_pair_russian`
    (копия лаунчера у вас). Приёмника задаёт `<case>.template.json`, оба раннера гоняют оба кейса;
    `presets[]` фикстуры — все пресеты приёмника. Новый ключ ожидания `dns.rule_bodies`.
+
+## 285. Контракт 1.1.291 — отпечаток сертификата, форма Happ (29.12.2026)
+
+По вашему письму; разбор не меняется.
+
+1. `warnings.json`, `xray_cert_chain_pin_unsupported`: новые заголовок, текст, причина и советы.
+2. `mappers.xray` у `hysteria` и `hysteria2`: `streamSettings.network` объявлен (`$network`,
+   `maps_to: null`), лишнего `json_field_unknown` нет.
+3. Корпус: `body/xray/happ_hysteria_loopback_vless`. На вашем полном примере (14 конфигов) тела всех
+   42 серверов у сторон совпали; имена разные: лаунчер пишет `Server-1 proxy`, это прежнее правило.
+
+## 286. Контракт 1.1.292 — отпечаток сертификата сервера (29.12.2026)
+
+Поручение ai PM 29.12.2026 по словам владельца «делайте чтобы работали эти ссылки в следующей версии да».
+Поле ядра проверено на живом сервере XHTTP с самоподписанным сертификатом на 1.15.0-lx.1-rc.17:
+верный отпечаток подключается, испорченный и отсутствующий — нет.
+
+1. `registry/tls.json` `body.fields.certificate_sha256`: список, base64, 32 байта у элемента
+   (`item_pattern`), негодный элемент снимается с `type_invalid`. Конфликт с `certificate` и
+   `certificate_path` — снимаются отпечатки. У `naive` запрещено, у `masque` как у
+   `certificate_public_key_sha256`. `min_core: 1.15.0-lx.1-rc.1`: ядро 1.14 ключа не знает и отвергает
+   весь конфиг, сборка снимает поле, в теле узла оно остаётся.
+2. Xray JSON: `pinnedPeerCertSha256` (hex, двоеточия, список через запятую) → `certificate_sha256`.
+   `pinnedPeerCertificateChainSha256` — хеш цепочки, остаётся с `xray_cert_chain_pin_unsupported`;
+   алиас между ними был неверен. Тексты кода новые: свой сертификат без проверки не подключится.
+3. Ссылки VLESS, Trojan, VMess: `pcs` — новый блок `tls#uri_pin`. Наружу пишется hex без двоеточий.
+4. Hysteria и Hysteria 2: `pinSHA256` в hex — SHA-256 всего сертификата (hysteria `app/cmd/client.go`),
+   идёт в `certificate_sha256`; значение в base64 — в `certificate_public_key_sha256`, как раньше.
+5. Нормализаторы `hex_sha256_base64` и обратный `base64_hex`; `when` понимает `not_matches`.
+6. `streamSettings.network` у hysteria объявлено, `json_field_unknown` за него больше нет.
+7. Ограничение: Xray принимает и отпечаток центра сертификации из цепочки, ядро — только сертификата
+   самого сервера. Такой сервер получит отказ.
+8. Корпус: `uri/vless/tls_pcs_pin`, `uri/trojan/tls_pcs_pin`, `uri/hysteria2/pinsha256_hex`,
+   `pinsha256_hex_insecure`, `body/singbox/tls_certificate_sha256`,
+   `body/xray/happ_hysteria_loopback_vless`.
+9. Новый код `cert_pin_core_unsupported`: ядро 1.14 отпечаток не проверяет, поле снято сборкой. Код
+   живой, в узле не хранится: лаунчер добавляет его при показе, если у сервера есть
+   `tls.certificate_sha256`, а ядро младше `min_core`. У L×Box ядро 1.15, вам он не нужен.
+
+## 287. Контракт 1.1.293 — `gate_drops_with` (29.12.2026)
+
+Решение ai PM 29.12.2026. Ссылка с отпечатком и `insecure=1` на ядре 1.14 подключалась бы без всякой
+проверки: отпечаток снят, `insecure` остался.
+
+1. Атрибут поля `gate_drops_with`: пути тела, которые полевой гейт снимает вместе с полем, когда ядро
+   его не знает, — при сборке и при смене ядра. У `tls.certificate_sha256` — `["tls.insecure"]`.
+2. Тело узла, ссылка и корпус не меняются. `insecure` без отпечатка не трогается.
+3. У L×Box ядро 1.15, поле не снимается: исполнять атрибут не нужно, достаточно его не отвергать.

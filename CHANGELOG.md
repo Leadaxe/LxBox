@@ -10,6 +10,13 @@
 
 ### Added
 
+- **The fingerprint of a server certificate is checked, so servers with their own certificate connect without
+  turning the check off:** `pinnedPeerCertSha256` in Xray configs, `pcs` in VLESS, VMess and Trojan links,
+  `pinSHA256` in Hysteria 2 links. Only the fingerprint of the server certificate itself is supported, not of
+  the authority that issued it. (RU: Отпечаток сертификата сервера проверяется, поэтому серверы со своим
+  сертификатом подключаются без отключения проверки: `pinnedPeerCertSha256` в конфигах Xray, `pcs` в ссылках
+  VLESS, VMess и Trojan, `pinSHA256` в ссылках Hysteria 2. Поддержан только отпечаток сертификата самого
+  сервера, а не центра, который его выпустил.)
 - **Servers with HTTP camouflage (`headerType=http`) work when they have no TLS:** VLESS, Trojan and VMess
   links and Xray configs. VLESS and Trojan ones were left out before, and VMess ones were added
   but did not connect. With TLS or REALITY and without Vision such servers are left out, now VMess ones too.
@@ -29,6 +36,14 @@
 
 ### Fixed
 
+- **Hysteria 2 links with a certificate fingerprint (`pinSHA256`) connect.** The app read it as the hash of the
+  key, which never matched. (RU: Ссылки Hysteria 2 с отпечатком сертификата (`pinSHA256`) подключаются.
+  Приложение читало его как хеш ключа, и он никогда не совпадал.)
+- **VMess servers with TLS work with Xray 26.7.11 and newer, and XHTTP works with servers that check the
+  padding** (core 1.15.0-lx.1-rc.17). The answer of a site that refuses a large upload comes whole instead of a
+  break. (RU: Серверы VMess с TLS работают с Xray 26.7.11 и новее, а XHTTP — с серверами, которые проверяют
+  набивку (ядро 1.15.0-lx.1-rc.17). Ответ сайта, который отказался принять большой файл, приходит целиком, а не
+  обрывом.)
 - **A copy of the settings from the launcher: rules that name the DNS servers or rule sets of its Russian
   preset work.** The two apps call this preset differently, so such rules did nothing after the transfer; the
   preset itself comes turned on too. (RU: Копия настроек из лаунчера: правила, где названы DNS-серверы и
@@ -44,9 +59,9 @@
   `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)
 - **VLESS servers with Vision and `headerType=http` are no longer dropped** from a subscription, a link or an
   Xray config. Some panels write this setting although it does nothing with Vision, and the app left such
-  servers out. Without Vision they are still left out. (RU: Серверы VLESS с Vision и `headerType=http` больше
+  servers out. (RU: Серверы VLESS с Vision и `headerType=http` больше
   не выпадают из подписки, ссылки и конфига Xray. Некоторые панели пишут эту настройку, хотя с Vision она
-  ничего не делает, а приложение такие серверы отбрасывало. Без Vision они отбрасываются, как раньше.)
+  ничего не делает, а приложение такие серверы отбрасывало.)
 - **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
   (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
   answer is named by its address in the error. (RU: Проверка серверов при

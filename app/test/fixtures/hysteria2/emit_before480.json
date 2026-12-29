@@ -475,8 +475,8 @@
         "tls": {
           "enabled": true,
           "server_name": "example-1.com",
-          "certificate_public_key_sha256": [
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          "certificate_sha256": [
+            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo="
           ]
         }
       },
@@ -503,9 +503,9 @@
         "tls": {
           "enabled": true,
           "server_name": "example-1.com",
-          "certificate_public_key_sha256": [
-            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          "certificate_sha256": [
+            "qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqo=",
+            "u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7u7s="
           ]
         }
       },

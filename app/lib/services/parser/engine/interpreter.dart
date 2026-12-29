@@ -1508,12 +1508,15 @@ List<String> expandSelectorPaths(dynamic root, String path) {
 /// по `list.sep`, а не над исходной строкой.
 const Set<String> _kListNormalizers = {'port_range_spec', 'cidr_prefix'};
 
+final _sha256HexRe = RegExp(r'^[0-9A-Fa-f]{64}$');
+
 /// Нормализаторы, которые у записи со `list` судят каждый ЭЛЕМЕНТ: над
 /// строкой целиком они приняли бы несколько значений за одно.
 const Set<String> _kItemNormalizers = {
   'trim',
   'optional_upper',
   'hex_compact',
+  'hex_sha256_base64',
   'cidr_netmask',
   'cidr_ifconfig',
 };
@@ -4562,6 +4565,15 @@ final class _Run {
       // Отпечаток без двоеточий нижним регистром.
       case 'hex_compact':
         return value.trim().replaceAll(':', '').toLowerCase();
+      // SHA-256 в hex (двоеточия допустимы) → base64. Прочее остаётся как
+      // пришло: годность судит правило поля тела.
+      case 'hex_sha256_base64':
+        final hex = value.trim().replaceAll(':', '');
+        if (!_sha256HexRe.hasMatch(hex)) return value;
+        return _b64.encode([
+          for (var i = 0; i < hex.length; i += 2)
+            int.parse(hex.substring(i, i + 2), radix: 16),
+        ]);
       case 'cidr_netmask':
         return cidrFromNetmask(value);
       case 'cidr_ifconfig':
