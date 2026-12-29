@@ -208,8 +208,12 @@ void main() {
       final conf = '[Interface]\nPrivateKey = AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB'
           'AQEBAQEBAQE=\nAddress = 10.0.0.2/32\n[Peer]\n$name = $key\n'
           'Endpoint = a.example.com:1\n';
-      for (final sent in [labels.mask({'raw': conf}), labels.maskText(conf)]) {
-        final text = sent is Map ? sent['raw'] as String : sent as String;
+      // Метки каждый раз новые: уже известный ключ скрывается где угодно.
+      for (final body in [true, false]) {
+        final labels = AiSecretLabels(delimiter: d);
+        final text = body
+            ? (labels.mask({'raw': conf}) as Map)['raw'] as String
+            : labels.maskText(conf);
         expect(text, isNot(contains(key)), reason: name);
         expect(text, contains('Endpoint = a.example.com:1'), reason: name);
         expect(labels.restoreBody(text), conf, reason: name);
