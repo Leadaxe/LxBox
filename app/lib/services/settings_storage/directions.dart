@@ -102,7 +102,10 @@ Future<Direction> _addDirection({String? label, String? tag}) async {
   // §198/§393 A3 — дефолтный label: «VPN ⓝ» для автовыданного `vpn-N`,
   // сам тег для произвольного (выдумывать «VPN» для `ru-exit` — врать).
   final ch = Direction(
-      tag: wanted, label: label ?? defaultLabelForTag(wanted), enabled: true);
+      tag: wanted,
+      label: label ?? defaultLabelForTag(wanted),
+      enabled: true,
+      preferBlock: true);
   directions.add(ch);
   await _setDirections(directions);
   return ch;

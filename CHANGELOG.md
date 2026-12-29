@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
+  per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
+  погашенном экране, с открытым приложением и всего за сутки.)
+
 ### Fixed
 
 - **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
@@ -28,6 +34,77 @@
 - **Two Tailscale servers waiting for sign-in show two notifications,** each with its own link.
   Before, the second one replaced the first. (RU: Два сервера Tailscale, которым нужен вход,
   показывают два уведомления, у каждого своя ссылка. Раньше второе заменяло первое.)
+- **Rule sets that did not download for lack of a network are downloaded when it comes back,** without
+  restarting the app. (RU: Наборы правил, которые не скачались без сети, скачиваются, когда она
+  вернулась, без перезапуска приложения.)
+- **AI chat and Debug API: the rule sets of a library preset can be downloaded by a request,** before it was
+  refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
+  AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
+  Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
+  «Направление» в фокусе нет полос по бокам.)
+
+## [2.27.5] — 2026-12-29
+
+### Added
+
+- **Rule library: China internet segment.** Chinese sites, the Chinese servers of Microsoft, Apple
+  and games, and Chinese IP ranges go directly, and a Chinese DNS server resolves these sites:
+  AliDNS or DNSPod. Off until you add it in Routing → Presets. Suggested by Cultsonfire. (RU:
+  Библиотека правил: «Китайский сегмент интернета». Китайские сайты, китайские серверы Microsoft,
+  Apple и игр и китайские IP-диапазоны идут напрямую, а имена этих сайтов определяет китайский
+  DNS-сервер: AliDNS или DNSPod. Выключен, пока вы не добавите его в Routing → Presets. Предложил
+  Cultsonfire.)
+
+### Changed
+
+- **Direction on the home screen is a drop-down list under its field again,** as before 2.27.4.
+  Rules, DNS, detour, chains and groups keep the window in the centre of the screen. (RU:
+  Direction на главном экране снова выбирают в выпадающем списке под полем, как до 2.27.4.
+  У правил, DNS, detour, цепочек и групп остаётся окно по центру экрана.)
+- **Custom User-Agent: Happ in the list of clients is version 4.13.0,** before 3.5.0. A value you
+  have already saved does not change. (RU: Custom User-Agent: Happ в списке клиентов теперь
+  версии 4.13.0, раньше 3.5.0. Уже сохранённое значение не меняется.)
+- **AI chat and Debug API: the help shows how to replace a value in all servers of a subscription,**
+  for example the fingerprint qq with chrome. (RU: AI-чат и Debug API: справка показывает, как
+  заменить значение у всех серверов подписки, например fingerprint qq на chrome.)
+
+- **A new Direction with both direct and block starts with block** until you choose a server.
+  Directions created before the update, and those from the app template, start with direct as
+  before. (RU: Новое Направление, где включены и direct, и block, стоит на block, пока вы не
+  выберете сервер. Созданные до обновления и заводские по-прежнему начинают с direct.)
+- **Merge of a backup on a phone without subscriptions takes the HWID from the backup.** With at
+  least one subscription the HWID of the phone stays. (RU: Слияние с копией на телефоне без
+  подписок берёт HWID из копии. Если подписка уже есть, остаётся HWID телефона.)
+
+### Fixed
+
+- **VPN starts again after a new Direction is created.** 2.27.4 stored every new Direction twice,
+  and the start failed with “duplicate outbound/endpoint tag”. Settings, workspaces and backups
+  that already hold it twice are repaired when they are opened: the Direction you set up stays.
+  (RU: VPN снова запускается после создания Направления. 2.27.4 записывала каждое новое
+  Направление дважды, и запуск падал с «duplicate outbound/endpoint tag». Настройки, рабочие
+  пространства и копии, где оно уже записано дважды, исправляются при открытии: остаётся то
+  Направление, которое вы настроили.)
+- **After a restore from a backup the subscription is requested with the User-Agent and device
+  data from the backup at once.** Before, the app kept the old ones until it was restarted, and
+  the first update went to the provider with them. The same for switching workspaces. (RU: После
+  восстановления из копии подписка сразу запрашивается с User-Agent и данными устройства из
+  копии. Раньше до перезапуска приложения действовали прежние, и первое обновление уходило
+  провайдеру с ними. То же при переключении рабочих пространств.)
+- **Android TV remote: the left and right arrows reach the switch and the button inside a row** of a
+  list, on every screen; before, the focus jumped over them. The button or the switch in focus has a visible
+  frame while the app is controlled with keys. After the system VPN request the focus is back on
+  Start. (RU: Пульт Android TV: стрелки влево и вправо
+  доходят до переключателя и кнопки внутри строки списка, на всех экранах; раньше фокус их
+  перескакивал. У кнопки и переключателя в фокусе видна рамка, пока приложением
+  управляют с клавиш. После системного запроса VPN фокус возвращается на «Старт».)
+- **Start works again at once after the VPN permission is refused.** It stayed grey for about 45
+  seconds. (RU: После отказа в разрешении VPN кнопка «Старт» сразу снова работает. Раньше она
+  около 45 секунд оставалась серой.)
+- **No start error when the system VPN request stays open for more than 30 seconds** and is then
+  accepted. (RU: Нет ошибки старта, если системный запрос VPN держать открытым дольше 30 секунд и
+  потом согласиться.)
 - **DNS tab: the badges “rule”, “preset” and “node” and the line “(no DNS rules emitted)” are
   translated** into Russian and Chinese. (RU: Вкладка DNS: пометки «правило», «пресет», «узел» и
   строка «(DNS-правил нет)» переведены на русский и китайский.)

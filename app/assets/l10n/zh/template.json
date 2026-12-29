@@ -922,5 +922,20 @@
  },
  "Where to send Telegram's IPv6 traffic. The direction must carry IPv6; plain WARP does.": {
   "value": "Telegram IPv6 流量的去向。所选方向必须支持 IPv6；普通 WARP 即可。"
+ },
+ "China internet segment": {
+  "value": "中国互联网板块"
+ },
+ "Route Chinese sites, services and IP ranges directly. Chinese names are resolved by a Chinese DNS server.": {
+  "value": "中国网站、服务和 IP 段直连。中国域名由中国的 DNS 服务器解析。"
+ },
+ "Where to route traffic for Chinese domains and IPs": {
+  "value": "中国域名与 IP 的流量走哪里"
+ },
+ "DNS server": {
+  "value": "DNS 服务器"
+ },
+ "Resolves Chinese domains. Queries go to it directly.": {
+  "value": "解析中国域名。查询直接发往该服务器。"
  }
 }

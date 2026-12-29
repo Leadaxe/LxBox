@@ -56,7 +56,9 @@ no detour layers, no auto twins.
   by default". **Mutation:** a dangling target — fatal at start; a target per reference.
 - **P2. A Direction tag is immutable and does not conflict:** the first free `vpn-N` without a
   ceiling, or a custom one; forbidden are empty, service tags, a duplicate, a collision with
-  `<tag>-auto`. **Witness:** units "the first free one, not max + 1", "config service tags and
+  `<tag>-auto`. A tag stored twice (2.27.4 did it on creation) is healed on read and on import:
+  the record a person has set up stays, the first of two equal ones; the config is rebuilt.
+  **Witness:** units "the first free one, not max + 1", "config service tags and
   rule pseudo-targets → reserved", "collision with an auto twin in both directions".
   **Mutation:** max + 1 — `vpn-2` vanishes forever after a deletion.
 - **P3. `vpn-1` exists and is enabled.** It cannot be disabled or deleted; a loaded list without
@@ -112,7 +114,9 @@ no detour layers, no auto twins.
   nodeFilter is case-insensitive", "§197 — nodeFilterInvert: exclude matched", "§197 — invert +
   empty filter → all nodes". **Mutation:** case-sensitive — a lower-case filter loses flags.
 - **P13. Default is the first matching member.** No match or a non-member → the key is absent
-  and the core takes the first option. **Witness:** units "defaultFilter → the first matched
+  and the core takes the first option. Exception: a Direction created since 2.27.5
+  (`prefer_block`) with both direct and block and no auto twin starts with `block`; older ones,
+  those of the template and of old backups do not have the mark (owner, 29.12.2026, issue #275). **Witness:** units "defaultFilter → the first matched
   node as default", "the first in order among several matches", "no matches → default is not
   set", "default must be in the node-set (not direct-out)". **Mutation:** a default outside the
   members — the core rejects the config.

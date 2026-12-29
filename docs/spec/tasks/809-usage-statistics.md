@@ -1285,3 +1285,28 @@ reads as on. `usage_stats_prompt_test.dart`: the box is ticked by default,
 greyed out with the main box unticked, its state is saved on OK. Kotlin is
 built by CI; the device path (emulator `gsm data roaming`) is handed to the
 emulator session.
+
+## Revision: processor time and the China preset, 2026-12-29
+
+**Owner's decisions (2026-12-29, relayed by the project manager).** Processor
+time is counted; per day in total: «а можно еще сколько всего тратит в
+сутки?»; the interface apart: «только погашенный не все. может интерфейс жрет
+мы же не знаем». Battery per cent is declined.
+
+**Entries.** 960 — the VPN service, seconds per hour with the tunnel on and the
+screen off; 961 — window and service together, minutes per day; 962 — the
+window alone, seconds per hour while it is on the screen (the service is left
+out, or a download through the VPN would look like a hungry interface); 415 —
+the preset China internet segment. Without a value there is no entry, never a
+zero.
+
+**Behaviour.** `UsageCpu.kt`: each process counts itself
+(`Process.getElapsedCpuTime`), segments close at the "alive" mark, at screen on
+and off, at start and stop of the tunnel, at show and hide of the window. The
+service's lines go under the "alive" mark in the same write. The averages —
+`usage_cpu.dart`; rules in
+[local-counters.md](../features/034-USAGE_STATISTICS/FUNCTIONS/local-counters.md).
+
+**Verification.** `UsageCpuTest.kt`: a segment over midnight, a new process
+(phone restart, new version), a moved clock, broken lines. `usage_cpu_test.dart`:
+the partial first day, the minimums, no counter — no entry.

@@ -477,6 +477,7 @@ const Set<String> _directionKeys = {
   'default',
   'include_direct',
   'include_block',
+  'prefer_block',
   'include',
   'interrupt_exist_connections',
   // §409 — бюджет теста узла у Направления (`ping_options.groups[tag]`,
@@ -716,6 +717,7 @@ Direction _directionFromCanon(Map<String, dynamic> j, String tag) {
     // лаунчера, `direct`/`block` у нас) и потому едут признаками, а не тегами.
     includeDirect: j['include_direct'] as bool? ?? false,
     includeBlock: j['include_block'] as bool? ?? false,
+    preferBlock: j['prefer_block'] as bool? ?? false,
     include: _strList(j['include']),
     // Отсутствие ключа означает «решает шаблон», а не false: у мобилы
     // шаблонное значение — true (см. `Direction.interruptExistConnections`).
@@ -802,6 +804,7 @@ Map<String, dynamic> _directionToJson(Direction d, LxDirectionPing? ping) => {
   if (d.defaultFilter.isNotEmpty) 'default': d.defaultFilter,
   if (d.includeDirect) 'include_direct': true,
   if (d.includeBlock) 'include_block': true,
+  if (d.preferBlock) 'prefer_block': true,
   if (d.include.isNotEmpty) 'include': d.include,
   'interrupt_exist_connections': d.interruptExistConnections,
   if (ping?.url != null) 'ping_url': ping!.url,

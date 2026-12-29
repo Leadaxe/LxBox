@@ -104,6 +104,7 @@ Presets 400–449 in the template's order, without the locked Traffic Processing
 | 412 | Preset: VoWiFi (carrier calling) | `flag` | `0` off · `1` on | `1` | saved settings | first | 2.27.0 |
 | 413 | Preset: Google push (FCM) | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.0 |
 | 414 | Preset settings changed: Traffic Processing | `level` | `0` nothing changed · `20` up to 20 % · `50` up to 50 % · `70` up to 70 % · `100` more than 70 % | `0` | saved settings | first | 2.27.0 |
+| 415 | Preset: China internet segment | `flag` | `0` off · `1` on | `0` | saved settings | first | 2.27.6 |
 | 450 | Own rules built in the form | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
 | 451 | Own rules written as JSON | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
 | 452 | Own rule-set (srs) rules | `bucket` | `0` none · `1` one · `2` 2–5 · `6` 6–20 · `21` 21+ | `0` | saved settings | first | 2.27.0 |
@@ -288,6 +289,9 @@ All need new counters. The two send-once entries go only in the first report aft
 | 957 | System Always-on VPN | `flag` | `0` off · `1` on | no default: sent only when read | new counter (read from the system while the tunnel is on) | first | 2.27.0 |
 | 958 | First server came from | `choice` | `1` free WARP · `2` subscription · `3` pasted link · `4` public list · `5` other | no default: sent once | new counter | first | 2.27.0 |
 | 959 | Days from install to the first connection | `choice` | `0` same day · `1` 1–3 · `4` 4–7 · `8` longer | no default: sent once | new counter | first | 2.27.0 |
+| 960 | CPU time with the screen off | `bucket` | `0` under 2 s per hour · `2` from 2 to 5 s per hour · `5` from 5 to 10 s per hour · `10` from 10 to 15 s per hour · `15` from 15 to 20 s per hour · `20` from 20 to 30 s per hour · `30` from 30 to 45 s per hour · `45` from 45 to 60 s per hour · `60` from 60 to 90 s per hour · `90` from 90 to 120 s per hour · `120` from 120 to 180 s per hour · `180` from 180 to 300 s per hour · `300` from 300 to 600 s per hour · `600` from 600 to 1200 s per hour · `1200` from 1200 to 3600 s per hour · `3600` 3600 s per hour or more | no default: sent only when read | new counter (processor time of the VPN service while the tunnel is on and the screen is off) | first | 2.27.6 |
+| 961 | CPU time per day | `bucket` | `0` under 1 min · `1` from 1 to 2 min · `2` from 2 to 3 min · `3` from 3 to 5 min · `5` from 5 to 7 min · `7` from 7 to 10 min · `10` from 10 to 15 min · `15` from 15 to 20 min · `20` from 20 to 30 min · `30` from 30 to 45 min · `45` from 45 to 60 min · `60` from 60 to 90 min · `90` from 90 to 120 min · `120` from 120 to 180 min · `180` from 180 to 300 min · `300` from 300 to 600 min · `600` 600 min or more | no default: sent only when read | new counter (processor time of the window and the VPN service together) | first | 2.27.6 |
+| 962 | CPU time with the app open | `bucket` | `0` under 10 s per hour · `10` from 10 to 20 s per hour · `20` from 20 to 30 s per hour · `30` from 30 to 45 s per hour · `45` from 45 to 60 s per hour · `60` from 60 to 90 s per hour · `90` from 90 to 120 s per hour · `120` from 120 to 180 s per hour · `180` from 180 to 300 s per hour · `300` from 300 to 450 s per hour · `450` from 450 to 600 s per hour · `600` from 600 to 900 s per hour · `900` from 900 to 1200 s per hour · `1200` from 1200 to 1800 s per hour · `1800` from 1800 to 2700 s per hour · `2700` from 2700 to 3600 s per hour · `3600` from 3600 to 5400 s per hour · `5400` from 5400 to 7200 s per hour · `7200` 7200 s per hour or more | no default: sent only when read | new counter (processor time of the window while it is on the screen) | first | 2.27.6 |
 
 ### Failures (1000–1999)
 
@@ -344,9 +348,9 @@ Every failure takes a block of ten: `+0` all networks, `+1` on Wi-Fi, `+2` on mo
 
 Added on the owner's word, 2026-12-13: 414, 479–483, 706, 855, 856. Entry 414 is the share of changed settings of the Traffic Processing preset; the preset itself is locked on, so it has no flag. Added 2026-12-22 with OpenVPN profile import: 707.
 
-- Entries in total: **173** (none retired).
-- By type: `flag` — 82, `choice` — 9, `bucket` — 24, `rate` — 39, `share` — 2, `level` — 17.
-- By queue: first — 173, second — 0.
+- Entries in total: **177** (none retired).
+- By type: `flag` — 83, `choice` — 9, `bucket` — 27, `rate` — 39, `share` — 2, `level` — 17.
+- By queue: first — 177, second — 0.
 
 ## Revisions
 

@@ -563,6 +563,9 @@ class VpnPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAware,
                 BgClient.onMain { result.success(pending) }
             }
             "startVPN" -> startVpn(result, call.argument<Boolean>("guarded") == true)
+            // Задача 372 — человек ещё не ответил на системный запрос VPN. Без
+            // Activity ответа ждать не от кого.
+            "isVpnConsentOpen" -> result.success(pendingVpnResult != null && activity != null)
             "getVpnStatus" -> {
                 // Pull-метод для re-sync UI после reattach Flutter-процесса
                 // (broadcast'ятся только переходы — если service уже Started,

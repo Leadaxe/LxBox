@@ -239,7 +239,13 @@ void main() {
     SettingsStorage.resetCacheForTesting();
     await write(settings(), jsonEncode({
       'storage_version': 3,
-      'vars': {'scene': 'before', 'dns_final': 'a', 'dns_default_domain_resolver': 'a'},
+      'vars': {
+        'scene': 'before',
+        'dns_final': 'a',
+        'dns_default_domain_resolver': 'a',
+        // Без него возврат завёл бы HWID, как старт приложения (§658).
+        'subscription_hwid': 'h',
+      },
       'dns': {
         'servers': [
           for (final t in ['a', 'b'])

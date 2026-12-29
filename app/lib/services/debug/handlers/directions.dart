@@ -329,6 +329,7 @@ const _directionFields = {
   'enabled',
   'include_direct',
   'include_block',
+  'prefer_block',
   'include',
   'node_filter',
   'node_filter_invert',
@@ -407,6 +408,7 @@ Direction? _applyPatch(Direction ch, Map<String, dynamic> body,
   final label = fieldString(body, 'label');
   final includeDirect = fieldBool(body, 'include_direct');
   final includeBlock = fieldBool(body, 'include_block');
+  final preferBlock = fieldBool(body, 'prefer_block');
   // §393 A3 — `include`: теги других Направлений опциями селектора. Здесь
   // проверяется ФОРМА (список строк); правило «цель выше по списку»
   // (§673) проверяют вызывающие (`_update`/`_create`) — им нужен список
@@ -442,6 +444,7 @@ Direction? _applyPatch(Direction ch, Map<String, dynamic> body,
     enabled: enabled,
     includeDirect: includeDirect,
     includeBlock: includeBlock,
+    preferBlock: preferBlock,
     include: include,
     nodeFilter: nodeFilter,
     nodeFilterInvert: nodeFilterInvert,

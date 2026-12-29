@@ -6,6 +6,7 @@ import '../../../models/home_state.dart';
 import '../../routing_screen.dart';
 import '../node_filter_view_model.dart';
 import '../../../services/l10n/locale_controller.dart';
+import '../../../widgets/key_focus_style.dart';
 
 /// Иконка режима сортировки (UI-слой; сама модель `NodeSortMode` без Flutter).
 extension NodeSortModeIcon on NodeSortMode {
@@ -93,7 +94,7 @@ class NodesHeader extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    InkWell(
+                    KeyFocusFrame(child: InkWell(
                       onTap: state.nodes.isEmpty
                           ? null
                           : controller.cycleSortMode,
@@ -112,7 +113,7 @@ class NodesHeader extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ),
+                    )),
                     if (_isSortNonDefault(state))
                       Positioned(
                         right: 4,

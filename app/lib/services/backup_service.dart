@@ -441,6 +441,11 @@ class BackupService {
       final filtered = _filterStorage(raw, include: include);
       if (merge) filtered.remove(kSourcesKey);
 
+      // До записи источников файла: потом его подписки не отличить от своих.
+      final noSubscriptions = merge &&
+          !(await SettingsStorage.getServerLists())
+              .any((l) => l is SubscriptionServers);
+
       if (mergeServerLists) {
         for (final e in contents._serverLists.corrupt) {
           errors.add('Server list parse: $e');
@@ -510,6 +515,7 @@ class BackupService {
           },
           keepVar: (vk) => !include.contains(categoryOfVarKey(vk)),
           onMerged: (stats) => mergeCounts = mergeCountsByCategory(stats),
+          noSubscriptions: noSubscriptions,
         );
         droppedKeys.addAll(dropped);
         if (dropped.isNotEmpty) {

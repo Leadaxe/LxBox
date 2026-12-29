@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
+import 'package:lxbox/services/usage_stats/usage_cpu.dart';
 import 'package:lxbox/services/usage_stats/usage_events.dart';
 import 'package:lxbox/services/usage_stats/usage_formats.dart';
 
@@ -74,6 +75,10 @@ void main() {
     expect(kt, contains('const val DIR = "$kUsageStatsDir"'));
     expect(kt, contains('const val LOG = "$kUsageJournalFile"'));
     expect(kt, contains('const val ALIVE = "$kUsageAliveFile"'));
+    expect(
+        File('android/app/src/main/kotlin/com/leadaxe/lxbox/vpn/UsageCpu.kt')
+            .readAsStringSync(),
+        contains('const val WINDOW_FILE = "$kUsageWindowCpuFile"'));
     expect(kt, contains('const val NEWBIE = "$kUsageNewbieFile"'));
     expect(kt, contains('const val FIRST_START = "$kUsageFirstStartFile"'));
     // Этап 2: события и последние значения — тот же каталог.

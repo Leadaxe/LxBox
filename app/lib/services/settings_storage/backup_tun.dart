@@ -42,6 +42,7 @@ Future<List<String>> _replaceRaw(
   bool Function(String key)? keepTopLevel,
   bool Function(String varKey)? keepVar,
   void Function(StorageMergeStats stats)? onMerged,
+  bool? noSubscriptions,
 }) async {
   // 781 — замена и слияние меняют входы конфига. Флаг до записи: при
   // снятом `_save()` выровнял бы mtime конфига, и после смерти процесса
@@ -61,6 +62,7 @@ Future<List<String>> _replaceRaw(
   // заменял ключ получателя.
   final current = await _load();
   final stats = mergeStorageDoc(current, filtered,
+      noSubscriptions: noSubscriptions,
       takeWhole: await _isFactoryRouting(current)
           ? kRoutingStorageKeys
           : const <String>{});
@@ -265,6 +267,7 @@ Future<({Map<String, dynamic> filtered, List<String> dropped})>
   }
   final clean = migration.doc;
   canonicalizeTunStackIn(clean); // 815 — прежние имена стека из файла
+  dropDuplicateDirectionsIn(clean); // копия, снятая в 2.27.4
   // 031F — чужое значение из файла не применяется: остаётся действующее или
   // умолчание, настройка уходит в список отброшенных.
   final refused = refuseForeignValues(clean, await _load(), template);

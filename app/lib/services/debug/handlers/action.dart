@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../../models/server_list.dart';
 import '../../subscription/auto_updater.dart';
 import '../../../models/custom_rule.dart';
+import '../../../models/preset_rule_set.dart';
 import '../../../models/tunnel_status.dart';
 import '../../app_log.dart';
 import '../../automation/handlers.dart' as automation;
@@ -19,6 +20,7 @@ import '../../../vpn/box_vpn_client.dart';
 import '../../../vpn/cc_channel.dart';
 import '../../rule_set_downloader.dart';
 import '../../settings_storage.dart';
+import '../../template_loader.dart';
 import '../../update_checker.dart';
 import '../../version_info.dart';
 import '../context.dart';
@@ -749,6 +751,7 @@ Future<DebugResponse> _downloadSrs(DebugRequest req, DebugContext ctx) async {
     }
   }
   if (rule == null) throw NotFound('rule: $id');
+  if (rule is CustomRulePreset) return _downloadPresetSrs(rule);
   final refs = rule.allRefs;
   if (refs.isEmpty) throw const Conflict('rule has no srsUrl');
   // ## 12 / §757 — все наборы дерева, кэш по ссылке (`<id>~<h8>`).
@@ -760,6 +763,35 @@ Future<DebugResponse> _downloadSrs(DebugRequest req, DebugContext ctx) async {
     paths.add(path);
   }
   return _ok('download-srs', {'rule_id': id, 'path': paths.first, 'paths': paths});
+}
+
+/// Наборы пресета из библиотеки: те же, что качает ☁ на экране Routing, —
+/// включённые гейтом. Вместе: шесть файлов по одному не уложились бы в срок
+/// запроса.
+Future<DebugResponse> _downloadPresetSrs(CustomRulePreset rule) async {
+  final preset = (await TemplateLoader.load())
+      .selectableRules
+      .where((p) => p.presetId == rule.presetId)
+      .firstOrNull;
+  if (preset == null) throw NotFound('preset: ${rule.presetId}');
+  final sets = remoteRuleSetsOfPreset(
+      preset, rule, await SettingsStorage.getAllVars());
+  if (sets.isEmpty) {
+    throw Conflict('preset "${rule.presetId}" has no rule sets to download');
+  }
+  final paths = await Future.wait([
+    for (final s in sets)
+      RuleSetDownloader.downloadForPreset(rule.presetId, s.tag, s.url),
+  ]);
+  final failed = [
+    for (final (i, s) in sets.indexed)
+      if (paths[i] == null) s.tag,
+  ];
+  if (failed.isNotEmpty) {
+    throw UpstreamError('srs download failed: ${failed.join(', ')}');
+  }
+  return _ok('download-srs',
+      {'rule_id': rule.id, 'path': paths.first, 'paths': paths});
 }
 
 Future<DebugResponse> _clearSrs(DebugRequest req, DebugContext ctx) async {

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+// ignore: depend_on_referenced_packages
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/tunnel_status.dart';
@@ -40,6 +42,32 @@ void main() {
 
   tearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
+  });
+
+  // Задача 372 — человек долго читает системный запрос разрешения VPN.
+  group('startVPN: срок ответа', () {
+    void run(int replyAfter, {int? consentUntil, required bool want}) {
+      fakeAsync((clock) {
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'isVpnConsentOpen') {
+            return clock.elapsed.inSeconds < (consentUntil ?? 0);
+          }
+          await Future<void>.delayed(Duration(seconds: replyAfter));
+          return true;
+        });
+        bool? got;
+        BoxVpnClient().startVPN().then((v) => got = v);
+        clock.elapse(const Duration(minutes: 10));
+        expect(got, want);
+      });
+    }
+
+    test('запрос открыт 100 с, ответ через 5 с после согласия — успех',
+        () => run(105, consentUntil: 100, want: true));
+    test('запроса нет, ответа нет 30 с — отказ',
+        () => run(40, want: false));
+    test('после согласия старт завис — отказ',
+        () => run(500, consentUntil: 100, want: false));
   });
 
   // §271 — memory limit: контракт wire-значений + нормализация ответов native.

@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 
 import '../../../config/consts.dart' show kDirectOutboundTag;
 import '../../../models/custom_rule.dart';
+import '../../../models/preset_rule_set.dart';
 import '../../../models/parser_config.dart'
     show SelectableRule, kUserRuleNumStart;
 import '../../../models/rule_tree.dart'
@@ -109,7 +110,10 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
   final body = req.jsonBodyAsMap();
   // `id` и `num` из body (например, из ответа GET) не применяются: id — всегда
   // новый UUID, место даёт ось порядка ниже, двигает правило `/rules/move`.
-  final rule = _ruleFromJsonStrict(body);
+  var rule = _ruleFromJsonStrict(body);
+  if (!body.containsKey('enabled') && await _presetNeedsFiles(rule)) {
+    rule = rule.withEnabled(false);
+  }
   final rules = await SettingsStorage.getCustomRules();
   // §398 — пресет в списке один (экран Routing схлопывает повторы и молча
   // теряет лишнюю копию); каталог в UI второй копии не даёт, API — тоже.
@@ -176,6 +180,20 @@ Future<DebugResponse> _update(
   final extras = await maybeRebuild(req, ctx);
   final serialized = await serializeCustomRule(updated);
   return JsonResponse({...serialized, ...extras});
+}
+
+/// Пресет со скачиваемыми наборами: из каталога на экране Routing он тоже
+/// добавляется выключенным — сначала файлы, потом включение.
+Future<bool> _presetNeedsFiles(CustomRule rule) async {
+  if (rule is! CustomRulePreset) return false;
+  final preset = (await TemplateLoader.load())
+      .selectableRules
+      .where((p) => p.presetId == rule.presetId)
+      .firstOrNull;
+  return preset != null &&
+      remoteRuleSetsOfPreset(
+              preset, rule, await SettingsStorage.getAllVars())
+          .isNotEmpty;
 }
 
 /// §266 — выключатель пресета или его DNS меняет и связанную настройку, как на

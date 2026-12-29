@@ -222,6 +222,20 @@ void main() {
       expect(m, contains('unknown field(s) domain_suffix;'));
     });
 
+    test('пресет со скачиваемыми наборами — выключен, если не сказано иное',
+        () async {
+      Future<Object?> enabled(String preset, [bool? asked]) async =>
+          (await call('POST', '/rules', {
+            'name': preset,
+            'kind': 'preset',
+            'preset_id': preset,
+            'enabled': ?asked,
+          }))['enabled'];
+      expect(await enabled('cn-direct'), isFalse);
+      expect(await enabled('ru-inside', true), isTrue);
+      expect(await enabled('private-ip'), isTrue, reason: 'качать нечего');
+    });
+
     test('поле другого вида → 400', () async {
       expect(
           await refused('POST', '/rules', {
