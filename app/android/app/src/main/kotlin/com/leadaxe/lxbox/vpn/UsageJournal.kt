@@ -21,9 +21,9 @@ import java.util.TimeZone
 ///   (Wi-Fi, мобильная, прочая, нет сети; этап 2, записи 950/951): пишется
 ///   после старта и при смене вида, только пока сессия открыта. Только вид —
 ///   ни имени сети, ни адресов.
-/// Файл `alive` — одна строка `a <wall_ms> <elapsed_ms>`, переписывается раз в
-/// минуту, пока туннель поднят: процесс, убитый без `Stopped`, теряет не
-/// больше минуты. `elapsed_ms` — `SystemClock.elapsedRealtime()`: длительность
+/// Файл `alive` — строка `a <wall_ms> <elapsed_ms>` и под ней процессорное
+/// время службы по суткам ([UsageCpu]), переписывается раз в минуту, пока
+/// туннель поднят: процесс, убитый без `Stopped`, теряет не больше минуты. `elapsed_ms` — `SystemClock.elapsedRealtime()`: длительность
 /// берётся по нему, поэтому перевод часов не даёт отрицательного периода.
 ///
 /// Каталог — `noBackupFilesDir`: системный бэкап и перенос на другое
@@ -60,7 +60,7 @@ object UsageJournal {
         lines.add("$net $wall $el")
         val kept = trim(lines, wall, WINDOW_DAYS, TimeZone.getDefault())
         log.writeText(kept.joinToString("\n", postfix = "\n"))
-        alive.writeText("a $wall $el\n")
+        writeAlive(ctx, alive, wall, el, up = true)
         lastNet = net
         if (dangling != null) countDangling(ctx, dangling, el)
         markFirstStart(ctx, log.parentFile!!, wall)
@@ -91,7 +91,7 @@ object UsageJournal {
         lines.add("e $wall $el")
         val kept = trim(lines, wall, WINDOW_DAYS, TimeZone.getDefault())
         log.writeText(kept.joinToString("\n", postfix = "\n"))
-        alive.writeText("a $wall $el\n")
+        writeAlive(ctx, alive, wall, el, up = false)
     }
 
     /// Раз в минуту, пока туннель поднят. С переходом через полночь журнал
@@ -99,7 +99,7 @@ object UsageJournal {
     @Synchronized
     fun onAlive(ctx: Context) = write(ctx) { log, alive, wall, el ->
         val prev = readAlive(alive)
-        alive.writeText("a $wall $el\n")
+        writeAlive(ctx, alive, wall, el, up = true)
         val tz = TimeZone.getDefault()
         if (prev == null || cutoff(prev.wall, 0, tz) != cutoff(wall, 0, tz)) {
             rewriteTrimmed(log, wall)
@@ -117,6 +117,14 @@ object UsageJournal {
         if (a != null && a.wall < cutoff(wall, WINDOW_DAYS, TimeZone.getDefault())) {
             alive.delete()
         }
+    }
+
+    /// Отметка «жив» и под ней процессорное время службы — одной записью.
+    private fun writeAlive(ctx: Context, alive: File, wall: Long, el: Long, up: Boolean) {
+        val cpu = runCatching { UsageCpu.service(ctx, alive, up, WINDOW_DAYS) }
+            .onFailure { Log.w(TAG, "service cpu time not read: ${it.message}") }
+            .getOrDefault(emptyList())
+        alive.writeText((listOf("a $wall $el") + cpu).joinToString("\n", postfix = "\n"))
     }
 
     private fun rewriteTrimmed(log: File, wall: Long) {
@@ -172,7 +180,7 @@ object UsageJournal {
         if (f.exists()) f.readLines().filter { it.isNotBlank() } else emptyList()
 
     private fun readAlive(f: File): Mark? =
-        if (f.exists()) parse(f.readText().trim()) else null
+        f.takeIf { it.exists() }?.readLines()?.firstOrNull()?.let(::parse)
 
     data class Mark(val kind: Char, val wall: Long, val elapsed: Long) {
         val opens get() = kind == 's' || kind == 'c'

@@ -8,6 +8,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
+  per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
+  погашенном экране, с открытым приложением и всего за сутки.)
+
 ### Fixed
 
 - **Rule sets that did not download for lack of a network are downloaded when it comes back,** without
