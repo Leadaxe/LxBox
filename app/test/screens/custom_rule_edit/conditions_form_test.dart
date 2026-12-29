@@ -99,6 +99,19 @@ final _domainRule = CustomRuleTree.flat(
 );
 
 void main() {
+  testWidgets('набор, вписанный в тело по имени, виден в форме и в списке',
+      (tester) async {
+    final rule = CustomRuleTree(
+      name: 'By list',
+      root: const RuleLeaf(ruleSet: ['ru-direct:ru-services']),
+      outbound: 'direct-out',
+    );
+    expect(rule.summary(), 'rule_set: ru-direct:ru-services');
+    await _open(tester, rule);
+    expect(find.text('rule_set: ru-direct:ru-services'), findsOneWidget);
+    expect(find.text('No conditions yet.'), findsNothing);
+  });
+
   testWidgets('+ Condition: условие появляется рамкой и уходит из меню',
       (tester) async {
     final host = await _open(tester, _domainRule);

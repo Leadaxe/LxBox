@@ -262,8 +262,10 @@ class DnsRuleAspectsTile extends StatelessWidget {
             ),
           ),
           if (ipOnly)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(16, 2, 12, 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 2, 12, 0),
+              // Не const: текст меняется вместе с языком.
+              // ignore: prefer_const_constructors
               child: DnsIpOnlyNote(inRouting: true),
             ),
           if (serverRow != null)

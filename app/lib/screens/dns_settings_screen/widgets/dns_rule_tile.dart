@@ -147,7 +147,9 @@ class DnsRuleTile extends StatelessWidget {
                   "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.",
                   ruleSet))
             else if (ipOnly)
-              const DnsIpOnlyNote(),
+              // Не const: текст меняется вместе с языком.
+              // ignore: prefer_const_constructors
+              DnsIpOnlyNote(),
           ],
         ),
         // Badge над action-кнопками. У kind:inline — edit/delete; у

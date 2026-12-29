@@ -42,7 +42,12 @@ class ServiceNotification(private val service: Service) {
                         L10n.str(ctx, R.string.notification_channel_description)
                     setShowBadge(false)
                 }
-                BoxApplication.notificationManager.createNotificationChannel(channel)
+                val nm = BoxApplication.notificationManager
+                nm.createNotificationChannel(channel)
+                // До 2.27.6 канал заводился на каждый узел Tailscale — лишние убрать.
+                nm.notificationChannels.map { it.id }
+                    .filter { it.startsWith("tailscale-authentication/") }
+                    .forEach(nm::deleteNotificationChannel)
             }
         }
 

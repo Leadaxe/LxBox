@@ -36,6 +36,10 @@
 
 ### Fixed
 
+- **A routing rule whose only condition is a rule set named in its body shows it** in the list and in the form.
+  Before, it said “No conditions yet”, though the rule worked. (RU: Правило маршрутизации, у которого
+  единственное условие — набор, вписанный в тело по имени, показывает его в списке и в форме. Раньше было
+  написано «Условий пока нет», хотя правило работало.)
 - **Hysteria 2 links with a certificate fingerprint (`pinSHA256`) connect.** The app read it as the hash of the
   key, which never matched. (RU: Ссылки Hysteria 2 с отпечатком сертификата (`pinSHA256`) подключаются.
   Приложение читало его как хеш ключа, и он никогда не совпадал.)
