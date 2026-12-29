@@ -837,15 +837,25 @@ class CustomRuleTree extends CustomRule {
     final root = this.root;
     if (root is RuleLeaf) {
       if (root.refs.isNotEmpty) return _refsSummary(root.refs);
-      return _conditionsSummary([root]);
+      return [_ruleSetSummary([root]), _conditionsSummary([root])]
+          .where((p) => p.isNotEmpty)
+          .join(' · ');
     }
     // §757 — правило с группами: сводка по всем простым узлам дерева.
     final leaves = [for (final (_, l) in ruleTreeLeaves(root)) l];
     final refs = ruleTreeRefs(root);
     return [
       if (refs.isNotEmpty) _refsSummary(refs),
+      _ruleSetSummary(leaves),
       _conditionsSummary(leaves),
     ].where((p) => p.isNotEmpty).join(' · ');
+  }
+
+  /// Вписанные в тело имена наборов: своего поля в форме у них нет, а правило
+  /// без них выглядело бы пустым. Ключ sing-box, не переводится.
+  static String _ruleSetSummary(List<RuleLeaf> leaves) {
+    final tags = {for (final l in leaves) ...l.ruleSet};
+    return tags.isEmpty ? '' : 'rule_set: ${tags.join(', ')}';
   }
 
   static String _refsSummary(List<String> refs) {

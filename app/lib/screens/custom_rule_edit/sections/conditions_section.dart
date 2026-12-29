@@ -55,7 +55,10 @@ class ConditionsSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              getLocalText.s("No conditions yet."),
+              stack.ruleSet.isEmpty
+                  ? getLocalText.s("No conditions yet.")
+                  // l10n-exempt: ключ sing-box и имена наборов
+                  : 'rule_set: ${stack.ruleSet.join(', ')}',
               style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
