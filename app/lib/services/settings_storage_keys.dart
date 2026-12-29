@@ -25,6 +25,10 @@ const String kUrltestModeMigratedKey = 'urltest_mode_migrated';
 /// теги наборов собственных правил (контракт 1.1.182, TASKS_LXBOX §185).
 const String kRuleSetTagsMigratedKey = 'rule_set_tags_migrated';
 
+/// Маркер разовой замены коротких имён серверов и наборов пресета полными
+/// (`services/dns/preset_full_names.dart`).
+const String kPresetNamesFullKey = 'preset_names_full';
+
 /// Фича 033 (задача 782 W3) — маркер разового удаления узлов автовыбора
 /// папок в режиме «все узлы» (решение владельца 01.12.2026).
 const String kFolderAllAutoNodesRemovedKey = 'folder_all_auto_nodes_removed';

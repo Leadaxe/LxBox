@@ -1154,6 +1154,11 @@ GET    /settings/dns_options/rules/{key}       One DNS rule. The key comes from 
                                                  A name or a preset ref works too if only one rule has it, else 409.
                                                  Rules with the same content: r-…-1of2, r-…-2of2
 POST   /settings/dns_options/rules             Add one, FIRST or after "after":"<key>" (rules are checked from the top): {"kind":"user","name","body":{"domain_suffix":[".corp"],"server":"<tag>"}}
+                                                 A server or rule set of a preset has its full name in a
+                                                 rule, "<preset_id>:<tag>" (ru-direct:yandex_doh). A short name
+                                                 of one preset becomes full (see the reply), an unknown one or
+                                                 one of several presets → 400. A server that is off is accepted,
+                                                 the reply has "note"
 PATCH  /settings/dns_options/rules/{key}       Change one, only the fields sent: {name, enabled, body (by key)}
 DELETE /settings/dns_options/rules/{key}       Remove one
 POST   /settings/dns_options/rules/move        {"rule":"<key>","after":"<key>"|null}. Rules of presets move as one group

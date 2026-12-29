@@ -26,6 +26,7 @@ import 'services/oom_reports.dart';
 import 'services/stderr_reader.dart';
 import 'services/subscription/subscription_identity.dart';
 import 'services/debug/bootstrap.dart' as debug_bootstrap;
+import 'services/dns/preset_full_names.dart';
 import 'widgets/home_return_observer.dart';
 import 'services/nudges/nudge_nav.dart' show kAiChatRouteName;
 import 'services/settings_storage.dart';
@@ -193,6 +194,9 @@ void main() async {
     // §757 — one-shot: рукописные ссылки rule_set на прежние теги наборов
     // правил → теги контракта 1.1.182. ПОСЛЕ seed пресетов и ДО первого билда.
     await SettingsStorage.migrateRuleSetTagRefsIfNeeded(directionsTemplate);
+    // One-shot: короткие имена серверов и наборов пресета → полные. ДО
+    // первого билда: сборка коротких не понимает.
+    await migratePresetNames();
     // 782 — one-shot: узлы автовыбора папок «все узлы» удаляются (решение
     // владельца 01.12.2026). ДО первого билда.
     await SettingsStorage.migrateFolderAllAutoNodesIfNeeded();

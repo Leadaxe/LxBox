@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../models/custom_rule.dart';
 import '../models/parser_config.dart';
 import '../services/builder/preset_expand.dart' show PresetNode;
+import '../services/dns/preset_full_names.dart';
 import '../services/settings_storage.dart';
 import '../widgets/ui_helpers.dart';
 import '../services/url_launcher.dart' as ul;
@@ -565,5 +566,8 @@ Future<CustomRuleEditResult?> openCustomRuleEditor(
     ),
   );
   if (result == null) return null;
-  return CustomRuleEditResult._internal(result);
+  final saved = result.saved;
+  return CustomRuleEditResult._internal(saved == null
+      ? result
+      : _CustomRuleEditResult.saved(await withFullPresetNames(saved)));
 }

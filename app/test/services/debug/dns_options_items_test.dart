@@ -272,8 +272,24 @@ void main() {
       expect((await lines('rules')).skip(3), was.skip(1));
       await refused<BadRequest>(
           'POST', '/rules', _rule('x', 'nope'), ['no DNS server "nope"']);
-      await refused<BadRequest>('POST', '/rules', _rule('x', 'cloudflare_dot'),
-          ['is off', 'PATCH /settings/dns_options/servers/cloudflare_dot']);
+      await refused<BadRequest>('POST', '/rules', {
+        'kind': 'user',
+        'name': 'x',
+        'body': {'rule_set': 'nope', 'server': 'mine'},
+      }, ['no rule set "nope"']);
+      // Выключенный сервер годится, но об этом сказано.
+      final off = await call('POST', '/rules', _rule('x', 'cloudflare_dot'));
+      expect(off['note'], contains('"cloudflare_dot" is off'));
+      // Короткое имя сервера и набора пресета — полное в ответе и хранилище.
+      final short = await call('POST', '/rules', {
+        'kind': 'user',
+        'name': 'short',
+        'body': {'rule_set': ['geoip-ru'], 'server': 'yandex_doh'},
+      });
+      expect((short['record'] as Map)['body'], {
+        'rule_set': ['ru-direct:geoip-ru'],
+        'server': 'ru-direct:yandex_doh',
+      });
       await refused<BadRequest>(
           'POST', '/rules', {'kind': 'preset', 'ref': 'ru-direct'}, ['by itself']);
     });

@@ -29,6 +29,11 @@
 
 ### Fixed
 
+- **A copy of the settings from the launcher: rules that name the DNS servers or rule sets of its Russian
+  preset work.** The two apps call this preset differently, so such rules did nothing after the transfer; the
+  preset itself comes turned on too. (RU: Копия настроек из лаунчера: правила, где названы DNS-серверы и
+  наборы его российского пресета, работают. Приложения зовут этот пресет по-разному, поэтому после переноса
+  такие правила не действовали; сам пресет тоже приезжает включённым.)
 - **AI chat and Debug API: the number of servers in the settings includes subscriptions that are turned off,**
   also after a restart or a rollback, when their servers are not loaded yet. Before, the number dropped, as
   if servers were lost. (RU: AI-чат и Debug API: число серверов в настройках учитывает выключенные подписки и
@@ -80,6 +85,18 @@
   “Required field empty server address is missing”; the same for the port, the password, the user ID
   and the WireGuard keys. (RU: Причина, по которой сервер не прочитан, названа понятно: «Не указан
   адрес сервера»; так же — порт, пароль, ID пользователя и ключи WireGuard.)
+- **DNS tab: a rule that does not work because its DNS server or rule set is off or missing says so.** (RU: Вкладка
+  DNS: у правила, которое не работает, потому что его DNS-сервер или набор выключен или отсутствует, это
+  написано.)
+- **DNS rules keep the full names of the servers and rule sets of a preset, such as
+  `ru-direct:yandex_doh`.** A short name (`yandex_doh`) becomes full when you save the rule; a rule with a
+  name that does not exist is not saved, and the reason is shown. Old rules are changed once by themselves,
+  so a rule that did not work because of a short name can start to work. The example in a new rule now
+  works: `example.com` through the server of DNS Final. (RU: В DNS-правилах хранятся полные имена серверов
+  и наборов пресета, например `ru-direct:yandex_doh`. Короткое имя (`yandex_doh`) при сохранении правила
+  становится полным; правило с именем, которого нет, не сохраняется, и причина названа. Старые правила
+  переписываются один раз сами, поэтому правило, которое не работало из-за короткого имени, может
+  заработать. Пример в новом правиле теперь рабочий: `example.com` через сервер из DNS Final.)
 - **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
   «Направление» в фокусе нет полос по бокам.)
 

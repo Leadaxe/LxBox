@@ -29,6 +29,21 @@
   "This list has only IP addresses; they do not suit DNS.": {
     "value": "此列表只有 IP 地址，不适用于 DNS。"
   },
+  "Several presets have \"%1$s\"; write the full name: %2$s": {
+    "value": "多个预设都有“%1$s”，请写完整名称：%2$s"
+  },
+  "There is no DNS server \"%s\"": {
+    "value": "没有 DNS 服务器“%s”"
+  },
+  "There is no rule set \"%s\"": {
+    "value": "没有规则集“%s”"
+  },
+  "DNS server \"%s\" is off or missing, so the rule does not work.": {
+    "value": "DNS 服务器“%s”已关闭或不存在，因此该规则不起作用。"
+  },
+  "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.": {
+    "value": "规则集“%s”已关闭、未下载或不存在，因此该规则不起作用。"
+  },
   "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
     "value": "此列表只有 IP 地址，不适用于 DNS。请将其添加到路由规则。"
   },

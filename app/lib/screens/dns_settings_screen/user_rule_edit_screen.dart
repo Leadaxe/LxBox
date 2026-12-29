@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../models/dns_ref.dart';
+import '../../services/dns/preset_full_names.dart';
 import '../../services/error_format.dart';
 import '../../services/l10n/locale_controller.dart';
 import '../../widgets/ui_helpers.dart';
@@ -18,9 +19,17 @@ import '../../widgets/lx_code_editor.dart';
 /// собранное правило (Save) или null (выход без сохранения); insert/replace
 /// решает caller.
 class UserRuleEditScreen extends StatefulWidget {
-  const UserRuleEditScreen({super.key, required this.existing});
+  const UserRuleEditScreen(
+      {super.key, required this.existing, this.names, this.dnsFinal = ''});
 
   final DnsRuleInline? existing;
+
+  /// Имена серверов и наборов: короткое при сохранении становится полным, а с
+  /// неизвестным правило не сохраняется.
+  final PresetFullNames? names;
+
+  /// Сервер из DNS Final — он стоит в заготовке нового правила.
+  final String dnsFinal;
 
   @override
   State<UserRuleEditScreen> createState() => _UserRuleEditScreenState();
@@ -39,9 +48,11 @@ class _UserRuleEditScreenState extends State<UserRuleEditScreen> {
     super.initState();
     final body = widget.existing?.rule;
     _initialName = widget.existing?.name ?? '';
-    _initialBody = body != null
-        ? const JsonEncoder.withIndent('  ').convert(body)
-        : '{\n  "rule_set": "geoip-ru",\n  "server": "yandex_doh"\n}';
+    _initialBody = _text(body ??
+        {
+          'domain_suffix': ['example.com'],
+          'server': widget.dnsFinal,
+        });
     _nameCtrl = TextEditingController(text: _initialName)
       ..addListener(_onChanged);
     _bodyCtrl = TextEditingController(text: _initialBody)
@@ -66,6 +77,21 @@ class _UserRuleEditScreenState extends State<UserRuleEditScreen> {
   bool get _dirty =>
       _nameCtrl.text != _initialName || _bodyCtrl.text != _initialBody;
 
+  static String _text(Map<String, dynamic> body) =>
+      const JsonEncoder.withIndent('  ').convert(body);
+
+  static String _unclearText(UnclearName n) {
+    if (n.variants.isNotEmpty) {
+      return getLocalText.s(
+          "Several presets have \"%1\$s\"; write the full name: %2\$s",
+          n.name,
+          n.variants.join(', '));
+    }
+    return n.isServer
+        ? getLocalText.s("There is no DNS server \"%s\"", n.name)
+        : getLocalText.s("There is no rule set \"%s\"", n.name);
+  }
+
   void _snack(String text) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(text)));
@@ -86,6 +112,13 @@ class _UserRuleEditScreenState extends State<UserRuleEditScreen> {
       parsed = obj;
     } catch (e) {
       _snack(getLocalText.s("Invalid JSON: %s", formatUserError(e).render()));
+      return;
+    }
+    final was = _text(parsed);
+    final unclear = widget.names?.complete(parsed).firstOrNull;
+    if (_text(parsed) != was) _bodyCtrl.text = _text(parsed);
+    if (unclear != null) {
+      _snack(_unclearText(unclear));
       return;
     }
     Navigator.pop(
@@ -186,9 +219,13 @@ class _UserRuleEditScreenState extends State<UserRuleEditScreen> {
 Future<DnsRuleInline?> openUserRuleEditor(
   BuildContext context, {
   DnsRuleInline? existing,
+  PresetFullNames? names,
+  String dnsFinal = '',
 }) {
   return Navigator.push<DnsRuleInline>(
     context,
-    MaterialPageRoute(builder: (_) => UserRuleEditScreen(existing: existing)),
+    MaterialPageRoute(
+        builder: (_) => UserRuleEditScreen(
+            existing: existing, names: names, dnsFinal: dnsFinal)),
   );
 }

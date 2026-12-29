@@ -12,6 +12,7 @@ import '../../../models/rule_tree.dart'
 import '../../contract/rule_conditions.dart';
 import '../../builder/post_steps.dart' show presetDnsEnableVar;
 import '../../builder/rule_order.dart';
+import '../../dns/preset_full_names.dart';
 import '../../listed_values.dart';
 import '../../preset_on_change.dart';
 import '../../rule_set_files.dart';
@@ -124,6 +125,7 @@ Future<DebugResponse> _create(DebugRequest req, DebugContext ctx) async {
         'one rule per preset; PATCH the existing one');
   }
   await _checkPresetVars(rule);
+  rule = (await PresetFullNames.load()).completeRule(rule);
   // §370 — тот же путь, что UI (`_addCustomRule`): пресет садится на свой
   // шаблонный `num`, пользовательское правило — в конец занятой части зоны.
   rule.orderNum ??= rule.kind == CustomRuleKind.preset
@@ -159,7 +161,8 @@ Future<DebugResponse> _update(
         !_besideBody.contains(k) &&
         const DeepCollectionEquality().equals(shown[k], v));
   }
-  final updated = _patchRule(current, body);
+  final updated =
+      (await PresetFullNames.load()).completeRule(_patchRule(current, body));
   // Правило, негодное ещё до запроса, остаётся правимым: его можно
   // переименовать и выключить.
   final problem = _ruleProblem(updated);

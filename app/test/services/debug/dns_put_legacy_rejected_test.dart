@@ -178,10 +178,10 @@ void main() {
           'enabled': false,
           'body': {
             'domain_suffix': ['.corp'],
-            'server': 'my-doh',
+            'server': 'keep',
           },
         },
-        {'kind': 'srs', 'name': 'geo', 'id': 'ds_geo', 'body': {'server': 'x'}},
+        {'kind': 'srs', 'name': 'geo', 'id': 'ds_geo', 'body': {'server': 'keep'}},
         {'kind': 'preset', 'ref': 'ru-direct', 'enabled': true},
         {'kind': 'template', 'name': 'Default', 'enabled': true},
       ];

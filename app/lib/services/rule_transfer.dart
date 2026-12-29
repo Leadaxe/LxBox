@@ -8,6 +8,8 @@ import '../models/parser_config.dart';
 import '../models/record_codec.dart';
 import 'builder/rule_order.dart' show nextUserRuleNum;
 import 'copy_names.dart' show nextCopyLabel;
+import 'dns/preset_full_names.dart';
+import 'json_clone.dart' show deepCloneJson;
 import 'parser/uri_utils.dart' show newUuidV4;
 import 'storage_migration/legacy_form_v0.dart'
     show readLegacyCustomRule, readLegacyDnsRule, readLegacyDnsServer;
@@ -316,6 +318,7 @@ SanitizedImportRule sanitizeImportedRule(
   required WizardTemplate template,
   Set<String> existingNames = const {},
   int format = kRulesExportFormatVersion,
+  PresetFullNames? names,
 }) {
   if (rawEntry is! Map<String, dynamic>) {
     return const SanitizedImportRule(
@@ -345,7 +348,8 @@ SanitizedImportRule sanitizeImportedRule(
   }
 
   final warnings = <ImportRuleWarning>[];
-  var rule = parsed;
+  // Короткие имена серверов и наборов пресета файл приносит от прежних версий.
+  var rule = names?.completeRule(parsed) ?? parsed;
 
   // Занятое видимое имя — не пропуск, а следующее свободное имя копии
   // (решение владельца 21.12.2026: «X или X #NN => X #NN+1»).
@@ -429,6 +433,7 @@ List<SanitizedImportRule> sanitizeImportedRules(
   required WizardTemplate template,
   required Set<String> takenNames,
   int format = kRulesExportFormatVersion,
+  PresetFullNames? names,
 }) {
   final items = <SanitizedImportRule>[];
   for (final entry in rawRules) {
@@ -439,6 +444,7 @@ List<SanitizedImportRule> sanitizeImportedRules(
       template: template,
       existingNames: takenNames,
       format: format,
+      names: names,
     );
     if (item.importable) takenNames.add(item.rule!.name);
     items.add(item);
@@ -583,15 +589,18 @@ SanitizedImportDnsItem<DnsRuleRef> sanitizeImportedDnsRule(
   required List<DnsRuleRef> existingRules,
   required WizardTemplate template,
   int format = kRulesExportFormatVersion,
+  PresetFullNames? names,
 }) {
   if (raw is! Map) {
     return const SanitizedImportDnsItem(
         label: '', skipReason: ImportDnsSkipReason.unsupportedEntry);
   }
   final map = raw.cast<String, dynamic>();
-  final ref = format == kRulesFormatLegacy
+  final parsed = format == kRulesFormatLegacy
       ? readLegacyDnsRule(map)
       : dnsRuleFromRecord(map).value;
+  final ref =
+      parsed == null || names == null ? parsed : _withFullNames(parsed, names);
   if (ref == null) {
     return SanitizedImportDnsItem(
       label: (map['name'] ?? map['presetId'] ?? map['ref'])?.toString() ?? '',
@@ -668,3 +677,9 @@ CustomRule _withResolve(CustomRule rule, RuleResolve resolve) =>
       CustomRuleTree() => rule.copyWith(resolve: resolve),
       _ => rule,
     };
+
+DnsRuleRef _withFullNames(DnsRuleRef rule, PresetFullNames names) {
+  final record = deepCloneJson(dnsRuleToRecord(rule)) as Map<String, dynamic>;
+  names.completeDnsRecord(record);
+  return dnsRuleFromRecord(record).value ?? rule;
+}

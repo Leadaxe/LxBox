@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/backup_service.dart';
+import 'package:lxbox/services/dns/preset_full_names.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 
@@ -1164,6 +1165,7 @@ void main() {
       // маркера получает перезапись ссылок на теги наборов и маркер.
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(
           await TemplateLoader.load());
+      await migratePresetNames(always: true);
       // 782 — тот же шаг `applyImport`: маркер узлов «все узлы» ставится.
       await SettingsStorage.markFolderAllAutoNodesMigrated();
       final whole = await SettingsStorage.exportRaw();

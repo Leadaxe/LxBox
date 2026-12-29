@@ -1129,17 +1129,6 @@ Future<BuildResult?> _buildConfig({
   // снимается с предупреждением (иначе ядро не стартует или туннель мёртв).
   emitWarnings.addAll(healTunRouteExclude(config));
 
-  // §103 C7 — миграция ссылок на теги пресетов. ДО деградаций ниже: они
-  // снимают битую ссылку, а мы её чиним, и порядок наоборот означал бы, что
-  // настройка пользователя теряется вместо переезда на новый тег.
-  final healedPrefixes = healPresetTagPrefix(config);
-  if (healedPrefixes.isNotEmpty) {
-    final shown = healedPrefixes.take(5).map((h) => '${h.from} → ${h.to}');
-    emitWarnings.add(
-        'Preset tags migrated to namespaced form (${healedPrefixes.length}): '
-        '${shown.join(', ')}${healedPrefixes.length > 5 ? ', …' : ''}');
-  }
-
   // §247 — деградация битых `server`-ссылок у resolve-правил (симметрично
   // detour-heal выше): ядро валит каждое сматчившееся соединение лениво
   // («DNS server not found»), а не на старте — validator этого не видит.
