@@ -41,6 +41,12 @@
   refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
   AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
   Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **Servers from full Xray configs in the current form are read** — VLESS, VMess, Trojan, Shadowsocks,
+  SOCKS and HTTP with the address right in `settings`, as new Xray and v2rayN write them. Before, a
+  subscription of such configs gave no servers: "empty server address". (RU: Серверы из полных
+  конфигов Xray в нынешнем виде читаются — VLESS, VMess, Trojan, Shadowsocks, SOCKS и HTTP, где адрес
+  записан прямо в `settings`, как пишут новый Xray и v2rayN. Раньше из такой подписки серверы не
+  добавлялись: «empty server address».)
 - **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
   «Направление» в фокусе нет полос по бокам.)
 
