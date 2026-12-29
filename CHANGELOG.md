@@ -19,6 +19,13 @@
 - **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
   per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
   погашенном экране, с открытым приложением и всего за сутки.)
+- **On a new install the Ru internet segment preset is on only in Russia, and China internet segment only in
+  China.** Elsewhere both are off. The country is the **Usage region** in the settings. Nothing changes for
+  an app already installed. (RU: При первой установке пресет Ru internet segment включён только в России, а
+  China internet segment — только в Китае, в других странах оба выключены. Страна берётся из настройки
+  «Usage region». У тех, у кого приложение уже стоит, ничего не меняется.)
+- **Usage statistics: the app's region** from the same setting, a separate line in “See what is sent”. (RU:
+  Статистика использования: регион приложения из той же настройки, отдельной строкой в «See what is sent».)
 
 ### Fixed
 

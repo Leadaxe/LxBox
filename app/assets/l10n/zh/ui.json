@@ -5967,8 +5967,8 @@
   "The core rejected them, so they were turned off to apply the new settings: %s": {
     "value": "内核未接受它们，已将其关闭以便应用新设置：%s"
   },
-  "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
-    "value": "你使用本应用所在的国家。决定区域相关的默认值：目前是 WARP SNI 池，之后会用于路由规则预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
+  "The country you use the app in. It chooses the WARP SNI names and, on a new install, turns on the Ru or China internet segment preset. Auto = country of the mobile network, then of the device locale.": {
+    "value": "你使用本应用所在的国家。用于选择 WARP 的 SNI 名称，并在首次安装时启用 Ru 或 China internet segment 预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
   },
   "The current workspace cannot be deleted": {
     "value": "当前工作区无法删除"

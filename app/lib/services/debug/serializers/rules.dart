@@ -3,6 +3,7 @@ import '../../../models/rule_tree.dart' show ruleTreeBodyToJson;
 import '../../builder/rule_order.dart' show isRuleSortable;
 import '../../rule_set_downloader.dart';
 import '../../template_loader.dart';
+import '../../usage_region.dart';
 
 /// Serializer для `/state/rules` и `/rules/*` (§030 Custom rules, task 011).
 ///
@@ -141,7 +142,8 @@ Future<Map<String, Object?>> serializeCustomRule(CustomRule r) async {
           'preset': {
             'label': preset.label,
             'description': preset.description,
-            'default_enabled': preset.defaultEnabled,
+            'default_enabled':
+                preset.enabledByDefaultIn(await UsageRegion.effective()),
             // §264/§370 — locked + ось порядка (симметрия Debug API).
             'locked': preset.locked,
             'num': preset.num,

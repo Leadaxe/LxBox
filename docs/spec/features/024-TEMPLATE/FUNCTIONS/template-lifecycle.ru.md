@@ -54,7 +54,8 @@
 | DNS-сервер пресета: вкл/выкл | запись `dns.servers[]` `kind: preset` с `ref = <preset_id>:<tag>`, `enabled` | тело сервера |
 | Направление | `directions[]` — полная запись | только первый засев и шаблоны групп |
 
-**Чистая установка.** Пресеты с `ui.default: true` добавляются один раз
+**Чистая установка.** Пресеты с `ui.default: true` или с регионом приложения
+в `ui.default_regions` добавляются один раз
 (метка `presets_migrated`), дефолтные Направления из `default_directions` —
 один раз (`directions_migrated`), DNS Final/Resolver/Strategy начинают с
 `default_value` шаблона ([005-DNS · P8](../../005-DNS/FEATURE.ru.md#обещания)).

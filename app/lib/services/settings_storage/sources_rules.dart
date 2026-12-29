@@ -480,6 +480,9 @@ Future<void> _markDefaultsSeeded() async {
 /// маршрутов, а не только на экране: иначе Connect до первого открытия Routing
 /// собирал конфиг без дефолтных пресетов. Пресет, уже лежащий в правилах
 /// (импорт бэкапа, Debug API), не дублируется. `true` — список правил изменился.
+///
+/// Пресеты с `default_regions` (Ru, China) включаются по региону приложения на
+/// этот момент; позже ни смена региона, ни обновление их не трогают.
 Future<bool> _seedDefaultPresets(WizardTemplate? template) async {
   if (await _hasDefaultsSeeded()) return false;
   final WizardTemplate tpl;
@@ -490,6 +493,7 @@ Future<bool> _seedDefaultPresets(WizardTemplate? template) async {
         'template unavailable: $e');
     return false;
   }
+  final region = await UsageRegion.effective();
   final rules = _customRulesOf(await _load());
   final present = {
     for (final cr in rules)
@@ -497,7 +501,9 @@ Future<bool> _seedDefaultPresets(WizardTemplate? template) async {
   };
   var added = false;
   for (final sr in tpl.selectableRules) {
-    if (!sr.defaultEnabled || present.contains(sr.presetId)) continue;
+    if (!sr.enabledByDefaultIn(region) || present.contains(sr.presetId)) {
+      continue;
+    }
     rules.add(selectableRuleToCustom(sr, tpl));
     added = true;
   }

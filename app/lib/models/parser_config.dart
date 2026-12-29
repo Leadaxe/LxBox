@@ -733,6 +733,7 @@ class SelectableRule {
     required this.presetId,
     this.description = '',
     this.defaultEnabled = false,
+    this.defaultRegions = const [],
     this.locked = false,
     this.num = kDefaultRuleNum,
     this.isSortable = true,
@@ -752,6 +753,15 @@ class SelectableRule {
   final PresetNodeLoop? nodeLoop;
   final String description;
   final bool defaultEnabled;
+
+  /// Регионы приложения (`ru`, `cn`), в которых пресет включён при первой
+  /// установке, хотя [defaultEnabled] выключен (`ui.default_regions`).
+  final List<String> defaultRegions;
+
+  /// Включён ли пресет при первой установке в регионе [region]
+  /// (`UsageRegion.effective()`; `''` — региона нет).
+  bool enabledByDefaultIn(String region) =>
+      defaultEnabled || defaultRegions.contains(region);
 
   /// §264 — locked: пресет нельзя выключить/удалить/подвинуть (свич disabled,
   /// нет delete, drag off). Продуктовый инвариант (как `vpn-1` §125).
@@ -865,6 +875,10 @@ class SelectableRule {
       label: ui['label'] as String? ?? '',
       description: ui['description'] as String? ?? '',
       defaultEnabled: ui['default'] as bool? ?? false,
+      defaultRegions: [
+        for (final r in (ui['default_regions'] as List?) ?? const [])
+          if (r is String) r.toLowerCase(),
+      ],
       locked: ui['locked'] as bool? ?? false,
       num: ui['num'] as int? ?? kDefaultRuleNum,
       isSortable: ui['isSortable'] as bool? ?? true,

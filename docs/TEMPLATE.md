@@ -817,6 +817,7 @@ Each element is a bundle the user enables or disables on the Routing screen. On 
     "label":       "<UI display>",      //   The flat label/description/default at the
     "description": "<tooltip>",         //   top level are GONE; the fallback in
     "default":     <bool>?,             //   SelectableRule.fromJson is REMOVED — only
+    "default_regions": ["ru"]?,         //   on in a fresh install in these regions
     "locked":      <bool>?,             //   ui is read.
     "num":         <int>?,              //   §370 — the ordering axis, see below.
     "isSortable":  <bool>?              //
@@ -844,6 +845,7 @@ removed from the template and the fallback in `SelectableRule.fromJson` is gone 
 | `label` | string | UI display. |
 | `description` | string | The tooltip. |
 | `default` | bool? | When true, the preset is on in a fresh install. |
+| `default_regions` | string[]? | Two-letter lowercase country codes. In a fresh install the preset is also on when `UsageRegion.effective()` is in the list. Read once, at the first seed: a later region change, an update or a restore does not apply it. |
 | `locked` | bool? | §264 — the preset **cannot be turned off** (the switch is disabled) and **cannot be deleted**. |
 | `num` | int? | §370 — the position on the **sparse rule ordering axis**. |
 | `isSortable` | bool? | §370 — whether the rule can be dragged. `false` pins the position. |
@@ -859,7 +861,7 @@ the base sniff/hijack-dns/resolve rules.
 | `traffic-processing` | true | true | 0 | ✓ (sniff_enabled, sniff_timeout §264 enum 100ms/300ms/500ms/1s/3s, hijack_dns_enabled §264 bool with a WARNING tooltip, `{"ref":"resolve_enabled"}` §265 — refs the `internal` section, `resolve_strategy` — own enum, default «Not set», `#enable: [@resolve_enabled]`, `fast_fail_enabled` — bool, read by the builder, hidden in the form until the pinned core supports it, `move_enabled` — bool, off, lifts `isSortable:false`) | — | ✓ an array: `[sniff #if @sniff_enabled, hijack-dns, resolve (strategy only when set) #if @resolve_enabled]` | — | — |
 | `block-https` | false | — | 10 | — | — | — | ✓ (§755: `query_type [HTTPS, SVCB]` → `predefined NOERROR`) | — |
 | `block-ads` | false | — | — | — | ✓ (remote ads-all) | ✓ (action: reject) | — | — |
-| `ru-direct` | true | — | — | ✓ (outbound, dns_enable §257, dns_server, dns_ip, dns_dot_ip, dns_doh_ip §697 (IP или `off`; `off` снимает сервер `#enable` и член группы `#if`), dns_encrypted_via_outbound §684 (UDP — через `outbound` пресета, DoT/DoH — галочкой туда же), geoip_enabled, force_ipv4) | ✓ (inline `.ru` suffixes) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ an array: `[predefined-NOERROR ip_version:6 #if @force_ipv4, → @dns_server]` (§253) | ✓ (yandex_udp/doh/dot) |
+| `ru-direct` | false, `default_regions: [ru]` | — | — | ✓ (outbound, dns_enable §257, dns_server, dns_ip, dns_dot_ip, dns_doh_ip §697 (IP или `off`; `off` снимает сервер `#enable` и член группы `#if`), dns_encrypted_via_outbound §684 (UDP — через `outbound` пресета, DoT/DoH — галочкой туда же), geoip_enabled, force_ipv4) | ✓ (inline `.ru` suffixes) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ an array: `[predefined-NOERROR ip_version:6 #if @force_ipv4, → @dns_server]` (§253) | ✓ (yandex_udp/doh/dot) |
 | `fakeip` | false | — | — | ✓ (rule_enable §266 pseudo + on_change, dns_enable §257 + on_change, dns_server — **hidden**, inet4_range / inet6_range §690 — пулы, inet6_enabled — тумблер фейковых AAAA) | — | — | ✓ (`query_type: [A,AAAA]` → `@dns_server`) | ✓ (type `fakeip`, ranges `@inet4_range` / `@inet6_range`, defaults 198.18/15 + 2001:2::/48; `inet6_range` под map-spread `#if @inet6_enabled`) |
 | `ru-inside` | (false) | — | — | ✓ (outbound, force_ipv4) | ✓ (remote ru-inside) | ✓ an array: `[resolve ipv4_only #if @force_ipv4, @outbound]` (§246) | ✓ (`ip_version: 6` → `predefined NOERROR` #if @force_ipv4) | — |
 | `bittorrent` | true | — | — | ✓ (outbound) | — | ✓ (`protocol: bittorrent` → `@outbound`) | — | — |

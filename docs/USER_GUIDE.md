@@ -1171,9 +1171,11 @@ preset that needs a downloadable rule list (`.srs`) turned off and shows
 `Added "…" — tap ☁ to download, then enable`. Turn the rule on with its
 switch: the switch downloads the list and turns the rule on once it loads.
 
-A fresh install has eight presets in Rules, turned on: Traffic Processing, Ru
-internet segment, BitTorrent, Tunnel ingress, Tunnel routes, Tailscale
-networks, VoWiFi (carrier calling) and Unknown traffic. The app does not add a deleted preset back; you can return it
+A fresh install has seven presets in Rules, turned on: Traffic Processing,
+BitTorrent, Tunnel ingress, Tunnel routes, Tailscale networks, VoWiFi (carrier
+calling) and Unknown traffic. One more depends on the
+[Usage region](#general-controls-vpn-startup-and-update-checks): Ru internet segment in Russia, China internet
+segment in China. Changing the region later does not turn them on or off. The app does not add a deleted preset back; you can return it
 from the catalog.
 
 Catalog presets, in the order the tab shows them:
@@ -1182,8 +1184,8 @@ Catalog presets, in the order the tab shows them:
 |---|---|---|
 | Traffic Processing | Traffic pre-processing: detects the protocol and domain from the first packets, intercepts apps' DNS queries and resolves destinations so that IP rules match. | In Rules, on |
 | Block Ads | Rejects connections to ad domains by a downloadable 1 MB list; the list updates every 7 days. | No |
-| Ru internet segment | Sends Russian domain zones (`.ru`, `.su`, `.рф` and others), domains of Russian services, Russian IP ranges and Russian apps by package name direct. The Yandex DNS server group `dns_ru` resolves the domains. | In Rules, direct |
-| China internet segment | Sends Chinese sites, the Chinese servers of Microsoft, Apple and games, and Chinese IP ranges direct, by downloadable lists. A Chinese DNS server resolves these sites. | No |
+| Ru internet segment | Sends Russian domain zones (`.ru`, `.su`, `.рф` and others), domains of Russian services, Russian IP ranges and Russian apps by package name direct. The Yandex DNS server group `dns_ru` resolves the domains. | Region RU: in Rules, direct. Others: no |
+| China internet segment | Sends Chinese sites, the Chinese servers of Microsoft, Apple and games, and Chinese IP ranges direct, by downloadable lists. A Chinese DNS server resolves these sites. | Region CN: in Rules, direct. Others: no |
 | FakeIP | DNS answers at once with a substitute address from `198.18.0.0/15`, and the name resolves inside the tunnel. DNS answers arrive faster, and DNS queries do not reach the network ahead of the tunnel. Does not help against DPI. | No |
 | Russia-only services | Routes services available only from Russia by a downloadable list. Direct by default; from abroad, change the exit to a Russian direction. | No |
 | BitTorrent | Sends traffic detected as BitTorrent to the chosen exit. | In Rules, direct |
@@ -2399,7 +2401,7 @@ App Settings → General.
 
 | Option | What it does | Default |
 |---|---|---|
-| Usage region | The country where you use the app. Get WARP picks the SNI name by it: a new WARP server over MASQUE starts with a known site of your country. | Auto |
+| Usage region | The country where you use the app. Get WARP picks the SNI name by it: a new WARP server over MASQUE starts with a known site of your country. On a fresh install it also turns on Ru internet segment (RU) or China internet segment (CN). | Auto |
 | Auto-start on boot | Brings up the VPN after the phone boots. | off |
 | Auto-restart VPN on settings change | Applies every config change to the running tunnel by itself. | off |
 | Quick Settings tile | The Add button adds the L×Box tile to the notification shade. | — |
@@ -3147,7 +3149,7 @@ and run the test with the same Server and the same Streams: the rows line
 up next to each other.
 
 > ⚠️ The Hostkey (Moscow) and Selectel (RU) servers sit in the `.ru` zone.
-> With the Ru internet segment preset on, as it is by default, requests to
+> With the Ru internet segment preset on, requests to
 > them go direct, past the node, and after the test the screen shows
 > `Via: direct-out`. To measure a node, pick servers outside `.ru`.
 

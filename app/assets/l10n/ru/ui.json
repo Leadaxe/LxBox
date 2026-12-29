@@ -6258,8 +6258,8 @@
   "The core rejected them, so they were turned off to apply the new settings: %s": {
     "value": "Ядро их не приняло — они выключены, чтобы применить новые настройки: %s"
   },
-  "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
-    "value": "Страна, в которой вы пользуетесь приложением. Определяет региональные дефолты: сегодня SNI-пул WARP, дальше пресеты правил маршрутизации. Auto = страна мобильной сети, затем локали устройства."
+  "The country you use the app in. It chooses the WARP SNI names and, on a new install, turns on the Ru or China internet segment preset. Auto = country of the mobile network, then of the device locale.": {
+    "value": "Страна, в которой вы пользуетесь приложением. По ней выбираются имена SNI для WARP, а при первой установке включается пресет Ru или China internet segment. Auto = страна мобильной сети, затем локали устройства."
   },
   "The current workspace cannot be deleted": {
     "value": "Текущее рабочее пространство удалить нельзя"
