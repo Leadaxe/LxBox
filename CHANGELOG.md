@@ -29,6 +29,11 @@
 
 ### Fixed
 
+- **A copy of the settings from the launcher: rules that name the DNS servers or rule sets of its Russian
+  preset work.** The two apps call this preset differently, so such rules did nothing after the transfer; the
+  preset itself comes turned on too. (RU: Копия настроек из лаунчера: правила, где названы DNS-серверы и
+  наборы его российского пресета, работают. Приложения зовут этот пресет по-разному, поэтому после переноса
+  такие правила не действовали; сам пресет тоже приезжает включённым.)
 - **AI chat and Debug API: the number of servers in the settings includes subscriptions that are turned off,**
   also after a restart or a rollback, when their servers are not loaded yet. Before, the number dropped, as
   if servers were lost. (RU: AI-чат и Debug API: число серверов в настройках учитывает выключенные подписки и

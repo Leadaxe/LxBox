@@ -34,6 +34,7 @@ import 'dns/dns_backup.dart';
 import 'dns/preset_full_names.dart';
 import 'listed_values.dart';
 import 'lx_backup.dart';
+import 'lx_backup/preset_refs.dart';
 import 'record_vars.dart';
 import 'settings_storage.dart';
 import 'subscription/cached_node_tags.dart';
@@ -274,7 +275,7 @@ LxImportPlan planLxBackupImport(String raw, LxImportReceiver receiver) {
     ...receiverGroupTags,
   };
   final decoded = _refuseForeignFileValues(decodeLxBackup(
-    raw,
+    readPresetRefsAs(raw, receiver.selectableRules),
     takenTags: {
       ...receiver.receiverTargets,
       for (final d in receiver.directions) d.tag,
