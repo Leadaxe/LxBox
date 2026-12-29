@@ -667,8 +667,11 @@ LxDns? _dns10(
       ));
       continue;
     }
-    // Пресет, которого в шаблоне этой стороны нет, применить нечем.
+    // Пресет, которого в шаблоне этой стороны нет, применить нечем. Сервер
+    // пресета-пары (`read_as`), которого у нашего нет, остаётся как в файле.
     if (server is DnsServerPreset &&
+        !knownPresets.contains(
+            ContractRegistry.I.presetReadAs[server.presetId]?.ref) &&
         server.presetId.isNotEmpty &&
         knownPresets.isNotEmpty &&
         !knownPresets.contains(server.presetId)) {
