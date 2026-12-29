@@ -150,7 +150,8 @@ List<UsageDay> reduceUsageJournal({
   }
   final s = open;
   final g = seg;
-  final a = alive == null ? null : _Mark.parse(alive);
+  // Под отметкой — процессорное время службы (`usage_cpu.dart`).
+  final a = alive == null ? null : _Mark.parse(alive.split('\n').first);
   if (s != null &&
       g != null &&
       a != null &&

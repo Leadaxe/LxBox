@@ -48,6 +48,15 @@ here: they are read when the summary is built.
 - **VPN time by network kind**: the service journal also marks the kind of
   network under the tunnel when a session starts and when the kind changes —
   only the kind (Wi-Fi, mobile data, other, none), never a network name.
+- **Processor time**, per local day, as Android gives it for the app's own
+  processes, without a permission: the VPN service — in total and, apart, while
+  the tunnel is on and the screen is off; the window — in total and, apart,
+  while it is on the screen. No timer and no wake-up of its own: the service
+  writes it with its once-a-minute "alive" mark, the window when it is hidden.
+  A killed process loses the open segment, processor time and hours alike (the
+  service — at most a minute awake). The first day of counting is partial and
+  is not sent. Less than 2 hours with the screen off, or less than 5 minutes
+  with the app open — that entry is not sent.
 - **Latest values** (server pick: Auto or by hand; share of servers that did
   not answer the last check) are kept as the latest value, not summed.
 - **Sent once** (where the first server came from, days from install to the

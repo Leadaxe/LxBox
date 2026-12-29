@@ -13,6 +13,7 @@ import '../settings_storage.dart';
 import '../version_info.dart';
 import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
+import 'usage_cpu.dart';
 import 'usage_device.dart';
 import 'usage_dictionary.dart';
 import 'usage_events.dart';
@@ -137,6 +138,11 @@ Future<UsageStatsView> buildUsageStatsView(
       if (dictionary[e.key]?.type == UsageEntryType.rate) features[e.key] = e.value;
     }
     features.addAll(usageNetworkShares(days));
+    features.addAll(usageCpuFeatures(
+      service: await files.readText(kUsageAliveFile),
+      window: await files.readText(kUsageWindowCpuFile),
+      days: days,
+    ));
     final state = parseUsageState(await files.readText(kUsageStateFile) ?? '');
     features.addAll(usageStateFeatures(state));
     features.addAll(usageOnceFeatures(

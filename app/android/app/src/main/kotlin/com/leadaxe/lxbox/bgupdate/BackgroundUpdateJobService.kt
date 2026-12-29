@@ -102,6 +102,7 @@ class BackgroundUpdateJobService : JobService() {
         e?.destroy()
         BackgroundUpdate.passFinished()
         Log.i(TAG, "background pass finished")
+        com.leadaxe.lxbox.vpn.UsageCpu.window(this, open = null)
         p?.let { runCatching { jobFinished(it, reschedule) } }
         // Срок статистики, пришедший во время прохода задания к сроку, — после
         // его конца: перепостановка идущего задания остановила бы проход.
