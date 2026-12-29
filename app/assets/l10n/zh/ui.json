@@ -4174,6 +4174,9 @@
   "Partial: %1$d ok, %2$d failed for \"%3$s\"": {
     "value": "部分成功：%1$d 成功，%2$d 失败（「%3$s」）"
   },
+  "No password: anyone on this network can use the proxy": {
+    "value": "未设置密码：此网络中的任何人都可以使用该代理"
+  },
   "Password (optional)": {
     "value": "密码（可选）"
   },

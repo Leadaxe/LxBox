@@ -28,6 +28,8 @@ import '../services/settings_storage.dart'
 import '../services/subscription/subscription_identity.dart'
     show generateProxyPassword;
 import '../services/usage_stats/usage_sender.dart';
+import '../widgets/banner_palette.dart'
+    show BannerSeverity, bannerIconColor, hintTextColor;
 import 'lazy_persist_mixin.dart';
 import '../services/l10n/locale_controller.dart';
 
@@ -367,6 +369,36 @@ class _VpnModeTabState extends State<VpnModeTab>
     );
   }
 
+  /// Прокси открыт в сеть без пароля — предупреждение, не запрет; значок и
+  /// цвета общие с другими предупреждениями приложения.
+  Widget _buildNoPasswordWarning(TextTheme tt) {
+    return Padding(
+      key: const ValueKey('proxy_no_password_warning'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              size: 16,
+              color: bannerIconColor(context, BannerSeverity.warning),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              getLocalText.s(
+                  "No password: anyone on this network can use the proxy"),
+              style: tt.bodySmall?.copyWith(color: hintTextColor(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -539,6 +571,8 @@ class _VpnModeTabState extends State<VpnModeTab>
               ),
               onChanged: _applyPassword,
             ),
+            if (_cfg.isPublicListen && _cfg.proxyPassword.isEmpty)
+              _buildNoPasswordWarning(tt),
           ],
         ],
       ],

@@ -4450,6 +4450,9 @@
   "Partial: %1$d ok, %2$d failed for \"%3$s\"": {
     "value": "Частично: %1$d успешно, %2$d с ошибкой для «%3$s»"
   },
+  "No password: anyone on this network can use the proxy": {
+    "value": "Пароля нет: прокси может пользоваться любой в этой сети"
+  },
   "Password (optional)": {
     "value": "Пароль (необязательно)"
   },
