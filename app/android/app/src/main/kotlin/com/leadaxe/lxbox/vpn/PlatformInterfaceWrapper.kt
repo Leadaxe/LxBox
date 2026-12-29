@@ -256,7 +256,7 @@ interface PlatformInterfaceWrapper : PlatformInterface {
 
     override fun readSystemSSHHostKey(): String = ""
 
-    override fun tailscaleHostname(): String = ""
+    override fun deviceHostname(): String = ""
 
     override fun openShellSession(
         user: io.nekohasekai.libbox.PlatformUser,
