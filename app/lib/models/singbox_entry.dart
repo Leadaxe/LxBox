@@ -12,6 +12,10 @@ sealed class SingboxEntry {
   /// подставил (`ServerListBuild`).
   bool authored = false;
 
+  /// Запись узла из подписки (`NodeSpec.fromSubscription`): человек её не
+  /// заводил, и сборка вправе судить такое тело строже.
+  bool fromSubscription = false;
+
   /// Живой геттер, читает `map['tag']`. Если post-step переименует тэг —
   /// всё, что держит ссылку на entry (preset-группы в ctx), увидит новое имя.
   String get tag => (map['tag'] as String?) ?? '';
