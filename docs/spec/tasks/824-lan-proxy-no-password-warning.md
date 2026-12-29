@@ -1,4 +1,4 @@
-# 824 — A warning when the LAN proxy has no password
+# 824 — The mode screen says who can use the local proxy ports
 
 | Field | Value |
 |-------|-------|
@@ -25,6 +25,11 @@ listen address is not loopback and the password is empty, the password field has
 a line under it: an orange triangle and "No password: anyone on this network can
 use the proxy". The colours are the shared ones of the app's
 warnings (`bannerIconColor`, `hintTextColor`). Saving, the defaults and the built config do not change.
+
+**System HTTP proxy** (owner's decision of the same day). The port has no
+password: Android does not hand proxy credentials to apps. Both captions of the
+switch now end with a sentence saying that any app on the device can use the
+port, even one excluded from the VPN. The behaviour does not change.
 
 ## Risks and edge cases
 

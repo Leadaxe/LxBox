@@ -455,8 +455,8 @@ class _VpnModeTabState extends State<VpnModeTab>
             title: Text(getLocalText.s("System HTTP proxy")),
             subtitle: Text(
               _cfg.systemProxyEnabled
-                  ? getLocalText.s("Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC.")
-                  : getLocalText.s("Announce a local HTTP proxy to the VPN network (Android 10+)."),
+                  ? getLocalText.s("Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC. Any app on this device can use the proxy port, even one excluded from the VPN.")
+                  : getLocalText.s("Announce a local HTTP proxy to the VPN network (Android 10+). Any app on this device can use its port, even one excluded from the VPN."),
             ),
             secondary: const Icon(Icons.http),
             value: _cfg.systemProxyEnabled,
