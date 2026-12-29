@@ -2048,13 +2048,15 @@ URIs exceeding the maximum length (defined by `maxURILength`) are rejected with 
 
 ### Fingerprint of the server certificate
 
-`tls.certificate_sha256` (contract 1.1.291): SHA-256 of the whole certificate in base64, a list. It comes from
+`tls.certificate_sha256` (contract 1.1.292): SHA-256 of the whole certificate in base64, a list. It comes from
 `pinnedPeerCertSha256` of an Xray config, `pcs` of VLESS, VMess and Trojan links and `pinSHA256` of Hysteria 2
 links; there it is hex, colons are allowed. With a match the certificate is not checked against the trust store,
 so a server with its own certificate needs no `insecure`. A bad value is left out with `type_invalid`.
 
 - The core compares only the certificate of the server itself. Xray also takes the fingerprint of an authority
   from the chain: such a server does not connect.
+- `server_name` goes exactly as the subscription gives it: a Hysteria 2 server refuses a name that is not in its
+  certificate (`CRYPTO_ERROR 0x150`), and the fingerprint does not help there.
 - It does not go together with `certificate` and `certificate_path`: the fingerprints are left out.
 - The older `pinnedPeerCertificateChainSha256` is the hash of the whole chain. It is not carried over, the server
   gets the note `xray_cert_chain_pin_unsupported`.

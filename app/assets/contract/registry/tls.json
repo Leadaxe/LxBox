@@ -571,9 +571,10 @@
         ],
         "code": "tls_field_unsupported_naive",
         "min_core": "1.15.0-lx.1-rc.1",
+        "gate_drops_with": ["tls.insecure"],
         "desc_en": "Fingerprints of the server certificate: SHA-256 of the whole certificate, base64. With a matching fingerprint the certificate is not checked against the trust store.",
         "desc_ru": "Отпечатки сертификата сервера: SHA-256 всего сертификата, base64. Если отпечаток совпал, сертификат по списку доверенных не проверяется.",
-        "impl": "Контракт 1.1.291. Ядро 1.15 (option/tls.go OutboundTLSOptions.CertificateSHA256, []byte в base64, common/tls VerifyPinnedCertificate): сверяется SHA-256 DER ЛИСТОВОГО сертификата, совпадение с любым из списка принимается; insecure для этого не нужен. Отпечаток центра сертификации ядро не понимает (Xray понимает): такой сервер получит отказ. 32 байта — ровно 44 знака base64, это и судит item_pattern: hex, вписанный в тело как есть, не совпал бы никогда. Конфликт с certificate/certificate_path — отказ ядра, снимаются отпечатки, как у certificate_public_key_sha256. ГЕЙТ ВЕРСИИ: ядро 1.14 ключа не знает и отвергает весь конфиг, поэтому сборка снимает поле (min_core), в теле узла оно хранится всегда."
+        "impl": "Контракт 1.1.292. Ядро 1.15 (option/tls.go OutboundTLSOptions.CertificateSHA256, []byte в base64, common/tls VerifyPinnedCertificate): сверяется SHA-256 DER ЛИСТОВОГО сертификата, совпадение с любым из списка принимается; insecure для этого не нужен. Отпечаток центра сертификации ядро не понимает (Xray понимает): такой сервер получит отказ. 32 байта — ровно 44 знака base64, это и судит item_pattern: hex, вписанный в тело как есть, не совпал бы никогда. Конфликт с certificate/certificate_path — отказ ядра, снимаются отпечатки, как у certificate_public_key_sha256. ГЕЙТ ВЕРСИИ: ядро 1.14 ключа не знает и отвергает весь конфиг, поэтому сборка снимает поле (min_core), в теле узла оно хранится всегда."
       },
       "certificate_public_key_sha256": {
         "type": "string_array",
@@ -1371,7 +1372,7 @@
       }
     },
     "uri_pin": {
-      "note": "Контракт 1.1.291. Отпечаток сертификата в ссылках Xray: pcs = pinnedPeerCertSha256. Отдельным блоком, потому что у hysteria и hysteria2 то же значение зовётся pinSHA256.",
+      "note": "Контракт 1.1.292. Отпечаток сертификата в ссылках Xray: pcs = pinnedPeerCertSha256. Отдельным блоком, потому что у hysteria и hysteria2 то же значение зовётся pinSHA256.",
       "pcs": {
         "source": "query.pcs",
         "maps_to": "tls.certificate_sha256",
@@ -1609,7 +1610,7 @@
         "when": {
           "tls.enabled": true
         },
-        "impl": "Контракт 1.1.291. Xray (infra/conf/transport_security.go): hex через запятую, двоеточия снимаются, SHA-256 всего сертификата; то же хранит ядро 1.15 в tls.certificate_sha256, только в base64. Негодное значение остаётся как пришло и снимается правилом поля с кодом type_invalid. Прежний алиас с pinnedPeerCertificateChainSha256 был неверен: там хеш ЦЕПОЧКИ."
+        "impl": "Контракт 1.1.292. Xray (infra/conf/transport_security.go): hex через запятую, двоеточия снимаются, SHA-256 всего сертификата; то же хранит ядро 1.15 в tls.certificate_sha256, только в base64. Негодное значение остаётся как пришло и снимается правилом поля с кодом type_invalid. Прежний алиас с pinnedPeerCertificateChainSha256 был неверен: там хеш ЦЕПОЧКИ."
       },
       "pinnedPeerCertificateChainSha256": {
         "source": "json.streamSettings.tlsSettings.pinnedPeerCertificateChainSha256",

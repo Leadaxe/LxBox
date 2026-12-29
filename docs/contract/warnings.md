@@ -26,6 +26,7 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
 - [`awg_mtu_high`](#awg_mtu_high) · `warning` — AmneziaWG: MTU above 1360
 - [`awg_packet_line_invalid`](#awg_packet_line_invalid) · `warning` — AmneziaWG: packet {path} is not sent
 - [`awg_packet_line_removed`](#awg_packet_line_removed) · `warning` — AmneziaWG: packet {path} is not sent
+- [`cert_pin_core_unsupported`](#cert_pin_core_unsupported) · `warning` — TLS: this core does not check the certificate fingerprint
 - [`chain_cycle_through_direction`](#chain_cycle_through_direction) · `warning` — Chain {chain} excluded from {direction}
 - [`chain_detour_conflict`](#chain_detour_conflict) · `error` — Chain {chain}: {node} is already used by chain {other}
 - [`chain_detour_ring`](#chain_detour_ring) · `error` — Chain {chain}: {node} is on the entry and inside {group}
@@ -495,6 +496,23 @@ The `contract/registry/warnings.json` dictionary is shared with LxBox: both apps
   - [`i3`](protocols/wireguard.md#body-i3) — the core that runs the config cannot read a tag of the line → not written to the config
   - [`i4`](protocols/wireguard.md#body-i4) — the core that runs the config cannot read a tag of the line → not written to the config
   - [`i5`](protocols/wireguard.md#body-i5) — the core that runs the config cannot read a tag of the line → not written to the config
+
+<a id="cert_pin_core_unsupported"></a>
+### cert_pin_core_unsupported
+
+**severity:** `warning`
+
+**TLS: this core does not check the certificate fingerprint**
+
+- **What happened:** The server is given with a fingerprint of its certificate, and only core 1.15 can check it. With a certificate of a public authority the server works here too, with its own (self-signed) one it does not connect, even if the link allows any certificate: without the fingerprint nothing would check the server.
+- **Why it happens:** Core 1.14 does not know tls.certificate_sha256 and refuses a config with it, so the build leaves it out, and tls.insecure with it. The saved server does not change.
+- **What you can do:**
+  - If the server connects, there is nothing to do.
+  - If it does not, choose core 1.15 in the list of versions of the core, or another server.
+
+**Where it comes from:**
+
+- Node or subscription level: no field in the registry points at this code, so it is raised while the entry as a whole is being read.
 
 <a id="chain_cycle_through_direction"></a>
 ### chain_cycle_through_direction

@@ -124,7 +124,7 @@
         "maps_to": "tls.certificate_sha256",
         "desc_en": "SHA-256 fingerprint of the server certificate, hex.",
         "desc_ru": "Отпечаток сертификата сервера SHA-256, hex.",
-        "impl": "hex → tls.certificate_sha256, base64 → tls.certificate_public_key_sha256 (контракт 1.1.291)."
+        "impl": "hex → tls.certificate_sha256, base64 → tls.certificate_public_key_sha256 (контракт 1.1.292)."
       },
       "alpn": {
         "type": "string",
@@ -785,7 +785,7 @@
               "matches": "^\\s*(?:[0-9A-Fa-f]{2}:?){32}\\s*(?:,|$)"
             }
           },
-          "impl": "Контракт 1.1.291. У Hysteria pinSHA256 — SHA-256 ВСЕГО сертификата в hex, двоеточия допустимы (hysteria app/cmd/client.go: sha256.Sum256(rawCerts[0])). Прежде hex уезжал в certificate_public_key_sha256: 64 знака hex законны и как base64, хеш не совпадал никогда, и сервер не подключался."
+          "impl": "Контракт 1.1.292. У Hysteria pinSHA256 — SHA-256 ВСЕГО сертификата в hex, двоеточия допустимы (hysteria app/cmd/client.go: sha256.Sum256(rawCerts[0])). Прежде hex уезжал в certificate_public_key_sha256: 64 знака hex законны и как base64, хеш не совпадал никогда, и сервер не подключался."
         },
         "pinSHA256_public_key": {
           "source": "query.pinSHA256",
@@ -799,7 +799,7 @@
               "not_matches": "^\\s*(?:[0-9A-Fa-f]{2}:?){32}\\s*(?:,|$)"
             }
           },
-          "impl": "§103/D-078 — значение не в форме Hysteria (base64) читается хешем открытого ключа, как до 1.1.291. DELTAS D133-11 / delta480-1: список по запятой вместо одного элемента 'a,b'."
+          "impl": "§103/D-078 — значение не в форме Hysteria (base64) читается хешем открытого ключа, как до 1.1.292. DELTAS D133-11 / delta480-1: список по запятой вместо одного элемента 'a,b'."
         },
         "sni": {
           "source": [
@@ -954,7 +954,7 @@
         "network": {
           "source": "json.streamSettings.network",
           "maps_to": null,
-          "impl": "Контракт 1.1.291. Xray зовёт этот транспорт `hysteria`; вид узла уже известен по protocol, поле объявлено, чтобы не давать json_field_unknown каждому такому серверу."
+          "impl": "Контракт 1.1.292. Xray зовёт этот транспорт `hysteria`; вид узла уже известен по protocol, поле объявлено, чтобы не давать json_field_unknown каждому такому серверу."
         },
         "address": {
           "source": {

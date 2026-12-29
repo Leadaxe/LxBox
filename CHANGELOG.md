@@ -59,9 +59,9 @@
   `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)
 - **VLESS servers with Vision and `headerType=http` are no longer dropped** from a subscription, a link or an
   Xray config. Some panels write this setting although it does nothing with Vision, and the app left such
-  servers out. Without Vision they are still left out. (RU: Серверы VLESS с Vision и `headerType=http` больше
+  servers out. (RU: Серверы VLESS с Vision и `headerType=http` больше
   не выпадают из подписки, ссылки и конфига Xray. Некоторые панели пишут эту настройку, хотя с Vision она
-  ничего не делает, а приложение такие серверы отбрасывало. Без Vision они отбрасываются, как раньше.)
+  ничего не делает, а приложение такие серверы отбрасывало.)
 - **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
   (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
   answer is named by its address in the error. (RU: Проверка серверов при
