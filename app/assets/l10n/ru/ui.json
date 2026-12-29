@@ -29,6 +29,12 @@
   "This list has only IP addresses; they do not suit DNS.": {
     "value": "В этом списке только IP-адреса, для DNS они не подходят."
   },
+  "DNS server \"%s\" is off or missing, so the rule does not work.": {
+    "value": "DNS-сервер «%s» выключен или отсутствует, поэтому правило не работает."
+  },
+  "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.": {
+    "value": "Набор правил «%s» выключен, не скачан или отсутствует, поэтому правило не работает."
+  },
   "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
     "value": "В этом списке только IP-адреса, для DNS они не подходят. Добавьте его в правила маршрутизации."
   },

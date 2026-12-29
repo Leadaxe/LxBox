@@ -1038,6 +1038,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                 dragIndex: i,
                 entry: _rules[row],
                 ipOnly: DnsController.isIpOnly(_rules[row], _ruleSetContents),
+                missing: DnsController.missingFor(
+                    _rules[row], _ruleSets, _enabledServerTags.toSet()),
                 templateRulesByName: _templateRulesByName,
                 presetRulesByPresetId: _presetRulesByPresetId,
                 presetLabelByPresetId: _presetLabelByPresetId,

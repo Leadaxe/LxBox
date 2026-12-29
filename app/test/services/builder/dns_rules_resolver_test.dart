@@ -28,7 +28,7 @@ final dnsAll = <String, dynamic>{
   'servers': [
     for (final t in const [
       'bar', 'cf', 'cloudflare_doh', 'google_doh', 'local', 'p', 't1', 't',
-      'u', 'x', 'y', 'yandex_doh',
+      'u', 'x', 'y', 'yandex_doh', 'ru-direct:dns_ru',
     ])
       {
         'enabled': true,
@@ -557,6 +557,18 @@ void main() {
             {'owner': 'Gone', 'kind': 'dns.rules', 'reason': 'server'}
           ],
         ]);
+      });
+
+      test('короткое имя сервера пресета — живая ссылка', () async {
+        const rule = {'domain_suffix': ['a.example'], 'server': 'dns_ru'};
+        await SettingsStorage.saveDnsRulesList(
+            [const DnsRuleInline(name: 'Short', rule: rule)]);
+        final config = <String, dynamic>{};
+        await applyCustomDns(config, dnsAll);
+        expect((config['dns'] as Map)['rules'], [rule]);
+        healPresetTagPrefix(config);
+        expect((config['dns'] as Map)['rules'].single['server'],
+            'ru-direct:dns_ru');
       });
 
       test('srs со скачанным файлом, но без server — выпадает с кодом',

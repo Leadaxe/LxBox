@@ -199,8 +199,10 @@ Future<void> applyCustomDns(
       if (e is DnsRuleSrs &&
           e.enabled &&
           dnsSrsCachedPaths[e.id] != null &&
-          ((e.server ?? e.body?['server']) is String) &&
-          emittedServerTags.contains(e.server ?? e.body?['server']))
+          switch (e.server ?? e.body?['server']) {
+            final String s => liveTagOf(s, emittedServerTags) != null,
+            _ => false,
+          })
         e.name.isNotEmpty ? e.name : 'dns_srs_${e.id}',
   };
 
@@ -245,9 +247,11 @@ Future<void> applyCustomDns(
         // выключен, выпал): ядро отвечало бы «DNS server not found» на каждый
         // запрос. Правило выпадает с кодом. Serverless-действия (без `server`)
         // не проверяются; выпавшие по detour (§441) входят в
-        // [emittedServerTags] — их лечит [healDetourDroppedDnsRefs].
+        // [emittedServerTags] — их лечит [healDetourDroppedDnsRefs]. Локальный
+        // тег сервера пресета живой, как у наборов.
         final ruleServer = kept['server'];
-        if (ruleServer is String && !emittedServerTags.contains(ruleServer)) {
+        if (ruleServer is String &&
+            liveTagOf(ruleServer, emittedServerTags) == null) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -279,7 +283,7 @@ Future<void> applyCustomDns(
         final rule = legacyRule ?? body;
         // §604 — без `server` или со `server` на отсутствующий сервер правило
         // выпадает с кодом (раньше — молча).
-        if (server == null || !emittedServerTags.contains(server)) {
+        if (server == null || liveTagOf(server, emittedServerTags) == null) {
           reportFragmentDropped(
               name.isNotEmpty ? name : 'dns_options', 'dns.rules', 'server');
           continue;
@@ -368,18 +372,19 @@ Future<void> applyCustomDns(
 /// [healPresetTagPrefix] (§103 C7).
 Map<String, dynamic>? cleanDanglingDnsRuleSet(
     Map<String, dynamic> rule, Set<String> live) {
-  bool isLive(String ref) {
-    if (live.contains(ref)) return true;
-    var matches = 0;
-    for (final t in live) {
-      final sep = t.indexOf(':');
-      if (sep > 0 && t.substring(sep + 1) == ref) matches++;
-    }
-    return matches == 1;
-  }
-
   // §104 (контракт 1.1.107) — то же в под-правилах логического правила.
-  return cleanRuleSetRefsDeep(rule, isLive);
+  return cleanRuleSetRefsDeep(rule, (ref) => liveTagOf(ref, live) != null);
+}
+
+/// Тег из [live], на который указывает [ref]: он сам либо единственный
+/// `<preset_id>:<ref>`. `null` — такого нет или их несколько.
+String? liveTagOf(String ref, Set<String> live) {
+  if (live.contains(ref)) return ref;
+  final named = live.where((t) {
+    final sep = t.indexOf(':');
+    return sep > 0 && t.substring(sep + 1) == ref;
+  }).toList();
+  return named.length == 1 ? named.single : null;
 }
 
 /// §061 + §033: разрешает текущий список DNS-правил из storage.

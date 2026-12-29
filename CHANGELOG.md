@@ -17,6 +17,10 @@
   refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
   AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
   Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **DNS tab: a rule that does not work because its DNS server or rule set is off or missing says so.** A rule
+  that names a server of a preset by its short name works again. (RU: Вкладка DNS: у правила, которое не
+  работает, потому что его DNS-сервер или набор выключен или отсутствует, это написано. Правило, где
+  сервер пресета назван коротким именем, снова работает.)
 - **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
   «Направление» в фокусе нет полос по бокам.)
 

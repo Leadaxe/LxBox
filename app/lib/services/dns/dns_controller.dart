@@ -384,18 +384,26 @@ class DnsController {
         if (r is DnsRuleSrs)
           srsRuleSetKey(r): ?await RuleSetDownloader.cachedPath(r.id),
     };
-    return ruleSetContentsByTag([
+    final live = {for (final rs in ruleSets) if (rs['tag'] case final String t) t};
+    final asked = dnsRuleSetTags([
+      for (final r in rules)
+        if (r is DnsRuleInline) r.rule,
+      for (final m in mirrors) m.body,
+    ]);
+    // Локальный тег набора пресета (`geoip-ru`) — тот же набор.
+    final byRef = {for (final t in asked) t: liveTagOf(t, live) ?? t};
+    final found = await ruleSetContentsByTag([
       ...ruleSets,
       for (final e in srs.entries)
         {'type': 'local', 'tag': e.key, 'path': e.value},
     ], {
       ...srs.keys,
-      ...dnsRuleSetTags([
-        for (final r in rules)
-          if (r is DnsRuleInline) r.rule,
-        for (final m in mirrors) m.body,
-      ]),
+      ...byRef.values,
     });
+    return {
+      ...found,
+      for (final e in byRef.entries) e.key: ?found[e.value],
+    };
   }
 
   /// 692 — DNS-правило [entry] не попадёт в конфиг: в нём одни IP-адреса.
@@ -406,6 +414,32 @@ class DnsController {
           withoutDnsIpMatch({'rule_set': srsRuleSetKey(entry)}, sets) == null,
         _ => false,
       };
+
+  /// Чего не хватает DNS-правилу [entry], чтобы попасть в конфиг: сервера или
+  /// набора. `null` — всего хватает. [servers] — включённые серверы вкладки.
+  static ({String? server, String? ruleSet})? missingFor(DnsRuleRef entry,
+      List<Map<String, dynamic>> ruleSets, Set<String> servers) {
+    final (rule, server) = switch (entry) {
+      DnsRuleInline(:final rule) => (rule, rule['server']),
+      DnsRuleSrs(:final server, :final body) => (null, server ?? body?['server']),
+      _ => (null, null),
+    };
+    if (server is String && liveTagOf(server, servers) == null) {
+      return (server: server, ruleSet: null);
+    }
+    if (rule == null) return null;
+    final live = {
+      for (final rs in ruleSets)
+        // `<srs>` — файл набора не скачан.
+        if (rs['tag'] case final String t when rs['path'] != '<srs>') t,
+    };
+    if (cleanDanglingDnsRuleSet(rule, live) != null) return null;
+    return (
+      server: null,
+      ruleSet: dnsRuleSetTags([rule])
+          .firstWhere((t) => liveTagOf(t, live) == null),
+    );
+  }
 
   /// §300 D3 — staged-запись DNS-секции (servers/rules/dns-vars). custom_rules
   /// НЕ входит — это §295 (device-required). Всегда `flush: false` — дисковый
