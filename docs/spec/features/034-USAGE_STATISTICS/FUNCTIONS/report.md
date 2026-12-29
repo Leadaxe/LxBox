@@ -111,7 +111,7 @@ update check.
 
 ```json
 {"p":"m","id":"7f3c9a52-…","v":"2.27.0","ch":"github","sdk":35,"lang":"ru",
- "sys_lang":"ru","region":"RU","inst":"2026-09",
+ "sys_lang":"ru","region":"RU","app_region":"RU","inst":"2026-09",
  "from":"2026-12-10","to":"2026-12-12","days":3,"active_days":2,"act":"101",
  "on_share":0.6,"starts_per_day":2.3,
  "f":{"1":1,"10":1,"401":1,"950":0.6,"954":0,"955":5,"1100":0.3}}
@@ -128,6 +128,7 @@ update check.
 | `lang` | interface language | — |
 | `sys_lang` | language set in the phone settings: the first system language, not the app's own; 2–3 lowercase Latin letters (`ru`, `fil`); absent when the phone gives none or it does not fit the format | language only, no script or variant |
 | `region` | region set in the phone settings, from the same system language: 2 uppercase Latin letters (`RU`, `DE`) or 3 digits (`419`); absent when the language has no region or it does not fit the format | — |
+| `app_region` | the region the app goes by: the Usage region setting; on Auto, the country of the mobile network, then of the SIM, then of the phone locale; 2 uppercase Latin letters; absent when there is none or the setting is "Not set" | country only |
 | `inst` | date of the first install, from the system's install time: `YYYY-MM-DD` while fewer than 30 days have passed to the last day of the report, then `YYYY-MM` | day in the first 30 days, then month |
 | `from`, `to` | first and last local calendar day of the period | date, no time, no zone |
 | `days` | days in the period | — |

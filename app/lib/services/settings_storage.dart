@@ -47,6 +47,7 @@ import 'automation/automation_sync.dart' show pushDirectionAutoTags;
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
 import 'tun_stack.dart';
+import 'usage_region.dart';
 import 'warp/masque_account.dart';
 import 'warp/warp_account.dart';
 

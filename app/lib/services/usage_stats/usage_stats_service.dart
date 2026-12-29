@@ -10,6 +10,7 @@ import '../debug/debug_registry.dart';
 import '../install_source.dart';
 import '../l10n/locale_controller.dart';
 import '../settings_storage.dart';
+import '../usage_region.dart';
 import '../version_info.dart';
 import '../workspaces/workspace_store.dart';
 import 'usage_counters.dart';
@@ -170,6 +171,7 @@ Future<UsageStatsView> buildUsageStatsView(
       lang: LocaleController.I.effectiveTag,
       sysLang: phone.lang,
       region: phone.region,
+      appRegion: usageAppRegion(await UsageRegion.effective()),
       installed: installed,
       asOf: at,
     ),

@@ -50,8 +50,8 @@ Usage statistics
   counts.
 - **Privacy policy** opens the policy section about statistics.
 - **See what is sent** opens a screen with the summary that would be sent now:
-  first the phone language and region (**Phone language**, **Phone region**,
-  each only when the summary has it), then the decoding by the dictionary
+  first the phone language and region and the app's region (**Phone language**,
+  **Phone region**, **Usage region**, each only when the summary has it), then the decoding by the dictionary
   (`Auto groups, Fastest: 1`), below it the exact JSON. Available with the first switch off too: it shows what the
   first summary would carry, built from the last 2 days; nothing is sent.
   Before the first whole day it shows the registration — the header and `f`

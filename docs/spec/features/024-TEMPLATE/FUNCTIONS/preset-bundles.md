@@ -101,7 +101,8 @@ namespaced tags `<preset_id>:<tag>`.
   rule" is on. Turning off Packet sniffing
   disables matching by protocol (and by domain without FakeIP); turning off Hijack
   DNS disables FakeIP and all DNS rules — a warning in the hint.
-- Seeding on a clean install: presets with `default: true`, once. A preset
+- Seeding on a clean install: presets with `default: true` or with the app's
+  region in `default_regions`, once. A preset
   that became default later (Tailscale networks) is added to existing
   users once — [template lifecycle](template-lifecycle.md).
 - Copies of the same preset collapse at load — the last one stays.

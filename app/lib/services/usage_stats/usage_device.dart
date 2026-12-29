@@ -63,6 +63,12 @@ Map<int, num> usageDeviceFeatures(Map<String, Object?>? facts) {
   );
 }
 
+/// Регион приложения [effective] (`ru`, `''` — нет) для поля `app_region`.
+String? usageAppRegion(String effective) {
+  final v = effective.toUpperCase();
+  return RegExp(r'^[A-Z]{2}$').hasMatch(v) ? v : null;
+}
+
 final kUsageSysLangFormat = RegExp(r'^[a-z]{2,3}$');
 final kUsageRegionFormat = RegExp(r'^([A-Z]{2}|[0-9]{3})$');
 

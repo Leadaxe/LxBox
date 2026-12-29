@@ -53,7 +53,8 @@ lines "default preset X added once"; import counters of dropped keys.
 | A preset DNS server: on/off | `dns.servers[]` record `kind: preset` with `ref = <preset_id>:<tag>`, `enabled` | the server body |
 | A Direction | `directions[]` — a full record | only the first seed and the group templates |
 
-**A clean install.** Presets with `ui.default: true` are added once (the
+**A clean install.** Presets with `ui.default: true` or with the app's region
+in `ui.default_regions` are added once (the
 marker `presets_migrated`), the default Directions from `default_directions`
 once (`directions_migrated`), DNS Final/Resolver/Strategy start at the
 template's `default_value` ([005-DNS · P8](../../005-DNS/FEATURE.md#promises)).

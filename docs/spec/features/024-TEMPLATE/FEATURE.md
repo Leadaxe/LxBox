@@ -110,7 +110,9 @@ Principles the feature protects:
   a rule without registry condition fields drops out with a code". **Mutation:** a rule
   without conditions matches all traffic.
 - **P10. A default preset is seeded once.** On a clean install the presets with
-  `default: true` are added once; a preset that became default in a later
+  `default: true` are added once, and those whose `default_regions` hold the
+  app's region (Ru internet segment — RU, China internet segment — CN); neither
+  a later region change nor an update applies the regions again; a preset that became default in a later
   template is added once to a user with saved state and is not brought back
   after the user deletes it. **Witness:** unit tests "defaults seeded earlier:
   the preset is added once", "the preset is already there — no duplicate",
@@ -343,7 +345,7 @@ declaring its own; the value lives in the global:
 | Knob | Values | Default |
 |---|---|---|
 | Variable value (per section, on VPN Settings / Routing / DNS) | by the declaration: `bool`, `int` (0..65535, bounded ones — their bounds), `text`, `text_list`, `secret`, `enum` with `options`, `outbound`, `dns_servers` | `default_value` |
-| Preset: on/off, variables, target | catalog `selectable_rules`; a variable per declaration; the target — `direct`, a Direction, `block`, Reject | `ui.default`, `default_value`, the template's target |
+| Preset: on/off, variables, target | catalog `selectable_rules`; a variable per declaration; the target — `direct`, a Direction, `block`, Reject | `ui.default`, `ui.default_regions`, `default_value`, the template's target |
 | Template DNS server: on/off, variables | catalog `dns_options.servers`; `outbound`, IP from the list | the catalog's `enabled`, `default_value` |
 | Language | the overlay for the app language | English (the template itself) |
 

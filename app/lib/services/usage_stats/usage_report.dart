@@ -17,6 +17,7 @@ class UsageReportContext {
     required this.lang,
     this.sysLang,
     this.region,
+    this.appRegion,
     this.installed,
     this.asOf,
   });
@@ -33,6 +34,10 @@ class UsageReportContext {
 
   /// Регион из настроек телефона (`RU`, `419`); `null` — поля нет.
   final String? region;
+
+  /// Регион, по которому решило приложение (`UsageRegion.effective()`): `RU`;
+  /// `null` — поля нет.
+  final String? appRegion;
 
   /// Время первой установки; в отчёт — день, пока с установки меньше 30
   /// дней, дальше только месяц.
@@ -128,6 +133,7 @@ Map<String, Object?> buildUsageReport({
     'lang': context.lang,
     'sys_lang': ?context.sysLang,
     'region': ?context.region,
+    'app_region': ?context.appRegion,
     if (inst != null)
       'inst': usageInstallMark(
           inst, days.isNotEmpty ? days.last.day : context.asOf),

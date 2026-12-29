@@ -7,6 +7,7 @@ import 'package:lxbox/models/custom_rule.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/settings_storage_keys.dart';
+import 'package:lxbox/services/usage_region.dart';
 
 /// §578/§656 — разовый шаг: поздние дефолтные пресеты `tailscale` и
 /// `tunnel-ingress` у пользователя с уже сохранённым состоянием.
@@ -20,8 +21,12 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async => tmp.path);
     SettingsStorage.resetCacheForTesting();
+    UsageRegion.resetForTest();
+    UsageRegion.detectorOverride = () async => '';
   });
   tearDown(() async {
+    UsageRegion.resetForTest();
+    UsageRegion.detectorOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
     try {
@@ -153,6 +158,62 @@ void main() {
       expect(bt, hasLength(1));
       expect(bt.single.enabled, isFalse);
       expect(rules, hasLength(defaults.length));
+    });
+  });
+
+  group('Ru и China по региону', () {
+    const regional = {'ru-direct', 'cn-direct'};
+
+    Future<Set<String>> seededIn(String cc) async {
+      UsageRegion.resetForTest();
+      UsageRegion.detectorOverride = () async => cc;
+      await SettingsStorage.seedDefaultPresets(template);
+      return (await presetIds()).toSet().intersection(regional);
+    }
+
+    for (final (cc, on) in [
+      ('ru', {'ru-direct'}),
+      ('CN', {'cn-direct'}),
+      ('de', <String>{}),
+      ('', <String>{}),
+    ]) {
+      test('первая установка, регион "$cc": $on', () async {
+        expect(await seededIn(cc), on);
+        for (final r in await SettingsStorage.getCustomRules()) {
+          expect(r.enabled, isTrue);
+        }
+      });
+    }
+
+    test('настройка региона важнее сети; «без региона» — ни одного', () async {
+      await SettingsStorage.setRegion('cn');
+      expect(await seededIn('ru'), {'cn-direct'});
+    });
+
+    test('«без региона» — ни одного', () async {
+      await SettingsStorage.setRegion(SettingsStorage.regionNone);
+      expect(await seededIn('ru'), isEmpty);
+    });
+
+    test('смена региона после установки ничего не добавляет и не убирает',
+        () async {
+      expect(await seededIn('ru'), {'ru-direct'});
+      await SettingsStorage.setRegion('cn');
+      expect(await seededIn('cn'), {'ru-direct'});
+      expect(await SettingsStorage.seedLateDefaultPresets(template), isFalse);
+      expect((await presetIds()).toSet().intersection(regional), {'ru-direct'});
+    });
+
+    test('обновление поверх прежней версии: правила как были', () async {
+      for (final enabled in [true, false]) {
+        SettingsStorage.resetCacheForTesting();
+        writeDoc({'presets_migrated': true});
+        await SettingsStorage.saveCustomRules([
+          CustomRulePreset(name: 'Ru', presetId: 'ru-direct', enabled: enabled),
+        ]);
+        expect(await seededIn('cn'), {'ru-direct'});
+        expect((await SettingsStorage.getCustomRules()).single.enabled, enabled);
+      }
     });
   });
 }

@@ -75,6 +75,7 @@ class _UsageStatsScreenState extends State<UsageStatsScreen> {
         for (final (label, value) in [
           (getLocalText.s("Phone language"), view.report['sys_lang']),
           (getLocalText.s("Phone region"), view.report['region']),
+          (getLocalText.s("Usage region"), view.report['app_region']),
         ])
           if (value is String)
             Padding(
