@@ -32,7 +32,11 @@ String registryTitle(
 }) {
   final text = ContractRegistry.I.textFor(code);
   if (text == null) return code;
-  final raw = lang == RegistryLang.ru ? text.titleRu : text.titleEn;
+  final own = text.titlesByField[
+      params['field']?.replaceAll(RegExp(r'\[\d+\]'), '[]')];
+  final raw = lang == RegistryLang.ru
+      ? own?.ru ?? text.titleRu
+      : own?.en ?? text.titleEn;
   if (raw.isEmpty) return code;
   return _substitute(raw, path: path, value: value, params: params);
 }

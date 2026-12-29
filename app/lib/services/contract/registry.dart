@@ -629,6 +629,7 @@ final class WarningText {
     required this.textEn,
     required this.textRu,
     required this.params,
+    this.titlesByField = const {},
     this.causeEn,
     this.causeRu,
     this.fixEn = const [],
@@ -642,6 +643,10 @@ final class WarningText {
 
   final String titleEn;
   final String titleRu;
+
+  /// Заголовок по значению `params.field` (контракт 1.1.284): путь поля, у
+  /// элемента списка без номера (`peers[].public_key`).
+  final Map<String, ({String en, String ru})> titlesByField;
   final String textEn;
   final String textRu;
 
@@ -857,6 +862,12 @@ final class ContractRegistry {
         severity: w['severity'] as String? ?? 'warning',
         titleEn: w['title_en'] as String? ?? '',
         titleRu: w['title_ru'] as String? ?? '',
+        titlesByField: {
+          for (final MapEntry(:key, :value)
+              in ((w['titles_by_field'] as Map?) ?? const {}).entries)
+            if (value case {'en': final String en, 'ru': final String ru})
+              '$key': (en: en, ru: ru),
+        },
         textEn: w['text_en'] as String? ?? '',
         textRu: w['text_ru'] as String? ?? '',
         // §467 — контракт 1.1.1: причина строкой, способ исправления списком
