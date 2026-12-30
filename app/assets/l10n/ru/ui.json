@@ -4889,6 +4889,9 @@
   "Request rejected (%d)": {
     "value": "Запрос отклонён (%d)"
   },
+  "The server's response is too large (over 10 MB)": {
+    "value": "Ответ сервера слишком большой (больше 10 МБ)"
+  },
   "Request timed out — server slow or unreachable": {
     "value": "Тайм-аут запроса — сервер медленный или недоступен"
   },

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
+import 'limited_get.dart';
 import 'subscription/user_agent.dart';
 
 /// Исход попытки скачивания (§366). До §366 метод возвращал `String?`, где
@@ -275,10 +276,14 @@ class RuleSetDownloader {
           headers['If-None-Match'] = etag;
         }
 
-        final resp = await (client != null
-                ? client.get(Uri.parse(url), headers: headers)
-                : http.get(Uri.parse(url), headers: headers))
-            .timeout(_timeout);
+        final c = client ?? http.Client();
+        final http.Response resp;
+        try {
+          resp = await limitedGet(c, Uri.parse(url), headers: headers)
+              .timeout(_timeout);
+        } finally {
+          if (client == null) c.close();
+        }
 
         if (resp.statusCode == 304) {
           return await finish(DownloadOutcome.notModified);
@@ -313,6 +318,8 @@ class RuleSetDownloader {
             etag: resp.headers['etag']);
         _changes.add(id);
         return done;
+      } on ResponseTooLargeException catch (e) {
+        return await finish(DownloadOutcome.failed, error: '$e');
       } catch (e) {
         if (attempt < backoffs.length) {
           await Future<void>.delayed(backoffs[attempt]);

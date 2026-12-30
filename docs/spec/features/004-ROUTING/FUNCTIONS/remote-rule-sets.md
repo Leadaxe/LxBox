@@ -45,7 +45,8 @@ per set and one route rule with the list of tags.
 ## Rules and invariants
 
 - **Download:** up to 3 attempts with pauses of 1 s and 3 s, retry only on
-  transient failures (network, timeout, 5xx, empty body); 4xx — immediate rejection.
+  transient failures (network, timeout, 5xx, empty body); 4xx and a response over 10 MB after decompression —
+  immediate rejection.
   The write is atomic: the file is replaced only as a whole.
 - **A failure does not delete the file:** a stale working list is better than a disabled
   rule; 304 is a success, the file is not rewritten, freshness is extended, the config is not

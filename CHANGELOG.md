@@ -40,6 +40,9 @@
 
 ### Fixed
 
+- **A subscription or a rule set larger than 10 MB is not downloaded:** the app shows why, and the previous
+  servers and the previous file of the rule set stay. (RU: Подписка или набор правил больше 10 МБ не
+  скачиваются: приложение пишет причину, прежние серверы и прежний файл набора остаются.)
 - **Servers from a subscription no longer bring settings that only your own server may have:** the built-in
   SSH server and the folders of Tailscale, the device check programs of OpenConnect; a subscription no longer
   brings a ready chain. Your own servers are not changed. A Tailscale node that came from a subscription with
