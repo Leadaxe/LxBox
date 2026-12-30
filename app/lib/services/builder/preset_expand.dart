@@ -314,7 +314,7 @@ PresetFragments expandPreset(
     return PresetFragments(warnings: [resolvedVars.error!]);
   }
   final parts = <PresetFragments>[
-    for (final node in _loopMatches(loop, nodes, resolvedVars.vars))
+    for (final node in _loopMatches(loop, nodes, resolvedVars.vars, hops: true))
       _expandPresetBody(rule, preset,
           srsPaths: srsPaths,
           globalVars: globalVars,
@@ -382,8 +382,9 @@ VarResolver _loopResolver(PresetNode node, Map<String, dynamic> varsMap) {
 Iterable<PresetNode> _loopMatches(
   PresetNodeLoop loop,
   List<PresetNode> nodes,
-  Map<String, dynamic> varsMap,
-) sync* {
+  Map<String, dynamic> varsMap, {
+  bool hops = false,
+}) sync* {
   final filter = loop.filter;
   // Задача 772 — клон фильтра один на обход, а не на каждый узел: `evalCond`
   // условие только читает. Клон нужен ради формы: он приводит карты к
@@ -391,6 +392,7 @@ Iterable<PresetNode> _loopMatches(
   // снимается лишь при первом узле, как и раньше.
   late final cond = deepCloneJson(filter);
   for (final node in nodes) {
+    if (node.hop && !hops) continue;
     if (filter != null && !evalCond(cond, _loopResolver(node, varsMap))) {
       continue;
     }
@@ -512,7 +514,13 @@ class PresetNode {
     this.allowLan = false,
     this.allowGateway = false,
     this.ownRoutes = false,
+    this.hop = false,
   });
+
+  /// Звено родной цепочки другого узла. Участвует только в сборе
+  /// `for_each_node_do` (защита входящих): маршрутов и имён пресеты на звено
+  /// не заводят.
+  final bool hop;
 
   final String tag;
   final Map<String, dynamic> body;

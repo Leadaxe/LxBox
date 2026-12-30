@@ -1698,11 +1698,15 @@ List<PresetNode> _collectPresetNodes(List<ServerList> lists, _BuildCtx ctx) {
   final nodeByTag = <String, NodeSpec>{
     for (final e in ctx.emittedTagByNode.entries) e.value: e.key,
   };
+  // Звенья родных цепочек: своим узлом они не стоят, а входящие принимают.
+  final hopTags = ctx.emittedTagByHop.values.toSet();
   return [
     for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
       if (nodeByTag[e.tag] case final NodeSpec node)
         record[node]?.call(e.tag, e.map) ??
-            PresetNode(tag: e.tag, body: e.map),
+            PresetNode(tag: e.tag, body: e.map)
+      else if (hopTags.contains(e.tag))
+        PresetNode(tag: e.tag, body: e.map, hop: true),
   ];
 }
 

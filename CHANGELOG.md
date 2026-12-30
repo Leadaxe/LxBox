@@ -40,6 +40,8 @@
 
 ### Fixed
 
+- **Tunnel ingress covers a tunnel that stands as a hop of another server's chain.** (RU: Tunnel ingress
+  действует и на туннель, стоящий звеном цепочки другого сервера.)
 - **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
   раскрытый вами этап не сворачивается сам, когда приходит итог.)
 - **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
