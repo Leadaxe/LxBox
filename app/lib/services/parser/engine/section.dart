@@ -560,6 +560,7 @@ final class MapperParam {
     this.aliases = const [],
     this.type,
     this.required = false,
+    this.requiredUnless = const [],
     this.selector = false,
     this.priority,
     this.merge,
@@ -629,6 +630,8 @@ final class MapperParam {
       aliases: ((j['aliases'] as List?) ?? const []).cast<String>(),
       type: j['type'] as String?,
       required: j['required'] as bool? ?? false,
+      requiredUnless:
+          _stringList((j['required_unless'] as Map?)?['source'], fallback: const []),
       selector: j['selector'] as bool? ?? false,
       priority: (j['priority'] as num?)?.toInt(),
       merge: j['merge'] as String?,
@@ -691,6 +694,10 @@ final class MapperParam {
   final List<String> aliases;
   final String? type;
   final bool required;
+
+  /// `required_unless.source` (контракт 1.1.294) — источники входа, любой из
+  /// которых снимает [required].
+  final List<String> requiredUnless;
   final bool selector;
   final int? priority;
   final String? merge;

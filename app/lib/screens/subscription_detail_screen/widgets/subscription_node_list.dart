@@ -7,6 +7,8 @@ import '../../../models/node_warning.dart';
 import '../../../models/ui_msg.dart';
 import '../../../services/probe/probe_detour.dart';
 import '../../../services/probe/probe_runner.dart';
+import '../../../services/subscription/network_nodes.dart'
+    show offByDefaultWarning;
 import '../../../widgets/banner_palette.dart';
 import '../../../widgets/probe_badge.dart';
 import 'node_warning_row.dart';
@@ -38,6 +40,7 @@ class SubscriptionNodeList extends StatelessWidget {
     required this.error,
     this.togglableNodes = const {},
     this.disabledNodes = const {},
+    this.offByDefault = const {},
     this.chainHops = const {},
     this.onToggleNode,
     this.probe = const {},
@@ -109,6 +112,10 @@ class SubscriptionNodeList extends StatelessWidget {
   /// хешу приходят выключенными синхронно — состояние считает экран от
   /// `disabledHashes`, не по-строчно.
   final Set<NodeSpec> disabledNodes;
+
+  /// Выключенные узлы, которые подписка приносит выключенными: в строке код
+  /// `off_by_default` (контракт 1.1.300).
+  final Set<NodeSpec> offByDefault;
 
   /// §404 — строки-звенья цепочки (identity-set). Тег звена с D-085 — это
   /// собственный тег релея из конфига провайдера, без украшений, поэтому в
@@ -246,6 +253,11 @@ class SubscriptionNodeList extends StatelessWidget {
         final togglable =
             onToggleNode != null && togglableNodes.contains(node);
         final disabled = disabledNodes.contains(node);
+        final offByDefault = this.offByDefault.contains(node);
+        final warnings = [
+          if (offByDefault) offByDefaultWarning,
+          ...node.warnings,
+        ];
         final probeResult = probe[node]; // §339
         return ListTile(
           contentPadding: EdgeInsets.zero,
@@ -304,7 +316,9 @@ class SubscriptionNodeList extends StatelessWidget {
                   // (сам `NodeWarningRow`), и здесь его быть не должно —
                   // иначе он задваивается. Имя узла остаётся чистым
                   // (ревизия 1 §471 отменена).
-                  if (node.warnings.isNotEmpty && !_hasActionable(node))
+                  if (node.warnings.isNotEmpty &&
+                      !offByDefault &&
+                      !_hasActionable(node))
                     NodeInfoBadge(node.warnings),
                   Flexible(
                     child: Text(
@@ -318,7 +332,8 @@ class SubscriptionNodeList extends StatelessWidget {
               ),
               // §471 — в списке info только значком, без текста: строки нет
               // вовсе, если требующего действия нечего сказать.
-              if (_hasActionable(node)) NodeWarningRow(node.warnings),
+              if (offByDefault || _hasActionable(node))
+                NodeWarningRow(warnings),
             ],
           ),
           // §339 — бейдж результата теста; тап по err — текст ошибки.

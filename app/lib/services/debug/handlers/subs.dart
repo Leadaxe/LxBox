@@ -14,6 +14,7 @@ import '../../../models/source_entry.dart';
 import '../../node_hash.dart' show sourceDisableKeys;
 import '../../node_link_address.dart';
 import '../../parser/source_classify.dart';
+import '../../subscription/network_nodes.dart' show nodeOffReason;
 import '../../subscription/input_helpers.dart'
     show isSubscriptionUrl, subscriptionUrlOfLink;
 import '../../server_names.dart';
@@ -194,6 +195,8 @@ List<Map<String, Object?>> _nodeRows(
             'node': name,
             'protocol': n.protocol,
             'enabled': !list.disabledHashes.containsKey(name),
+            if (list.disabledHashes.containsKey(name))
+              'off_reason': nodeOffReason(list, n, name),
           },
     ];
 

@@ -23,6 +23,7 @@ import '../../models/node_warning.dart';
 import '../../services/app_log.dart';
 import '../../services/node_hash.dart';
 import '../../services/node_identity.dart';
+import '../../services/own_only_fields.dart' show warnOwnOnlyFields;
 import '../../services/parse_hints.dart';
 import '../../services/parser/body_decoder.dart';
 import '../../services/parser/parse_all.dart';
@@ -147,6 +148,7 @@ CacheParseResult parseCachedBody(CacheParseInput input,
   // Фича 478 — вердикт ядра пересчётом по телу не воспроизводится:
   // дописываем его на разобранные узлы.
   stampStoredVerdicts(cut.nodes, input.nodeWarnings);
+  warnOwnOnlyFields(cut.nodes);
   return CacheParseResult(
     nodes: cut.nodes,
     migrated: identical(migrated, input.disabledHashes) ? null : migrated,
@@ -270,6 +272,7 @@ FetchParseResult parseFetchedWithRules(FetchParseInput input,
   final marks = applyRulesToNodes(result.nodes, input.rules);
   // Бюджет узлов — обрезка до доли подписки после import-правил.
   final cut = cutNodesToQuota(result.nodes, input.quota, input.protected);
+  warnOwnOnlyFields(cut.nodes);
   final kept = identical(cut.nodes, result.nodes)
       ? result
       : ParseResult(cut.nodes, result.decoded, result.meta, result.rawBody,

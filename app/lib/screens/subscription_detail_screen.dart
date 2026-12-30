@@ -21,6 +21,7 @@ import '../models/server_list.dart';
 import '../models/ui_msg.dart';
 import '../services/error_humanize.dart';
 import '../services/node_hash.dart';
+import '../services/subscription/network_nodes.dart' show offByDefaultNodes;
 import '../services/parser/body_decoder.dart';
 import '../services/probe/probe_controller.dart';
 import '../services/probe/probe_detour.dart';
@@ -131,6 +132,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
   Map<NodeSpec, String> _identityCache = Map.identity();
   Set<NodeSpec> _togglableNodes = Set.identity();
   Set<NodeSpec> _disabledNodes = Set.identity();
+
+  /// Выключенные узлы, которые подписка приносит выключенными.
+  Set<NodeSpec> _offByDefault = Set.identity();
   /// §404 — строки, которые являются ЗВЕНОМ цепочки, а не самостоятельным
   /// узлом. Раньше это читалось по префиксу `⚙ ` в теге; D-085 велел тегу
   /// звена быть собственным тегом релея из конфига провайдера, так что
@@ -218,6 +222,9 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
       }
     }
     _disabledNodes = next;
+    _offByDefault = list is SubscriptionServers
+        ? offByDefaultNodes(list)
+        : Set<NodeSpec>.identity();
   }
 
   void _onEntryChanged() {
@@ -367,10 +374,13 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
     final (:url, :timeoutMs) = await ProbeController.resolvePingOptions();
     if (!mounted) return;
     final probeKeys = _nodeProbeKeys(nodes);
+    // Выключенный узел, входящий в чужую сеть, не тестируется никогда: проба
+    // подключила бы к ней устройство.
     final skip = <int>{
-      if (enabledOnly)
-        for (var i = 0; i < nodes.length; i++)
-          if (nodes[i] != null && _disabledNodes.contains(nodes[i])) i,
+      for (var i = 0; i < nodes.length; i++)
+        if (_offByDefault.contains(nodes[i]) ||
+            enabledOnly && _disabledNodes.contains(nodes[i]))
+          i,
     };
     setState(() {
       _testing = true;
@@ -1045,6 +1055,7 @@ class _SubscriptionDetailScreenState extends State<SubscriptionDetailScreen>
                   // синхронно со строками (одни инстансы — нет рассинхрона).
                   togglableNodes: _togglableNodes,
                   disabledNodes: _disabledNodes,
+                  offByDefault: _offByDefault,
                   chainHops: _chainHops, // §404
                   onToggleNode:
                       entry.list is SubscriptionServers ? _toggleNode : null,

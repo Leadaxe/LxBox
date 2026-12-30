@@ -31,6 +31,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ identity              object?       §289 — per-sub fetch identity
 │       ├─ update                object        {interval_hours}
 │       ├─ disabled              map?          §283/§400 — {node identity: unix seconds}
+│       ├─ network_nodes         map?          LxBox — Tailscale / OpenConnect nodes already decided on
 │       ├─ detour                NodeLink?     {folder_id?, tag} — the shared detour of the source
 │       ├─ detour_policy         object?       LxBox: the flags, only when not default
 │       ├─ import_rules[], import_rules_enabled, on_update_action     LxBox (§302, §323)
@@ -678,6 +679,14 @@ the whole array (`reorderSources`).
                                               // is a legacy content hash written before §400: on
                                               // the source's first parse it migrates onto the
                                               // matching node's identity or is dropped.
+  "network_nodes": {                          // Nodes that join the provider's network
+    "Office": 1784368800                      // (off_in_subscription of the contract) and are
+  },                                          // already decided on. A new one gets here together
+                                              // with its `disabled` mark; the user turns it on by
+                                              // dropping the mark, and a refresh leaves it on.
+                                              // Key, value and GC as in `disabled`. No key and a
+                                              // `last_updated`: a record of an older version, the
+                                              // nodes it has count as decided. Not in a backup.
   "warnings": {                               // feature 478 — the core's verdict on a node, an
     "NL-42": [                                // overlay keyed exactly as `disabled` (the node's
       { "code": "core_rejected",              // identity) in local storage. Not written when empty.

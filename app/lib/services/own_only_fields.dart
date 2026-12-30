@@ -10,7 +10,11 @@ library;
 
 import 'dart:convert';
 
+import '../models/node_spec.dart';
+import '../models/node_warning.dart';
 import '../models/singbox_entry.dart';
+import '../models/template_vars.dart';
+import 'contract/registry.dart';
 import 'parser/json_comments.dart';
 
 const _kOwnOnly = {
@@ -23,6 +27,29 @@ const _kOwnOnly = {
   // Снятое поле сборка ставит `true` (`applyTaildropDefault`).
   'disable_taildrop',
 };
+
+/// Поля `own_only` реестра с кодами, в порядке схемы типа [type].
+Map<String, String> _registryFields(String type) => {
+      for (final MapEntry(:key, :value)
+          in (ContractRegistry.I.schemaFor(type)?.fields ?? const {}).entries)
+        key: ?value.ownOnlyCode,
+    };
+
+/// Код реестра на узлах подписки [nodes], у которых сборка снимет такие поля.
+void warnOwnOnlyFields(List<NodeSpec> nodes) {
+  for (final top in nodes) {
+    for (NodeSpec? n = top; n != null; n = n.chained) {
+      if (n.isGroup) continue;
+      final fields = _registryFields('${n.patchedJson?['type'] ?? n.protocol}');
+      if (fields.isEmpty) continue;
+      final keys = {for (final k in n.emit(TemplateVars.empty).map.keys) _fold(k)};
+      for (final MapEntry(key: name, value: code) in fields.entries) {
+        final w = RegistryWarning(code: code, path: name, params: {'path': name});
+        if (keys.contains(name) && !n.warnings.contains(w)) n.warnings.add(w);
+      }
+    }
+  }
+}
 
 /// Имя ключа, как его сравнивает ядро: без учёта регистра (Unicode simple
 /// folding). `toLowerCase` не меняет только `ſ` — вторую форму `s`.

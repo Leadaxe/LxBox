@@ -146,11 +146,19 @@ extension _NodeBudgetOps on SubscriptionController {
     }
     if (parsed.totalNodeCount == 0) return;
     final nodes = parsed.nodes;
+    final admitted = admitNetworkNodes(
+      nodes: nodes,
+      previous: nodes,
+      disabled: parsed.migrated ?? cur.disabledHashes,
+      known: cur.networkNodes,
+      now: DateTime.now(),
+    );
     entry._replaceList(cur.copyWith(
       nodes: nodes,
       lastNodeCount: nodes.length,
       totalNodeCount: parsed.totalNodeCount,
-      disabledHashes: parsed.migrated ?? cur.disabledHashes,
+      disabledHashes: admitted.disabled,
+      networkNodes: admitted.known,
     ));
     entry._budgetQuota = quota;
     entry.nodeCount = nodes.length;

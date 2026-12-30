@@ -10645,5 +10645,20 @@
   },
   "\"%s\" will no longer be one group.": {
     "value": "«%s» больше не будет одной группой."
+  },
+  "Add this server?": {
+    "value": "Добавить этот сервер?"
+  },
+  "This server lets others log in to this device remotely, over SSH.": {
+    "value": "Этот сервер разрешает другим удалённый вход на это устройство, по SSH."
+  },
+  "This server runs a program on this device when it connects.": {
+    "value": "Этот сервер при подключении запускает программу на этом устройстве."
+  },
+  "This server writes files into a folder of its choice on this device.": {
+    "value": "Этот сервер пишет файлы в указанную им папку на этом устройстве."
+  },
+  "Add it only if you trust who sent it.": {
+    "value": "Добавляйте, только если доверяете тому, кто его прислал."
   }
 }

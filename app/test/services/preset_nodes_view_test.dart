@@ -120,9 +120,15 @@ void main() {
     test('типы шаблона — сужение #filter пресетов tailscale и tunnel-ingress',
         () {
       // §656 — `tunnel-ingress` обходит wireguard / openvpn-client /
-      // openconnect.
-      expect(presetLoopNodeTypes(presets),
-          {...types, 'wireguard', 'openvpn-client', 'openconnect'});
+      // openconnect / masque / masque-client.
+      expect(presetLoopNodeTypes(presets), {
+        ...types,
+        'wireguard',
+        'openvpn-client',
+        'openconnect',
+        'masque',
+        'masque-client',
+      });
       expect(
           presetLoopNodeTypes([
             for (final p in presets)
@@ -222,8 +228,8 @@ void main() {
   // §656 — блок `Incoming connections from this tunnel`: свой сервер и член
   // папки с типом из трёх; у подписки и у tailscale — нет.
   group('tunnelIngressTogglesVisible', () {
-    test('wireguard / openvpn-client / openconnect у своей записи — виден', () {
-      for (final type in ['wireguard', 'openvpn-client', 'openconnect']) {
+    test('типы tunnel-ingress у своей записи — виден', () {
+      for (final type in kTunnelIngressNodeTypes) {
         expect(
             tunnelIngressTogglesVisible(
                 list: user(ts('a')),

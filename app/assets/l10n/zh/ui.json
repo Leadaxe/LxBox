@@ -10273,5 +10273,20 @@
   },
   "\"%s\" will no longer be one group.": {
     "value": "“%s”将不再是一个分组。"
+  },
+  "Add this server?": {
+    "value": "要添加此服务器吗？"
+  },
+  "This server lets others log in to this device remotely, over SSH.": {
+    "value": "此服务器允许他人通过 SSH 远程登录此设备。"
+  },
+  "This server runs a program on this device when it connects.": {
+    "value": "此服务器在连接时会在此设备上运行程序。"
+  },
+  "This server writes files into a folder of its choice on this device.": {
+    "value": "此服务器会将文件写入此设备上由它指定的文件夹。"
+  },
+  "Add it only if you trust who sent it.": {
+    "value": "仅在信任发送者时才添加。"
   }
 }
