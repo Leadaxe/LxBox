@@ -63,9 +63,6 @@
   `udp_over_tcp`. Contract 1.1.303. (RU: `ssh_server` у Tailscale и `udp_over_tcp` у SOCKS, Shadowsocks и
   NaiveProxy, записанные как `true`, читаются: ядро принимает их и так. Раньше приложение писало «неверный тип», а
   сервер подписки терял `udp_over_tcp`. Контракт 1.1.303.)
-- **Test of a folder with several WARP servers of one account no longer fails at random:** the test opened copies
-  of one server with one key. (RU: Проверка папки с несколькими серверами WARP одного аккаунта больше не
-  срывается случайно: она открывала копии одного сервера с одним ключом.)
 - **The screen of the VPN mode says when the local proxy open to the network has no password:** an orange
   triangle under the password, and the auth switch says it has no effect. System HTTP proxy says that any app
   on the device can use its port. (RU: Экран режима VPN говорит, когда открытый в сеть прокси остался без
