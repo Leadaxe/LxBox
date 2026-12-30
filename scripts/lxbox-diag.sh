@@ -31,7 +31,7 @@ set -uo pipefail   # NB: -e не используем — фейл одного 
 
 TS="$(date +%Y-%m-%d-%H%M%S)"
 OUT_DIR="/tmp/lxbox-debug-$TS"
-TOKEN="${LXBOX_DEBUG_TOKEN:-471592e5f676d0eddee669c0548b3edb}"   # rotated 2026-06-12; override через LXBOX_DEBUG_TOKEN / --token
+TOKEN="${LXBOX_DEBUG_TOKEN:-}"   # задаётся через LXBOX_DEBUG_TOKEN или --token (App Settings → Diagnostics)
 LB_HOST_PORT="9269"   # форвард 1:1 (host==device); юзер форвардит 9269→9269. Override: --port
 LB_DEVICE_PORT="9269" # debugPortDefault (SettingsStorage); см. project_dev_endpoints
 PROFILER_SECS="60"    # окно /profiler/live (§048 inclusive observer)
