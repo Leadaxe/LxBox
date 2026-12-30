@@ -40,6 +40,19 @@
 
 ### Fixed
 
+- **Servers from a subscription no longer bring settings that only your own server may have:** the built-in
+  SSH server and the folders of Tailscale, the device check programs of OpenConnect; a subscription no longer
+  brings a ready chain. Your own servers are not changed. A Tailscale node that came from a subscription with
+  its own state folder signs in as a new device, and receiving files is off for it. (RU: Серверы из подписки
+  больше не приносят настройки, которые бывают только у своего сервера: встроенный SSH-сервер и папки
+  Tailscale, программы проверки устройства OpenConnect; готовую цепочку подписка тоже не приносит. Свои
+  серверы не меняются. Узел Tailscale из подписки со своей папкой состояния войдёт в сеть новым устройством,
+  приём файлов у него выключен.)
+- **Quick actions work only from L×Box itself and the system:** the tile, the shortcuts and the automation
+  commands work as before; another app can no longer turn the VPN on or off by opening the app window. (RU:
+  Быстрые действия выполняются только по команде самого L×Box и системы: плитка, ярлыки и команды
+  автоматизации работают как раньше; другое приложение больше не может включить или выключить VPN, открыв
+  окно приложения.)
 - **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
   раскрытый вами этап не сворачивается сам, когда приходит итог.)
 - **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
