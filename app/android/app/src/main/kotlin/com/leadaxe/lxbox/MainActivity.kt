@@ -21,6 +21,7 @@ import com.leadaxe.lxbox.vpn.BoxApplication
 import com.leadaxe.lxbox.vpn.UsageEvents
 import com.leadaxe.lxbox.vpn.PathMtuProbe
 import com.leadaxe.lxbox.vpn.PermissionUtils
+import com.leadaxe.lxbox.vpn.QuickAction
 import com.leadaxe.lxbox.vpn.UiLaunchRequests
 import com.leadaxe.lxbox.vpn.VpnPlugin
 import com.leadaxe.lxbox.vpn.VpnStatus
@@ -63,12 +64,6 @@ class MainActivity : FlutterActivity() {
         private const val NOTIFICATION_PERMISSION_REQUEST = 7033
         private const val NEARBY_WIFI_PERMISSION_REQUEST = 7034
         private const val GET_CONTENT_REQUEST_CODE = 7035
-
-        const val EXTRA_ACTION = "action"
-
-        const val ACTION_CONNECT = "connect"
-        const val ACTION_DISCONNECT = "disconnect"
-        const val ACTION_TOGGLE = "toggle"
 
         /// §747 G — запас между закрытием окна и завершением процесса `:ui`.
         private const val UI_EXIT_DELAY_MS = 300L
@@ -479,25 +474,40 @@ class MainActivity : FlutterActivity() {
         if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme.equals("lxbox", ignoreCase = true)) {
             UiLaunchRequests.rulesLinkRequest = intent.dataString
             intent.data = null
+            intent.removeExtra(QuickAction.EXTRA_ACTION)
             return
         }
-        val action = intent?.getStringExtra(EXTRA_ACTION) ?: return
-        Log.d(TAG, "handleQuickAction action=$action")
-        // `extras.action` ставится только из tile или shortcut'а — поэтому
-        // если мы здесь, мы пришли не через обычный launcher-tap. Закрываемся
-        // после обработки, чтобы юзер вернулся на хоум.
-        finishAfterConsent = true
-        // Один раз обработали — счищаем extras, иначе любая ротация / возврат
+        val requested = intent?.getStringExtra(QuickAction.EXTRA_ACTION) ?: return
+        // Один раз прочитали — счищаем extras, иначе любая ротация / возврат
         // на activity дёргает снова.
-        intent.removeExtra(EXTRA_ACTION)
+        intent.removeExtra(QuickAction.EXTRA_ACTION)
+        // Команду даёт только своё приложение (и система от его имени); от
+        // чужого окно просто открывается.
+        val launcher = systemReferrer(intent)
+        val action = QuickAction.accepted(
+            requested,
+            component = intent.component?.className,
+            launcher = launcher,
+            ownPackage = packageName,
+            sdk = Build.VERSION.SDK_INT,
+        )
+        if (action == null) {
+            Log.w(TAG, "quick action ignored: launched by $launcher")
+            return
+        }
+        Log.d(TAG, "handleQuickAction action=$action")
+        // Команду шлют плитка, ярлык и приёмники автоматизации — это не
+        // обычный launcher-tap. Закрываемся после обработки, чтобы юзер
+        // вернулся на хоум.
+        finishAfterConsent = true
 
         // §747 — состояние туннеля, настройки и команды сервису — у `:bg`:
         // спрашиваем вызовом (вне главного потока), продолжаем на главном.
         // Окно закрывается только после ответа — команда успевает уйти.
         when (action) {
-            ACTION_CONNECT -> startVpnWithConsent()
-            ACTION_DISCONNECT -> bg("stopVpnNative") { finishIfQuick() }
-            ACTION_TOGGLE -> bg("tunnelSnapshot") { reply ->
+            QuickAction.CONNECT -> startVpnWithConsent()
+            QuickAction.DISCONNECT -> bg("stopVpnNative") { finishIfQuick() }
+            QuickAction.TOGGLE -> bg("tunnelSnapshot") { reply ->
                 when (val s = (reply as? Map<*, *>)?.get("status") as? String) {
                     VpnStatus.Started.name -> bg("stopVpnNative") { finishIfQuick() }
                     VpnStatus.Stopped.name -> startVpnWithConsent()
@@ -509,6 +519,15 @@ class MainActivity : FlutterActivity() {
             }
             else -> Log.w(TAG, "Unknown quick action: $action")
         }
+    }
+
+    /// Пакет, который запустил окно этим [intent] (уже отдан `setIntent`), по
+    /// данным системы. `getReferrer` сперва читает поля самого интента, их
+    /// пишет отправитель, — поэтому они снимаются.
+    private fun systemReferrer(intent: Intent): String? {
+        intent.removeExtra(Intent.EXTRA_REFERRER)
+        intent.removeExtra(Intent.EXTRA_REFERRER_NAME)
+        return referrer?.takeIf { it.scheme == "android-app" }?.host
     }
 
     /// §747 — вызов `:bg` (`BgMethods`) с полосы `BgClient` и продолжение на

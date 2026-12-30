@@ -10,7 +10,6 @@ import android.service.quicksettings.TileService
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.RequiresApi
-import com.leadaxe.lxbox.MainActivity
 import com.leadaxe.lxbox.R
 
 class LxBoxTileService : TileService() {
@@ -128,8 +127,7 @@ class LxBoxTileService : TileService() {
                 Toast.LENGTH_SHORT,
             ).show()
         }
-        val intent = Intent(applicationContext, MainActivity::class.java).apply {
-            putExtra("action", "connect")
+        val intent = QuickAction.intent(applicationContext, QuickAction.CONNECT).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP or
