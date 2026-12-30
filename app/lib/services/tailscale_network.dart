@@ -101,6 +101,10 @@ String exitNodeConfigValue(CcTailscalePeer peer) {
 /// Разрешён ли SSH-сервер Tailscale на этом устройстве (VPN Settings → Mode).
 Future<bool> tailscaleSshAllowed() => BoxVpnClient().getAllowTailscaleSsh();
 
+/// `false` — не сохранилось. Действует со следующего старта VPN.
+Future<bool> allowTailscaleSsh(bool on) =>
+    BoxVpnClient().setAllowTailscaleSsh(on);
+
 /// Включён ли в узле SSH-сервер Tailscale: `ssh_server` — `true` или объект с
 /// `enabled`.
 bool tailscaleSshServerOn(NodeSpec node) {

@@ -28,7 +28,8 @@ import '../services/settings_storage.dart'
 import '../services/subscription/subscription_identity.dart'
     show generateProxyPassword;
 import '../services/usage_stats/usage_sender.dart';
-import '../vpn/box_vpn_client.dart';
+import '../services/tailscale_network.dart'
+    show allowTailscaleSsh, tailscaleSshAllowed;
 import '../widgets/banner_palette.dart'
     show BannerSeverity, bannerIconColor, hintTextColor;
 import 'lazy_persist_mixin.dart';
@@ -120,7 +121,7 @@ class _VpnModeTabState extends State<VpnModeTab>
         await SettingsStorage.getNativeBool(NativePrefsKeys.keepOnExit);
     final bypass =
         await SettingsStorage.getNativeBool(NativePrefsKeys.allowBypass);
-    final ssh = await BoxVpnClient().getAllowTailscaleSsh();
+    final ssh = await tailscaleSshAllowed();
     await rememberStored();
     if (!mounted || rereadOutdated) return;
     setState(() {
@@ -156,7 +157,7 @@ class _VpnModeTabState extends State<VpnModeTab>
 
   Future<void> _toggleTailscaleSsh(bool val) async {
     setState(() => _allowTailscaleSsh = val);
-    if (await BoxVpnClient().setAllowTailscaleSsh(val)) {
+    if (await allowTailscaleSsh(val)) {
       widget.homeController.markConfigChangedNeedRestart();
     } else if (mounted) {
       setState(() => _allowTailscaleSsh = !val);
