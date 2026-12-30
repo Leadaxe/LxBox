@@ -7,6 +7,7 @@ import '../services/l10n/locale_controller.dart';
 import '../services/warp/nat64_detour_hint.dart';
 import '../services/warp/nat64_gateway.dart';
 import '../services/warp/warp_server.dart';
+import 'app_bottom_sheet.dart';
 
 /// Пометка «нужен IPv6» у шлюза NAT64.
 class Ipv6Badge extends StatelessWidget {
@@ -234,7 +235,7 @@ class WarpServerFields extends StatelessWidget {
             BuildContext context, void Function(T value) pick)
         build,
   }) =>
-      showModalBottomSheet<T>(
+      showAppBottomSheet<T>(
         context: context,
         isScrollControlled: true,
         showDragHandle: true,
@@ -244,8 +245,7 @@ class WarpServerFields extends StatelessWidget {
               maxHeight: MediaQuery.sizeOf(context).height * 0.8),
           child: ListView(
             shrinkWrap: true,
-            padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + 12),
+            padding: const EdgeInsets.only(bottom: 12),
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),

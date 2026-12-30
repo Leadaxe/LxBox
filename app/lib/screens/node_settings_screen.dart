@@ -621,9 +621,6 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (tailscaleSshServerOn(node)) {
       _allowTailscaleSsh = await tailscaleSshAllowed();
     }
-    if (isWarpNode(node)) {
-      _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
-    }
     if (_picker == null &&
         (node is WireguardSpec || isWarpMasque(node))) {
       try {
@@ -631,6 +628,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       } catch (_) {
         _picker = null;
       }
+    }
+    if (isWarpNode(node) && _picker?.scan?.nat64.of(node.server) != null) {
+      _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
     }
     return true;
   }

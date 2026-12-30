@@ -98,8 +98,10 @@ void main() {
     expect(ru.sniPool, contains('gosuslugi.ru'));
     expect(ru.sniPool, contains('www.google.com'));
     expect(ru.masqueSniPool, contains('gosuslugi.ru'));
-    // Регион меняет только SNI-пулы: блоки/порты/пресеты те же.
-    expect(ru.endpointsPreset, p.endpointsPreset);
+    // Блоки и порты те же; у адресов WireGuard другой только порядок.
+    expect(ru.endpointsPreset, unorderedEquals(p.endpointsPreset));
+    expect(p.endpointsPreset.first, p.recommendedEndpoint);
+    expect(ru.endpointsPreset.first, ru.recommendedEndpoint);
     expect(ru.masqueHostsPreset, p.masqueHostsPreset);
     // И имя, с которого начинает MASQUE; WireGuard — без изменений.
     expect(ru.recommendedMasqueSni, '2gis.com');
