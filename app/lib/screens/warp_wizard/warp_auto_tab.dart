@@ -164,6 +164,20 @@ class WarpAutoTab extends StatelessWidget {
         QuickOutcomeKind.failed => getLocalText.s("Not ready"),
       };
 
+  /// The transport's line: [QuickTransportState.summary] in the app's language.
+  static String summary(QuickTransportState t) {
+    final kept = t.kept;
+    final said = kept == null
+        ? getLocalText.s("none of %d answered", t.results.length)
+        : [
+            getLocalText.s(
+                "#%1\$d answered (%2\$d ms)", kept.spec.index, kept.delayMs),
+            if (t.silent.isNotEmpty) getLocalText.s("%s silent", t.silent),
+            if (t.failed.isNotEmpty) getLocalText.s("%s failed", t.failed),
+          ].join(', ');
+    return '${t.transport.label}: $said';
+  }
+
   static String nat64Miss(QuickNat64Miss m) => switch (m) {
         QuickNat64Miss.noAccount =>
           getLocalText.s("there is no account for it."),
@@ -213,7 +227,7 @@ class WarpAutoTab extends StatelessWidget {
       }
       final lines = [
         for (final t in QuickTransport.values)
-          if (s.transports[t]!.summary.isNotEmpty) s.transports[t]!.summary
+          if (s.transports[t]!.results.isNotEmpty) summary(s.transports[t]!)
       ];
       if (lines.isNotEmpty) {
         children.add(const SizedBox(height: 12));

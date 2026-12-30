@@ -4594,6 +4594,18 @@
   "SSH server is off: allow it in VPN Settings → Mode": {
     "value": "SSH-сервер выключен: разрешите его в настройках VPN → «Режим»"
   },
+  "none of %d answered": {
+    "value": "ни один из %d не ответил"
+  },
+  "#%1$d answered (%2$d ms)": {
+    "value": "#%1$d ответил (%2$d мс)"
+  },
+  "%s silent": {
+    "value": "%s — без ответа"
+  },
+  "%s failed": {
+    "value": "%s — с ошибкой"
+  },
   "Pick another random IP:port": {
     "value": "Подставить другой случайный IP:port"
   },

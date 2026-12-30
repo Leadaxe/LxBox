@@ -193,29 +193,31 @@ class QuickTransportState {
 
   /// The transport's line after the test, e.g.
   /// `AWG: #3 answered (120 ms), #1–#2 silent` / `MASQUE: none of 15 answered`.
+  /// English, for the log and the Debug API; the tab translates the same line.
   /// '' while nothing was tested.
   String get summary {
     if (results.isEmpty) return '';
     final k = kept;
     final parts = <String>[];
     if (k != null) parts.add('#${k.spec.index} answered (${k.delayMs} ms)');
-    final silent = [
-      for (final r in results)
-        if (r.verdict == QuickVerdict.silent) r.spec.index
-    ];
-    final errors = [
-      for (final r in results)
-        if (r.verdict == QuickVerdict.error) r.spec.index
-    ];
     if (k == null) {
       return '${transport.label}: none of ${results.length} answered';
     }
-    if (silent.isNotEmpty) parts.add('${_ranges(silent)} silent');
-    if (errors.isNotEmpty) parts.add('${_ranges(errors)} failed');
+    if (silent.isNotEmpty) parts.add('$silent silent');
+    if (failed.isNotEmpty) parts.add('$failed failed');
     return '${transport.label}: ${parts.join(', ')}';
   }
 
-  static String _ranges(List<int> xs) {
+  /// Numbers of the silent and the broken candidates: `#1–#2, #4`; '' — none.
+  String get silent => _ranges(QuickVerdict.silent);
+  String get failed => _ranges(QuickVerdict.error);
+
+  String _ranges(QuickVerdict v) {
+    final xs = [
+      for (final r in results)
+        if (r.verdict == v) r.spec.index
+    ];
+    if (xs.isEmpty) return '';
     final s = [...xs]..sort();
     final out = <String>[];
     var a = s.first, b = s.first;
