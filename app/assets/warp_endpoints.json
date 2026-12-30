@@ -83,8 +83,8 @@
     ]
   },
   "nat64": {
-    "wireguard": { "server": "162.159.192.1", "ports": [2408] },
-    "masque": { "server": "162.159.198.2", "ports": [443] },
+    "wireguard": { "server": "162.159.192.1", "ports": [2408, 500, 1701, 4500] },
+    "masque": { "server": "162.159.198.2", "ports": [443, 500, 1701, 4500, 4443, 8443, 8095] },
     "gateways": [
       { "name": "Amsterdam", "country": "NL", "prefix": "2a00:1098:2b::1:" },
       { "name": "London", "country": "GB", "prefix": "2a00:1098:2c::5:" },

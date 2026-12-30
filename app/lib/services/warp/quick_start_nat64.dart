@@ -179,6 +179,9 @@ String nat64MasqueUri(
             .replaceFirst(RegExp(r'mtu=\d+'), 'mtu=$kWarpNat64MasqueMtu'),
         tag);
 
+/// Tries per gateway.
+const kNat64Attempts = 2;
+
 typedef QuickTraceFn = Future<ProbeTraceReply> Function(
     List<ProbeTraceNode> nodes, List<int> targets);
 
@@ -276,17 +279,27 @@ class QuickNat64Search {
       if (round.isEmpty) continue;
       final nodes = [...bridges, ...round];
       int at(QuickServer? s) => nodes.indexWhere((n) => n.server == s);
-      final reply = await trace([
+      final chain = [
         for (final n in nodes)
           ProbeTraceNode(n.node, detour: n.detour == null ? null : at(n.detour)),
-      ], [for (final r in round) at(r.server)]);
-      if (reply.fatal.isNotEmpty) {
+      ];
+      // A live gateway sometimes keeps silent once: the silent ones are asked
+      // again before the next gateway.
+      final answers = <int, ProbeTrace>{};
+      for (var i = 0; i < kNat64Attempts && fatal.isEmpty; i++) {
+        final ask = [
+          for (final r in round)
+            if (answers[at(r.server)]?.ok != true) at(r.server),
+        ];
+        if (ask.isEmpty) break;
+        final reply = await trace(chain, ask);
         fatal = reply.fatal;
-        break;
+        answers.addAll(reply.byIndex);
       }
+      if (fatal.isNotEmpty) break;
       for (final r in round) {
-        final t = reply.byIndex[at(r.server)] ??
-            const ProbeTrace.failed('no result');
+        final t =
+            answers[at(r.server)] ?? const ProbeTrace.failed('no result');
         if (!t.ok) {
           tried[r.server]!.add('${g.name}: ${t.error}');
           continue;
@@ -339,13 +352,17 @@ class QuickNat64Search {
     for (final h in helpers) {
       final bridge = have[h.detour];
       if (node == null || bridge == null) continue;
-      final reply = await trace([
-        ProbeTraceNode(bridge.node),
-        ProbeTraceNode(h.node, detour: 0),
-        ProbeTraceNode(node, handshake: 1),
-      ], const [2]);
-      final t = reply.byIndex[2] ??
-          ProbeTrace.failed(reply.fatal.isEmpty ? 'no result' : reply.fatal);
+      var t = const ProbeTrace.failed('no result');
+      for (var i = 0; i < kNat64Attempts && !t.ok; i++) {
+        final reply = await trace([
+          ProbeTraceNode(bridge.node),
+          ProbeTraceNode(h.node, detour: 0),
+          ProbeTraceNode(node, handshake: 1),
+        ], const [2]);
+        t = reply.byIndex[2] ??
+            ProbeTrace.failed(reply.fatal.isEmpty ? 'no result' : reply.fatal);
+        if (reply.fatal.isNotEmpty) break;
+      }
       if (t.ok && moved(t, mq ?? bridge, null) || t.ok && t.loc == h.trace?.loc) {
         found[s5] =
             QuickBuilt(s5, node, uriFor, handshake: h.server, trace: t);

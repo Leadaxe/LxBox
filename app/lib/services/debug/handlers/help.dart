@@ -270,7 +270,7 @@ POST /warp/quick                               (transport of a WARP over MASQUE 
                                                   "WARP auto", takes the rest. nat64:[{name,added,tag?,gateway?,loc?,
                                                   colo?,delay_ms?,reason?,tried?}]: without them the run is still ready.
                                                   VPN is not started; VPN on → 409, outcome vpn_running. Sync, up to
-                                                  ~6 min. Body (all optional):
+                                                  ~7 min. Body (all optional):
                                                   {"retry":"awg|masque",     // Try again for one transport, into the
                                                                              // folder of the last run
                                                    "url":"https://1.1.1.1/cdn-cgi/trace","timeout_ms":8000}
@@ -1395,7 +1395,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
     {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
-    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~6 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
+    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~7 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},

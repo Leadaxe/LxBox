@@ -53,6 +53,7 @@ final class ProbeDetourRoute {
         targetSkipChain = false,
         targetTls = const TlsLayers(),
         targetLabel = '',
+        targetVia = null,
         handshake = false;
 
   const ProbeDetourRoute.unapplied()
@@ -62,6 +63,7 @@ final class ProbeDetourRoute {
         targetSkipChain = false,
         targetTls = const TlsLayers(),
         targetLabel = '',
+        targetVia = null,
         handshake = false;
 
   const ProbeDetourRoute.needsVpn()
@@ -71,6 +73,7 @@ final class ProbeDetourRoute {
         targetSkipChain = false,
         targetTls = const TlsLayers(),
         targetLabel = '',
+        targetVia = null,
         handshake = true;
 
   const ProbeDetourRoute.applied({
@@ -80,12 +83,17 @@ final class ProbeDetourRoute {
     this.targetSkipChain = false,
     this.targetTls = const TlsLayers(),
     this.handshake = false,
+    this.targetVia,
   }) : kind = ProbeDetourKind.applied;
 
   final ProbeDetourKind kind;
 
   /// Цель — помощник WARP: узел только открывает через неё туннель.
   final bool handshake;
+
+  /// Узел, через который идёт сам помощник; только у помощника
+  /// ([handshake]). `null` — помощник идёт напрямую.
+  final NodeSpec? targetVia;
 
   /// Цель (только [ProbeDetourKind.applied]).
   final NodeSpec? target;
@@ -265,15 +273,40 @@ ProbeDetourRoute _helperRouteFor(
     return no;
   }
   final targetPolicy = _effectivePolicy(source, index).forNode(target);
-  if (_linkActive(targetPolicy)) return no;
+  NodeSpec? via;
+  if (_linkActive(targetPolicy)) {
+    via = _helperVia(target, targetPolicy.overrideDetour, all);
+    if (via == null || identical(via, node)) return no;
+  }
   return ProbeDetourRoute.applied(
     target: target,
+    targetVia: via,
     replace: !policy.useDetourServers,
     targetLabel: label,
     targetSkipChain: !targetPolicy.useDetourServers,
     targetTls: _tlsOf(source, index),
     handshake: true,
   );
+}
+
+/// Узел, через который идёт помощник [helper]: обычный включённый сервер без
+/// своих переходов. Дальше проба не идёт — `null`.
+NodeSpec? _helperVia(NodeSpec helper, NodeLink link, List<ServerList> all) {
+  if (helper.chained != null) return null;
+  final found = _findTarget(link, all);
+  if (found == null) return null;
+  final (:target, :source, :index, label: _) = found;
+  if (identical(target, helper) ||
+      target.isGroup ||
+      target is TailscaleSpec ||
+      target.chained != null ||
+      _hasHelper(target, _helperOf(source, index)) ||
+      !_targetEnabled(source, target, index) ||
+      _linkActive(_effectivePolicy(source, index).forNode(target)) ||
+      !_tlsOf(source, index).isEmpty) {
+    return null;
+  }
+  return target;
 }
 
 NodeLink _helperOf(ServerList source, int index) => switch (source) {

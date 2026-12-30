@@ -502,6 +502,27 @@ void main() {
       }
     });
 
+    test('помощник сам идёт через сервер: в пробе вся цепочка', () {
+      final far = _server('d', _n('de'),
+          policy: const DetourPolicy(overrideDetour: NodeLink(tag: 'us')));
+      final w = warp(const NodeLink(tag: 'de'));
+      Map<String, Map<String, dynamic>> byTag(List<ServerList> all) => {
+            for (final e in entries(buildProbeConfig(w.nodes,
+                coreVersion: core, detourPlan: probeDetourPlanOf(w, all))))
+              '${e['tag']}': e,
+          };
+      final e = byTag([w, far, _server('u', _n('us'))]);
+      expect(e['warp']!['handshake_detour'], 'de');
+      expect(e['de']!['detour'], 'us');
+      expect(e['us']!.containsKey('detour'), isFalse);
+      // Третий переход проба не воспроизводит.
+      final us = _server('u', _n('us'),
+          policy: const DetourPolicy(overrideDetour: NodeLink(tag: 'fr')));
+      expect(
+          probeDetourPlanOf(w, [w, far, us, _server('f', _n('fr'))]).at(0).kind,
+          ProbeDetourKind.needsVpn);
+    });
+
     test('старое ядро: не проверяется', () {
       final de = _server('d', _n('de'));
       final w = warp(const NodeLink(tag: 'de'));

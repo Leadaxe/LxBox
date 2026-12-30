@@ -100,6 +100,8 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P30. HTTP/3-only addresses are not offered to a node set to HTTP/2.**
   **Witness:** unit "lists: engage first everywhere, last in ru; HTTP/2 hides
   HTTP/3 only".
+- A gateway is asked twice before the next one.
+- The Test button measures 5 with the VPN off too, through its whole chain.
 - A server is not added when the one it goes through is no longer in the
   folder: without it the server would exit in the user's own country.
 - Servers created before are not changed.
@@ -109,5 +111,3 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - The gateways are public and free: their speed and life are not promised. All
   traffic of 3 and 4 goes through the gateway; of 5 — only the opening.
 - No choice of country in Auto: the first gateway that fits is taken.
-- The Test button of the folder does not measure 5 with the VPN off: it goes
-  through two servers in a row, the test knows one.

@@ -134,6 +134,17 @@ void main() {
     expect(results[QuickServer.wireguardNat64]!.tried, ['Amsterdam: DE AMS']);
   });
 
+  test('a gateway silent once is asked again, only for the silent server',
+      () async {
+    var calls = 0;
+    final net = _Net(
+        gateway: (_, masque) => !masque && calls++ == 0 ? _down : _nl,
+        helper: (_) => _nl);
+    final (found, _) = await search(net, both);
+    expect(net.chains, ['3>1', '4>2', '3>1', '5>3>1']);
+    expect(amsterdam(found[QuickServer.wireguardNat64]!.node.server), isTrue);
+  });
+
   test('a silent direct server is replaced by the other bridge', () async {
     var net = _Net(gateway: (_, _) => _nl, helper: (_) => _nl);
     await search(net, [QuickServer.masque]);

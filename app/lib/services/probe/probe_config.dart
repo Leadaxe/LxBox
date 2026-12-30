@@ -339,9 +339,19 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
     // цепочки): свежие map на каждый вызов, копия на каждый узел.
     final targetRaw = target?.getEntries(null,
         skipDetour: route!.targetSkipChain);
+    // Помощник WARP сам идёт через другой узел.
+    final viaRaw = target == null ? null : route!.targetVia?.getEntries(null);
+    if (viaRaw != null && viaRaw.main.tag == targetRaw!.main.tag) {
+      return kProbeNeedsVpn; // тёзки: ссылку внутри цели не развести
+    }
     final targetEntries = targetRaw == null
         ? const <SingboxEntry>[]
-        : <SingboxEntry>[...targetRaw.detours, targetRaw.main];
+        : <SingboxEntry>[
+            ...?viaRaw?.all,
+            ...targetRaw.detours,
+            targetRaw.main,
+          ];
+    if (viaRaw != null) targetRaw!.main.map['detour'] = viaRaw.main.tag;
     // Зеркалим ServerListBuild: детуры первыми (main ссылается на tag).
     final entries = <SingboxEntry>[
       ...targetEntries,

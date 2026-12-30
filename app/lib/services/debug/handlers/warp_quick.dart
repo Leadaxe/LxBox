@@ -8,9 +8,9 @@ import '_body.dart';
 import '_shared.dart';
 
 /// Request limit of `POST /warp/quick` (two registrations, up to 15 test
-/// rounds of [kQuickProbeTimeoutMs] and up to 7 gateway checks of
+/// rounds of [kQuickProbeTimeoutMs] and up to 13 gateway checks of
 /// [kQuickTraceTimeoutMs]).
-const kWarpQuickRequestTimeout = Duration(seconds: 360);
+const kWarpQuickRequestTimeout = Duration(seconds: 420);
 
 /// The last `POST /warp/quick` run (in memory) — `retry` adds to its folder.
 WarpQuickStart? _last;
