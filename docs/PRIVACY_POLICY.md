@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 29 December 2026
+**Last updated:** 30 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -232,6 +232,10 @@ request reports a fixed placeholder device model (`PC`), the platform name
 (`Android`) and a fixed locale (`en_US`) rather than your real device details,
 and the installation and push-token fields are sent empty. Cloudflare's handling of this request is governed by the
 [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+
+WARP servers with an exit country connect through a public NAT64 gateway run by a
+third party. The gateway sees the encrypted WARP traffic and the address it came
+from, but not its content.
 
 **Rule-set downloads.** Files fetched from URLs you configure. These can also
 refresh on a schedule once you enable automatic updates for them.
