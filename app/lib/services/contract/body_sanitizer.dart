@@ -1112,6 +1112,7 @@ final class _Ctx {
   /// не хватило `required` внутри объекта — снимается он, а не узел, и не
   /// важно, описан объект ссылкой или на месте.
   _Value _sanitizeObjectField(Object? value, FieldSchema f, String path) {
+    value = f.longForm(value);
     if (value is! Map) return _invalid(f, path, value);
     final map = value.cast<String, dynamic>();
     final fields = f.fields;

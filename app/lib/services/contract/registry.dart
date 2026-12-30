@@ -141,6 +141,14 @@ final class FieldSchema {
     return variants?.keys.toList() ?? const [];
   }
 
+  /// Контракт 1.1.303 — ядро принимает этот объект и коротко, одним
+  /// true/false; здесь имя члена, который такое значение задаёт.
+  late final String? boolAs = raw['bool_as'] as String?;
+
+  /// Объект на месте его короткой записи; прочее значение — как есть.
+  Object? longForm(Object? value) =>
+      value is bool && boolAs != null ? {boolAs!: value} : value;
+
   /// `forbidden_for`/`allowed_for` поля пускают схему [scheme] (лаунчер:
   /// `Field.AllowedForScheme`).
   bool allowedForScheme(String scheme) {
