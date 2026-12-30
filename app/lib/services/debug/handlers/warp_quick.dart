@@ -7,12 +7,13 @@ import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
 
-/// Request limit of `POST /warp/quick` (two registrations plus up to 15 test
-/// rounds of [kQuickProbeTimeoutMs]).
-const kWarpQuickRequestTimeout = Duration(seconds: 240);
+/// Request limit of `POST /warp/quick` (two registrations, up to 15 test
+/// rounds of [kQuickProbeTimeoutMs] and up to 7 gateway checks of
+/// [kQuickTraceTimeoutMs]).
+const kWarpQuickRequestTimeout = Duration(seconds: 360);
 
-/// Folder of the last `POST /warp/quick` run (in memory) — `retry` adds there.
-String? _lastFolderId;
+/// The last `POST /warp/quick` run (in memory) — `retry` adds to its folder.
+WarpQuickStart? _last;
 
 /// `POST /warp/quick` — the WARP quick start headless (the `Auto` tab of the
 /// Get WARP wizard): registrations (cache first), 15 candidates per
@@ -59,12 +60,12 @@ Future<DebugResponse> warpQuickHandler(
       probeUrl: (url == null || url.isEmpty) ? kQuickProbeUrl : url,
       probeTimeoutMs: timeoutMs,
     ),
-    folderId: _lastFolderId,
+    previous: retry == null ? null : _last,
   );
   final state = retry == null
       ? await flow.run()
       : await flow.retry(retry);
-  _lastFolderId = flow.folderId;
+  _last = flow;
   final blocked = state.outcome == QuickOutcomeKind.vpnRunning ||
       state.outcome == QuickOutcomeKind.otherVpn;
   // Направление видит папку по имени группы, а не её серверы.

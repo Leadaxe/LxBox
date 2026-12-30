@@ -17,12 +17,17 @@ import 'dart:io' show InternetAddress;
 import 'dart:math';
 import 'dart:typed_data';
 
+import '../nat64_gateway.dart';
+
 class ScanPool {
   const ScanPool({
     required this.wgV4Cidr,
     required this.wgV6Cidr,
     this.wgEndpointsPreset = const [],
     this.wgRecommendedEndpoint = '',
+    this.wgHostsPreset = const [],
+    this.wgRecommendedHost = '',
+    this.nat64 = const Nat64Pool(),
     required this.wgPorts,
     required this.wgPortsExtra,
     required this.wgSniPool,
@@ -59,6 +64,14 @@ class ScanPool {
   /// UI помечает суффиксом пункт с этим значением, на любой позиции; порядок
   /// списка семантики не несёт. '' (нет ключа) → пометки нет.
   final String wgRecommendedEndpoint;
+
+  /// Адреса серверов WARP по WireGuard без порта (`hosts_preset`) и тот из них,
+  /// что помечен рекомендуемым: список Server в настройках узла.
+  final List<String> wgHostsPreset;
+  final String wgRecommendedHost;
+
+  /// Публичные шлюзы NAT64 (секция `nat64`).
+  final Nat64Pool nat64;
 
   /// Cloudflare-достоверные WG-порты (2408/500/1701/4500). Приоритетны.
   final List<int> wgPorts;
@@ -254,6 +267,9 @@ class ScanPool {
       wgV6Cidr: strs(wg, 'v6_cidr'),
       wgEndpointsPreset: strs(wg, 'endpoints_preset'),
       wgRecommendedEndpoint: (wg['recommended_endpoint'] as String?) ?? '',
+      wgHostsPreset: strs(wg, 'hosts_preset'),
+      wgRecommendedHost: str(wg, 'recommended_host'),
+      nat64: Nat64Pool.fromJson(json['nat64']),
       wgPorts: ints(wg, 'ports'),
       wgPortsExtra: ints(wg, 'ports_extra'),
       wgSniPool: strs(wg, 'sni_pool'),

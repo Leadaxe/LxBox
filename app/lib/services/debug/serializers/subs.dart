@@ -442,10 +442,14 @@ Map<String, Object?> serializeTlsPolicy(TlsPolicy p) => p.isEmpty
 /// формата [profile] (`null` — умолчание), по MASQUE — ключи текста.
 Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
       null => const {},
-      _ when isWarpWireguard(node) => {kWarpProfileRecordKey: profile},
+      _ when isWarpWireguard(node) => {
+          kWarpProfileRecordKey: profile,
+          'port': node.port,
+        },
       _ when isWarpMasque(node) => {
           kHandshakeWarmupKey: handshakeWarmupOf(node),
           'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
+          'port': node.port,
         },
       _ => const {},
     };

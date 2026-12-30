@@ -15,6 +15,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../app_log.dart';
+import '../../vpn/box_vpn_client.dart';
 import '../settings_storage.dart';
 
 /// Интерфейс устройства: имя и адреса.
@@ -45,6 +46,30 @@ bool hasGlobalIpv6OutsideTunnel(
   return false;
 }
 
+/// IPv6 в сети, которой телефон пользуется сейчас, мимо VPN: [networks] —
+/// ответ `getNetworkFacts`. Сеть берётся основная; пока основной считается
+/// VPN — проверенная сеть под ним. `null` — подходящей сети в ответе нет.
+bool? currentNetworkHasIpv6(List<Map<String, Object?>> networks) {
+  final real = [
+    for (final n in networks)
+      if (n['type'] != 'vpn' && n['internet'] == true) n,
+  ];
+  if (real.isEmpty) return null;
+  final net = real.where((n) => n['default'] == true).firstOrNull ??
+      real.where((n) => n['validated'] == true && n['type'] == 'wifi').firstOrNull ??
+      real.where((n) => n['validated'] == true).firstOrNull ??
+      real.first;
+  final routes = net['default_routes'];
+  final addresses = net['addresses'];
+  return routes is Map &&
+      routes.containsKey('ipv6') &&
+      addresses is List &&
+      addresses.any((a) {
+        final ip = InternetAddress.tryParse('$a'.split('/').first);
+        return ip != null && isGlobalIpv6(ip);
+      });
+}
+
 /// Проверка IPv6 устройства для выбора адреса сервера WARP.
 abstract final class DeviceIpv6 {
   @visibleForTesting
@@ -55,6 +80,21 @@ abstract final class DeviceIpv6 {
             includeLoopback: false, type: InternetAddressType.IPv6))
           (name: i.name, addresses: i.addresses),
       ];
+
+  @visibleForTesting
+  static Future<List<Map<String, Object?>>> Function() networks =
+      () => BoxVpnClient().getNetworkFacts();
+
+  /// Есть ли IPv6 в текущей сети телефона, без нашего VPN.
+  static Future<bool> onCurrentNetwork() async {
+    try {
+      final v = currentNetworkHasIpv6(await networks());
+      if (v != null) return v;
+    } catch (e) {
+      AppLog.I.warning('warp: network facts unavailable: $e');
+    }
+    return available();
+  }
 
   /// true — IPv6-адрес сервера WARP можно брать; ошибка — false (IPv4).
   static Future<bool> available() async {

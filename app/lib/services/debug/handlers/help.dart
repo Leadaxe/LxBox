@@ -244,14 +244,33 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
-POST /warp/quick                               (transport, address and port of a WARP over MASQUE server: PATCH
-                                                 its raw, see /folders/{id}/members/{idx}; SNI: PATCH /nodes/{tag})
+GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in the settings of a WARP server:
+                                                  {network_ipv6, wireguard:{direct:[{server,recommended?,http?}],
+                                                  nat64:[{server,nat64,country,needs_ipv6,slower?}], ports,
+                                                  fallback_ports?, nat64_ports}, masque:{…}}. nat64 = the same WARP
+                                                  server through a public NAT64 gateway: the exit country becomes the
+                                                  country of the gateway, all traffic goes through the gateway, and it
+                                                  is reached only over IPv6: from the network (network_ipv6) or from
+                                                  another WARP server set as "detour". With tag: the lists of this
+                                                  server, its server, port, nat64 (gateway or null) and detour_hint
+                                                  {kind: network|noIpv6|detour|detourNoIpv6, text, warning,
+                                                  use_as_detour?}. Set: PATCH /nodes/{tag} {"server","port"}, then
+                                                  {"detour": use_as_detour}.
+POST /warp/quick                               (transport of a WARP over MASQUE server: PATCH its raw, see
+                                                 /folders/{id}/members/{idx}; address, port, SNI: PATCH /nodes/{tag})
                                                  WARP quick start headless (the Auto tab of Get WARP): registrations
                                                   (saved accounts reused), 15 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to a NEW folder WARP (WARP 2… if taken; auto-select view).
+                                                  Then up to three servers through a NAT64 gateway, exit country
+                                                  changed: WireGuard and MASQUE behind the gateway (detour = a direct
+                                                  server; not in auto-select, choose by hand) and MASQUE that opens
+                                                  through them (handshake_detour) and then goes directly. With them the
+                                                  folder is a group chosen by hand whose first choice, the auto node
+                                                  "WARP auto", takes the rest. nat64:[{name,added,tag?,gateway?,loc?,
+                                                  colo?,delay_ms?,reason?,tried?}]: without them the run is still ready.
                                                   VPN is not started; VPN on → 409, outcome vpn_running. Sync, up to
-                                                  ~4 min. Body (all optional):
+                                                  ~6 min. Body (all optional):
                                                   {"retry":"awg|masque",     // Try again for one transport, into the
                                                                              // folder of the last run
                                                    "url":"https://1.1.1.1/cdn-cgi/trace","timeout_ms":8000}
@@ -531,6 +550,10 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  handshake detour the key does nothing. /subs and /folders show
                                                  it next to handshake_detour. A core older than 1.15.0-lx.1-rc.14
                                                  does not get the key.
+                                                 Or {"server": "<address>", "port": N}, together or one of them:
+                                                 the WARP server this node connects to, both transports; the
+                                                 known ones and the NAT64 gateways: GET /warp/servers. The rest
+                                                 of its text stays; back = the old address.
                                                  Or {"sni": "<domain>"|null}: the SNI of a WARP over MASQUE
                                                  server; the rest of its text stays. null = the name of the core,
                                                  www.cloudflare.com. Acts the next time WARP opens.
@@ -1370,8 +1393,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)', 'limit': '576..9000: search ceiling, sizes above the interface MTU are probed too (default: the interface MTU)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU or limit). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
+    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
-    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~4 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
+    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~6 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
@@ -1398,7 +1422,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},

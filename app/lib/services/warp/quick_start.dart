@@ -19,15 +19,19 @@ import '../../models/server_list.dart';
 import '../app_log.dart';
 import '../parser/ini_parser.dart';
 import '../probe/probe_runner.dart';
+import '../probe/probe_trace.dart';
 import 'masque_account.dart';
 import 'masquerade_params.dart';
 import 'quick_start_candidates.dart';
+import 'quick_start_nat64.dart';
 import 'scan/scan_pool.dart';
 import 'warp_account.dart';
 import 'warp_client.dart';
 import 'warp_reg_diagnostics.dart';
 
 export 'quick_start_candidates.dart' show QuickTransport, QuickCandidateSpec;
+export 'quick_start_nat64.dart'
+    show QuickNat64Miss, QuickNat64Result, QuickServer;
 
 // ───────────────────────────── progress model ─────────────────────────────
 
@@ -36,6 +40,7 @@ enum QuickStepId {
   registerWireguard,
   registerMasque,
   testCandidates,
+  testNat64,
   addServers;
 
   /// The step's line on the tab.
@@ -43,6 +48,7 @@ enum QuickStepId {
         QuickStepId.registerWireguard => 'Registering WireGuard account',
         QuickStepId.registerMasque => 'Registering MASQUE account',
         QuickStepId.testCandidates => 'Testing candidates',
+        QuickStepId.testNat64 => 'Testing NAT64 gateways',
         QuickStepId.addServers => 'Adding servers',
       };
 
@@ -301,6 +307,7 @@ class QuickStartState {
     this.running = false,
     this.outcome,
     this.folderName,
+    this.nat64 = const [],
   });
 
   factory QuickStartState.initial() => QuickStartState(
@@ -319,6 +326,9 @@ class QuickStartState {
 
   /// The folder the kept nodes went into; null — nothing added.
   final String? folderName;
+
+  /// The servers through a NAT64 gateway: added ones and why the rest are not.
+  final List<QuickNat64Result> nat64;
 
   /// Any registration went through only thanks to the bypass.
   bool get bypassed => steps.values.any((s) => s.bypassed);
@@ -341,6 +351,7 @@ class QuickStartState {
     QuickOutcomeKind? outcome,
     bool clearOutcome = false,
     String? folderName,
+    List<QuickNat64Result>? nat64,
   }) =>
       QuickStartState(
         steps: steps ?? this.steps,
@@ -348,6 +359,7 @@ class QuickStartState {
         running: running ?? this.running,
         outcome: clearOutcome ? null : (outcome ?? this.outcome),
         folderName: folderName ?? this.folderName,
+        nat64: nat64 ?? this.nat64,
       );
 
   Map<String, Object?> toJson() => {
@@ -356,6 +368,7 @@ class QuickStartState {
         'transports': [
           for (final t in QuickTransport.values) transports[t]!.toJson()
         ],
+        'nat64': [for (final r in nat64) r.toJson()],
         'outcome': outcome?.wire,
         if (outcome != null) 'outcome_text': outcome!.title,
         if (folderName != null) 'folder': folderName,
@@ -384,12 +397,19 @@ class QuickProbeReply {
 }
 
 /// A node the flow wants added: [uriFor] renders it with the final tag.
+/// [detour] / [handshake] — the tag of the server it goes or opens through: a
+/// base tag of the same call or a final tag already in the folder.
 class QuickKeptNode {
-  const QuickKeptNode(this.transport, this.baseTag, this.uriFor);
+  const QuickKeptNode(this.baseTag, this.uriFor,
+      {this.detour, this.handshake, this.inAuto = true});
 
-  final QuickTransport transport;
   final String baseTag;
   final String Function(String tag) uriFor;
+  final String? detour;
+  final String? handshake;
+
+  /// false — auto-select does not take it, the user switches to it by hand.
+  final bool inAuto;
 }
 
 /// Where the kept nodes went.
@@ -403,8 +423,9 @@ class QuickAddResult {
   final String folderId;
   final String folderName;
 
-  /// Final tags, aligned with the nodes passed in.
-  final List<String> tags;
+  /// Final tags, aligned with the nodes passed in; null — the server it goes
+  /// through is no longer in the folder, the node was not added.
+  final List<String?> tags;
 }
 
 /// Registration outcome with the client's diagnosis.
@@ -440,6 +461,12 @@ abstract class WarpQuickStartHost {
   /// One probe call over [nodes] (VPN off, nothing persisted).
   Future<QuickProbeReply> probe(List<NodeSpec> nodes);
 
+  /// `cdn-cgi/trace` through nodes that go through one another (VPN off).
+  Future<ProbeTraceReply> trace(List<ProbeTraceNode> nodes, List<int> targets);
+
+  /// The folder of an earlier add is still in the server list.
+  bool hasFolder(String id);
+
   /// Adds the kept nodes in one write; [folderId] — the folder of an earlier
   /// add of the same run (Try again), if any; null — a new folder. Throws on
   /// failure.
@@ -460,9 +487,7 @@ class QuickCandidate {
 }
 
 /// Spec tags of the kept nodes (suffix added by the server list).
-String quickBaseTag(QuickTransport t) => t == QuickTransport.awg
-    ? WarpAccount.nodeTag(warpPlus: false, hasAwg: true)
-    : MasqueAccount.nodeTag();
+String quickBaseTag(QuickTransport t) => QuickServer.direct(t).tag();
 
 /// AWG node URI: the account with the candidate's endpoint, QUIC masquerade
 /// with the candidate's domain, Chrome, 4/40/70, keepalive 25 s, no reserved.
@@ -600,9 +625,19 @@ Future<QuickRoundsResult> runQuickRounds({
 class WarpQuickStart extends ChangeNotifier {
   /// [folderId] — the folder of an earlier run that `retry` adds to (the
   /// Debug API keeps it across requests); `run` always starts a new folder.
-  WarpQuickStart(this._host, {Random? rng, String? folderId})
+  /// [previous] — the earlier run itself: its accounts and servers, which the
+  /// servers through a gateway need.
+  WarpQuickStart(this._host,
+      {Random? rng, String? folderId, WarpQuickStart? previous})
       : _rng = rng ?? Random.secure(),
-        _folderId = folderId;
+        _folderId = folderId ?? previous?._folderId,
+        _warp = previous?._warp,
+        _masque = previous?._masque {
+    if (previous != null) {
+      _built.addAll(previous._built);
+      _tags.addAll(previous._tags);
+    }
+  }
 
   final WarpQuickStartHost _host;
   final Random _rng;
@@ -613,6 +648,10 @@ class WarpQuickStart extends ChangeNotifier {
   WarpAccount? _warp;
   MasqueAccount? _masque;
   String? _folderId;
+
+  /// Working servers of this run and their tags in the folder.
+  final _built = <QuickServer, QuickBuilt>{};
+  final _tags = <QuickServer, String>{};
 
   /// The folder this run added its nodes to; null — nothing added yet.
   String? get folderId => _folderId;
@@ -644,6 +683,8 @@ class WarpQuickStart extends ChangeNotifier {
     _warp = null;
     _masque = null;
     _folderId = null; // a full run creates its own folder
+    _built.clear();
+    _tags.clear();
     _set(QuickStartState.initial().copyWith(running: true));
     try {
       if (await _host.vpnRunning()) {
@@ -677,8 +718,19 @@ class WarpQuickStart extends ChangeNotifier {
     if (_state.running) return _state;
     _set(_state.copyWith(running: true, clearOutcome: true));
     _transport(t, (s) => QuickTransportState(t, registered: s.registered));
-    _step(QuickStepId.testCandidates, (s) => QuickStep(s.id));
-    _step(QuickStepId.addServers, (s) => QuickStep(s.id));
+    for (final id in [
+      QuickStepId.testCandidates,
+      QuickStepId.testNat64,
+      QuickStepId.addServers,
+    ]) {
+      _step(id, (s) => QuickStep(s.id));
+    }
+    // The user deleted the folder: its servers are gone with it.
+    if (_folderId case final id? when !_host.hasFolder(id)) {
+      _folderId = null;
+      _built.clear();
+      _tags.clear();
+    }
     try {
       if (await _host.vpnRunning()) {
         return _finish(QuickOutcomeKind.vpnRunning);
@@ -692,10 +744,7 @@ class WarpQuickStart extends ChangeNotifier {
       if (_hasAccount(t)) {
         await _searchAndAdd([t]);
       } else {
-        _step(QuickStepId.testCandidates,
-            (s) => s.copyWith(state: QuickStepState.skipped));
-        _step(QuickStepId.addServers,
-            (s) => s.copyWith(state: QuickStepState.skipped));
+        _skipFrom(QuickStepId.testCandidates);
       }
       return _finish(_computeOutcome());
     } on _Stop catch (s) {
@@ -799,10 +848,7 @@ class WarpQuickStart extends ChangeNotifier {
 
   Future<void> _searchAndAdd(List<QuickTransport> ts) async {
     if (ts.isEmpty) {
-      _step(QuickStepId.testCandidates,
-          (s) => s.copyWith(state: QuickStepState.skipped));
-      _step(QuickStepId.addServers,
-          (s) => s.copyWith(state: QuickStepState.skipped));
+      _skipFrom(QuickStepId.testCandidates);
       return;
     }
     final pool = await _host.loadPool();
@@ -840,8 +886,7 @@ class WarpQuickStart extends ChangeNotifier {
           : rounds.fatal;
       _step(QuickStepId.testCandidates,
           (s) => s.copyWith(state: QuickStepState.failed, error: why));
-      _step(QuickStepId.addServers,
-          (s) => s.copyWith(state: QuickStepState.skipped));
+      _skipFrom(QuickStepId.testNat64);
       for (final t in ts) {
         _transport(t, (s) => s.copyWith(clearKept: true));
       }
@@ -850,34 +895,66 @@ class WarpQuickStart extends ChangeNotifier {
     _step(QuickStepId.testCandidates,
         (s) => s.copyWith(state: QuickStepState.done));
 
-    final keptOrder = [
-      for (final t in QuickTransport.values)
-        if (rounds.kept.containsKey(t)) t
-    ];
-    if (keptOrder.isEmpty) {
-      _step(QuickStepId.addServers,
-          (s) => s.copyWith(state: QuickStepState.skipped));
+    if (rounds.kept.isEmpty) {
+      _skipFrom(QuickStepId.testNat64);
       return;
     }
+    final adding = <QuickServer, QuickBuilt>{
+      for (final e in rounds.kept.entries)
+        QuickServer.direct(e.key): QuickBuilt(
+            QuickServer.direct(e.key), e.value.node!, e.value.uriFor),
+    };
+    adding.addAll(await _searchNat64(
+        pool, {..._built, ...adding}, rounds.kept[QuickTransport.masque]?.spec));
+
     _step(QuickStepId.addServers,
         (s) => QuickStep(s.id, state: QuickStepState.running));
+    // The order in the folder: the server auto-select is there for goes first.
+    final order = [
+      for (final s in const [
+        QuickServer.masqueHandshake,
+        QuickServer.wireguard,
+        QuickServer.masque,
+        QuickServer.wireguardNat64,
+        QuickServer.masqueNat64,
+      ])
+        ?adding[s],
+    ];
+    String base(QuickBuilt b) => b.server.tag(b.trace?.loc ?? '');
+    String? link(QuickServer? s) => s == null
+        ? null
+        : adding[s] == null
+            ? _tags[s]
+            : base(adding[s]!);
     try {
       final added = await _host.addNodes([
-        for (final t in keptOrder)
-          QuickKeptNode(t, quickBaseTag(t), rounds.kept[t]!.uriFor)
+        for (final b in order)
+          QuickKeptNode(base(b), b.uriFor,
+              detour: link(b.detour),
+              handshake: link(b.handshake),
+              inAuto: b.server.inAuto),
       ], folderId: _folderId);
       _folderId = added.folderId;
-      for (var i = 0; i < keptOrder.length; i++) {
-        _transport(keptOrder[i],
-            (s) => s.copyWith(keptTag: added.tags[i]));
+      for (final (i, b) in order.indexed) {
+        final tag = added.tags[i];
+        if (tag != null) {
+          _tags[b.server] = tag;
+          _built[b.server] = b;
+        }
       }
-      _set(_state.copyWith(folderName: added.folderName));
+      for (final t in rounds.kept.keys) {
+        _transport(t, (s) => s.copyWith(keptTag: _tags[QuickServer.direct(t)]));
+      }
+      _set(_state.copyWith(folderName: added.folderName, nat64: [
+        for (final r in _state.nat64)
+          r.trace == null ? r : r.withTag(_tags[r.server]),
+      ]));
       _step(QuickStepId.addServers,
           (s) => s.copyWith(state: QuickStepState.done));
-      AppLog.I.info('WARP quick start: added ${added.tags.join(', ')} '
+      AppLog.I.info('WARP quick start: added ${added.tags.nonNulls.join(', ')} '
           'to folder "${added.folderName}"');
     } catch (e) {
-      for (final t in keptOrder) {
+      for (final t in rounds.kept.keys) {
         _transport(t, (s) => s.copyWith(clearKept: true));
       }
       _step(
@@ -885,6 +962,61 @@ class WarpQuickStart extends ChangeNotifier {
           (s) => s.copyWith(
               state: QuickStepState.failed, error: 'Could not add servers: $e'));
       throw _Stop(false);
+    }
+  }
+
+  /// The servers through a gateway. Nothing here fails the run: without them
+  /// the direct servers are still a success.
+  Future<Map<QuickServer, QuickBuilt>> _searchNat64(
+      ScanPool? pool,
+      Map<QuickServer, QuickBuilt> have,
+      QuickCandidateSpec? masque) async {
+    _set(_state.copyWith(nat64: const []));
+    if (pool == null || pool.nat64.gateways.isEmpty) {
+      _step(QuickStepId.testNat64,
+          (s) => s.copyWith(state: QuickStepState.skipped));
+      return const {};
+    }
+    _step(QuickStepId.testNat64,
+        (s) => QuickStep(s.id, state: QuickStepState.running));
+    var found = const <QuickServer, QuickBuilt>{};
+    try {
+      found = await QuickNat64Search(
+        pool: pool,
+        warp: _warp,
+        masque: _masque,
+        have: have,
+        trace: _host.trace,
+        // An HTTP/2-only address would be dead after the switch to HTTP/3.
+        masqueHost: masque != null && pool.masqueH3Hosts.contains(masque.host)
+            ? masque.host
+            : pool.masqueQuickHost.isEmpty
+                ? QuickDefaults.masqueHost
+                : pool.masqueQuickHost,
+        masqueSni: masque?.domain ??
+            pool.masqueQuickSnis.firstOrNull ??
+            QuickDefaults.masqueSni,
+        onResult: (r) {
+          _set(_state.copyWith(nat64: [..._state.nat64, r]));
+          final t = r.trace;
+          AppLog.I.info('WARP quick start: ${r.server.name} — '
+              '${t != null ? '${r.gateway.isEmpty ? '' : '${r.gateway}, '}${t.loc} ${t.colo}, ${t.delayMs} ms' : r.miss!.text}'
+              '${r.message.isEmpty ? '' : ' (${r.message})'}'
+              '${r.tried.isEmpty ? '' : ' [${r.tried.join('; ')}]'}');
+        },
+      ).run();
+    } catch (e) {
+      AppLog.I.warning('WARP quick start: NAT64 test failed: $e');
+    }
+    _step(QuickStepId.testNat64,
+        (s) => s.copyWith(state: QuickStepState.done));
+    return found;
+  }
+
+  /// [from] and the steps after it are not reached.
+  void _skipFrom(QuickStepId from) {
+    for (final id in QuickStepId.values.skip(from.index)) {
+      _step(id, (s) => s.copyWith(state: QuickStepState.skipped));
     }
   }
 

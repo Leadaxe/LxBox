@@ -52,6 +52,10 @@ import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
+import '../services/warp/device_ipv6.dart';
+import '../services/warp/nat64_detour_hint.dart';
+import '../services/warp/warp_server.dart';
+import '../widgets/warp_server_fields.dart';
 import '../services/warp/masque_sni.dart';
 import '../services/warp/warp_profile.dart';
 import '../services/warp/warp_endpoint_picker.dart';
@@ -159,6 +163,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Помощник WARP MASQUE (`handshake_detour`) и доступен ли он сейчас.
   NodeLink _handshake = NodeLink.none;
   bool _handshakeMissing = false;
+
+  /// IPv6 в сети телефона, без VPN: подсказка у Detour для шлюза NAT64.
+  bool _networkIpv6 = true;
   // Узел = AmneziaWG (WireguardSpec с непустыми AWG-obfuscation полями). У WG и
   // AWG одинаковый protocol == 'wireguard'; различие — поле `awg`. Используется
   // только для подписи схемы «AmneziaWG (wireguard)».
@@ -605,6 +612,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
+    if (isWarpNode(node)) {
+      _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
+    }
     if (_picker == null &&
         (node is WireguardSpec || isWarpMasque(node))) {
       try {
@@ -747,6 +757,47 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     final list = _record.entry.list;
     return _member?.warpProfile ??
         (list is UserServer ? list.warpProfile : null);
+  }
+
+  /// Списки Server и Port; `null` — узел не WARP, либо в записи несколько
+  /// узлов: их правят вкладкой Source.
+  WarpServerLists? get _warpLists {
+    final node = _node;
+    if (node == null || _recordNodes.length != 1 || !isWarpNode(node)) {
+      return null;
+    }
+    return WarpServerLists(_picker?.scan,
+        masque: isWarpMasque(node), http2Only: warpHttp2Only(node));
+  }
+
+  Future<void> _setWarpServer(WarpServer s) => _editNode(() => widget
+      .subController
+      .setWarpServer(_record.index, _record.memberIndex, s.host, s.port));
+
+  Nat64Hint? _nat64Hint() {
+    final lists = _warpLists;
+    if (lists == null) return null;
+    final own = _record.entry.list;
+    final all = [for (final e in widget.subController.entries) e.list];
+    final detour = _detour.isEmpty && _underDetour
+        ? own.detourPolicy.overrideDetour
+        : _detour;
+    return nat64HintOf(
+      host: _node!.server,
+      pool: lists.nat64,
+      detour: detour,
+      detourName: detour.isEmpty ? '' : _detourDisplayPlain(detour),
+      networkIpv6: _networkIpv6,
+      lists: all,
+      bridge: _detourBlocked
+          ? null
+          : () => nat64BridgeFor(_node!, own, all, lists.nat64),
+    );
+  }
+
+  Future<void> _useBridge(Nat64Bridge b) async {
+    setState(() => _detour = b.link);
+    await _persistDetour(b.link);
   }
 
   Future<void> _pickSni(String current) async {
@@ -1459,7 +1510,16 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           // §130 — для AWG subtitle = «AmneziaWG (wireguard)» (см. _scheme в _load).
           subtitle: Text(_scheme, style: theme.textTheme.bodyMedium),
         ),
-        ListTile(
+        if (_warpLists case final lists?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+            child: WarpServerFields(
+              server: warpServerOf(_node!),
+              lists: lists,
+              onChanged: (s) => unawaited(_setWarpServer(s)),
+            ),
+          )
+        else ListTile(
           leading: const Icon(Icons.dns, size: 20),
           title: Text(getLocalText.s("Server")),
           subtitle: Text(_serverInfo, style: theme.textTheme.bodyMedium),
@@ -1542,6 +1602,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   ),
                 ),
         ),
+        if (_nat64Hint() case final hint?)
+          Nat64DetourHint(hint: hint, onUse: (b) => unawaited(_useBridge(b))),
         // У узла, который перестал быть WARP, строка остаётся, пока помощник
         // выбран: иначе его не снять, а узел из-за него вне конфига.
         if (_node case final node?

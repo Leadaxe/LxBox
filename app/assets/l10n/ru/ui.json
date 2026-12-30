@@ -4507,6 +4507,84 @@
   "Pick a folder on this device": {
     "value": "Выбрать папку на устройстве"
   },
+  "Testing NAT64 gateways": {
+    "value": "Проверка шлюзов NAT64"
+  },
+  "%1$s not added: %2$s": {
+    "value": "%1$s не добавлен: %2$s"
+  },
+  "there is no account for it.": {
+    "value": "для него нет аккаунта."
+  },
+  "no WARP server works on this network.": {
+    "value": "в этой сети не работает ни один сервер WARP."
+  },
+  "no NAT64 gateway answered.": {
+    "value": "ни один шлюз NAT64 не ответил."
+  },
+  "the gateways answered, but the country did not change.": {
+    "value": "шлюзы ответили, но страна не сменилась."
+  },
+  "it connects through a NAT64 server, and none works.": {
+    "value": "он подключается через сервер NAT64, а ни один из них не работает."
+  },
+  "the server test was interrupted.": {
+    "value": "проверка серверов прервалась."
+  },
+  "Pick another random port": {
+    "value": "Подставить другой случайный порт"
+  },
+  "Through a NAT64 gateway": {
+    "value": "Через шлюз NAT64"
+  },
+  "slower": {
+    "value": "медленнее"
+  },
+  "recommended": {
+    "value": "рекомендуется"
+  },
+  "HTTP/3 and HTTP/2": {
+    "value": "HTTP/3 и HTTP/2"
+  },
+  "HTTP/3 only": {
+    "value": "только HTTP/3"
+  },
+  "Enter your own address…": {
+    "value": "Ввести свой адрес…"
+  },
+  "Enter your own port…": {
+    "value": "Ввести свой порт…"
+  },
+  "Not a valid address.": {
+    "value": "Адрес записан неверно."
+  },
+  "Enter a port from 1 to 65535.": {
+    "value": "Введите порт от 1 до 65535."
+  },
+  "Fallback": {
+    "value": "Запасные"
+  },
+  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
+    "value": "В вашей сети нет IPv6? Выберите сервер WARP в Detour. Весь трафик этого сервера идёт через шлюз."
+  },
+  "The gateway is reached over IPv6.": {
+    "value": "Шлюз доступен по IPv6."
+  },
+  "Your network has no IPv6. Set a WARP server here.": {
+    "value": "В вашей сети нет IPv6. Выберите здесь сервер WARP."
+  },
+  "IPv6 comes from %s.": {
+    "value": "IPv6 даёт %s."
+  },
+  "%s has no IPv6 address, the gateway will not answer. Choose another server.": {
+    "value": "У %s нет IPv6-адреса, шлюз не ответит. Выберите другой сервер."
+  },
+  "Use %s as detour": {
+    "value": "Поставить %s в Detour"
+  },
+  "Direct": {
+    "value": "Напрямую"
+  },
   "Pick another random IP:port": {
     "value": "Подставить другой случайный IP:port"
   },

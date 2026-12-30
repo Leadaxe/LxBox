@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/screens/warp_wizard/warp_auto_tab.dart';
+import 'package:lxbox/services/probe/probe_trace.dart';
 import 'package:lxbox/services/warp/masque_account.dart';
 import 'package:lxbox/services/warp/quick_start.dart';
 import 'package:lxbox/services/warp/scan/scan_pool.dart';
@@ -41,6 +42,11 @@ class _FailingHost implements WarpQuickStartHost {
   @override
   Future<QuickProbeReply> probe(List<NodeSpec> nodes) =>
       throw UnimplementedError();
+  @override
+  Future<ProbeTraceReply> trace(List<ProbeTraceNode> nodes, List<int> t) =>
+      throw UnimplementedError();
+  @override
+  bool hasFolder(String id) => true;
   @override
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
           {String? folderId}) =>

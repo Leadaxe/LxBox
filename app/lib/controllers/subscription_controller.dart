@@ -55,6 +55,7 @@ import '../services/builder/handshake_detour.dart'
     show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
 import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
+import '../services/warp/warp_server.dart' show warpServerOf, withWarpServer;
 import '../services/builder/build_config.dart';
 import '../services/own_only_fields.dart' show withoutOwnOnlyFields;
 import '../services/subscription/network_nodes.dart';
@@ -128,6 +129,17 @@ typedef _LinkedWarp = ({
 /// Имя узла WireGuard-конфига, у которого нет ни комментария-имени под
 /// `[Peer]`, ни имени файла (последнее звено цепочки имени INI).
 const _kIniDefaultName = 'WireGuard';
+
+/// Сервер быстрого старта WARP: [detour] и [handshake] — имя сервера того же
+/// вызова или папки, через который он идёт или открывается; [inAuto] `false` —
+/// автовыбор его не берёт.
+typedef WarpQuickNode = ({
+  String baseTag,
+  String Function(String tag) uriFor,
+  String? detour,
+  String? handshake,
+  bool inAuto,
+});
 
 /// Основной контроллер подписок. Владеет `List<ServerList>`, делает
 /// fetch/parse через `parseFromSource`, собирает конфиг через `buildConfig`.

@@ -4,6 +4,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
+import 'package:lxbox/models/auto_select.dart';
+import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_replace.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -47,7 +50,7 @@ void main() {
     }
   });
 
-  List<({String baseTag, String Function(String tag) uriFor})> nodes(
+  List<WarpQuickNode> nodes(
           int host, List<String> bases) =>
       [
         for (var i = 0; i < bases.length; i++)
@@ -56,6 +59,9 @@ void main() {
             uriFor: (String tag) =>
                 'vless://u$host$i@h$host$i.example:443?type=ws&security=tls'
                 '#${Uri.encodeComponent(tag)}',
+            detour: null,
+            handshake: null,
+            inAuto: true,
           ),
       ];
 
@@ -106,6 +112,60 @@ void main() {
         folderId: 'no-such-folder');
     expect(gone.folderId, isNot(first.folderId));
     expect(gone.folderName, 'WARP 4');
+  });
+
+  WarpQuickNode node(String base,
+          {String? detour, String? handshake, bool inAuto = true}) =>
+      (
+        baseTag: base,
+        uriFor: (tag) => 'vless://u@$base.example:443?type=ws&security=tls'
+            '#${Uri.encodeComponent(tag)}',
+        detour: detour,
+        handshake: handshake,
+        inAuto: inAuto,
+      );
+
+  List<String> autoOf(FolderServers f) => [
+        for (final l in ((f.members.first.node! as AutoSelectSpec).membership
+                as ExplicitMembers)
+            .members)
+          l.tag
+      ];
+
+  test('servers left out of auto-select: Manual view, the auto node is first '
+      'and takes the rest; links point inside the folder', () async {
+    final c = SubscriptionController();
+    await c.init();
+    await c.addFolder('Mine');
+    await c.addMembersToFolder(
+        0, 'vless://u0@h0.example:443?type=ws&security=tls#A');
+    final r = await c.addWarpQuickStartNodes([
+      node('E', handshake: 'C'),
+      node('A'),
+      node('C', detour: 'A', inAuto: false),
+    ]);
+    expect(r.tags, ['E', 'A 2', 'C']);
+    final f = folder(c, r.folderId);
+    expect(tagsOf(f), ['WARP auto', 'E', 'A 2', 'C']);
+    expect(f.replace?.mode, ReplaceMode.manual);
+    expect(f.replace?.tag, 'WARP');
+    expect(f.detourPolicy.registerDetourServers, isTrue);
+    expect(autoOf(f), ['E', 'A 2']);
+    expect(f.members[1].handshakeDetour, NodeLink(folderId: f.id, tag: 'C'));
+    expect(f.members[3].detour, NodeLink(folderId: f.id, tag: 'A 2'));
+
+    // Try again: a server of the same run is linked by its tag in the folder;
+    // one whose detour is gone is not added.
+    final again = await c.addWarpQuickStartNodes([
+      node('B'),
+      node('D', detour: 'A 2', inAuto: false),
+      node('X', detour: 'gone'),
+    ], folderId: r.folderId);
+    expect(again.tags, ['B', 'D', null]);
+    final f2 = folder(c, r.folderId);
+    expect(tagsOf(f2), ['WARP auto', 'E', 'A 2', 'C', 'B', 'D']);
+    expect(autoOf(f2), ['E', 'A 2', 'B']);
+    expect(f2.members.last.detour, NodeLink(folderId: f.id, tag: 'A 2'));
   });
 
   test('empty list: a new folder WARP with the Auto view', () async {

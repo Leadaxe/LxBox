@@ -7,6 +7,7 @@ import '../../models/node_spec.dart';
 import '../../models/tunnel_status.dart';
 import '../../vpn/box_vpn_client.dart';
 import '../probe/probe_runner.dart';
+import '../probe/probe_trace.dart';
 import '../settings_storage.dart';
 import 'masque_account.dart';
 import 'quick_start.dart';
@@ -21,6 +22,9 @@ const kQuickProbeUrl = 'https://1.1.1.1/cdn-cgi/trace';
 
 /// Per-candidate test timeout: covers MASQUE Auto (h3 leg ~3 s, then h2).
 const kQuickProbeTimeoutMs = 8000;
+
+/// A server behind a gateway opens two or three tunnels in a row.
+const kQuickTraceTimeoutMs = 12000;
 
 class DefaultWarpQuickStartHost implements WarpQuickStartHost {
   DefaultWarpQuickStartHost(
@@ -123,10 +127,26 @@ class DefaultWarpQuickStartHost implements WarpQuickStartHost {
   }
 
   @override
+  Future<ProbeTraceReply> trace(
+          List<ProbeTraceNode> nodes, List<int> targets) =>
+      runProbeTrace(nodes, targets,
+          url: kQuickProbeUrl, timeoutMs: kQuickTraceTimeoutMs);
+
+  @override
+  bool hasFolder(String id) => _sub.entries.any((e) => e.id == id);
+
+  @override
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
       {String? folderId}) async {
     final r = await _sub.addWarpQuickStartNodes([
-      for (final n in nodes) (baseTag: n.baseTag, uriFor: n.uriFor),
+      for (final n in nodes)
+        (
+          baseTag: n.baseTag,
+          uriFor: n.uriFor,
+          detour: n.detour,
+          handshake: n.handshake,
+          inAuto: n.inAuto,
+        ),
     ], folderId: folderId);
     return QuickAddResult(
         folderId: r.folderId, folderName: r.folderName, tags: r.tags);
