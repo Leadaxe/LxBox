@@ -1003,6 +1003,13 @@ final class ContractRegistry {
   /// (поля, которых реестр не описал, проходят через wildcard `*`).
   bool knowsType(String singboxType) => schemaFor(singboxType) != null;
 
+  /// Приходит ли тип узлом из чужого sing-box JSON: в `sources` записи
+  /// протокола есть `singbox`. `chain` собирается в форме, `sources` у него
+  /// нет, и подписка его не приносит.
+  bool acceptsSingboxNode(String singboxType) =>
+      (_protocols[singboxType]?['sources'] as List?)?.contains('singbox') ??
+      false;
+
   /// Контракт 1.1.272 (`internal_types`) — тип, который ядро создаёт себе само и
   /// в конфиге отвергает (`chain-hop`).
   bool isInternalType(String singboxType) => _protocols.values.any((p) =>

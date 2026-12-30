@@ -24,6 +24,7 @@ import '../models/link_group.dart';
 import '../models/mixin.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
+import '../models/node_warning.dart' show NodeWarning, RegistryWarning;
 import '../models/parser_config.dart' show kUserRuleNumStart;
 import '../models/record_codec.dart';
 import '../models/server_list.dart';

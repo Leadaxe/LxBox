@@ -268,6 +268,16 @@ LxServer? _server10(
   if (j.containsKey('sections')) j = {...j}..remove('sections');
   j = _withoutOwnOnly(j);
   final tag = _trimmed(j['tag']);
+  // Задача 824 — тип, который из подписки не принимается, не принимается и у
+  // её узла в копии.
+  if (_foreignTypeOf(j) case final type?) {
+    warnings.add(LxBackupWarning(
+      kWarnSourceKindUnsupported,
+      folder == null ? _source10Label(j) : '${folder.name}: $tag',
+      kind: type,
+    ));
+    return null;
+  }
   final origin = _obj(j['origin']);
   final hasOrigin = _str(origin?['raw']).trim().isNotEmpty;
   final fileId = folder == null ? _trimmed(j['id']) : '';
@@ -341,6 +351,22 @@ LxServer? _server10(
         ? node.tls
         : null,
   );
+}
+
+/// Тип узла с `origin.sub_url`, который разбор подписки отбрасывает; `null` —
+/// узел свой или его тип принимается.
+String? _foreignTypeOf(Map<String, dynamic> j) {
+  final origin = _obj(j['origin']);
+  if (origin == null || _trimmed(origin['sub_url']).isEmpty) return null;
+  final raw = _str(origin['raw']).trim();
+  final body = _obj(j['body']);
+  if (raw.isEmpty && body == null) return null;
+  final dropped = <NodeWarning>[];
+  parseAll(decode(raw.isNotEmpty ? raw : jsonEncode(body)), dropped: dropped);
+  for (final w in dropped.whereType<RegistryWarning>()) {
+    if (w.code == 'protocol_unsupported') return w.params['scheme'] ?? '';
+  }
+  return null;
 }
 
 /// Задача 824 — узел с `origin.sub_url` прислала подписка, а хранится он своим
