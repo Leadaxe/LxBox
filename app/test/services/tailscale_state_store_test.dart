@@ -697,13 +697,15 @@ void main() {
       final first = http('a', a);
       final second = http('b', b);
       final third = http('c', explicit);
-      final before = subscription('S', [first, second, third]);
+      final before = subscription('S', [first, second]);
+      // Явный путь — только у своего сервера: у подписки его не берут.
+      final own = many('U', [third]);
 
-      expect(hasTailscaleNodes([before]), isTrue);
-      final scan = scanTailscaleStateNodes([before]);
+      expect(hasTailscaleNodes([before, own]), isTrue);
+      final scan = scanTailscaleStateNodes([before, own]);
       expect(scan.nodes, hasLength(2));
       expect(scan.explicitDirs, {stateDir('manual').path});
-      final dirs = await build([before]);
+      final dirs = await build([before, own]);
       expect(dirs[a], isNot(dirs[b]));
       expect(dirs[explicit], isNull);
       await putState(dirs[a]!);
@@ -712,15 +714,15 @@ void main() {
 
       final edited = ts('tailnet');
       final renamed = http('a-renamed', edited);
-      final after = subscription('S', [renamed, second, third]);
-      await relink([before], [after], renamed: {first: renamed});
-      final rebuilt = await build([after]);
+      final after = subscription('S', [renamed, second]);
+      await relink([before, own], [after, own], renamed: {first: renamed});
+      final rebuilt = await build([after, own]);
       expect(rebuilt[edited], dirs[a]);
       expect(rebuilt[b], dirs[b]);
       expect(stateDir(dirs[a]!).existsSync(), isTrue);
       expect(stateDir('manual').existsSync(), isTrue);
 
-      await build([subscription('S', [second, third])]);
+      await build([subscription('S', [second]), own]);
       expect(stateDir(dirs[a]!).existsSync(), isFalse);
       expect(stateDir(dirs[b]!).existsSync(), isTrue);
       expect(stateDir('manual').existsSync(), isTrue);
@@ -729,10 +731,10 @@ void main() {
     test('явный state_directory звена переживает удаление владельца',
         () async {
       final hop = ts('hop', body: {'state_directory': stateDir('manual').path});
-      final before = subscription('S', [http('a', hop), http('b', ts('x'))]);
+      final before = many('U', [http('a', hop), http('b', ts('x'))]);
       await build([before]);
       await putState('manual');
-      final after = subscription('S', [http('b', ts('x'))]);
+      final after = many('U', [http('b', ts('x'))]);
       await relink([before], [after]);
       await build([after]);
       expect(stateDir('manual').existsSync(), isTrue);

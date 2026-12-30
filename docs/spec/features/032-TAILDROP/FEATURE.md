@@ -152,8 +152,9 @@ Core config keys: the receive directory is the endpoint's
 working directory (not the node's `state_directory`) and is therefore shared
 by all Tailscale nodes. The build sets each node's to
 `<state_directory>/taildrop`, so a node has its own inbox and it is deleted
-with the node's state directory; an explicit `taildrop_directory` in the node
-body is left alone.
+with the node's state directory; an explicit `taildrop_directory` in the body
+of an own server is left alone. A subscription node always gets the build's
+directory and has receiving off.
 Core build: the pinned core already carries Taildrop; no rebuild is needed.
 Command files
 (clipboard, links): the name format, the size limit, the TTL and the format

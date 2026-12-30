@@ -284,7 +284,13 @@ final class SubscriptionServers extends ServerList {
     this.replace,
     this.groupDefaults = const {},
     super.nodes,
-  });
+  }) {
+    for (final node in nodes) {
+      for (NodeSpec? hop = node; hop != null; hop = hop.chained) {
+        hop.fromSubscription = true;
+      }
+    }
+  }
 
   /// §565 / задача 570 — копия со [groupDefaults], наложенными на группы
   /// ручного рода: `manualDefault` группы — выбор человека. Без выбора —

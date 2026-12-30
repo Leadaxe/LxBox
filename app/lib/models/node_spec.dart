@@ -106,6 +106,10 @@ sealed class NodeSpec {
   final NodeSpec? chained;
   final List<NodeWarning> warnings;
 
+  /// Узел пришёл из подписки, а не заведён человеком. Ставит конструктор
+  /// [SubscriptionServers]; уходит в записи конфига ([getEntries]).
+  bool fromSubscription = false;
+
   /// §453 — TCP keep-alive dial-поля sing-box. В ядре это `DialerOptions`,
   /// общая для всех outbound'ов с TCP-дозвоном, а не свойство протокола —
   /// потому база, а не копия в каждом `*Spec`. `null` = не задано, эмит
@@ -247,7 +251,7 @@ sealed class NodeSpec {
   /// глобальную уникальность вешает ServerList через `EmitContext`.
   NodeEntries getEntries(EmitContext? ctx, {bool skipDetour = false}) {
     final vars = ctx?.vars ?? TemplateVars.empty;
-    final self = emit(vars);
+    final self = emit(vars)..fromSubscription = fromSubscription;
     if (skipDetour || chained == null) {
       return NodeEntries(main: self);
     }

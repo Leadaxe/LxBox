@@ -24,6 +24,7 @@ import '../models/link_group.dart';
 import '../models/mixin.dart';
 import '../models/node_link.dart';
 import '../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
+import '../models/node_warning.dart' show NodeWarning, RegistryWarning;
 import '../models/parser_config.dart' show kUserRuleNumStart;
 import '../models/record_codec.dart';
 import '../models/server_list.dart';
@@ -47,6 +48,7 @@ import 'record_vars.dart';
 import 'storage_migration/ip_version_not_forced.dart'
     show liftBackupRootResolveStrategy;
 import 'storage_migration/urltest_mode_names.dart';
+import 'own_only_fields.dart' show withoutOwnOnlyFields;
 import 'settings_storage.dart' show NativePrefsKeys;
 import 'storage_migration/legacy_autogroup.dart';
 import 'tag_resolver.dart';

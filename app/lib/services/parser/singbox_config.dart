@@ -402,8 +402,8 @@ List<NodeSpec> _parseOne(
 /// моделью и негодной формой (нет `server`) по-прежнему отбрасывается;
 /// (3) разбор своего источника ([parsingOwnSource]) — ЛИБО у типа есть схема
 /// тела в реестре ([ContractRegistry.knowsType], §586; контракт 1.1.122:
-/// `openvpn-client`, `openconnect`) — тогда и тело подписки, и без
-/// предупреждения.
+/// `openvpn-client`, `openconnect`) и вход `singbox` в `sources` — тогда и
+/// тело подписки, и без предупреждения.
 ///
 /// Контракт 1.1.122 — тело узла типа со схемой в реестре — ОЧИЩЕННОЕ
 /// санитайзером ([clean], та же точка правки, что у моделей): описанные поля
@@ -422,9 +422,12 @@ NodeSpec? _ownUnknownTypeNode(
   if (type is! String || type.trim().isEmpty) return null;
   if (isAppKnownSingboxType(type)) return null;
   // §586 — у типа есть схема в реестре (`openvpn-client`, `openconnect`):
-  // принимается из любого источника, без предупреждения.
+  // принимается из любого источника, без предупреждения. Задача 824 — из
+  // чужого источника только тип, который реестр объявляет узлом (`sources`).
   final known = ContractRegistry.I.knowsType(type);
-  if (!known && !parsingOwnSource) return null;
+  if (!parsingOwnSource && !ContractRegistry.I.acceptsSingboxNode(type)) {
+    return null;
+  }
   final body = known && clean != null ? _withOriginalTag(clean, ob) : ob;
   return unknownTypeNodeFromBody(
     type: type,

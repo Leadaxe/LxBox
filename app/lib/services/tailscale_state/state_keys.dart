@@ -33,7 +33,11 @@ import '../tag_resolver.dart';
 String tailscaleStateDirName(String finalTag) {
   final cleaned =
       finalTag.replaceAll(RegExp(r'[^A-Za-z0-9._-]', unicode: true), '_');
-  return cleaned.isEmpty ? 'tailscale' : cleaned;
+  if (cleaned.isEmpty) return 'tailscale';
+  // `.` и `..` — не имя, а сам каталог и его родитель.
+  return cleaned == '.' || cleaned == '..'
+      ? cleaned.replaceAll('.', '_')
+      : cleaned;
 }
 
 /// Узел Tailscale источника с ключом индекса.
@@ -96,7 +100,10 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
   final unresolved = <String>{};
   final explicit = <String>{};
 
-  String? explicitDir(TailscaleSpec node) {
+  // Задача 824 — путь из тела чужого узла (подписка) сборка не берёт: узел
+  // получает запись индекса, как узел без своего пути.
+  String? explicitDir(TailscaleSpec node, {required bool foreign}) {
+    if (foreign) return null;
     final v = node.body['state_directory'];
     return v is String && v.trim().isNotEmpty ? v.trim() : null;
   }
@@ -105,14 +112,14 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
   // индекса (в конфиг оно уходит отдельным endpoint'ом). Счётчик тёзок —
   // на источник: два владельца с detour на один тег дают два звена.
   void addHops(NodeSpec owner, String anchor, String prefix,
-      Map<String, int> counts) {
+      Map<String, int> counts, {bool foreign = false}) {
     var path = anchor;
     var depth = 0;
     for (var hop = owner.chained; hop != null; hop = hop.chained) {
       depth++;
       path = '$path>${hop.tag}';
       if (hop is! TailscaleSpec) continue;
-      final own = explicitDir(hop);
+      final own = explicitDir(hop, foreign: foreign);
       if (own != null) {
         explicit.add(own);
         continue;
@@ -139,7 +146,7 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
           addHops(node, u.id, u.tagPrefix, hopCounts);
           if (node is! TailscaleSpec) continue;
           n++;
-          final own = explicitDir(node);
+          final own = explicitDir(node, foreign: false);
           if (own != null) {
             explicit.add(own);
             continue;
@@ -157,6 +164,7 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
         if (l is FolderServers && l.members.any((m) => m.node == null)) {
           unresolved.add(l.id);
         }
+        final foreign = l is SubscriptionServers;
         final raw = containerRawTags(l);
         final counts = <String, int>{};
         final hopCounts = <String, int>{};
@@ -166,7 +174,8 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
             if (tag == null || tag.isEmpty) {
               if (hasNestedTailscale(node)) unresolved.add(l.id);
             } else {
-              addHops(node, '${l.id}/$tag', l.tagPrefix, hopCounts);
+              addHops(node, '${l.id}/$tag', l.tagPrefix, hopCounts,
+                  foreign: foreign);
             }
           }
           if (node is! TailscaleSpec) continue;
@@ -175,7 +184,7 @@ TailscaleStateScan scanTailscaleStateNodes(List<ServerList> lists) {
             continue;
           }
           final c = counts[tag] = (counts[tag] ?? 0) + 1;
-          final own = explicitDir(node);
+          final own = explicitDir(node, foreign: foreign);
           if (own != null) {
             explicit.add(own);
             continue;

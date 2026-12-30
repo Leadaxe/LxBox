@@ -30,7 +30,7 @@ new one after every rename.
 | Index | `tailscale_state.json`: `slots` (slot → node key → directory name), `legacy` (directories found when the index was created), `explicit` (directories under `tailscale/` ever set by a node's own `state_directory`) |
 | Node key | own server: server id, `#2`, `#3` for further Tailscale nodes of it; folder member and subscription node: container id + raw tag, `#2` for namesakes |
 | Endpoint in a detour chain | an endpoint that a node reaches through `detour` (one JSON document with both) is a link of that node's chain, emitted as its own endpoint; key: the owner's anchor (server id, or container id + the owner's raw tag) + `>` + the tags of the links down to the endpoint, `#2` for namesakes. Renaming the owner in the app or changing the prefix keeps the record; a link with another tag is another device. In a subscription the anchor holds the owner's raw tag, so a provider that renames the owner gives the link a new record and a new device — as a subscription that renames a top-level Tailscale node does |
-| Own `state_directory` in the body | no record, the directory is never touched, also after the node or its owner is removed: a directory under `tailscale/` is remembered in `explicit` and is never deleted or given to another node |
+| Own `state_directory` in the body | own server or folder member only; a subscription node's path is ignored and the node gets a record. No record, the directory is never touched, also after the node or its owner is removed: a directory under `tailscale/` is remembered in `explicit` and is never deleted or given to another node |
 | "Core stopped" | the tunnel status `disconnected` or `revoked`; a channel error counts as running |
 
 ## Inputs / Outputs
