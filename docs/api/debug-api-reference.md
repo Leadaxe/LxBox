@@ -1574,7 +1574,7 @@ curl -X POST -H "$HDR" -H "Content-Type: application/json" \
 | Endpoint | Метод | Body / ответ |
 |---|---|---|
 | `/warp/last-attempt` | GET | `{attempt: {...} \| null}` — последняя попытка регистрации |
-| `/warp/servers` | GET | `tag` опционален. Списки Server и Port настроек сервера WARP: `{network_ipv6, wireguard:{direct[], nat64[], ports, fallback_ports?, nat64_ports}, masque:{…}}`. С `tag` — списки этого сервера, его `server`, `port`, `nat64` (шлюз или `null`) и `detour_hint` `{kind: network\|noIpv6\|detour\|detourNoIpv6, text, warning, use_as_detour?}`. Ставится через `PATCH /nodes/{tag}` `{"server","port"}` |
+| `/warp/servers` | GET | `tag` опционален. Списки Server и Port настроек сервера WARP: `{network_ipv6, wireguard:{direct[], nat64_list[], ports, fallback_ports?, nat64_ports}, masque:{…}}`. С `tag` — списки этого сервера, его `server`, `port`, `nat64` (шлюз или `null`) и `detour_hint` `{kind: network\|noIpv6\|detour\|detourNoIpv6, text, warning, use_as_detour?}`. Ставится через `PATCH /nodes/{tag}` `{"server","port"}` |
 
 Регистрация идёт так: сначала все хосты API как есть, потом второй круг — только хостам, у
 которых TCP встал, а TLS не прошёл, — с ClientHello, разложенным в две TLS-записи. Хост, который

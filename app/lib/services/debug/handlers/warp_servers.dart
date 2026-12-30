@@ -28,7 +28,7 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
   final ipv6 = await DeviceIpv6.onCurrentNetwork();
   Map<String, Object?> lists(WarpServerLists l) => {
         'direct': [for (final o in l.direct) o.toJson()],
-        'nat64': [for (final o in l.gateways) o.toJson()],
+        'nat64_list': [for (final o in l.gateways) o.toJson()],
         'ports': l.portsFor(''),
         if (l.extraPortsFor('').isNotEmpty) 'fallback_ports': l.extraPortsFor(''),
         'nat64_ports': l.nat64.portsFor(masque: l.masque),

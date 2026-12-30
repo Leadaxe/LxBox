@@ -20,6 +20,7 @@ import 'package:lxbox/services/debug/debug_registry.dart';
 import 'package:lxbox/services/debug/handlers/folders.dart';
 import 'package:lxbox/services/debug/handlers/nodes.dart';
 import 'package:lxbox/services/debug/handlers/subs.dart';
+import 'package:lxbox/services/debug/handlers/warp.dart';
 import 'package:lxbox/services/debug/transport/request.dart';
 import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
@@ -403,6 +404,39 @@ void main() {
         [false, 'max.ru']);
     for (final (tag, sni) in [('de', 'a.example'), ('warp', 'https://a b')]) {
       await expectLater(patch(tag, {'sni': sni}), throwsA(isA<BadRequest>()));
+    }
+  });
+
+  test('server и port: ставятся вместе и по одному, возвращаются; '
+      '/warp/servers — списки и подсказка; чужое — отказ', () async {
+    String raw() => server('warp').rawBody;
+    Future<Map<String, dynamic>> servers(String tag) async =>
+        jsonDecode(jsonEncode((await warpHandler(
+                DebugRequest.forTest(path: '/warp/servers', query: {'tag': tag}),
+                ctx()) as JsonResponse)
+            .body)) as Map<String, dynamic>;
+
+    final was = raw();
+    expect((await servers('warp'))['nat64'], isNull);
+    final gateway =
+        (((await servers('warp'))['nat64_list'] as List).first as Map);
+    final r = await patch('warp', {'server': gateway['server'], 'port': 500});
+    expect([r['server'], r['port']], [gateway['server'], 500]);
+    final now = await servers('warp');
+    expect([now['server'], now['port'], now['nat64']],
+        [gateway['server'], 500, gateway['nat64']]);
+    expect((now['detour_hint'] as Map)['kind'], isNotNull);
+    await patch('warp', {'server': '162.159.198.2'});
+    await patch('warp', {'port': 443});
+    expect(raw(), was);
+    for (final (tag, body) in <(String, Map<String, Object?>)>[
+      ('de', {'port': 500}),
+      ('warp', {'server': '1.2.3.4:500'}),
+      ('warp', {'server': null}),
+      ('warp', {'port': 0}),
+      ('warp', {'port': 500, 'sni': 'max.ru'}),
+    ]) {
+      await expectLater(patch(tag, body), throwsA(isA<BadRequest>()));
     }
   });
 }
