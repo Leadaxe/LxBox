@@ -40,7 +40,8 @@ Source, Save пишет Source. Source не JSON-объект — форма о�
 
 - **Protocol**: протокол узла; у AmneziaWG — «AmneziaWG (wireguard)».
 - **Server**: `host:port`; у Tailscale — «No address (Tailscale)», у безадресного
-  узла — «No address».
+  узла — «No address». У сервера Cloudflare WARP вместо этого — Server, Port и
+  кубик, их можно менять ([015-WARP](../../015-WARP/FUNCTIONS/nat64-gateways.ru.md)).
 - **Палитра эмодзи** (14): 🏠 ⚡ 🚀 🔁 ⚙ ⭐ 🌍 🔒 ☁️ 🎭 ⛈️ 🌀 🛡️ ❤️ —
   вставка в позицию курсора с пробелом после.
 - **Detour server**: «None (direct)» или цель; подпись «Traffic goes directly to

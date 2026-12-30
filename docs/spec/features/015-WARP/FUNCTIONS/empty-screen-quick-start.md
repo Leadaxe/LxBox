@@ -88,7 +88,7 @@ Candidates 2–10 — built from the pool, region applied, no two alike:
 
 | Folder | Value |
 |--------|-------|
-| Name and view | `WARP`, exactly the two kept nodes; view "Auto" (one auto-select group) |
+| Name and view | `WARP`, the two kept nodes; view "Auto" (one auto-select group). With servers through a NAT64 gateway — up to five nodes and the view "Manual" with an auto node first: [nat64-gateways.md](nat64-gateways.md) |
 
 ## Inputs / Outputs
 
@@ -135,7 +135,8 @@ it is shown until the flow starts, above the `Get WARP` button.
   link to Cloudflare's terms page. The same line, with the same link, is in
   the header of both tabs;
 - the steps with the current one marked: `Registering WireGuard account`,
-  `Registering MASQUE account`, `Testing candidates`, `Adding servers`. A
+  `Registering MASQUE account`, `Testing candidates`, `Testing NAT64
+  gateways`, `Adding servers`. A
   registration served from the cache is shown done with `(saved account)`. A
   failed step shows its diagnosis lines (helper a) right under it;
 - after the test, one line per transport, e.g.
@@ -210,7 +211,8 @@ phone puts the app to sleep and the test stalls; owner, 2026-12-10).
   transport (candidate 1 again the defaults, 2–10 drawn anew). **Witness:**
   `no witness`.
 - **Nodes and folder.** The kept nodes get the usual WARP tags
-  (`🔥⛈️ WARP (AWG 1.5)`, `🔥🎭 WARP (MASQUE)`, suffix ` 2`… if taken). The
+  (`WARP WireGuard`, `WARP MASQUE`, suffix ` 2`… if taken; before v2.27.6
+  `🔥⛈️ WARP (AWG 1.5)`, `🔥🎭 WARP (MASQUE)`). The
   folder `WARP` (suffix ` 2`… if the name is taken) is created with the "Auto"
   view, so the user's Directions get one auto-select group instead of two
   nodes; "Tap to connect" works without settings. The folder's view and

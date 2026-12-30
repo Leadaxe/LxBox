@@ -1,0 +1,113 @@
+[English](nat64-gateways.md) · [Русский](nat64-gateways.ru.md)
+
+# NAT64 gateways — WARP with another exit country
+
+A WARP server reached through a public NAT64 gateway exits in the country of
+the gateway. Auto adds such servers by itself; in the settings of any WARP
+server the gateway is one more row of the **Server** list.
+
+| Field | Value |
+|-------|-------|
+| Feature | [015-WARP](../FEATURE.md) |
+| Promises | P26–P30 |
+| State | implemented for v2.27.6 |
+
+## What it does
+
+Cloudflare picks the exit country of WARP by the address the connection comes
+from. A public NAT64 gateway turns an IPv4 server into an IPv6 address
+(`gateway prefix + IPv4`), so Cloudflare sees the gateway instead of the phone.
+The gateway answers only over IPv6. A network without IPv6 gets it from another
+WARP server set as **Detour**.
+
+### Auto: up to five servers
+
+| # | Server | How it goes | In auto-select |
+|---|--------|-------------|----------------|
+| 1 | `WARP WireGuard` | directly | yes |
+| 2 | `WARP MASQUE` | directly | yes |
+| 3 | `WARP NAT64 🇳🇱` | WireGuard behind a gateway, Detour — 1 | no, by hand |
+| 4 | `WARP MASQUE + NAT64 🇳🇱` | MASQUE behind a gateway, Detour — 2 | no, by hand |
+| 5 | `WARP MASQUE 🇳🇱` | opens through 3 (Handshake detour), then directly | yes |
+
+- 1 is silent → 3 goes through 2; 2 is silent → 4 goes through 1. 3 is missing
+  or does not carry it → 5 opens through 4.
+- After [the search for 1 and 2](empty-screen-quick-start.md) the step
+  `Testing NAT64 gateways` asks `cdn-cgi/trace` through the servers themselves,
+  with the VPN off.
+
+### Server and Port in the settings of a WARP server
+
+WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
+instead of the read-only address:
+
+- **Server** — `Direct` (addresses of the pool, the recommended one marked, at
+  MASQUE the HTTP versions of each) and `Through a NAT64 gateway` (city, flag,
+  the `IPv6` mark, address), then `Enter your own address…`;
+- **Port** — the ports of the pool, `Fallback` ones at WireGuard, then
+  `Enter your own port…`; behind a gateway only the ports checked through
+  gateways;
+- the dice — a new address and port; behind a gateway only a port.
+
+The `Manual` tab of Get WARP offers the same gateways at the end of its address
+lists.
+
+### The hint under Detour
+
+Shown only while the server stands behind a gateway:
+
+| Case | Text |
+|------|------|
+| Detour is empty, the network has IPv6 | `The gateway is reached over IPv6.` |
+| Detour is empty, the network has no IPv6 | orange: `Your network has no IPv6. Set a WARP server here.` and the button `Use <server> as detour` |
+| Detour is set | `IPv6 comes from <server>.` |
+| The server in Detour has no IPv6 address of its own | orange: `<server> has no IPv6 address, the gateway will not answer. Choose another server.` |
+
+IPv6 is judged by the network the phone uses now, without the VPN.
+
+## Parameters
+
+Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`,
+`slow`), `wireguard` and `masque` (`server` — the IPv4 behind the gateway,
+`ports` — the ports checked through gateways). The order of `gateways` is the
+order of the search.
+
+MTU of a server inside another WARP server: 1200 at WireGuard, 1150 at MASQUE.
+
+Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
+`nat64` in the answer of `POST /warp/quick`.
+
+## Rules and invariants
+
+- **P26. A gateway counts only if it changed the exit.** The first gateway in
+  order is taken whose answer has another `loc` and another `colo` than the
+  direct server. The flag in the name is the `loc` of the answer, not the
+  country of the gateway. **Witness:** unit "a gateway that keeps the country is
+  passed over; the flag follows the check".
+- **P27. Without gateways the run is still a success.** 1 and 2 are added as
+  before; the tab names every server that was not added and the reason.
+  **Witness:** unit "nothing through gateways: nothing found, every reason is
+  given".
+- **P28. Auto-select never takes a server whose whole traffic goes through a
+  gateway.** With 3 or 4 the folder is a group chosen by hand (`Manual`); its
+  first, default choice is the auto node `WARP auto` with the rest. Without them
+  the folder stays an `Auto` group. **Witness:** unit "servers left out of
+  auto-select: Manual view, the auto node is first and takes the rest; links
+  point inside the folder".
+- **P29. Address and port are saved together,** one edit of the source; the
+  rest of the source stays. Changing the server does not change the port.
+  **Witness:** units of the group "address and port in the source".
+- **P30. HTTP/3-only addresses are not offered to a node set to HTTP/2.**
+  **Witness:** unit "lists: engage first everywhere, last in ru; HTTP/2 hides
+  HTTP/3 only".
+- A server is not added when the one it goes through is no longer in the
+  folder: without it the server would exit in the user's own country.
+- Servers created before are not changed.
+
+## Boundaries
+
+- The gateways are public and free: their speed and life are not promised. All
+  traffic of 3 and 4 goes through the gateway; of 5 — only the opening.
+- No choice of country in Auto: the first gateway that fits is taken.
+- The Test button of the folder does not measure 5 with the VPN off: it goes
+  through two servers in a row, the test knows one.

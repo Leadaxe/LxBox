@@ -14,6 +14,17 @@
 
 ### Added
 
+- **Get WARP → Auto adds up to five servers, three of them with another exit country,** through a public NAT64
+  gateway in Amsterdam, London, Helsinki or Chicago. Auto-select uses the one that only opens through the gateway
+  and then goes directly; the two whose whole traffic goes through it are chosen by hand. A server that does not
+  work is not added, and the reason is shown. (RU: Get WARP → Auto добавляет до пяти серверов, три из них — с
+  другой страной выхода, через публичный шлюз NAT64 в Амстердаме, Лондоне, Хельсинки или Чикаго. Автовыбор берёт
+  тот, что через шлюз только открывается, а дальше идёт напрямую; два, у которых через шлюз идёт весь трафик,
+  выбирают вручную. Неработающий сервер не добавляется, причина видна.)
+- **Server and Port of a WARP server are chosen in its settings,** from a list, at random or your own; the list
+  has the NAT64 gateways. Under Detour the app says where the IPv6 the gateway needs comes from. (RU: Server и
+  Port сервера WARP выбираются в его настройках: из списка, случайно или свои; в списке есть шлюзы NAT64. Под
+  Detour приложение говорит, откуда берётся IPv6, который нужен шлюзу.)
 - **The fingerprint of a server certificate is checked, so servers with their own certificate connect without
   turning the check off:** `pinnedPeerCertSha256` in Xray configs, `pcs` in VLESS, VMess and Trojan links,
   `pinSHA256` in Hysteria 2 links. Only the fingerprint of the server certificate itself is supported, not of

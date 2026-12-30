@@ -3437,8 +3437,17 @@ that cut plain WireGuard.
 The wizard opens on the **Auto** tab; the rest of this section describes the
 **Manual** tab. **Get WARP** on the Auto tab registers the device with
 Cloudflare, tests up to 15 candidates per transport and keeps one working
-AmneziaWG node and one working MASQUE node in a new `WARP` folder with
-auto-select. The test needs the VPN off. The empty home screen and the
+AmneziaWG node and one working MASQUE node in a new `WARP` folder. Then it adds
+up to three servers with another exit country, through a public NAT64 gateway
+(Amsterdam, London, Helsinki or Chicago):
+
+| Server | How it goes |
+|---|---|
+| WARP MASQUE with a flag | opens through the gateway, then goes directly; auto-select uses it |
+| WARP NAT64, WARP MASQUE + NAT64 | all traffic goes through the gateway; choose them by hand |
+
+**WARP auto** in the folder is auto-select. A server that did not work is not
+added, and the tab says why. The test needs the VPN off. The empty home screen and the
 empty Servers screen have a **Get free WARP servers** button that opens the
 wizard and starts this run. Both tabs show the line `By using WARP you agree
 to the Cloudflare terms.` with a link.
@@ -3452,6 +3461,12 @@ packets, set the endpoint by hand or search for one:
   variants (WireGuard, AWG, MASQUE) across Cloudflare's address ranges. The
   button does not test them: start the test with the speedometer icon in that
   folder. The variants that answer are working endpoints on your network.
+
+A WARP server you already have is changed in its settings: **Server** and
+**Port** open lists, the dice picks at random. **Through a NAT64 gateway** in the
+Server list changes the exit country. The gateway is reached only over IPv6: if
+your network has none, set another WARP server in **Detour** — the line under
+Detour says where IPv6 comes from and offers a server.
 
 ---
 
