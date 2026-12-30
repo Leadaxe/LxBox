@@ -9,6 +9,7 @@ import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/data_kinds.dart';
 import '../../services/ai_chat/own_model.dart';
 import '../../services/ai_chat/risky_calls.dart';
+import '../../services/own_access.dart';
 import '../../services/ai_chat/secret_labels.dart';
 import '../../services/ai_chat/step_guard.dart' show AiGuardPhase;
 import '../../services/format_utils.dart' show formatTimeHm;
@@ -750,6 +751,7 @@ class _CallRowState extends State<_CallRow> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final c = widget.call;
+    final access = aiOwnAccess(c);
     final r = widget.result;
     final gray = theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant);
     final uses = <String>{
@@ -757,8 +759,12 @@ class _CallRowState extends State<_CallRow> {
         u.host.isEmpty
             ? getLocalText.s("uses key: %s", aiSecretName(u.secret))
             : getLocalText.s("uses key: %1\$s → %2\$s", aiSecretName(u.secret), u.host),
-      if (aiAsksRemoteAccess(c))
+      if (access.contains(OwnAccess.remoteLogin) ||
+          access.contains(OwnAccess.runsProgram))
         getLocalText.s("adds remote access to this phone or a program to run"),
+      if (access.contains(OwnAccess.ownFolder))
+        getLocalText
+            .s("lets a server write files into a folder of its choice on this phone"),
     };
     final errors = <String>[
       if (r != null && !r.skipped)

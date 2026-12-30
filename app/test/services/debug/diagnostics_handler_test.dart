@@ -300,6 +300,42 @@ void main() {
           [true, true, true]);
     });
 
+    test('Tailscale приходит выключенным: причина в ответе, включается', () async {
+      await HttpCache.save(
+          'http://x/s1',
+          jsonEncode({
+            'endpoints': [
+              {'type': 'tailscale', 'tag': 'net'},
+            ],
+            'outbounds': [
+              {
+                'type': 'trojan',
+                'tag': 'A',
+                'server': 'a.example.com',
+                'server_port': 443,
+                'password': 'p',
+              },
+            ],
+          }),
+          const {});
+      final c = SubscriptionController();
+      addTearDown(c.dispose);
+      await c.init();
+      await c.rehydrationDone;
+      DebugRegistry.I.sub = c;
+      Map<String, Object?> reasons(Map<String, dynamic> r) =>
+          {for (final n in r['nodes'] as List) n['node']: n['off_reason']};
+      expect(reasons(await call('GET', '/subs/s1/nodes')),
+          {'net': 'off_by_default', 'A': null});
+      expect(
+          reasons(await call('POST', '/subs/s1/nodes',
+              body: {'enabled': true, 'nodes': ['net']})),
+          {'net': null, 'A': null});
+      expect(
+          reasons(await call('POST', '/subs/s1/nodes', body: {'enabled': false})),
+          {'net': 'off_by_default', 'A': 'switched_off'});
+    });
+
     test('незнакомое имя — 404, ничего не меняется', () async {
       await expectLater(
           call('POST', '/subs/s1/nodes', body: {'enabled': false, 'nodes': ['A', 'Z']}),

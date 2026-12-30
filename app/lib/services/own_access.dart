@@ -50,6 +50,27 @@ Set<OwnAccess> findOwnAccess(Object? value) {
   return seen;
 }
 
+/// То же по именам в строках [value]: путь `endpoints[0].ssh_server` называет
+/// поле, а не держит его ключом.
+Set<OwnAccess> ownAccessNamedIn(Object? value) {
+  final fields = _ownAccessFields();
+  final word = RegExp(
+      '(?<![A-Za-z0-9_])(${fields.keys.join('|')})(?![A-Za-z0-9_])',
+      caseSensitive: false);
+  final out = <OwnAccess>{};
+  void walk(Object? v) {
+    if (v is Map) return v.values.forEach(walk);
+    if (v is Iterable) return v.forEach(walk);
+    if (v is! String) return;
+    for (final m in word.allMatches(v)) {
+      out.add(fields[m[1]!.toLowerCase()]!);
+    }
+  }
+
+  walk(value);
+  return out;
+}
+
 const _kMaxDepth = 32;
 
 void _walk(Object? v, Set<OwnAccess> seen, int depth) {

@@ -51,6 +51,25 @@
   Tailscale, программы проверки устройства OpenConnect; готовую цепочку подписка тоже не приносит. Свои
   серверы не меняются. Узел Tailscale из подписки со своей папкой состояния войдёт в сеть новым устройством,
   приём файлов у него выключен.)
+- **New Tailscale and OpenConnect servers of a subscription arrive turned off,** and so do servers that connect
+  through one: such a server joins the phone to the provider's network. Turn it on with its switch; updates keep
+  your choice. Servers you already have and your own servers are not changed. The Debug API and the AI chat name
+  the reason. (RU: Новые серверы Tailscale и OpenConnect из подписки приходят выключенными, как и серверы, которые
+  подключаются через такой: он вводит телефон в сеть провайдера. Включите его переключателем, обновления сохранят
+  ваш выбор. Имеющиеся и свои серверы не меняются. Debug API и AI-чат называют причину.)
+- **The app asks before it adds a server that opens this device:** remote login over SSH, a program to run or a
+  folder to write into, when the server comes from the clipboard, a QR code, a file or a link. The assistant asks
+  about the folder too. (RU: Приложение спрашивает перед добавлением сервера, который открывает это устройство:
+  удалённый вход по SSH, запуск программы или запись в свою папку, — если сервер пришёл из буфера, QR-кода, файла
+  или по ссылке. Помощник теперь спрашивает и о папке.)
+- **Tunnel ingress covers MASQUE servers,** and your own MASQUE server has the switches that let incoming
+  connections in. (RU: Tunnel ingress действует и на серверы MASQUE, а у своего сервера MASQUE есть переключатели,
+  которые пускают входящие соединения.)
+- **A WireGuard `.conf` without the address of the peer is accepted when it has `ListenPort`.** (RU: `.conf`
+  WireGuard без адреса пира принимается, если в нём есть `ListenPort`.)
+- **An unreasonably large XHTTP value in a subscription no longer keeps the core from starting:** the value is
+  left out, the server stays. (RU: Неоправданно большое значение XHTTP в подписке больше не мешает ядру
+  запуститься: значение снимается, сервер остаётся.)
 - **Quick actions work only from L×Box itself and the system:** the tile, the shortcuts and the automation
   commands work as before; another app can no longer turn the VPN on or off by opening the app window. (RU:
   Быстрые действия выполняются только по команде самого L×Box и системы: плитка, ярлыки и команды

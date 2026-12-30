@@ -9337,6 +9337,9 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "助手没有回答。您的消息没有丢失。"
   },
+  "lets a server write files into a folder of its choice on this phone": {
+    "value": "允许服务器将文件写入此手机上由它指定的文件夹"
+  },
   "adds remote access to this phone or a program to run": {
     "value": "会添加对此手机的远程访问或要运行的程序"
   },
