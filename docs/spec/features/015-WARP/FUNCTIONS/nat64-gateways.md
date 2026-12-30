@@ -102,6 +102,8 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
   HTTP/3 only".
 - A gateway is asked twice before the next one.
 - The Test button measures 5 with the VPN off too, through its whole chain.
+  The Test of a folder with such servers waits 12 s: WireGuard repeats a lost
+  handshake after 5 s.
 - A server is not added when the one it goes through is no longer in the
   folder: without it the server would exit in the user's own country.
 - Servers created before are not changed.

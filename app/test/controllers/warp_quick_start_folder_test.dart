@@ -150,6 +150,7 @@ void main() {
     expect(f.replace?.mode, ReplaceMode.manual);
     expect(f.replace?.tag, 'WARP');
     expect(f.detourPolicy.registerDetourServers, isTrue);
+    expect(f.pingTimeoutMs, 12000);
     expect(autoOf(f), ['E', 'A 2']);
     expect(f.members[1].handshakeDetour, NodeLink(folderId: f.id, tag: 'C'));
     expect(f.members[3].detour, NodeLink(folderId: f.id, tag: 'A 2'));
@@ -177,5 +178,6 @@ void main() {
     expect(tagsOf(f), ['A', 'M']);
     expect(f.replace?.mode, ReplaceMode.auto);
     expect(f.replace?.tag, 'WARP');
+    expect(f.pingTimeoutMs, isNull);
   });
 }

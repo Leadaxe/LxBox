@@ -547,6 +547,11 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// WARP quick start — folder of the kept nodes (view: auto-select).
   static const kQuickStartFolderName = 'WARP';
 
+  /// Срок Test папки с серверами через шлюз NAT64. WireGuard повторяет
+  /// потерянное рукопожатие через 5 с, а обычный срок Test — те же 5 с: живой
+  /// сервер показывал err.
+  static const kQuickStartTestTimeoutMs = 12000;
+
   /// Имя авто-узла этой папки: «WARP auto».
   static const kQuickStartAutoSuffix = 'auto';
 
@@ -720,6 +725,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
       // The direct servers are detours of the gateway ones: without this the
       // folder would hide them from the group.
       detourPolicy: folder.detourPolicy.copyWith(registerDetourServers: true),
+      pingTimeoutMs: folder.pingTimeoutMs ?? kQuickStartTestTimeoutMs,
       replace: SourceReplace(mode: ReplaceMode.manual, tag: folder.replace!.tag),
     );
   }
