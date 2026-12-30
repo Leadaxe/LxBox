@@ -569,7 +569,7 @@
       "i18n": {
         "en": {
           "title": "Back the project with money",
-          "message": "I build L×Box in my spare time, while servers and infrastructure cost real money. The project runs on donations — it has no other income.\n\nIf the app has become part of your life, back it: one-time, any amount. Crypto works too — the USDT (TRON) address is on the About screen, other options are behind the button.\n\nThis is the last asking message. From here on — only news and useful stuff. Thanks for reading this far.",
+          "message": "I build L×Box in my spare time, while servers and infrastructure cost real money. The project runs on donations — it has no other income.\n\nIf the app has become part of your life, back it: one-time, any amount. Crypto works too — the USDT (TRON) address is on the About screen, other options are behind the button.\n\nThanks for reading this far.",
           "links": [
             {
               "label": "💰 Support the project",
@@ -583,7 +583,7 @@
         },
         "ru": {
           "title": "Поддержи проект деньгами",
-          "message": "L×Box я делаю в свободное время, а серверы и инфраструктура стоят денег. Проект живёт на донаты — других источников у него нет.\n\nЕсли приложение стало частью твоей жизни, поддержи его: разово, любой суммой. Криптой тоже можно — адрес USDT (TRON) есть на экране About, остальные способы за кнопкой.\n\nЭто последнее сообщение с просьбой. Дальше — только новости и полезное. Спасибо, что дочитал до конца.",
+          "message": "L×Box я делаю в свободное время, а серверы и инфраструктура стоят денег. Проект живёт на донаты — других источников у него нет.\n\nЕсли приложение стало частью твоей жизни, поддержи его: разово, любой суммой. Криптой тоже можно — адрес USDT (TRON) есть на экране About, остальные способы за кнопкой.\n\nСпасибо, что дочитал до конца.",
           "links": [
             {
               "label": "💰 Поддержать проект",
@@ -603,7 +603,7 @@
         "i18n": {
           "en": {
             "title": "Support the project",
-            "message": "I make the launcher in my free time, and servers cost money. The project lives on donations, it has no other income.\n\nIf the launcher is useful to you, support it with any amount, once. All the ways are behind the button, cryptocurrency too.\n\nI will not ask for money here again, from now on only news and useful things. Thank you!",
+            "message": "I make the launcher in my free time, and servers cost money. The project lives on donations, it has no other income.\n\nIf the launcher is useful to you, support it with any amount, once. All the ways are behind the button, cryptocurrency too.\n\nThank you!",
             "links": [
               {
                 "label": "Support the project",
@@ -617,7 +617,7 @@
           },
           "ru": {
             "title": "Поддержи проект",
-            "message": "Лаунчер я делаю в свободное время, а серверы стоят денег. Проект живёт на пожертвования, других доходов у него нет.\n\nЕсли лаунчер тебе полезен, поддержи его любой суммой, один раз. Все способы за кнопкой, есть и криптовалюта.\n\nБольше просить о деньгах здесь не буду, дальше только новости и полезное. Спасибо!",
+            "message": "Лаунчер я делаю в свободное время, а серверы стоят денег. Проект живёт на пожертвования, других доходов у него нет.\n\nЕсли лаунчер тебе полезен, поддержи его любой суммой, один раз. Все способы за кнопкой, есть и криптовалюта.\n\nСпасибо!",
             "links": [
               {
                 "label": "Поддержать проект",
@@ -629,6 +629,44 @@
               }
             ]
           }
+        }
+      }
+    },
+    {
+      "id": "009-core-star",
+      "since_version": "2.0.0",
+      "min_active_hours": 72,
+      "min_session_minutes": 5,
+      "i18n": {
+        "en": {
+          "title": "The L×Box core is short of stars",
+          "message": "You've been with L×Box for a long time. Thank you! I have a favour to ask, and it takes half a minute.\n\nL×Box stands on its core, sing-box-lx: it connects you to servers, encrypts your traffic and decides what goes through the VPN. Without the core there would be no app.\n\nThe core is a separate open project with its own page on GitHub, and it is short of stars. People use the app, but few know about the core: while everything works, nobody sees it.\n\nPlease give it a star. Even if you have already starred the app, that star doesn't count for the core: these are two different pages. Stars help people and developers find the project, and they show me that this work is needed.\n\nOne tap from you is real help for the core. Thank you!",
+          "links": [
+            {
+              "label": "⭐ Star the core",
+              "url": "@coreLink"
+            }
+          ]
+        },
+        "ru": {
+          "title": "Ядру L×Box не хватает звёзд",
+          "message": "Ты с L×Box уже давно, спасибо! У меня к тебе просьба на полминуты.\n\nL×Box держится на ядре sing-box-lx: это оно соединяет тебя с серверами, шифрует трафик и решает, что пустить через VPN. Без ядра приложения просто не было бы.\n\nЯдро — отдельный открытый проект со своей страницей на GitHub, и звёзд там не хватает. Приложением пользуются, а о ядре мало кто знает: пока всё работает, его не видно.\n\nПожалуйста, поставь ему звезду. Даже если ты уже поставил её приложению, ядру она не засчиталась: это разные страницы. По звёздам проект находят люди и разработчики, а я вижу, что эта работа нужна.\n\nОдно нажатие, а ядру настоящая помощь. Спасибо!",
+          "links": [
+            {
+              "label": "⭐ Поставить звезду ядру",
+              "url": "@coreLink"
+            }
+          ]
+        },
+        "zh": {
+          "title": "L×Box 的内核还缺星标",
+          "message": "你已经使用 L×Box 很久了，谢谢你！我想请你帮个小忙，只需半分钟。\n\nL×Box 依靠内核 sing-box-lx 运行：连接服务器、加密流量、决定哪些流量走 VPN，都由它完成。没有这个内核，就没有这个应用。\n\n内核是一个独立的开源项目，在 GitHub 上有自己的页面，那里的星标还不够。很多人在用这个应用，却很少有人知道内核：一切正常时，谁也看不到它。\n\n请给它点一颗星。即使你已经给应用点过星，也不会算到内核上，因为这是两个不同的页面。星标能让更多用户和开发者发现这个项目，也让我知道这份工作是有人需要的。\n\n轻轻一点，就是对内核实实在在的帮助。谢谢！",
+          "links": [
+            {
+              "label": "⭐ 给内核点星",
+              "url": "@coreLink"
+            }
+          ]
         }
       }
     }
