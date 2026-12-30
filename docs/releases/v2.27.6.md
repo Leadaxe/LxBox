@@ -40,6 +40,7 @@
 
 - **Subscriptions of full Xray configs in the current form are read.** Before, such a subscription gave no servers: “empty server address”.
 - **VLESS servers with Vision and `headerType=http` are no longer left out.**
+- **SOCKS, Shadowsocks and NaiveProxy servers of a subscription keep UDP over TCP** when it is written as `"udp_over_tcp": true`. Before, the app dropped the setting.
 - **VMess with TLS works with Xray 26.7.11 and newer. XHTTP works with servers that check the padding.** If a site refuses a large upload, its answer comes whole instead of a break.
 - **WARP through WARP no longer stops opening sites** when the upper server also has an IPv6 address.
 - **Checking servers with the VPN off waits for the tunnel of WARP and MASQUE,** and the wait is not part of the delay.
@@ -93,6 +94,7 @@
 
 - **Подписки из полных конфигов Xray в нынешнем виде читаются.** Раньше из такой подписки серверы не добавлялись: «empty server address».
 - **Серверы VLESS с Vision и `headerType=http` больше не отбрасываются.**
+- **У серверов SOCKS, Shadowsocks и NaiveProxy из подписки сохраняется UDP over TCP,** если он записан как `"udp_over_tcp": true`. Раньше приложение теряло эту настройку.
 - **VMess с TLS работает с Xray 26.7.11 и новее. XHTTP работает с серверами, которые проверяют набивку.** Если сайт отказался принять большой файл, его ответ приходит целиком, а не обрывом.
 - **WARP через WARP больше не перестаёт открывать сайты,** если у верхнего сервера есть и адрес IPv6.
 - **Проверка серверов при выключенном VPN ждёт туннель WARP и MASQUE,** и ожидание не входит в задержку.
