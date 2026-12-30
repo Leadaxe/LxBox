@@ -1504,7 +1504,7 @@ The VPN's operating mode (how inbound traffic is treated): how the core captures
 - `proxy` yields only `mixed-in` (no `tun-in`); `vpn_proxy` yields `tun-in` plus `mixed-in`.
 - `mixed-in` = `{type:mixed, tag:mixed-in, listen, listen_port, users?}`.
 
-**Auth.** `users:[{username,password}]` is written only when `effectiveAuth && password != ""`. For any **non-loopback** listen address the auth is forced on (§120): a proxy reachable from the LAN without a password would be an open relay.
+**Auth.** `users:[{username,password}]` is written only when `effectiveAuth && password != ""`. For any **non-loopback** listen address the auth is forced on (§120): a proxy reachable from the LAN without a password would be an open relay. The password can still be cleared by hand: the proxy then works without one, and the mode screen shows an orange warning under the field.
 
 **Changing the mode changes the inbounds, so the VPN restarts fully** (inherited from the config-dirty machinery: the home banner's Apply, or a restart).
 

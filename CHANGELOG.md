@@ -40,6 +40,11 @@
 
 ### Fixed
 
+- **The screen of the VPN mode says when the local proxy open to the network has no password:** an orange
+  triangle under the password, and the auth switch says it has no effect. System HTTP proxy says that any app
+  on the device can use its port. (RU: Экран режима VPN говорит, когда открытый в сеть прокси остался без
+  пароля: оранжевый треугольник под паролем, а у переключателя авторизации — что она не действует. У System
+  HTTP proxy сказано, что порт доступен любому приложению на устройстве.)
 - **A subscription or a rule set larger than 10 MB is not downloaded:** the app shows why, and the previous
   servers and the previous file of the rule set stay. (RU: Подписка или набор правил больше 10 МБ не
   скачиваются: приложение пишет причину, прежние серверы и прежний файл набора остаются.)
