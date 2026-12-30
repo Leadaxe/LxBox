@@ -1042,6 +1042,9 @@
   "Get free WARP servers": {
     "value": "Получить бесплатные серверы WARP"
   },
+  "Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.": {
+    "value": "Люди из вашей сети Tailscale смогут входить на это устройство по SSH, если у сервера Tailscale это включено. Действует после перезапуска VPN."
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "Ассистенты Android смогут управлять VPN, проверять сеть и читать настройки маршрутизации (Android 16+)"
   },
@@ -1348,6 +1351,9 @@
   },
   "Allow": {
     "value": "Разрешить"
+  },
+  "Allow Tailscale SSH server": {
+    "value": "Разрешить SSH-сервер Tailscale"
   },
   "Allow VPN bypass": {
     "value": "Разрешить обход VPN"

@@ -210,6 +210,8 @@ files/                                      # Context.filesDir = Dart getApplica
     └── <url.hashCode>.headers
 
 no_backup/                                  # Context.noBackupFilesDir — outside the Android system backup
+├── allow_tailscale_ssh                     # [device] empty file: the Tailscale SSH server is allowed (SecurityFeatures, VPN process);
+│                                           #   in no backup, snapshot or workspace
 ├── ai_chat/                                # [device] the AI chat and the L×Box chat; in no backup, snapshot or workspace
 │   ├── state.json, state.json.bak          #   device token, promo code, own model with its key, permissions
 │   ├── chats/<key>.json                    #   one conversation with the assistant, up to 50

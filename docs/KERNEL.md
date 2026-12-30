@@ -747,7 +747,8 @@ and the `tailscale` DNS server type are compiled in. `ts_omit_taildrop` is a
 no-op: sing-box has its own Taildrop (`protocol/tailscale/taildrop.go`, the
 peerapi `/v0/put/` handler) that the tag does not cut, so Taildrop is in the
 AAR (measured 2026-11-02: `.so` size and `classes.jar` identical with and
-without the tag; feature 032). Measured on the fork side
+without the tag; feature 032). `ts_omit_ssh` does not cut sing-box's own SSH
+server (`protocol/tailscale/tailssh`) either. Measured on the fork side
 (M1 Pro, go1.26.6, NDK r28c): the AAR build time did not grow (the Tailscale
 code was already compiled through `tailssh` under `with_gvisor`; the tag adds
 only `tsnet` and the sing-box glue) and the AAR grew by 2.58 MB (116.8 →

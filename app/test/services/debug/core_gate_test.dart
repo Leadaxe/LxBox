@@ -412,6 +412,7 @@ void main() {
       'PUT /settings/core_logs_enabled',
       'PUT /settings/core_logs_verbose',
       'PUT /settings/vpn/allow_bypass',
+      'PUT /settings/vpn/allow_tailscale_ssh',
       'PUT /settings/vpn/keep_on_exit',
       'PUT /settings/vpn/background_mode',
       'POST /settings/rebuild-config',

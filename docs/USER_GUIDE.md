@@ -2090,7 +2090,7 @@ named under each group below. Changes take effect at different times:
 |---|---|
 | Memory limit, Keep VPN on exit | Immediately |
 | The Core tab, local proxy options, System HTTP proxy | After a VPN restart. These changes alter the config, and while the VPN runs the home screen shows the banner `Config changed — restart VPN to apply`. |
-| Tunnel sleep mode, Allow VPN bypass | After a VPN restart that you make yourself: the home screen shows the same banner, but Auto-restart VPN on settings change does not apply these settings. |
+| Tunnel sleep mode, Allow VPN bypass, Allow Tailscale SSH server | After a VPN restart that you make yourself: the home screen shows the same banner, but Auto-restart VPN on settings change does not apply these settings. |
 
 You can leave the restart after config changes to the app: App Settings →
 General → **Auto-restart VPN on settings change**. The app then restarts the
@@ -2366,14 +2366,15 @@ described in
 bypass switch in
 [Allow VPN bypass](#allow-vpn-bypass-lets-apps-go-past-the-tunnel).
 
-The **Tunnel options** group is visible in the VPN and VPN + Proxy modes and
-hidden in Proxy: without a tunnel its options have nothing to apply to.
+In Proxy mode the **Tunnel options** group holds only Allow Tailscale SSH
+server: without a tunnel the other options have nothing to apply to.
 
 | Option | What it does | Default |
 |---|---|---|
 | **Keep VPN on exit** | The VPN keeps running when the app is swiped away from the recent apps list. Off: a swipe stops the VPN. | On |
 | **Allow VPN bypass** | See the Allow VPN bypass section | Off |
 | **System HTTP proxy** | Tells apps on the VPN network the address of the local HTTP proxy. Apps that honour the system proxy (Chrome, Play) connect through it to the core over TCP, without QUIC. | Off |
+| **Allow Tailscale SSH server** | Lets people in your tailnet log in to this device over SSH, if your own Tailscale server has `ssh_server` turned on in its JSON. The setting stays on this device: a backup does not carry it. | Off |
 
 System HTTP proxy works on Android 10 and later; on Android 9 and older the
 switch toggles, but apps do not receive the proxy address. Apps that do not

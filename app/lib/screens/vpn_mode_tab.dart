@@ -28,6 +28,7 @@ import '../services/settings_storage.dart'
 import '../services/subscription/subscription_identity.dart'
     show generateProxyPassword;
 import '../services/usage_stats/usage_sender.dart';
+import '../vpn/box_vpn_client.dart';
 import '../widgets/banner_palette.dart'
     show BannerSeverity, bannerIconColor, hintTextColor;
 import 'lazy_persist_mixin.dart';
@@ -63,6 +64,7 @@ class _VpnModeTabState extends State<VpnModeTab>
   // в native SharedPrefs (BoxVpnClient get/set), НЕ в vpn_mode storage.
   bool _keepOnExit = true; // §188 — дефолт ON
   bool _allowBypass = false;
+  bool _allowTailscaleSsh = false;
   bool _tunTogglesLoaded = false;
 
   late final TextEditingController _portCtl;
@@ -118,6 +120,7 @@ class _VpnModeTabState extends State<VpnModeTab>
         await SettingsStorage.getNativeBool(NativePrefsKeys.keepOnExit);
     final bypass =
         await SettingsStorage.getNativeBool(NativePrefsKeys.allowBypass);
+    final ssh = await BoxVpnClient().getAllowTailscaleSsh();
     await rememberStored();
     if (!mounted || rereadOutdated) return;
     setState(() {
@@ -128,6 +131,7 @@ class _VpnModeTabState extends State<VpnModeTab>
       _listenCtl.text = cfg.proxyListen;
       _keepOnExit = keep;
       _allowBypass = bypass;
+      _allowTailscaleSsh = ssh;
       _tunTogglesLoaded = true;
       _loading = false;
     });
@@ -148,6 +152,15 @@ class _VpnModeTabState extends State<VpnModeTab>
     unawaited(
         SettingsStorage.setNativeBool(NativePrefsKeys.allowBypass, val));
     widget.homeController.markConfigChangedNeedRestart();
+  }
+
+  Future<void> _toggleTailscaleSsh(bool val) async {
+    setState(() => _allowTailscaleSsh = val);
+    if (await BoxVpnClient().setAllowTailscaleSsh(val)) {
+      widget.homeController.markConfigChangedNeedRestart();
+    } else if (mounted) {
+      setState(() => _allowTailscaleSsh = !val);
+    }
   }
 
   @override
@@ -421,15 +434,15 @@ class _VpnModeTabState extends State<VpnModeTab>
           style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
 
-        // ─── TUNNEL OPTIONS (§188): keep-alive + allow-bypass ───
-        // Видны только при наличии TUN (vpn / vpn_proxy). В proxy-режиме оба
-        // бессмысленны (нет VpnService.establish / Builder) → скрыты.
+        // ─── TUNNEL OPTIONS (§188) ───
+        // Опции самого TUN видны только при нём (vpn / vpn_proxy). Узел
+        // Tailscale работает и в proxy-режиме, поэтому его строка — всегда.
+        const SizedBox(height: 16),
+        const Divider(height: 1),
+        const SizedBox(height: 16),
+        Text(getLocalText.s("Tunnel options"), style: tt.titleMedium),
+        const SizedBox(height: 4),
         if (_cfg.hasTun) ...[
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
-          Text(getLocalText.s("Tunnel options"), style: tt.titleMedium),
-          const SizedBox(height: 4),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(getLocalText.s("Keep VPN on exit")),
@@ -463,6 +476,14 @@ class _VpnModeTabState extends State<VpnModeTab>
             onChanged: _toggleSystemProxy,
           ),
         ],
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(getLocalText.s("Allow Tailscale SSH server")),
+          subtitle: Text(getLocalText.s("Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.")),
+          secondary: const Icon(Icons.terminal),
+          value: _allowTailscaleSsh,
+          onChanged: _tunTogglesLoaded ? _toggleTailscaleSsh : null,
+        ),
 
         if (_cfg.hasMixed) ...[
           const SizedBox(height: 16),
