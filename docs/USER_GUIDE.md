@@ -3448,7 +3448,9 @@ up to three servers with another exit country, through a public NAT64 gateway
 | WARP NAT64, WARP MASQUE + NAT64 | all traffic goes through the gateway; choose them by hand |
 
 **WARP auto** in the folder is auto-select. A server that did not work is not
-added, and the tab says why. The test needs the VPN off. The empty home screen and the
+added, and the tab says why. The test needs the VPN off. In the Test of the
+folder a server that goes through a gateway may not answer at the first try:
+tap Test again. The empty home screen and the
 empty Servers screen have a **Get free WARP servers** button that opens the
 wizard and starts this run. Both tabs show the line `By using WARP you agree
 to the Cloudflare terms.` with a link.
