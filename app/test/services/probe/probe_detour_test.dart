@@ -78,6 +78,11 @@ DetourPolicy _via(NodeLink link, {bool replace = false, bool use = true}) =>
     DetourPolicy(
         overrideDetour: link, chainMode: replace ? DetourChainMode.replace : DetourChainMode.append, useDetourServers: use);
 
+const _wg = 'wireguard://AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA%3D'
+    '@192.0.2.1:2408'
+    '?publickey=bmXOC%2BF1FxEMF9dyiK2H5%2F1SUtzH0JuVo51h2wPfgyo%3D'
+    '&address=172.16.0.2%2F32&mtu=1280#wg';
+
 void main() {
   setUpAll(loadEngineSections);
 
@@ -521,6 +526,43 @@ void main() {
       expect(
           probeDetourPlanOf(w, [w, far, us, _server('f', _n('fr'))]).at(0).kind,
           ProbeDetourKind.needsVpn);
+    });
+
+    test('один ключ — один сеанс: копии цели и самой цели в пробе нет', () {
+      final a = FolderMember(raw: _wg, nameHint: 'A');
+      final f = FolderServers(
+        id: 'f',
+        name: 'F',
+        enabled: true,
+        tagPrefix: '',
+        detourPolicy: DetourPolicy.defaults,
+        members: [
+          a,
+          FolderMember(
+              raw: _wg.replaceFirst('192.0.2.1', '192.0.2.2'),
+              nameHint: 'B',
+              detour: const NodeLink(folderId: 'f', tag: 'A')),
+          FolderMember(
+              raw: _wg.replaceFirst('192.0.2.1', '192.0.2.3'),
+              nameHint: 'C',
+              detour: const NodeLink(folderId: 'f', tag: 'A')),
+        ],
+      );
+      final cfgs = buildProbeBatches([for (final m in f.members) m.node],
+          coreVersion: core, detourPlan: probeDetourPlanOf(f, [f]));
+      for (final c in cfgs) {
+        final all = entries(c).where((e) => e['type'] == 'wireguard').toList();
+        final tags = {for (final e in all) e['tag']};
+        final hosts = [
+          for (final e in all) ((e['peers'] as List).first as Map)['address']
+        ];
+        expect(hosts.toSet(), hasLength(hosts.length));
+        expect(tags, containsAll(c.tagByIndex.values));
+        for (final e in all) {
+          if (e['detour'] case final d?) expect(tags, contains(d));
+        }
+      }
+      expect({for (final c in cfgs) ...c.tagByIndex.keys}, {0, 1, 2});
     });
 
     test('старое ядро: не проверяется', () {

@@ -62,7 +62,7 @@ class ProbeTrace {
   Map<String, String> vars = const {},
 }) {
   final cfg = buildProbeConfig([for (final n in nodes) n.node],
-      coreVersion: coreVersion, vars: vars);
+      coreVersion: coreVersion, vars: vars, mergeTwins: false);
   final json = cfg.configJson;
   final tags = cfg.tagByIndex;
   if (json == null || tags.length != nodes.length) return null;

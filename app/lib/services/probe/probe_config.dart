@@ -163,12 +163,14 @@ ProbeConfig buildProbeConfig(
   Map<String, String> vars = const {},
   Map<int, TlsLayers> tlsByIndex = const {},
   ProbeDetourPlan? detourPlan,
+  bool mergeTwins = true,
 }) =>
     buildProbeBatches(nodes,
             coreVersion: coreVersion,
             vars: vars,
             tlsByIndex: tlsByIndex,
-            detourPlan: detourPlan)
+            detourPlan: detourPlan,
+            mergeTwins: mergeTwins)
         .firstOrNull ??
     ProbeConfig(
       configJson: null,
@@ -197,6 +199,7 @@ List<ProbeConfig> buildProbeBatches(
   Map<String, String> vars = const {},
   Map<int, TlsLayers> tlsByIndex = const {},
   ProbeDetourPlan? detourPlan,
+  bool mergeTwins = true,
 }) {
   final built = <int, _Built>{};
   final broken = <int, String>{};
@@ -259,7 +262,8 @@ List<ProbeConfig> buildProbeBatches(
           brokenByIndex: g == 0 ? broken : const {},
           coreVersion: coreVersion,
           vars: vars,
-          tlsByIndex: tlsByIndex),
+          tlsByIndex: tlsByIndex,
+          mergeTwins: mergeTwins),
   ];
 }
 
@@ -443,6 +447,7 @@ ProbeConfig _assemble(
   String coreVersion = '',
   Map<String, String> vars = const {},
   Map<int, TlsLayers> tlsByIndex = const {},
+  bool mergeTwins = true,
 }) {
   final tlsByTag = <String, TlsLayers>{};
   final outbounds = <Map<String, dynamic>>[
@@ -576,12 +581,54 @@ ProbeConfig _assemble(
   promoteNodes(config, coreVersion: coreVersion);
   omitDefaults(config, coreVersion: coreVersion);
   removeUnreadableLines(config, coreVersion: coreVersion);
+  if (mergeTwins) _mergeKeyTwins(config, tagByIndex);
   return ProbeConfig(
     configJson: jsonEncode(config),
     tagByIndex: tagByIndex,
     brokenByIndex: brokenByIndex,
     ownerByTag: ownerByTag,
   );
+}
+
+/// Протоколы, где сервер держит один сеанс на ключ: две копии узла в одной
+/// пробе выбивают друг друга, и живой узел получает таймаут.
+const _oneSessionTypes = {_wireguardEndpointType, 'masque', 'masque-client'};
+
+/// Одинаковые записи таких узлов сливаются в одну: цель detour кладётся в
+/// пробу копией на каждый узел и ещё раз — сама, если её тоже проверяют.
+/// Ссылки и [tagByIndex] переводятся на оставшуюся. Выключается `mergeTwins`,
+/// когда ссылки между узлами расставит вызывающий.
+void _mergeKeyTwins(Map<String, dynamic> config, Map<int, String> tagByIndex) {
+  const links = ['detour', kHandshakeDetourKey];
+  final lists = [
+    for (final k in ['outbounds', 'endpoints'])
+      if (config[k] case final List<Map<String, dynamic>> l) l,
+  ];
+  // Слились цели — могли стать одинаковыми и те, кто через них идёт.
+  while (true) {
+    final first = <String, String>{};
+    final merged = <String, String>{};
+    for (final l in lists) {
+      l.removeWhere((e) {
+        if (!_oneSessionTypes.contains(e['type'])) return false;
+        final tag = e['tag'] as String;
+        final kept =
+            first.putIfAbsent(jsonEncode({...e}..remove('tag')), () => tag);
+        if (kept == tag) return false;
+        merged[tag] = kept;
+        return true;
+      });
+    }
+    if (merged.isEmpty) return;
+    for (final l in lists) {
+      for (final e in l) {
+        for (final k in links) {
+          if (merged[e[k]] case final to?) e[k] = to;
+        }
+      }
+    }
+    tagByIndex.updateAll((_, tag) => merged[tag] ?? tag);
+  }
 }
 
 /// §284 — минимальный headless-конфиг для WARP-скана: БЕЗ нод (сырая проба идёт
