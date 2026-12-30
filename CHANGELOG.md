@@ -40,7 +40,6 @@
 
 ### Fixed
 
-<<<<<<< HEAD
 - **A subscription or a rule set larger than 10 MB is not downloaded:** the app shows why, and the previous
   servers and the previous file of the rule set stay. (RU: Подписка или набор правил больше 10 МБ не
   скачиваются: приложение пишет причину, прежние серверы и прежний файл набора остаются.)
@@ -57,12 +56,10 @@
   Быстрые действия выполняются только по команде самого L×Box и системы: плитка, ярлыки и команды
   автоматизации работают как раньше; другое приложение больше не может включить или выключить VPN, открыв
   окно приложения.)
-=======
 - **AI chat: with Bypass permissions on, the assistant still asks** before it sends a key to a new address and
   before it adds a server that opens remote access to the phone or runs a program. (RU: AI-чат: и с включённым
   Bypass permissions помощник спрашивает, прежде чем отправить ключ на новый адрес и прежде чем добавить сервер
   с удалённым доступом к телефону или запуском программы.)
->>>>>>> origin/claude/assistant-confirm
 - **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
   раскрытый вами этап не сворачивается сам, когда приходит итог.)
 - **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
