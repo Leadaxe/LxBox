@@ -29,12 +29,14 @@ Pool file sections:
 | `wireguard` | `v4_cidr`, `v6_cidr` | Blocks for a random endpoint |
 | | `ports`, `ports_extra` | Reliable ports (2408/500/1701/4500) and empirical ones |
 | | `endpoints_preset`, `recommended_endpoint` | The Endpoint field list and the marked item |
+| | `hosts_preset`, `recommended_host` | Addresses without a port: the Server list in the settings of a WARP server |
 | | `keepalive` | Keepalive of experiment nodes, s; 0/absent — not written |
 | | `sni_pool` | AWG masquerade domains (without Cloudflare domains) |
 | `masque` | `hosts_preset`, `recommended_host` | Hosts where both h3 and h2 live |
 | | `h3.hosts_extra`, `h3.ports` | h3-only hosts, h3 ports |
 | | `h2.v4_cidr`, `h2.exclude`, `h2.ports` | The h2 block and addresses excluded from it |
 | | `sni_pool`, `recommended_sni` | MASQUE SNI (Cloudflare domains allowed); recommended — `www.cloudflare.com`, the core default |
+| `nat64` | `gateways`, `wireguard`, `masque` | Public NAT64 gateways, the servers and ports behind them ([nat64-gateways.md](nat64-gateways.md)) |
 | `loc.<cc>` | any keys above or `alias` | Overrides for a region |
 
 The "Usage region" setting (App Settings → General): Auto (the country of the
@@ -74,7 +76,8 @@ the experiment's JSON window (same format).
   [§651](../../../tasks/651-warp-8x-blocks-return.md). MASQUE: `.198.2`, `.199.2` — both transports; `.198.1`,
   `.199.1` — h3 only; the rest of `162.159.198/199.0/24` — h2 only; ports for
   both — 443/500/1701/4500/4443/8443/8095. The `ru` region adds Russian
-  domains to both SNI pools.
+  domains to both SNI pools and puts `engage.cloudflareclient.com` last in the
+  address lists, `162.159.192.1` first and recommended.
 
 ## Boundaries
 

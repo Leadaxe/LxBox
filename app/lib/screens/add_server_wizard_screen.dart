@@ -24,6 +24,7 @@ import '../widgets/emoji_picker_button.dart';
 import '../widgets/lx_code_editor.dart';
 import '../widgets/openconnect_form.dart';
 import '../widgets/openvpn_form.dart';
+import '../widgets/own_access_dialog.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/subscription/subscription_identity.dart';
 import '../widgets/safe_bottom.dart';
@@ -542,6 +543,7 @@ class _AddServerWizardScreenState extends State<AddServerWizardScreen>
       showSnack(getLocalText.s("Input is empty"));
       return;
     }
+    if (!await confirmOwnAccess(context, trimmed) || !mounted) return;
     await widget.subController.addFromInput(trimmed);
     await _afterAdd(addedTag: null);
   }

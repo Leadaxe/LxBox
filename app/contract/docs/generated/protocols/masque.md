@@ -228,6 +228,12 @@ The node body itself — the sing-box JSON kept in the launcher state. The path 
   - Type: listable_string
 - <a id="body-tls-certificate-path"></a>**`tls.certificate_path`** — Path to a file with the trusted certificate.
   - Type: string
+- <a id="body-tls-certificate-sha256"></a>**`tls.certificate_sha256`** — Fingerprints of the server certificate: SHA-256 of the whole certificate, base64. With a matching fingerprint the certificate is not checked against the trust store.
+  - Type: string_array
+  - If invalid: removed → [`type_invalid`](../warnings.md#type_invalid)
+  - Conflicts with: `tls.certificate`
+  - Conflicts with: `tls.certificate_path`
+  - Only written when: core ≥ `1.14.12-lx.65`
 - <a id="body-tls-certificate-public-key-sha256"></a>**`tls.certificate_public_key_sha256`** — Pinned SHA-256 hashes of the server public key.
   - Type: string_array, format `base64`
   - If invalid: removed → [`type_invalid`](../warnings.md#type_invalid)
@@ -354,10 +360,9 @@ The node body itself — the sing-box JSON kept in the launcher state. The path 
   - In the body of an incoming node: the whole node is dropped (`handshake_detour_unavailable`)
   - Only written when: core ≥ `1.15.0-lx.1-rc.10`, lx fork only
   - On a core that lacks it the whole node is dropped at build: `handshake_detour_core_unsupported`
-- <a id="body-handshake-detour-warmup"></a>**`handshake_detour_warmup`** — Before a tunnel opened through another server moves to the direct line, make a full handshake with WARP on that line: some networks cut a connection whose beginning they have not seen. On unless set to false. Without handshake_detour it does nothing.
-  - Type: bool
-  - Default: `true`
-  - Only written when: core ≥ `1.15.0-lx.1-rc.14`, lx fork only
+- <a id="body-handshake-detour-warmup"></a>**`handshake_detour_warmup`** — Before a tunnel opened through another server moves to the direct line, make a full handshake with WARP on that line: some networks cut a connection whose beginning they have not seen. auto or no key: with and without it in turn; true: on every connect; false: never. Without handshake_detour it does nothing.
+  - Type: bool, means "not set": `auto`
+  - Only written when: core ≥ `1.15.0-lx.1-rc.14`, `true` needs core ≥ `1.15.0-lx.1-rc.18`, lx fork only
 - <a id="body-detour"></a>**`detour`** — Tag of the outbound this connection is routed through.
   - Type: string, set by config build
 - <a id="body-bind-interface"></a>**`bind_interface`** — Network interface the connection is bound to.
@@ -410,6 +415,8 @@ Every code that can be raised on a node of this scheme, including the ones comin
   - [`tls.fragment`](#body-tls-fragment) — conflicts with `detour` → removed
 - [`field_conflict`](../warnings.md#field_conflict)
   - [`tls.disable_sni`](#body-tls-disable-sni) — conflicts with `tls.reality.enabled` → removed
+  - [`tls.certificate_sha256`](#body-tls-certificate-sha256) — conflicts with `tls.certificate` → removed
+  - [`tls.certificate_sha256`](#body-tls-certificate-sha256) — conflicts with `tls.certificate_path` → removed
   - [`tls.certificate_public_key_sha256`](#body-tls-certificate-public-key-sha256) — conflicts with `tls.certificate` → removed
   - [`tls.certificate_public_key_sha256`](#body-tls-certificate-public-key-sha256) — conflicts with `tls.certificate_path` → removed
   - [`tls.spoof`](#body-tls-spoof) — conflicts with `tls.reality.enabled` → removed
@@ -465,6 +472,7 @@ Every code that can be raised on a node of this scheme, including the ones comin
   - [`tls.min_version`](#body-tls-min-version) — the value does not fit the field → removed
   - [`tls.max_version`](#body-tls-max-version) — the value does not fit the field → removed
   - [`tls.curve_preferences`](#body-tls-curve-preferences) — the value does not fit the field → removed
+  - [`tls.certificate_sha256`](#body-tls-certificate-sha256) — the value does not fit the field → removed
   - [`tls.certificate_public_key_sha256`](#body-tls-certificate-public-key-sha256) — the value does not fit the field → removed
   - [`tls.spoof`](#body-tls-spoof) — the value does not fit the field → removed
   - [`tls.spoof_method`](#body-tls-spoof-method) — the value does not fit the field → removed
@@ -538,6 +546,8 @@ Every code that can be raised on a node of this scheme, including the ones comin
 - `tls.alpn` — not supported by this protocol
 - `tls.certificate_public_key_sha256` — conflicts with another field of the same node
 - `tls.certificate_public_key_sha256` — invalid value
+- `tls.certificate_sha256` — conflicts with another field of the same node
+- `tls.certificate_sha256` — invalid value
 - `tls.client_certificate` — conflicts with another field of the same node
 - `tls.client_key` — conflicts with another field of the same node
 - `tls.curve_preferences` — invalid value
@@ -569,7 +579,8 @@ Every code that can be raised on a node of this scheme, including the ones comin
 
 **Left out when the running core is too old**
 
-- `handshake_detour_warmup` — needs core ≥ `1.15.0-lx.1-rc.14`, lx fork only
+- `handshake_detour_warmup` — needs core ≥ `1.15.0-lx.1-rc.14`, `true` needs core ≥ `1.15.0-lx.1-rc.18`, lx fork only
 - `handshake_detour` — needs core ≥ `1.15.0-lx.1-rc.10`, lx fork only
 - `handshake_detour` — on a core that lacks it the whole node is dropped (`handshake_detour_core_unsupported`)
+- `tls.certificate_sha256` — needs core ≥ `1.14.12-lx.65`
 

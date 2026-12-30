@@ -29,6 +29,21 @@
   "This list has only IP addresses; they do not suit DNS.": {
     "value": "此列表只有 IP 地址，不适用于 DNS。"
   },
+  "Several presets have \"%1$s\"; write the full name: %2$s": {
+    "value": "多个预设都有“%1$s”，请写完整名称：%2$s"
+  },
+  "There is no DNS server \"%s\"": {
+    "value": "没有 DNS 服务器“%s”"
+  },
+  "There is no rule set \"%s\"": {
+    "value": "没有规则集“%s”"
+  },
+  "DNS server \"%s\" is off or missing, so the rule does not work.": {
+    "value": "DNS 服务器“%s”已关闭或不存在，因此该规则不起作用。"
+  },
+  "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.": {
+    "value": "规则集“%s”已关闭、未下载或不存在，因此该规则不起作用。"
+  },
   "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
     "value": "此列表只有 IP 地址，不适用于 DNS。请将其添加到路由规则。"
   },
@@ -829,6 +844,9 @@
   "Get free WARP servers": {
     "value": "获取免费 WARP 服务器"
   },
+  "Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.": {
+    "value": "如果某个 Tailscale 服务器启用了此功能，您 tailnet 中的人可以通过 SSH 登录本设备。重启 VPN 后生效。"
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "允许 Android 助手控制 VPN、运行网络检查并读取路由设置（Android 16+）"
   },
@@ -1130,6 +1148,9 @@
   "Allow": {
     "value": "允许"
   },
+  "Allow Tailscale SSH server": {
+    "value": "允许 Tailscale SSH 服务器"
+  },
   "Allow VPN bypass": {
     "value": "允许绕过 VPN"
   },
@@ -1175,8 +1196,8 @@
   "Android restricts background activity to save battery. Without an exception, the VPN tunnel may be killed when the screen turns off — your connection drops until you reopen L×Box.\n\nOpen system settings and choose \"Unrestricted\" / \"Not optimized\".": {
     "value": "Android 为省电会限制后台活动。若未加入例外，熄屏后 VPN 隧道可能被终止——在重新打开 L×Box 之前连接会中断。\n\n请打开系统设置并选择「无限制」/「不优化」。"
   },
-  "Announce a local HTTP proxy to the VPN network (Android 10+).": {
-    "value": "向 VPN 网络声明本地 HTTP 代理（Android 10+）。"
+  "Announce a local HTTP proxy to the VPN network (Android 10+). Any app on this device can use its port, even one excluded from the VPN.": {
+    "value": "向 VPN 网络声明本地 HTTP 代理（Android 10+）。本设备上的任何应用都可以使用其端口，包括被排除在 VPN 之外的应用。"
   },
   "Another VPN app is currently running. Switch to L×Box?\n\nTo see which app it is, open VPN settings — the active VPN is marked as connected.": {
     "value": "另一个 VPN 应用正在运行。是否切换到 L×Box？\n\n想查看是哪个应用，请打开 VPN 设置——处于连接状态的即为当前 VPN。"
@@ -1250,8 +1271,8 @@
   "Apps may use ConnectivityManager to bypass tun.": {
     "value": "应用可通过 ConnectivityManager 绕过 tun。"
   },
-  "Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC.": {
-    "value": "遵循系统代理的应用（Chrome、Play）经由内核通过 TCP 连接；不使用 QUIC。"
+  "Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC. Any app on this device can use the proxy port, even one excluded from the VPN.": {
+    "value": "遵循系统代理的应用（Chrome、Play）经由内核通过 TCP 连接；不使用 QUIC。本设备上的任何应用都可以使用该代理端口，包括被排除在 VPN 之外的应用。"
   },
   "At least two positions are needed: the core rejects a single-hop chain.": {
     "value": "至少需要两个位置：内核不接受单跳链路。"
@@ -2348,8 +2369,17 @@
   "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
     "value": "连接方式与 Cloudflare 应用相同。如果 WARP 无法连接，请关闭此项。"
   },
-  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
-    "value": "WARP 会先在直连线路上建立连接。如果失败，它会自动尝试不预热。只有完全不需要预热时才关闭。"
+  "Always": {
+    "value": "始终"
+  },
+  "Tries with and without the warm-up in turn.": {
+    "value": "轮流尝试预热和不预热。"
+  },
+  "Warms up on every connect. Try it if the tunnel opens and then goes silent.": {
+    "value": "每次连接时都预热。如果隧道打开后没有响应，请尝试此项。"
+  },
+  "Connects without the warm-up.": {
+    "value": "不预热直接连接。"
   },
   "Empty: the core uses %s.": {
     "value": "留空：核心使用 %s。"
@@ -4159,6 +4189,9 @@
   "Partial: %1$d ok, %2$d failed for \"%3$s\"": {
     "value": "部分成功：%1$d 成功，%2$d 失败（「%3$s」）"
   },
+  "No password: anyone on this network can use the proxy": {
+    "value": "未设置密码：此网络中的任何人都可以使用该代理"
+  },
   "Password (optional)": {
     "value": "密码（可选）"
   },
@@ -4212,6 +4245,99 @@
   },
   "Pick a folder on this device": {
     "value": "选择本机上的文件夹"
+  },
+  "Testing NAT64 gateways": {
+    "value": "测试 NAT64 网关"
+  },
+  "%1$s not added: %2$s": {
+    "value": "未添加 %1$s：%2$s"
+  },
+  "there is no account for it.": {
+    "value": "没有对应的账户。"
+  },
+  "no WARP server works on this network.": {
+    "value": "此网络上没有可用的 WARP 服务器。"
+  },
+  "no NAT64 gateway answered.": {
+    "value": "没有 NAT64 网关响应。"
+  },
+  "the gateways answered, but the country did not change.": {
+    "value": "网关已响应，但国家/地区没有改变。"
+  },
+  "it connects through a NAT64 server, and none works.": {
+    "value": "它通过 NAT64 服务器连接，但没有一个可用。"
+  },
+  "the server test was interrupted.": {
+    "value": "服务器测试已中断。"
+  },
+  "Pick another random port": {
+    "value": "换一个随机端口"
+  },
+  "Through a NAT64 gateway": {
+    "value": "通过 NAT64 网关"
+  },
+  "slower": {
+    "value": "较慢"
+  },
+  "recommended": {
+    "value": "推荐"
+  },
+  "HTTP/3 and HTTP/2": {
+    "value": "HTTP/3 和 HTTP/2"
+  },
+  "HTTP/3 only": {
+    "value": "仅 HTTP/3"
+  },
+  "Enter your own address…": {
+    "value": "输入自己的地址…"
+  },
+  "Enter your own port…": {
+    "value": "输入自己的端口…"
+  },
+  "Not a valid address.": {
+    "value": "地址无效。"
+  },
+  "Enter a port from 1 to 65535.": {
+    "value": "请输入 1 到 65535 之间的端口。"
+  },
+  "Fallback": {
+    "value": "备用"
+  },
+  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
+    "value": "您的网络没有 IPv6？请在 Detour 中选择一个 WARP 服务器。此服务器的全部流量都经过网关。"
+  },
+  "The gateway is reached over IPv6.": {
+    "value": "网关通过 IPv6 访问。"
+  },
+  "Your network has no IPv6. Set a WARP server here.": {
+    "value": "您的网络没有 IPv6。请在此选择一个 WARP 服务器。"
+  },
+  "IPv6 comes from %s.": {
+    "value": "IPv6 由 %s 提供。"
+  },
+  "%s has no IPv6 address, the gateway will not answer. Choose another server.": {
+    "value": "%s 没有 IPv6 地址，网关不会响应。请选择其他服务器。"
+  },
+  "Use %s as detour": {
+    "value": "将 %s 用作 Detour"
+  },
+  "Direct": {
+    "value": "直连"
+  },
+  "SSH server is off: allow it in VPN Settings → Mode": {
+    "value": "SSH 服务器已关闭：请在“VPN 设置”→“模式”中允许"
+  },
+  "none of %d answered": {
+    "value": "%d 个均无响应"
+  },
+  "#%1$d answered (%2$d ms)": {
+    "value": "#%1$d 已响应（%2$d 毫秒）"
+  },
+  "%s silent": {
+    "value": "%s 无响应"
+  },
+  "%s failed": {
+    "value": "%s 失败"
   },
   "Pick another random IP:port": {
     "value": "换一个随机 IP:port"
@@ -4592,8 +4718,14 @@
   "Request rejected (%d)": {
     "value": "请求被拒绝（%d）"
   },
+  "The server's response is too large (over 10 MB)": {
+    "value": "服务器响应过大（超过 10 MB）"
+  },
   "Request timed out — server slow or unreachable": {
     "value": "请求超时——服务器缓慢或不可达"
+  },
+  "Has no effect until a password is set.": {
+    "value": "设置密码之前不生效。"
   },
   "Required for LAN-exposed proxy (cannot be disabled).": {
     "value": "局域网内暴露代理时必需（无法关闭）。"
@@ -5952,8 +6084,8 @@
   "The core rejected them, so they were turned off to apply the new settings: %s": {
     "value": "内核未接受它们，已将其关闭以便应用新设置：%s"
   },
-  "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
-    "value": "你使用本应用所在的国家。决定区域相关的默认值：目前是 WARP SNI 池，之后会用于路由规则预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
+  "The country you use the app in. It chooses the WARP SNI names and, on a new install, turns on the Ru or China internet segment preset. Auto = country of the mobile network, then of the device locale.": {
+    "value": "你使用本应用所在的国家。用于选择 WARP 的 SNI 名称，并在首次安装时启用 Ru 或 China internet segment 预设。Auto = 优先取移动网络的国家，其次取设备语言区域。"
   },
   "The current workspace cannot be deleted": {
     "value": "当前工作区无法删除"
@@ -9319,8 +9451,14 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "助手没有回答。您的消息没有丢失。"
   },
-  "The assistant does everything below without asking. It still asks before deleting data.": {
-    "value": "助手无需询问即可执行以下所有操作。删除数据前仍会询问。"
+  "lets a server write files into a folder of its choice on this phone": {
+    "value": "允许服务器将文件写入此手机上由它指定的文件夹"
+  },
+  "adds remote access to this phone or a program to run": {
+    "value": "会添加对此手机的远程访问或要运行的程序"
+  },
+  "The assistant does what is below without asking, except sending keys to new addresses. It always asks before deleting data, adding remote access or a program to run.": {
+    "value": "AI 助手会直接执行下面的操作，向新地址发送密钥除外。删除数据、添加远程访问或要运行的程序之前，它总会询问。"
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "助手会直接执行下方已开启的操作，其余操作会在聊天中询问。"
@@ -10255,5 +10393,20 @@
   },
   "\"%s\" will no longer be one group.": {
     "value": "“%s”将不再是一个分组。"
+  },
+  "Add this server?": {
+    "value": "要添加此服务器吗？"
+  },
+  "This server lets others log in to this device remotely, over SSH.": {
+    "value": "此服务器允许他人通过 SSH 远程登录此设备。"
+  },
+  "This server runs a program on this device when it connects.": {
+    "value": "此服务器在连接时会在此设备上运行程序。"
+  },
+  "This server writes files into a folder of its choice on this device.": {
+    "value": "此服务器会将文件写入此设备上由它指定的文件夹。"
+  },
+  "Add it only if you trust who sent it.": {
+    "value": "仅在信任发送者时才添加。"
   }
 }

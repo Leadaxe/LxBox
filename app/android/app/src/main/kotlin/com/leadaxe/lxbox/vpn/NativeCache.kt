@@ -20,6 +20,7 @@ object NativeCache {
     private const val KEY_STICKY_RESTART_WINDOW_START = "sticky_restart_window_start"
     private const val KEY_LAST_PUSHED_LOCALE = "last_pushed_locale"
     private const val KEY_SHORTCUT_RELABEL_PENDING = "shortcut_relabel_pending"
+    private const val KEY_SHORTCUT_INTENT_REV = "shortcut_intent_rev"
 
     /// Ключи состояния, которые до итерации 9 лежали в зеркале `boxvpn_boot`.
     /// Состояние одного запуска: не переносятся, а удаляются оттуда один раз.
@@ -154,5 +155,14 @@ object NativeCache {
 
     fun setShortcutRelabelPending(ctx: Context, pending: Boolean) {
         prefs(ctx).edit().putBoolean(KEY_SHORTCUT_RELABEL_PENDING, pending).apply()
+    }
+
+    /// Поколение интента, с которым ярлыки лаунчера переписаны последний раз
+    /// (`QuickShortcuts.INTENT_REV`); 0 — версией без поколений.
+    fun shortcutIntentRev(ctx: Context): Int =
+        prefs(ctx).getInt(KEY_SHORTCUT_INTENT_REV, 0)
+
+    fun setShortcutIntentRev(ctx: Context, rev: Int) {
+        prefs(ctx).edit().putInt(KEY_SHORTCUT_INTENT_REV, rev).apply()
     }
 }

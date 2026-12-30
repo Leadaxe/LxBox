@@ -244,6 +244,40 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('нет сервера или набора — причина в строке правила',
+      (tester) async {
+    await tester.runAsync(() async {
+      await SettingsStorage.saveCustomRules([
+        CustomRulePreset(name: 'RU', presetId: 'ru-direct'),
+      ]);
+      await SettingsStorage.saveDnsRulesList(const [
+        DnsRuleInline(name: 'server', rule: {
+          'domain': ['example.org'],
+          'server': 'gone_doh',
+        }),
+        DnsRuleInline(name: 'set', rule: {
+          'rule_set': 'gone-set',
+          'server': 'google_doh',
+        }),
+        // Полное имя сервера пресета — живое.
+        DnsRuleInline(name: 'full', rule: {
+          'domain': ['example.org'],
+          'server': 'ru-direct:dns_ru',
+        }),
+      ]);
+    });
+    await openScreen(tester);
+    expect([
+      for (final w in tester.widgetList<DnsRuleNote>(find.byType(DnsRuleNote)))
+        w.text,
+    ], [
+      'DNS server "gone_doh" is off or missing, so the rule does not work.',
+      'Rule set "gone-set" is off, not downloaded or missing, '
+          'so the rule does not work.',
+    ]);
+    await close(tester);
+  });
+
   // Снимки 400 в ширину: DNS_IP_SHOTS=<папка> ROBOTO=<папка со шрифтами>.
   final shots = Platform.environment['DNS_IP_SHOTS'];
   for (final lang in ['en', 'ru', 'zh']) {

@@ -238,7 +238,7 @@ void main() {
   test('точечные вызовы DNS откатываются вместе со всем', () async {
     SettingsStorage.resetCacheForTesting();
     await write(settings(), jsonEncode({
-      'storage_version': 3,
+      'storage_version': 4,
       'vars': {
         'scene': 'before',
         'dns_final': 'a',

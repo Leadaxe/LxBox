@@ -123,7 +123,10 @@ class MasqueAccount {
         .map((e) =>
             '${e.key}=${Uri.encodeQueryComponent(e.value).replaceAll('+', '%20')}')
         .join('&');
-    return 'masque://${Uri.encodeQueryComponent(privKeyDer)}@$server:$port?$qs#${Uri.encodeComponent(nodeTag())}';
+    final host = server.contains(':') && !server.startsWith('[')
+        ? '[$server]'
+        : server;
+    return 'masque://${Uri.encodeQueryComponent(privKeyDer)}@$host:$port?$qs#${Uri.encodeComponent(nodeTag())}';
   }
 
   Map<String, Object?> toJson() => {

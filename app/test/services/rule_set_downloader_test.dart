@@ -7,6 +7,7 @@ import 'package:lxbox/services/rule_set_downloader.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'dart:io';
+import 'dart:typed_data';
 
 class _FakePathProvider extends PathProviderPlatform with MockPlatformInterfaceMixin {
   final String tempRoot;
@@ -258,6 +259,28 @@ void main() {
       expect((await RuleSetDownloader.readMeta(keep)).etag, isNotNull);
       expect(await RuleSetDownloader.isCached(orphan), isFalse);
       expect((await RuleSetDownloader.readMeta(orphan)).etag, isNull);
+    });
+
+    test('ответ больше предела — отказ без повтора, прежний файл на месте',
+        () async {
+      final id = freshId();
+      await RuleSetDownloader.fetch(id, 'http://x/r.srs',
+          client: MockClient((_) async => http.Response.bytes([1, 2], 200)),
+          backoffs: _noBackoff);
+      var attempts = 0;
+      final chunk = Uint8List(1024 * 1024);
+      final r = await RuleSetDownloader.fetch(id, 'http://x/r.srs',
+          client: MockClient.streaming((_, _) async {
+            attempts++;
+            return http.StreamedResponse(
+                Stream.fromIterable([for (var i = 0; i < 11; i++) chunk]), 200);
+          }),
+          backoffs: _noBackoff);
+      expect(r.outcome, DownloadOutcome.failed);
+      expect(attempts, 1);
+      expect(await File(r.path!).readAsBytes(), [1, 2]);
+      expect((await RuleSetDownloader.readMeta(id)).lastError,
+          "The server's response is too large (over 10 MB)");
     });
   });
 }

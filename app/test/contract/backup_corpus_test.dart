@@ -9,6 +9,7 @@ import 'package:lxbox/models/direction.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/link_group.dart';
 import 'package:lxbox/models/node_link.dart';
+import 'package:lxbox/models/parser_config.dart' show SelectableRule;
 import 'package:lxbox/models/record_codec.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
@@ -113,12 +114,19 @@ void main() {
         // нормализует по фикстуре кейса, а не по своему шаблону. Нет
         // фикстуры — объявлений нет, нормализации нет.
         final templateFile = File('$base.template.json');
-        final recordVars = templateFile.existsSync()
-            ? RecordVarDecls.fromJson(
-                jsonDecode(templateFile.readAsStringSync())
-                    as Map<String, dynamic>)
-            : RecordVarDecls.none;
-        final state = _State(recordVars);
+        final template = templateFile.existsSync()
+            ? jsonDecode(templateFile.readAsStringSync())
+                as Map<String, dynamic>
+            : null;
+        final recordVars = template == null
+            ? RecordVarDecls.none
+            : RecordVarDecls.fromJson(template);
+        // Пресеты фикстуры — пресеты приёмника (контракт 1.1.290).
+        final state = _State(recordVars, [
+          for (final p in template?['presets'] as List? ?? const [])
+            SelectableRule.fromJson(
+                {...(p as Map).cast<String, dynamic>(), 'preset_id': p['id']}),
+        ]);
         final preFile = File('$base.pre.backup.json');
         if (preFile.existsSync()) {
           // Предсостояние импортируется в ПУСТОЕ состояние без целей сцены,
@@ -229,9 +237,10 @@ void main() {
 /// §441 — объявления переменных записей приёмника — фикстура кейса
 /// ([recordVars]); DNS сливает тот же план импорта.
 class _State {
-  _State(this.recordVars);
+  _State(this.recordVars, this.presets);
 
   final RecordVarDecls recordVars;
+  final List<SelectableRule> presets;
   List<ServerList> lists = [];
   List<Direction> directions = [];
   List<SourceChain> chains = [];
@@ -267,6 +276,7 @@ class _State {
           defaultDomainResolver: dnsResolver,
         ),
         recordVars: recordVars,
+        selectableRules: presets,
       ),
     );
     lists = plan.lists;
@@ -825,6 +835,12 @@ void _checkDns(
   if (want['rules'] is num) {
     expect(state.dnsRules, hasLength((want['rules'] as num).toInt()),
         reason: 'число DNS-правил');
+  }
+  if (want['rule_bodies'] case final List bodies) {
+    expect([
+      for (final r in state.dnsRules)
+        if (dnsRuleToRecord(r)['body'] case final Map b) b,
+    ], _deepEqualsJson(bodies), reason: 'тела DNS-правил');
   }
   if (want['strategy'] is String) {
     expect(state.dnsStrategy, want['strategy'], reason: 'dns.strategy');

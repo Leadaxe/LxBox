@@ -8,6 +8,209 @@
 
 ## [Unreleased]
 
+---
+
+## [2.27.6] — 2026-12-30
+
+### Added
+
+- **Get WARP → Auto adds up to five servers, three of them with another exit country,** through a public NAT64
+  gateway in Amsterdam, London, Helsinki or Chicago. Auto-select uses the one that only opens through the gateway
+  and then goes directly; the two whose whole traffic goes through it are chosen by hand. A server that does not
+  work is not added, and the reason is shown. (RU: Get WARP → Auto добавляет до пяти серверов, три из них — с
+  другой страной выхода, через публичный шлюз NAT64 в Амстердаме, Лондоне, Хельсинки или Чикаго. Автовыбор берёт
+  тот, что через шлюз только открывается, а дальше идёт напрямую; два, у которых через шлюз идёт весь трафик,
+  выбирают вручную. Неработающий сервер не добавляется, причина видна.)
+- **Server and Port of a WARP server are chosen in its settings,** from a list, at random or your own; the list
+  has the NAT64 gateways. Under Detour the app says where the IPv6 the gateway needs comes from. (RU: Server и
+  Port сервера WARP выбираются в его настройках: из списка, случайно или свои; в списке есть шлюзы NAT64. Под
+  Detour приложение говорит, откуда берётся IPv6, который нужен шлюзу.)
+- **The fingerprint of a server certificate is checked, so servers with their own certificate connect without
+  turning the check off:** `pinnedPeerCertSha256` in Xray configs, `pcs` in VLESS, VMess and Trojan links,
+  `pinSHA256` in Hysteria 2 links. Only the fingerprint of the server certificate itself is supported, not of
+  the authority that issued it. (RU: Отпечаток сертификата сервера проверяется, поэтому серверы со своим
+  сертификатом подключаются без отключения проверки: `pinnedPeerCertSha256` в конфигах Xray, `pcs` в ссылках
+  VLESS, VMess и Trojan, `pinSHA256` в ссылках Hysteria 2. Поддержан только отпечаток сертификата самого
+  сервера, а не центра, который его выпустил.)
+- **Servers with HTTP camouflage (`headerType=http`) work when they have no TLS:** VLESS, Trojan and VMess
+  links and Xray configs. VLESS and Trojan ones were left out before, and VMess ones were added
+  but did not connect. With TLS or REALITY and without Vision such servers are left out, now VMess ones too.
+  (RU: Серверы с маскировкой под HTTP (`headerType=http`) без TLS работают: ссылки VLESS, Trojan и VMess и
+  конфиги Xray. Раньше VLESS и Trojan с ней отбрасывались, а VMess добавлялись, но не
+  подключались. С TLS или REALITY и без Vision такие серверы отбрасываются, теперь и VMess.)
+- **Usage statistics: how much processor time L×Box uses** — with the screen off, with the app open, and
+  per day in total. (RU: Статистика использования: сколько процессорного времени L×Box тратит — при
+  погашенном экране, с открытым приложением и всего за сутки.)
+- **On a new install the Ru internet segment preset is on only in Russia, and China internet segment only in
+  China.** Elsewhere both are off. The country is the **Usage region** in the settings. Nothing changes for
+  an app already installed. (RU: При первой установке пресет Ru internet segment включён только в России, а
+  China internet segment — только в Китае, в других странах оба выключены. Страна берётся из настройки
+  «Usage region». У тех, у кого приложение уже стоит, ничего не меняется.)
+- **Usage statistics: the app's region** from the same setting, a separate line in “See what is sent”. (RU:
+  Статистика использования: регион приложения из той же настройки, отдельной строкой в «See what is sent».)
+
+### Changed
+
+- **“Warm up the direct path” under Handshake detour has three choices instead of a switch:** Auto, the default,
+  tries with and without the warm-up in turn; Always warms up on every connect; Never connects without it. A
+  switch that was on becomes Auto, one that was off becomes Never. Debug API: `handshake_detour_warmup` takes
+  `"auto"`, `true` and `false`; `true` used to mean “in turn”. Core rc.18, contract 1.1.304. (RU: у строки «Прогрев прямой линии»
+  под Detour рукопожатия три варианта вместо переключателя: «Авто», по умолчанию, пробует с прогревом и без него
+  по очереди; «Всегда» прогревает при каждом подключении; «Никогда» подключается без него. Включённый
+  переключатель станет «Авто», выключенный — «Никогда». Debug API: `handshake_detour_warmup` принимает `"auto"`,
+  `true` и `false`; раньше `true` значило «по очереди». Ядро rc.18, контракт 1.1.304.)
+- **The Tailscale SSH server is now off until you allow it:** VPN Settings → Mode → “Allow Tailscale SSH
+  server”. The server itself keeps working. A backup does not carry the setting. (RU: SSH-сервер Tailscale
+  теперь выключен, пока вы его не разрешите: настройки VPN → «Режим» → «Разрешить SSH-сервер Tailscale». Сам
+  сервер продолжает работать. Резервная копия эту настройку не переносит.)
+
+### Fixed
+
+- **WARP over MASQUE comes back after the phone sleeps without a VPN restart:** the first connection starts a new
+  attempt, at most once in 5 seconds; before, the server waited up to a minute. Core rc.18. (RU: WARP по MASQUE
+  поднимается после сна телефона без перезапуска VPN: первое же соединение начинает новую попытку, не чаще раза в
+  5 секунд; раньше сервер ждал до минуты. Ядро rc.18.)
+- **Handshake detour works with Cloudflare Zero Trust.** Core rc.18. (RU: Detour рукопожатия работает с
+  Cloudflare Zero Trust. Ядро rc.18.)
+- **`ssh_server` of Tailscale and `udp_over_tcp` of SOCKS, Shadowsocks and NaiveProxy written as `true` are read:**
+  the core takes them in this form too. The app said “wrong type”, and a server of a subscription lost
+  `udp_over_tcp`. Contract 1.1.303. (RU: `ssh_server` у Tailscale и `udp_over_tcp` у SOCKS, Shadowsocks и
+  NaiveProxy, записанные как `true`, читаются: ядро принимает их и так. Раньше приложение писало «неверный тип», а
+  сервер подписки терял `udp_over_tcp`. Контракт 1.1.303.)
+- **The screen of the VPN mode says when the local proxy open to the network has no password:** an orange
+  triangle under the password, and the auth switch says it has no effect. System HTTP proxy says that any app
+  on the device can use its port. (RU: Экран режима VPN говорит, когда открытый в сеть прокси остался без
+  пароля: оранжевый треугольник под паролем, а у переключателя авторизации — что она не действует. У System
+  HTTP proxy сказано, что порт доступен любому приложению на устройстве.)
+- **A subscription or a rule set larger than 10 MB is not downloaded:** the app shows why, and the previous
+  servers and the previous file of the rule set stay. (RU: Подписка или набор правил больше 10 МБ не
+  скачиваются: приложение пишет причину, прежние серверы и прежний файл набора остаются.)
+- **Servers from a subscription no longer bring settings that only your own server may have:** the built-in
+  SSH server and the folders of Tailscale, the device check programs of OpenConnect; a subscription no longer
+  brings a ready chain. Your own servers are not changed. A Tailscale node that came from a subscription with
+  its own state folder signs in as a new device, and receiving files is off for it. (RU: Серверы из подписки
+  больше не приносят настройки, которые бывают только у своего сервера: встроенный SSH-сервер и папки
+  Tailscale, программы проверки устройства OpenConnect; готовую цепочку подписка тоже не приносит. Свои
+  серверы не меняются. Узел Tailscale из подписки со своей папкой состояния войдёт в сеть новым устройством,
+  приём файлов у него выключен.)
+- **New Tailscale and OpenConnect servers of a subscription arrive turned off,** and so do servers that connect
+  through one: such a server joins the phone to the provider's network. Turn it on with its switch; updates keep
+  your choice. Servers you already have and your own servers are not changed. The Debug API and the AI chat name
+  the reason. (RU: Новые серверы Tailscale и OpenConnect из подписки приходят выключенными, как и серверы, которые
+  подключаются через такой: он вводит телефон в сеть провайдера. Включите его переключателем, обновления сохранят
+  ваш выбор. Имеющиеся и свои серверы не меняются. Debug API и AI-чат называют причину.)
+- **The app asks before it adds a server that opens this device:** remote login over SSH, a program to run or a
+  folder to write into, when the server comes from the clipboard, a QR code, a file or a link. The assistant asks
+  about the folder too. (RU: Приложение спрашивает перед добавлением сервера, который открывает это устройство:
+  удалённый вход по SSH, запуск программы или запись в свою папку, — если сервер пришёл из буфера, QR-кода, файла
+  или по ссылке. Помощник теперь спрашивает и о папке.)
+- **Tunnel ingress covers MASQUE servers,** and your own MASQUE server has the switches that let incoming
+  connections in. (RU: Tunnel ingress действует и на серверы MASQUE, а у своего сервера MASQUE есть переключатели,
+  которые пускают входящие соединения.)
+- **A WireGuard `.conf` without the address of the peer is accepted when it has `ListenPort`.** (RU: `.conf`
+  WireGuard без адреса пира принимается, если в нём есть `ListenPort`.)
+- **An unreasonably large XHTTP value in a subscription no longer keeps the core from starting:** the value is
+  left out, the server stays. (RU: Неоправданно большое значение XHTTP в подписке больше не мешает ядру
+  запуститься: значение снимается, сервер остаётся.)
+- **Quick actions work only from L×Box itself and the system:** the tile, the shortcuts and the automation
+  commands work as before; another app can no longer turn the VPN on or off by opening the app window. (RU:
+  Быстрые действия выполняются только по команде самого L×Box и системы: плитка, ярлыки и команды
+  автоматизации работают как раньше; другое приложение больше не может включить или выключить VPN, открыв
+  окно приложения.)
+- **Tunnel ingress covers a tunnel that stands as a hop of another server's chain.** (RU: Tunnel ingress
+  действует и на туннель, стоящий звеном цепочки другого сервера.)
+- **AI chat: with Bypass permissions on, the assistant still asks** before it sends a key to a new address and
+  before it adds a server that opens remote access to the phone or runs a program. (RU: AI-чат: и с включённым
+  Bypass permissions помощник спрашивает, прежде чем отправить ключ на новый адрес и прежде чем добавить сервер
+  с удалённым доступом к телефону или запуском программы.)
+- **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
+  раскрытый вами этап не сворачивается сам, когда приходит итог.)
+- **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not
+  understand a language with a script, such as `zh-Hans-CN`. (RU: Usage region на Auto узнаёт Китай по языку
+  телефона без SIM-карты. Приложение не понимало язык с указанием письменности, например `zh-Hans-CN`.)
+- **A routing rule whose only condition is a rule set named in its body shows it** in the list and in the form.
+  Before, it said “No conditions yet”, though the rule worked. (RU: Правило маршрутизации, у которого
+  единственное условие — набор, вписанный в тело по имени, показывает его в списке и в форме. Раньше было
+  написано «Условий пока нет», хотя правило работало.)
+- **Hysteria 2 links with a certificate fingerprint (`pinSHA256`) connect.** The app read it as the hash of the
+  key, which never matched. (RU: Ссылки Hysteria 2 с отпечатком сертификата (`pinSHA256`) подключаются.
+  Приложение читало его как хеш ключа, и он никогда не совпадал.)
+- **VMess servers with TLS work with Xray 26.7.11 and newer, and XHTTP works with servers that check the
+  padding** (core 1.15.0-lx.1-rc.17). The answer of a site that refuses a large upload comes whole instead of a
+  break. (RU: Серверы VMess с TLS работают с Xray 26.7.11 и новее, а XHTTP — с серверами, которые проверяют
+  набивку (ядро 1.15.0-lx.1-rc.17). Ответ сайта, который отказался принять большой файл, приходит целиком, а не
+  обрывом.)
+- **A copy of the settings from the launcher: rules that name the DNS servers or rule sets of its Russian
+  preset work.** The two apps call this preset differently, so such rules did nothing after the transfer; the
+  preset itself comes turned on too. (RU: Копия настроек из лаунчера: правила, где названы DNS-серверы и
+  наборы его российского пресета, работают. Приложения зовут этот пресет по-разному, поэтому после переноса
+  такие правила не действовали; сам пресет тоже приезжает включённым.)
+- **AI chat and Debug API: the number of servers in the settings includes subscriptions that are turned off,**
+  also after a restart or a rollback, when their servers are not loaded yet. Before, the number dropped, as
+  if servers were lost. (RU: AI-чат и Debug API: число серверов в настройках учитывает выключенные подписки и
+  после перезапуска или отката, когда их серверы ещё не загружены. Раньше число уменьшалось, как будто
+  серверы пропали.)
+- **AI chat: a WireGuard key written in a `.conf` as `preshared_key` is replaced with a label,** like
+  `PresharedKey`. Before, it was sent as is. (RU: AI-чат: ключ WireGuard, записанный в `.conf` как
+  `preshared_key`, заменяется меткой, как и `PresharedKey`. Раньше он уходил как есть.)
+- **VLESS servers with Vision and `headerType=http` are no longer dropped** from a subscription, a link or an
+  Xray config. Some panels write this setting although it does nothing with Vision, and the app left such
+  servers out. (RU: Серверы VLESS с Vision и `headerType=http` больше
+  не выпадают из подписки, ссылки и конфига Xray. Некоторые панели пишут эту настройку, хотя с Vision она
+  ничего не делает, а приложение такие серверы отбрасывало.)
+- **Checking servers with the VPN off waits for the tunnel of a WARP or MASQUE server** in the core
+  (1.15.0-lx.1-rc.16), and the wait is not part of the delay shown. A MASQUE server that does not
+  answer is named by its address in the error. (RU: Проверка серверов при
+  выключенном VPN ждёт туннель сервера WARP или MASQUE в самом ядре, и ожидание не входит в
+  показанную задержку. Если сервер MASQUE не отвечает, в ошибке назван его адрес.)
+- **WARP through WARP no longer stops opening sites** (core 1.15.0-lx.1-rc.16). When the name of the
+  upper server also had an IPv6 address, the chain could connect over it, and then HTTPS sites did
+  not open. A WireGuard server behind another WireGuard server now connects over IPv4 first. (RU:
+  WARP через WARP больше не перестаёт открывать сайты. Если у имени верхнего сервера был и адрес
+  IPv6, цепочка могла подключиться по нему, и сайты по HTTPS не открывались. Теперь сервер WireGuard
+  за другим сервером WireGuard сначала подключается по IPv4.)
+- **The notification “sign in to Tailscale” goes away** after the sign-in, when the VPN is turned off
+  and when the server is turned off (core 1.15.0-lx.1-rc.16). Before, it stayed. (RU: Уведомление о
+  входе в Tailscale исчезает после входа, при выключении VPN и при выключении сервера. Раньше оно
+  оставалось.)
+- **Two Tailscale servers waiting for sign-in show two notifications,** each with its own link.
+  Before, the second one replaced the first. (RU: Два сервера Tailscale, которым нужен вход,
+  показывают два уведомления, у каждого своя ссылка. Раньше второе заменяло первое.)
+- **Rule sets that did not download for lack of a network are downloaded when it comes back,** without
+  restarting the app. (RU: Наборы правил, которые не скачались без сети, скачиваются, когда она
+  вернулась, без перезапуска приложения.)
+- **AI chat and Debug API: the rule sets of a library preset can be downloaded by a request,** before it was
+  refused. A preset with rule sets is added turned off, as in the app, unless told otherwise. (RU:
+  AI-чат и Debug API: наборы пресета из библиотеки можно скачать запросом, раньше был отказ.
+  Пресет с наборами добавляется выключенным, как в приложении, если не сказано иное.)
+- **Servers from full Xray configs in the current form are read** — VLESS, VMess, Trojan, Shadowsocks,
+  SOCKS and HTTP with the address right in `settings`, as new Xray and v2rayN write them. Before, a
+  subscription of such configs gave no servers: "empty server address". (RU: Серверы из полных
+  конфигов Xray в нынешнем виде читаются — VLESS, VMess, Trojan, Shadowsocks, SOCKS и HTTP, где адрес
+  записан прямо в `settings`, как пишут новый Xray и v2rayN. Раньше из такой подписки серверы не
+  добавлялись: «empty server address».)
+- **A subscription of full Xray configs names every server it could not read,** by its own name. Before, all
+  of them were "proxy" and counted as one. (RU: Подписка из полных конфигов Xray называет каждый
+  сервер, который не удалось прочитать, его именем. Раньше все они были «proxy» и считались одним.)
+- **The reason why a server was not read is said in plain words:** “Server address is missing” instead of
+  “Required field empty server address is missing”; the same for the port, the password, the user ID
+  and the WireGuard keys. (RU: Причина, по которой сервер не прочитан, названа понятно: «Не указан
+  адрес сервера»; так же — порт, пароль, ID пользователя и ключи WireGuard.)
+- **DNS tab: a rule that does not work because its DNS server or rule set is off or missing says so.** (RU: Вкладка
+  DNS: у правила, которое не работает, потому что его DNS-сервер или набор выключен или отсутствует, это
+  написано.)
+- **DNS rules keep the full names of the servers and rule sets of a preset, such as
+  `ru-direct:yandex_doh`.** A short name (`yandex_doh`) becomes full when you save the rule; a rule with a
+  name that does not exist is not saved, and the reason is shown. Old rules are changed once by themselves,
+  so a rule that did not work because of a short name can start to work. The example in a new rule now
+  works: `example.com` through the server of DNS Final. (RU: В DNS-правилах хранятся полные имена серверов
+  и наборов пресета, например `ru-direct:yandex_doh`. Короткое имя (`yandex_doh`) при сохранении правила
+  становится полным; правило с именем, которого нет, не сохраняется, и причина названа. Старые правила
+  переписываются один раз сами, поэтому правило, которое не работало из-за короткого имени, может
+  заработать. Пример в новом правиле теперь рабочий: `example.com` через сервер из DNS Final.)
+- **Android TV: no stripes at the sides of the Direction field in focus.** (RU: Android TV: у поля
+  «Направление» в фокусе нет полос по бокам.)
+
 ## [2.27.5] — 2026-12-29
 
 ### Added

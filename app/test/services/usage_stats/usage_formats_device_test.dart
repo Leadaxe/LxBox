@@ -360,6 +360,29 @@ void main() {
         expect(header({'sysLang': 'fil', 'sysRegion': '419'})['region'], '419');
       });
 
+      test('app region: its own field, two capital letters or empty', () {
+        expect(usageAppRegion('ru'), 'RU');
+        for (final bad in ['', 'none', 'auto', 'r1', 'rus']) {
+          expect(usageAppRegion(bad), '', reason: bad);
+        }
+        Map<String, Object?> r(String? app) => buildUsageReport(
+              dictionary: dict,
+              context: UsageReportContext(
+                version: '2.28.0',
+                channel: 'github',
+                sdk: 35,
+                lang: 'en',
+                region: 'US',
+                appRegion: app,
+              ),
+              days: const [],
+              features: const {},
+            );
+        expect(r('CN')['region'], 'US');
+        expect(r('CN')['app_region'], 'CN');
+        expect(r('')['app_region'], '');
+      });
+
       test('interface language and phone language are separate fields', () {
         final r = header({'sysLang': 'de', 'sysRegion': 'DE'}, lang: 'ru');
         expect(r['lang'], 'ru');

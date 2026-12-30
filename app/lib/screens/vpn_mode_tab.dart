@@ -28,6 +28,10 @@ import '../services/settings_storage.dart'
 import '../services/subscription/subscription_identity.dart'
     show generateProxyPassword;
 import '../services/usage_stats/usage_sender.dart';
+import '../services/tailscale_network.dart'
+    show allowTailscaleSsh, tailscaleSshAllowed;
+import '../widgets/banner_palette.dart'
+    show BannerSeverity, bannerIconColor, hintTextColor;
 import 'lazy_persist_mixin.dart';
 import '../services/l10n/locale_controller.dart';
 
@@ -61,6 +65,7 @@ class _VpnModeTabState extends State<VpnModeTab>
   // в native SharedPrefs (BoxVpnClient get/set), НЕ в vpn_mode storage.
   bool _keepOnExit = true; // §188 — дефолт ON
   bool _allowBypass = false;
+  bool _allowTailscaleSsh = false;
   bool _tunTogglesLoaded = false;
 
   late final TextEditingController _portCtl;
@@ -116,6 +121,7 @@ class _VpnModeTabState extends State<VpnModeTab>
         await SettingsStorage.getNativeBool(NativePrefsKeys.keepOnExit);
     final bypass =
         await SettingsStorage.getNativeBool(NativePrefsKeys.allowBypass);
+    final ssh = await tailscaleSshAllowed();
     await rememberStored();
     if (!mounted || rereadOutdated) return;
     setState(() {
@@ -126,6 +132,7 @@ class _VpnModeTabState extends State<VpnModeTab>
       _listenCtl.text = cfg.proxyListen;
       _keepOnExit = keep;
       _allowBypass = bypass;
+      _allowTailscaleSsh = ssh;
       _tunTogglesLoaded = true;
       _loading = false;
     });
@@ -146,6 +153,15 @@ class _VpnModeTabState extends State<VpnModeTab>
     unawaited(
         SettingsStorage.setNativeBool(NativePrefsKeys.allowBypass, val));
     widget.homeController.markConfigChangedNeedRestart();
+  }
+
+  Future<void> _toggleTailscaleSsh(bool val) async {
+    setState(() => _allowTailscaleSsh = val);
+    if (await allowTailscaleSsh(val)) {
+      widget.homeController.markConfigChangedNeedRestart();
+    } else if (mounted) {
+      setState(() => _allowTailscaleSsh = !val);
+    }
   }
 
   @override
@@ -367,6 +383,36 @@ class _VpnModeTabState extends State<VpnModeTab>
     );
   }
 
+  /// Прокси открыт в сеть без пароля — предупреждение, не запрет; значок и
+  /// цвета общие с другими предупреждениями приложения.
+  Widget _buildNoPasswordWarning(TextTheme tt) {
+    return Padding(
+      key: const ValueKey('proxy_no_password_warning'),
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              size: 16,
+              color: bannerIconColor(context, BannerSeverity.warning),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              getLocalText.s(
+                  "No password: anyone on this network can use the proxy"),
+              style: tt.bodySmall?.copyWith(color: hintTextColor(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -389,15 +435,15 @@ class _VpnModeTabState extends State<VpnModeTab>
           style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
         ),
 
-        // ─── TUNNEL OPTIONS (§188): keep-alive + allow-bypass ───
-        // Видны только при наличии TUN (vpn / vpn_proxy). В proxy-режиме оба
-        // бессмысленны (нет VpnService.establish / Builder) → скрыты.
+        // ─── TUNNEL OPTIONS (§188) ───
+        // Опции самого TUN видны только при нём (vpn / vpn_proxy). Узел
+        // Tailscale работает и в proxy-режиме, поэтому его строка — всегда.
+        const SizedBox(height: 16),
+        const Divider(height: 1),
+        const SizedBox(height: 16),
+        Text(getLocalText.s("Tunnel options"), style: tt.titleMedium),
+        const SizedBox(height: 4),
         if (_cfg.hasTun) ...[
-          const SizedBox(height: 16),
-          const Divider(height: 1),
-          const SizedBox(height: 16),
-          Text(getLocalText.s("Tunnel options"), style: tt.titleMedium),
-          const SizedBox(height: 4),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(getLocalText.s("Keep VPN on exit")),
@@ -423,14 +469,22 @@ class _VpnModeTabState extends State<VpnModeTab>
             title: Text(getLocalText.s("System HTTP proxy")),
             subtitle: Text(
               _cfg.systemProxyEnabled
-                  ? getLocalText.s("Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC.")
-                  : getLocalText.s("Announce a local HTTP proxy to the VPN network (Android 10+)."),
+                  ? getLocalText.s("Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC. Any app on this device can use the proxy port, even one excluded from the VPN.")
+                  : getLocalText.s("Announce a local HTTP proxy to the VPN network (Android 10+). Any app on this device can use its port, even one excluded from the VPN."),
             ),
             secondary: const Icon(Icons.http),
             value: _cfg.systemProxyEnabled,
             onChanged: _toggleSystemProxy,
           ),
         ],
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(getLocalText.s("Allow Tailscale SSH server")),
+          subtitle: Text(getLocalText.s("Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.")),
+          secondary: const Icon(Icons.terminal),
+          value: _allowTailscaleSsh,
+          onChanged: _tunTogglesLoaded ? _toggleTailscaleSsh : null,
+        ),
 
         if (_cfg.hasMixed) ...[
           const SizedBox(height: 16),
@@ -483,7 +537,9 @@ class _VpnModeTabState extends State<VpnModeTab>
             contentPadding: EdgeInsets.zero,
             title: Text(_authNode.title),
             subtitle: Text(
-              _cfg.isPublicListen
+              _cfg.isPublicListen && _cfg.proxyPassword.isEmpty
+                  ? getLocalText.s("Has no effect until a password is set.")
+                  : _cfg.isPublicListen
                   ? getLocalText.s("Required for LAN-exposed proxy (cannot be disabled).")
                   : getLocalText.s("Recommended. Protects the local proxy port."),
             ),
@@ -539,6 +595,8 @@ class _VpnModeTabState extends State<VpnModeTab>
               ),
               onChanged: _applyPassword,
             ),
+            if (_cfg.isPublicListen && _cfg.proxyPassword.isEmpty)
+              _buildNoPasswordWarning(tt),
           ],
         ],
       ],

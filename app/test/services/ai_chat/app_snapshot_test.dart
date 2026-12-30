@@ -382,6 +382,31 @@ void main() {
     expect([state['nodes_count'], state['servers_in_settings']], [null, 230]);
   });
 
+  test('узлы выключенной подписки не прочитаны: счёт полный, не вошли — названы',
+      () async {
+    await config(3);
+    final sub = DebugRegistry.I.sub!;
+    sub.debugSetEntries([
+      ...sub.entries,
+      SubscriptionEntry(
+          list: subscription('s2', const [])
+              .copyWith(enabled: false, lastNodeCount: 66)),
+      SubscriptionEntry(list: subscription('s3', const [])),
+    ]);
+    final runner = AiBatchRunner(labels: labels, collectSecrets: () async {});
+    expect((await runner.read('/state') as Map)['servers_in_settings'], 69);
+    final s = ((await snapshot.build({AiDataKind.config}))['config']
+        as Map)['servers'] as Map;
+    expect([s['total'], s['listed']], [69, 3]);
+    expect((s['not_listed'] as List).single, {
+      'source': anything,
+      'source_id': 's2',
+      'count': 66,
+      'enabled': 0,
+      'not_loaded': true,
+    });
+  });
+
   test('история Wi-Fi с настройками не уходит', () async {
     await SettingsStorage.setVar('wifi_history', '[{"ssid":"HomeNet"}]');
     expect(jsonEncode(await config(1)), isNot(contains('HomeNet')));

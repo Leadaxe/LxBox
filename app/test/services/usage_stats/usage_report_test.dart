@@ -11,6 +11,7 @@ import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/usage_region.dart';
 import 'package:lxbox/services/usage_stats/usage_counters.dart';
 import 'package:lxbox/services/usage_stats/usage_dictionary.dart';
 import 'package:lxbox/services/usage_stats/usage_features.dart';
@@ -251,8 +252,14 @@ void main() {
       expect(usageInstallMark(i, null), '2026-11');
     });
 
-    test('a fresh install after first-run seeding sends only IPv6 off',
+    test('a fresh install in RU after first-run seeding sends only IPv6 off',
         () async {
+      UsageRegion.resetForTest();
+      UsageRegion.detectorOverride = () async => 'ru';
+      addTearDown(() {
+        UsageRegion.resetForTest();
+        UsageRegion.detectorOverride = null;
+      });
       expect(
           await SettingsStorage.seedDefaultPresets(
               WizardTemplate.fromJson(templateRaw)),

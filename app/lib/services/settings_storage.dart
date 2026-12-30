@@ -47,6 +47,7 @@ import 'automation/automation_sync.dart' show pushDirectionAutoTags;
 import 'taildrop_tags_sync.dart' show pushTaildropTags;
 import 'template_loader.dart';
 import 'tun_stack.dart';
+import 'usage_region.dart';
 import 'warp/masque_account.dart';
 import 'warp/warp_account.dart';
 
@@ -385,6 +386,7 @@ class SettingsStorage {
     'directions_migrated', // §125/§393 — guard one-shot миграции
     kUrltestModeMigratedKey, // §612 — guard миграции least_test → failover
     kRuleSetTagsMigratedKey, // §757 — guard перезаписи ссылок на теги наборов
+    kPresetNamesFullKey, // guard замены коротких имён пресета полными
     kFolderAllAutoNodesRemovedKey, // 782 — guard удаления «все узлы» в папках
     // §393 A2 — легаси-пары `channels`/`channels_migrated` в allowlist НЕТ
     // намеренно: её переименовывает миграция формы (§439, `migrateStorageDoc`)
@@ -986,6 +988,17 @@ class SettingsStorage {
   /// 01.12.2026 — «только при миграции»).
   static Future<void> markFolderAllAutoNodesMigrated() =>
       _markFolderAllAutoNodesMigrated();
+
+  /// Короткие имена серверов и наборов пресета уже заменены полными.
+  static Future<bool> presetNamesFull() async =>
+      (await _load())[kPresetNamesFullKey] == true;
+
+  static Future<void> markPresetNamesFull() async {
+    final data = await _load();
+    if (data[kPresetNamesFullKey] == true) return;
+    data[kPresetNamesFullKey] = true;
+    await _save();
+  }
 
   /// Разовое включение серверов MASQUE ([kMasqueRejectsRestoredKey]) прошло.
   static Future<bool> getMasqueRejectsRestored() async =>

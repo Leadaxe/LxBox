@@ -88,6 +88,9 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.subscription, 'identity', _c),
   BackupField(BackupRecord.subscription, 'update', _c),
   BackupField(BackupRecord.subscription, 'disabled', _c),
+  // TASKS_LXBOX §292 п. 7 — на новом устройстве такие узлы снова приходят
+  // выключенными.
+  BackupField(BackupRecord.subscription, 'network_nodes', _r),
   // Фича 478 / PARSING_PRINCIPLES §9.4 — ключ в allowlist хранения; в бэкап вердикт
   // страховки не едет (§489, решение 19.09.2026).
   BackupField(BackupRecord.subscription, 'warnings', _c),

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.VpnService
 import android.util.Log
-import com.leadaxe.lxbox.MainActivity
 
 /// §047 Public Intent API — приём automation-команд через broadcast intents
 /// (Tasker / Macrodroid / `am broadcast`). Объявлен в манифесте
@@ -130,7 +129,7 @@ class LxBoxIntentReceiver : BroadcastReceiver() {
 
     /// TOGGLE_VPN — toggle относительно текущего статуса. Старт требует VPN-
     /// consent: если он уже дан — стартуем напрямую; иначе открываем
-    /// MainActivity с extra (тот же путь, что Quick Settings tile §032).
+    /// окно с командой (тот же путь, что Quick Settings tile §032).
     private fun handleToggle(context: Context) {
         if (TunnelState.status == VpnStatus.Started) {
             BoxVpnService.stop(context)
@@ -141,10 +140,8 @@ class LxBoxIntentReceiver : BroadcastReceiver() {
             VpnService.prepare(context.applicationContext) == null) {
             BoxVpnService.start(context)
         } else {
-            val launch = Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_ACTION, MainActivity.ACTION_TOGGLE)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
+            val launch = QuickAction.intent(context, QuickAction.TOGGLE)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(launch)
         }
     }

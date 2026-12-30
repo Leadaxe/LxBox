@@ -46,6 +46,7 @@ import 'post_steps.dart';
 import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
+import 'nat64_mtu.dart';
 import 'node_successor.dart';
 import 'line_tags_gate.dart';
 import 'omit_defaults.dart';
@@ -881,6 +882,16 @@ Future<BuildResult?> _buildConfig({
   // поля нет совсем. Хранимое тело не трогается.
   applyTaildropDefault(ctx.endpoints, coreVersion: settings.coreVersion);
 
+  final nodeBodies = [
+    for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints]) e.map,
+  ];
+  if (needsNat64Gateways(nodeBodies)) {
+    final gateways = await loadNat64Gateways();
+    for (final b in nodeBodies) {
+      fitNat64Mtu(b, gateways);
+    }
+  }
+
   if (ctx.endpoints.isNotEmpty) {
     final baseEndpoints = config['endpoints'] as List<dynamic>? ?? const [];
     config['endpoints'] = [
@@ -1128,17 +1139,6 @@ Future<BuildResult?> _buildConfig({
   // §691 — «Bypass the tunnel»: строка не-CIDR или накрывающая адрес TUN
   // снимается с предупреждением (иначе ядро не стартует или туннель мёртв).
   emitWarnings.addAll(healTunRouteExclude(config));
-
-  // §103 C7 — миграция ссылок на теги пресетов. ДО деградаций ниже: они
-  // снимают битую ссылку, а мы её чиним, и порядок наоборот означал бы, что
-  // настройка пользователя теряется вместо переезда на новый тег.
-  final healedPrefixes = healPresetTagPrefix(config);
-  if (healedPrefixes.isNotEmpty) {
-    final shown = healedPrefixes.take(5).map((h) => '${h.from} → ${h.to}');
-    emitWarnings.add(
-        'Preset tags migrated to namespaced form (${healedPrefixes.length}): '
-        '${shown.join(', ')}${healedPrefixes.length > 5 ? ', …' : ''}');
-  }
 
   // §247 — деградация битых `server`-ссылок у resolve-правил (симметрично
   // detour-heal выше): ядро валит каждое сматчившееся соединение лениво
@@ -1709,11 +1709,15 @@ List<PresetNode> _collectPresetNodes(List<ServerList> lists, _BuildCtx ctx) {
   final nodeByTag = <String, NodeSpec>{
     for (final e in ctx.emittedTagByNode.entries) e.value: e.key,
   };
+  // Звенья родных цепочек: своим узлом они не стоят, а входящие принимают.
+  final hopTags = ctx.emittedTagByHop.values.toSet();
   return [
     for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints])
       if (nodeByTag[e.tag] case final NodeSpec node)
         record[node]?.call(e.tag, e.map) ??
-            PresetNode(tag: e.tag, body: e.map),
+            PresetNode(tag: e.tag, body: e.map)
+      else if (hopTags.contains(e.tag))
+        PresetNode(tag: e.tag, body: e.map, hop: true),
   ];
 }
 

@@ -253,6 +253,8 @@ class HomeControls extends StatelessWidget {
               child: DropdownButton<String>(
                 isExpanded: true,
                 isDense: true,
+                // Фокус показывает рамка; своя заливка уже поля.
+                focusColor: Colors.transparent,
                 // Задача 579 — NETWORKS: значение-заглушка, не тег,
                 // поэтому настоящее направление с тегом `NETWORKS` с
                 // ним не совпадает.

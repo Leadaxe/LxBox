@@ -1,6 +1,7 @@
 import '../../../models/parser_config.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
+import '../../usage_region.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
@@ -29,13 +30,16 @@ Future<DebugResponse> catalogHandler(DebugRequest req, DebugContext ctx) async {
             },
       ];
     case '/catalog/presets':
+      final region = await UsageRegion.effective();
       items = [
         for (final p in t.selectableRules)
           {
             'preset_id': p.presetId,
             'title': p.label,
             if (p.description.isNotEmpty) 'description': p.description,
-            'default_enabled': p.defaultEnabled,
+            'default_enabled': p.enabledByDefaultIn(region),
+            if (p.defaultRegions.isNotEmpty)
+              'default_regions': p.defaultRegions,
             if (p.locked) 'locked': true,
             if (p.vars.isNotEmpty) 'vars': [for (final v in p.vars) _var(v)],
           },

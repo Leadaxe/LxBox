@@ -61,10 +61,32 @@ An example: you are in one country, the jump server is in Germany.
    that is, over TCP.
 2. Inside the temporary tunnel L×Box opens the main one, over HTTP/3. Cloudflare sees it
    opened from Germany and gives a German exit.
-3. L×Box starts to send the packets of the main tunnel directly, from your address.
-4. A test DNS query goes through the main tunnel. If the answer comes directly, the move
+3. If this attempt goes with the warm-up, L×Box makes one more full handshake with the same
+   WARP server, now directly from your address, and drops it. No traffic goes through it,
+   and it does not affect the country.
+4. L×Box starts to send the packets of the main tunnel directly, from your address.
+5. A test DNS query goes through the main tunnel. If the answer comes directly, the move
    has worked.
-5. The temporary tunnel closes, and the VPN starts to carry your traffic.
+6. The temporary tunnel closes, and the VPN starts to carry your traffic.
+
+**What the warm-up is for.** Some networks cut a flow whose beginning they have not seen, and
+the main tunnel comes to your line already open. The warm-up shows the network a usual
+beginning of a connection. It takes about 0.1 s and never more than 0.4 s; if it fails,
+the main tunnel moves anyway.
+
+Other networks, on the contrary, do not let such a beginning through. So the
+**Warm up the direct path** line has three choices:
+
+| Choice | What L×Box does |
+|---|---|
+| **Auto**, the default | Takes turns. If an attempt with the warm-up gave no working tunnel, the next one goes without it, then with it again. After a tunnel that has worked for 30 seconds, the next opening starts the same way. This is remembered until the VPN restarts. |
+| **Always** | Warms up at every opening, whatever the previous attempts gave. |
+| **Never** | Opens without the warm-up. |
+
+**Cloudflare Zero Trust** needs another order, and L×Box finds it out by itself: the main
+connection moves to your line first and asks for the tunnel from there. The first opening
+after the start of the VPN takes longer, the next ones do not. This works since L×Box
+2.27.6. The usual WARP opens as described above.
 
 This happens at every opening: when you turn the VPN on, after a break, after a change of
 network and when the tunnel wakes up after being idle.
@@ -76,7 +98,7 @@ not tied to an address: the phone moves from Wi-Fi to mobile data, the address c
 and the connection goes on. When the server sees a new address, it sends a check there.
 Until the answer comes, it sends only a small amount of data to that address.
 
-To Cloudflare, step 3 looks like such a change of address. WARP checks the new address and
+To Cloudflare, step 4 looks like such a change of address. WARP checks the new address and
 goes on with the connection, and it does not reconsider the exit country.
 
 The QUIC standard describes only the check of the address. Keeping the country is the
@@ -103,6 +125,10 @@ Three things are needed from the jump server:
   or the flag of the server.
 - It is available every time the tunnel opens and does not itself go out through the same
   WARP.
+
+The jump server can also be a WARP server that goes through a NAT64 gateway: the exit
+country is then the country of the gateway. **Get WARP → Auto** builds such a pair by itself
+since L×Box 2.27.6, no server of your own is needed.
 
 If you pick a group or a Direction, the tunnel opens through the server selected in it at
 that moment. To keep the country the same, build the group from servers of one country.
@@ -144,7 +170,7 @@ Cloudflare the data still travels to the exit country:
 | Websites | an address of Cloudflare in the country of the jump server |
 | Cloudflare | the address of the jump server while the tunnel opens, yours after that |
 | The owner of the jump server | that you opened a connection to Cloudflare through it. Not the websites and not the contents |
-| Your provider | a connection to the jump server while the tunnel opens, then a flow of UDP to Cloudflare |
+| Your provider | a connection to the jump server while the tunnel opens, then a flow of UDP to Cloudflare; with the warm-up, also the name from the **SNI** line |
 
 Handshake detour changes the exit country. It does not hide you from Cloudflare.
 
@@ -193,10 +219,10 @@ WARP opened through the jump server, but nothing comes over the direct path. Go 
 step and check a website after each step. Every change needs a VPN restart, because the
 tunnel has to open again.
 
-1. **Switch “Warm up the direct path”.** The switch is on the screen of the WARP server,
-   right under Handshake detour. When it is on, WARP first makes a connection over the
-   direct path and only then moves to it. If that fails, the next attempts go without it
-   and with it in turn, by themselves. Turn it off only if you do not need it at all.
+1. **Set “Warm up the direct path” to Always.** The line is on the screen of the WARP
+   server, right under Handshake detour. It helps when the tunnel opens and then goes
+   silent. If nothing changes, set **Auto** back: it tries with the warm-up and without
+   it in turn.
 2. **Change the name in the SNI line** on the same screen: pick one from the list or type
    your own. Take a name WARP opens with for you without
    Handshake detour, for example `2gis.com`. To find one, set Handshake detour to
@@ -204,8 +230,8 @@ tunnel has to open again.
 3. **Send a report to support:** Debug → **Share dump**. Say which of the steps
    you tried.
 
-The switch and the SNI line are in L×Box 2.27.3 and newer; the switch needs the core
-1.15.0-lx.1-rc.14 or newer. The AI chat and the Debug API can change both.
+The SNI line is in L×Box 2.27.3 and newer. The three choices of the warm-up are in 2.27.6
+and newer; before, it was a switch, where on meant Auto and off meant Never. The AI chat and the Debug API can change both.
 
 ## Questions and answers
 

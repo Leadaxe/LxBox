@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/services/probe/probe_runner.dart';
+import 'package:lxbox/services/probe/probe_trace.dart';
 import 'package:lxbox/services/warp/masque_account.dart';
 import 'package:lxbox/services/warp/warp_account.dart';
 import 'package:lxbox/services/warp/quick_start.dart';
@@ -357,6 +358,11 @@ class _FolderHost implements WarpQuickStartHost {
       for (var i = 0; i < nodes.length; i++) i: const ProbeResult(ProbeStatus.ok)
     });
   }
+  @override
+  Future<ProbeTraceReply> trace(List<ProbeTraceNode> nodes, List<int> t) =>
+      throw UnimplementedError();
+  @override
+  bool hasFolder(String id) => true;
   @override
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
       {String? folderId}) async {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/dns_ref.dart';
 import 'package:lxbox/screens/dns_settings_screen/user_rule_edit_screen.dart';
+import 'package:lxbox/services/dns/preset_full_names.dart';
 import 'package:lxbox/widgets/lx_code_editor.dart';
 
 // §626 ревизия 2 — полноэкранный редактор DNS-правила: создание, правка,
@@ -17,14 +18,16 @@ const _existing = DnsRuleInline(
 void main() {
   late List<DnsRuleInline?> results;
 
-  Future<void> open(WidgetTester tester, {DnsRuleInline? existing}) async {
+  Future<void> open(WidgetTester tester,
+      {DnsRuleInline? existing, PresetFullNames? names}) async {
     results = [];
     await tester.pumpWidget(MaterialApp(
       home: Builder(
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () async =>
-                results.add(await openUserRuleEditor(context, existing: existing)),
+                results.add(await openUserRuleEditor(context,
+                    existing: existing, names: names, dnsFinal: 'a:doh')),
             child: const Text('open'),
           ),
         ),
@@ -64,8 +67,44 @@ void main() {
     await save(tester);
     expect(screenOpen(), isFalse);
     expect(results.single?.name, 'new');
-    expect(results.single?.rule['server'], 'yandex_doh');
+    expect(results.single?.rule, {
+      'domain_suffix': ['example.com'],
+      'server': 'a:doh',
+    });
     expect(results.single?.enabled, isTrue);
+  });
+
+  testWidgets('имена: короткое становится полным; неизвестное и общее у двух '
+      'пресетов не сохраняются, причина названа', (tester) async {
+    final names = PresetFullNames(
+      servers: KnownNames(
+          own: ['mine'], preset: ['a:doh', 'a:dot', 'b:dot', 'a:mine']),
+      ruleSets: KnownNames(own: const [], preset: ['a:geo']),
+    );
+    await open(tester, existing: _existing, names: names);
+    Future<void> refused(String body, String text) async {
+      bodyCtrl(tester).text = body;
+      await save(tester);
+      expect(find.text(text), findsOneWidget);
+      expect(screenOpen(), isTrue);
+      ScaffoldMessenger.of(tester.element(find.byType(UserRuleEditScreen)))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+    }
+
+    await refused('{"domain": "x", "server": "gone"}',
+        'There is no DNS server "gone"');
+    await refused('{"rule_set": "gone", "server": "mine"}',
+        'There is no rule set "gone"');
+    await refused('{"rule_set": "geo", "server": "dot"}',
+        'Several presets have "dot"; write the full name: a:dot, b:dot');
+    expect(bodyCtrl(tester).text, contains('"a:geo"'));
+    bodyCtrl(tester).text = '{"rule_set": ["geo"], "server": "doh"}';
+    await save(tester);
+    expect(results.single?.rule, {
+      'rule_set': ['a:geo'],
+      'server': 'a:doh',
+    });
   });
 
   testWidgets('правка: Save отдаёт новое тело, enabled сохраняется',

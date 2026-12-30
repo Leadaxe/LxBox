@@ -134,6 +134,43 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  const ssh =
+      '{"type":"tailscale","tag":"net","ssh_server":{"enabled":true}}';
+  const warning =
+      'This server lets others log in to this device remotely, over SSH.';
+
+  testWidgets('сервер с удалённым входом: ссылка называет это в своём окне',
+      (tester) async {
+    await open(tester, link: 'lxbox://node/${_b64(ssh)}');
+    expect(find.textContaining(warning), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.added, isEmpty);
+  });
+
+  testWidgets('сервер с удалённым входом: текст в поле — вопрос до добавления',
+      (tester) async {
+    await open(tester);
+    Future<void> add() async {
+      await tester.enterText(find.byType(TextField).first, ssh);
+      await tester.pump();
+      await tester.tap(find.byType(AddIconButton));
+      await tester.pumpAndSettle();
+    }
+
+    await add();
+    expect(find.text('Add this server?'), findsOneWidget);
+    expect(find.textContaining(warning), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(controller.added, isEmpty);
+    await add();
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(controller.added.single.input, ssh);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('подписка снаружи: адрес целиком; Cancel — ничего не добавлено',
       (tester) async {
     await open(tester, link: 'lxbox://sub/${_b64('$_url#My VPN')}');

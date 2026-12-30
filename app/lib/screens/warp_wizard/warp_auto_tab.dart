@@ -146,6 +146,7 @@ class WarpAutoTab extends StatelessWidget {
         QuickStepId.registerMasque =>
           getLocalText.s("Registering MASQUE account"),
         QuickStepId.testCandidates => getLocalText.s("Testing candidates"),
+        QuickStepId.testNat64 => getLocalText.s("Testing NAT64 gateways"),
         QuickStepId.addServers => getLocalText.s("Adding servers"),
       };
 
@@ -161,6 +162,34 @@ class WarpAutoTab extends StatelessWidget {
         QuickOutcomeKind.otherVpn => getLocalText.s(
             "Not ready: another VPN is using this phone's network. Turn it off, then try again."),
         QuickOutcomeKind.failed => getLocalText.s("Not ready"),
+      };
+
+  /// The transport's line: [QuickTransportState.summary] in the app's language.
+  static String summary(QuickTransportState t) {
+    final kept = t.kept;
+    final said = kept == null
+        ? getLocalText.s("none of %d answered", t.results.length)
+        : [
+            getLocalText.s(
+                "#%1\$d answered (%2\$d ms)", kept.spec.index, kept.delayMs),
+            if (t.silent.isNotEmpty) getLocalText.s("%s silent", t.silent),
+            if (t.failed.isNotEmpty) getLocalText.s("%s failed", t.failed),
+          ].join(', ');
+    return '${t.transport.label}: $said';
+  }
+
+  static String nat64Miss(QuickNat64Miss m) => switch (m) {
+        QuickNat64Miss.noAccount =>
+          getLocalText.s("there is no account for it."),
+        QuickNat64Miss.noBridge =>
+          getLocalText.s("no WARP server works on this network."),
+        QuickNat64Miss.silent => getLocalText.s("no NAT64 gateway answered."),
+        QuickNat64Miss.sameCountry => getLocalText.s(
+            "the gateways answered, but the country did not change."),
+        QuickNat64Miss.noHelper => getLocalText.s(
+            "it connects through a NAT64 server, and none works."),
+        QuickNat64Miss.interrupted =>
+          getLocalText.s("the server test was interrupted."),
       };
 
   /// Every host failed at the TLS stage, split round included (helper a).
@@ -198,7 +227,7 @@ class WarpAutoTab extends StatelessWidget {
       }
       final lines = [
         for (final t in QuickTransport.values)
-          if (s.transports[t]!.summary.isNotEmpty) s.transports[t]!.summary
+          if (s.transports[t]!.results.isNotEmpty) summary(s.transports[t]!)
       ];
       if (lines.isNotEmpty) {
         children.add(const SizedBox(height: 12));
@@ -315,6 +344,20 @@ class WarpAutoTab extends StatelessWidget {
               style: tt.bodyMedium),
         ));
       }
+    }
+    for (final r in s.nat64) {
+      final added = r.tag != null && r.trace != null;
+      if (!added && r.miss == null) continue;
+      out.add(Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: added
+            ? Text(getLocalText.s("%s: %d ms", r.tag!, r.trace!.delayMs),
+                style: tt.bodyMedium)
+            : Text(
+                getLocalText.s("%1\$s not added: %2\$s", r.server.tag(),
+                    nat64Miss(r.miss!)),
+                style: muted),
+      ));
     }
     if (k == QuickOutcomeKind.noWorkingServer) {
       out.add(Padding(

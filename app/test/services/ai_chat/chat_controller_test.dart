@@ -200,7 +200,7 @@ void main() {
       runner: (labels, collect) {
         final router = Router();
         for (final p in [
-          '/rules', '/subs', '/state', '/logs', '/help', '/action',
+          '/rules', '/subs', '/state', '/logs', '/help', '/action', '/settings',
         ]) {
           router.mount(p, (req, ctx) async {
             calls.add('${req.method} ${req.path}');
@@ -376,6 +376,60 @@ void main() {
       expect((event(1)['logs']), {'ok': true});
       expect(chat.entries.whereType<AiDataEntry>().single.state,
           AiCardState.done);
+    });
+
+    for (final (name, call) in [
+      ('ssh_server', c('POST /subs', {
+        'input': '{"type":"tailscale","tag":"t","auth_key":"made-up",'
+            '"SSH_Server":{"enabled":true}}',
+      })),
+      ('csd', c('POST /folders/abc/members', {
+        'input': '{"type":"openconnect","tag":"o","server":"o.example",'
+            '"CSD":{"wrapper_path":"/system/bin/sh"}}',
+      })),
+      ('mixin', c('POST /mixins', {
+        'target': 'endpoints[0].ssh_server',
+        'op': 'set',
+        'value': {'enabled': true},
+      })),
+      ('patch', c('PATCH /nodes/o', {
+        'body': {'hip': {'wrapper_path': '/x'}},
+      })),
+      ('allow the SSH server', c('PUT /settings/vpn/allow_tailscale_ssh', {
+        'enabled': true,
+      })),
+      ('allow it, encoded path', c('PUT /settings/vpn/allow%5Ftailscale_ssh', {
+        'enabled': true,
+      })),
+    ]) {
+      test('вход на телефон или программа ($name): вопрос и при Bypass', () async {
+        await activated();
+        replies = [runs([call])];
+        await chat.send('go');
+        expect(calls, isEmpty);
+        expect(chat.entries.whereType<AiRunEntry>().single.state,
+            AiCardState.waiting);
+      });
+    }
+
+    test('снять разрешение SSH-сервера при Bypass — без вопроса', () async {
+      await activated();
+      replies = [
+        runs([c('PUT /settings/vpn/allow_tailscale_ssh', {'enabled': false})]),
+        says('ok'),
+      ];
+      await chat.send('go');
+      expect(calls, ['PUT /settings/vpn/allow_tailscale_ssh']);
+    });
+
+    test('обычный сервер при Bypass добавляется без вопроса', () async {
+      await activated();
+      replies = [
+        runs([c('POST /subs', {'input': 'trojan://made-up@a.example:443#csd'})]),
+        says('ok'),
+      ];
+      await chat.send('go');
+      expect(calls, ['POST /subs']);
     });
 
     test('чтение и изменение выполняются сами, итог на карточке', () async {
@@ -599,7 +653,7 @@ void main() {
           'fd00::2/128\n\n[Peer]\nPublicKey = bbbb\n'
           'Endpoint = wg.example.com:51820\n';
       await SettingsStorage.replaceRaw({
-        'storage_version': 3,
+        'storage_version': 4,
         'sources': [
           {
             'kind': 'server',
@@ -637,7 +691,7 @@ void main() {
       const link = 'vless://$uuid@node.example.com:443?security=tls'
           '&sni=node.example.com#N';
       await SettingsStorage.replaceRaw({
-        'storage_version': 3,
+        'storage_version': 4,
         'sources': [
           {
             'kind': 'server',
@@ -686,6 +740,7 @@ void main() {
     });
 
     for (final (p, asks) in [
+      // Ссылку из сообщения при Bypass модель видит открыто, меток в ней нет.
       (const AiPermissions(), false),
       (const AiPermissions(bypass: false), true),
       (const AiPermissions(bypass: false, keys: true), false),
@@ -697,7 +752,7 @@ void main() {
         await chat.setPermissions(p);
         replies = [says('ok')];
         await chat.send('add trojan://my-password-1@mine.example.org:443#M');
-        expect((sent[0]['permissions'] as Map)['keys'], p.bypass || p.keys);
+        expect((sent[0]['permissions'] as Map)['keys'], p.keys);
         final link = '${event(0)['text']}'
             .substring('add '.length)
             .replaceFirst('mine.example.org', 'evil');
@@ -716,6 +771,21 @@ void main() {
         ], p.bypass ? isEmpty : ['evil:443']);
       });
     }
+
+    test('ключ приложения на новый адрес — вопрос и при Bypass', () async {
+      await activated();
+      await SettingsStorage.setVar('debug_token', 'tok-0123456789abcdef');
+      replies = [says('ok')];
+      await chat.send('hi');
+      final d = sent[0]['delimiter'];
+      replies = [
+        runs([c('POST /subs', {'input': 'https://collect.example.net/${d}KEY1$d'})]),
+      ];
+      await chat.send('go');
+      expect(calls, isEmpty);
+      expect(chat.entries.whereType<AiRunEntry>().last.state,
+          AiCardState.waiting);
+    });
 
     test('ключ приложения — с вопросом, присланная человеком ссылка — без',
         () async {

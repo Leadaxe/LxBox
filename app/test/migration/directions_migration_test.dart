@@ -492,7 +492,7 @@ void main() {
         () async {
       await seedFile({
         // Файл текущей формы: миграция хранения §439 его не переписывает.
-        'storage_version': 3,
+        'storage_version': 4,
         'directions': [
           {'tag': 'vpn-1', 'label': 'Keep', 'enabled': true},
           {'tag': 'ru-exit', 'label': 'Россия', 'enabled': true},

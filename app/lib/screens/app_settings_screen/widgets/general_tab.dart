@@ -139,7 +139,7 @@ class GeneralTab extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                getLocalText.s("The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale."),
+                getLocalText.s("The country you use the app in. It chooses the WARP SNI names and, on a new install, turns on the Ru or China internet segment preset. Auto = country of the mobile network, then of the device locale."),
                 style: TextStyle(
                     fontSize: 11,
                     color: Theme.of(context).colorScheme.onSurfaceVariant),

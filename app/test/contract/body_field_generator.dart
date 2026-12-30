@@ -43,6 +43,7 @@ import 'package:lxbox/services/contract/registry.dart';
 /// `vless.encryption` — форма постквантового слоя: имя метода, вид, RTT и ключ
 /// (§477, контракт 1.1.9).
 const _kPatternSamples = <String, String>{
+  'transport.xhttp.x_padding_bytes': '100-1000',
   'encryption': 'mlkem768x25519plus.native.0rtt.'
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
   // Контракт 1.1.206 — версия клиента REALITY «A.B.C», числа 0–255.
@@ -793,6 +794,7 @@ const _kBuildManaged = {'tag', 'detour', 'handshake_detour', 'domain_resolver'};
 const _kTlsExclusive = <String>[
   'tls.disable_sni',
   'tls.spoof',
+  'tls.certificate_sha256',
   'tls.certificate_public_key_sha256',
 ];
 

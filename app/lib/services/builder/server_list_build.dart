@@ -13,6 +13,7 @@ import '../contract/body_sanitizer.dart' show exitCapableByRegistry;
 import '../node_hash.dart';
 import '../node_identity.dart';
 import '../node_link_address.dart';
+import '../own_only_fields.dart';
 import '../safe_regex.dart';
 import '../tag_resolver.dart';
 import '../warp/warp_profile.dart';
@@ -174,6 +175,8 @@ extension ServerListBuild on ServerList {
         // правилами реестра, мягкие дают код с `applied: false`.
         main.authored = true;
       }
+      // Задача 824 — у узла подписки и звеньев его цепочки.
+      raw.all.forEach(stripOwnOnlyFields);
 
       // Allocate tags (детуры первыми — чтобы main мог сослаться на tag).
       final detourBases = <String>[];

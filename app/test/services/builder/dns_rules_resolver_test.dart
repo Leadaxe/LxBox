@@ -28,7 +28,7 @@ final dnsAll = <String, dynamic>{
   'servers': [
     for (final t in const [
       'bar', 'cf', 'cloudflare_doh', 'google_doh', 'local', 'p', 't1', 't',
-      'u', 'x', 'y', 'yandex_doh',
+      'u', 'x', 'y', 'yandex_doh', 'ru-direct:dns_ru',
     ])
       {
         'enabled': true,
@@ -504,25 +504,6 @@ void main() {
         ]);
         expect(tw.items, isEmpty);
       });
-
-      test('локальный тег пресета жив: его перепишет healPresetTagPrefix',
-          () async {
-        await SettingsStorage.saveDnsRulesList([
-          const DnsRuleInline(
-            name: 'RU',
-            rule: {'rule_set': 'ru-domains', 'server': 'y'},
-          ),
-        ]);
-        final config = configWithSets(const ['ru-direct:ru-domains']);
-        final tw = TemplateWarnings();
-        await collectTemplateWarnings(tw,
-            () => applyCustomDns(config, dnsAll));
-
-        expect((config['dns'] as Map)['rules'], [
-          {'rule_set': 'ru-domains', 'server': 'y'},
-        ]);
-        expect(tw.items, isEmpty);
-      });
     });
 
     group('§604: своё правило на сервер вне dns.servers', () {
@@ -557,6 +538,18 @@ void main() {
             {'owner': 'Gone', 'kind': 'dns.rules', 'reason': 'server'}
           ],
         ]);
+      });
+
+      test('короткое имя сервера пресета сборка не угадывает', () async {
+        await SettingsStorage.saveDnsRulesList([
+          const DnsRuleInline(
+              name: 'Short',
+              rule: {'domain_suffix': ['a.example'], 'server': 'dns_ru'}),
+        ]);
+        final config = <String, dynamic>{};
+        await collectTemplateWarnings(
+            TemplateWarnings(), () => applyCustomDns(config, dnsAll));
+        expect((config['dns'] as Map)['rules'], anyOf(isNull, isEmpty));
       });
 
       test('srs со скачанным файлом, но без server — выпадает с кодом',

@@ -687,7 +687,7 @@ directives in `post_steps.dart` (which is a barrel, not an orchestrator):
 sources emitted → `resolveDeferredDetours` (§439, the second pass over detour links) →
 `resolveChains` → direction groups → `normalizeRuleOrder` → custom rules →
 rule-set flush → `route.final` degrade → TLS transforms → custom DNS →
-`applyTunPackages` → `healPresetTagPrefix` → `healDanglingResolveServers` → `dropDnsIpMatches` →
+`applyTunPackages` → `healDanglingResolveServers` → `dropDnsIpMatches` →
 `healLegacyDnsStrategy` → `healUnknownUtlsFingerprints` → `healInvalidReality` →
 `sanitizeOutboundGraph` → `validateConfig`
 (`build_config.dart:309-611`). Two adjacencies are normative and commented in
@@ -734,8 +734,7 @@ with a warning rather than hand the core a file it will reject"
 | IP conditions in a DNS rule: `ip_cidr`, `ip_is_private`, `rule_set_ip_cidr_accept_empty`, a rule-set of IP addresses only | removed; no domain condition left — the rule is not emitted; storage not changed. `match_response` rules are left alone | `emitWarnings` + a note on the DNS tab | `dns_ip_rules.dart` (`dropDnsIpMatches`) | IP addresses do not choose the DNS server (the owner's decision, 2026-12-25), and in non-legacy DNS mode they are fatal at start. Unknown contents of a set — emitted as is | §692 |
 | A DNS rule with a rule-set of both domains and IP addresses, no trigger of the switch in the config | a rule that matches nothing is added last: `domain: dns-mode.invalid`, `query_type: TXT` | silent | `dns_ip_rules.dart` (`needsDnsAddressFilterOff`) | it makes the core ignore the addresses. Not added when a rule has `strategy`, an address condition or a set of unknown contents: they would be fatal | §692 |
 | `tun.route_exclude_address` entry that is not a CIDR (`addr/N`), or covers an address of the TUN itself (`address`) | entry removed; empty list → key removed | `emitWarnings` | `heal_tun_route_exclude.dart` | a non-prefix is a decode fatal (`netip.ParsePrefix`); excluding the TUN's own address sends its DNS hijack past the tunnel and the VPN is dead with a green status. Overlap with the FakeIP pool or networks behind a node is **not** checked | §691 |
-| Reference to a local (unprefixed) preset tag | rewritten to `<preset_id>:<tag>` in dns rules, `dns.final`, route rules | `emitWarnings` (`:543`) | `heal_preset_tag_prefix.dart:70-101` | the core does not validate this at start: `sing-box check` passes and it fails lazily, so the user sees "the internet is broken on some sites", not "the update broke a setting" | §103 C7 |
-| Two presets declared the same local tag | **not healed** — falls through to the dangling-resolve guard | that guard's warning | `heal_preset_tag_prefix.dart:48` | guessing which one the user meant would silently pick the wrong one | §103 C7 |
+| Short name of a preset server or rule set in a rule (`yandex_doh`) | **not healed by the build**: the full name `<preset_id>:<tag>` is written when the rule is saved, and once in the stored settings (`migratePresetNames`: start, workspace, backup, import). A name of two presets stays; the build drops such a DNS rule | log line at the rewrite | `services/dns/preset_full_names.dart` | the core does not validate a server name at start and fails lazily; guessing at build time hid what the rule really names | §103 C7 |
 | hysteria2/tuic carrying `tls.utls` and/or `tls.reality` | both blocks removed | silent **here**; the registry guard of the same build reports `tls_not_applicable_quic` on the body it sees | `heal_unknown_utls_fingerprints.dart:30-34` | uTLS and REALITY over QUIC are a dead node; restoring utls here would resurrect it. Since 1.1.4 the strip is a registry rule, so a body that still carries the block gets a code in the build report — the node itself is warned earlier, at parse time | §282, §469 |
 | REALITY with no `utls` block (or disabled) | minimal `{enabled: true}` restored | **silent** | `heal_unknown_utls_fingerprints.dart:38-47` | REALITY without uTLS is fatal ("uTLS is required by reality client") | §281 |
 | Known xray fingerprint alias | canonicalised | **silent** | `heal_unknown_utls_fingerprints.dart:51-58` | a synonym, not a degradation | §281 |
@@ -939,11 +938,8 @@ rely on a `seen` set with no depth cap, unlike `kMaxDetourCulprits` in the
 validator and `kMaxDetourDepth` in the parsers. Whether that is a deliberate
 choice is not stated.
 
-**6. `healPresetTagPrefix` coverage.** It rewrites `dns.rules[].server`,
-`dns.rules[].rule_set`, `dns.final`, `route.rules[].rule_set` and
-`route.rules[].server` (`heal_preset_tag_prefix.dart:84-101`), but not
-`route.rules[].outbound`. Nothing states whether that list is meant to be
-exhaustive.
+**6. Closed:** the build no longer guesses short names of preset servers and
+rule sets, see `services/dns/preset_full_names.dart`.
 
 **7. Silent loss when a source yields no node.** A config or Xray element that
 produces zero nodes loses all its warnings — there is no node to carry them

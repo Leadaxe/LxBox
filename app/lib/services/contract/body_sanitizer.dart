@@ -1013,6 +1013,13 @@ final class _Ctx {
       hardPaths.add(path);
       return true;
     }
+    // Контракт 1.1.304 — у значения порог свой. Неизвестная версия ему не
+    // отвечает: прежнее ядро понимает то же значение иначе.
+    final valueCore = f.valueMinCore(value);
+    if (valueCore != null && !coreKnownAtLeast(coreVersion, valueCore)) {
+      hardPaths.add(path);
+      return true;
+    }
     // `platform` — то же самое: kTLS вне Linux валит весь конфиг.
     final plat = f.platform;
     if (plat != null && plat != platform) return true;
@@ -1112,6 +1119,7 @@ final class _Ctx {
   /// не хватило `required` внутри объекта — снимается он, а не узел, и не
   /// важно, описан объект ссылкой или на месте.
   _Value _sanitizeObjectField(Object? value, FieldSchema f, String path) {
+    value = f.longForm(value);
     if (value is! Map) return _invalid(f, path, value);
     final map = value.cast<String, dynamic>();
     final fields = f.fields;
@@ -1298,6 +1306,16 @@ final class _Ctx {
     // Нормализация написания обязана идти раньше судьи — здесь это видно
     // буквально.
     var value0 = value;
+    // Контракт 1.1.304 — выключатель другого типа, чем поле (`"auto"` у
+    // логического): приведение сочло бы его негодным, поэтому сверка до него.
+    // На сборке снимается и у дословного тела: слово знает не каждое ядро.
+    if (f.type != 'string' &&
+        value is String &&
+        (f.absentValues?.contains(value) ?? false)) {
+      switchedOff.add(path);
+      if (applyCoreGates) hardPaths.add(path);
+      return const _Value.drop();
+    }
     if (f.normalize == 'range_order' && value0 is String) {
       value0 = _normalizeString(value0, 'range_order');
     }
@@ -2309,8 +2327,10 @@ final class _Ctx {
         }
         kept.remove(key);
         // §472 шаг 3 — требуемое поле снял этот же прогон и уже объяснил
-        // почему: молча уходим следом. См. [explainedDrops].
-        if (!explainedDrops.contains(need)) {
+        // почему: молча уходим следом, если с ним ушёл и весь объект
+        // (`public_key` обязателен). Необязательный сосед объекта не роняет,
+        // и пара получает свой код (контракт 1.1.299, `session_length`).
+        if (!explainedDrops.contains(need) || _fieldAt(need)?.required != true) {
           _relWarn(order, order.indexOf(key), prefix,
               rel['code'] as String? ?? 'field_requires',
               path: _join(prefix, key), params: {'requires': need});
@@ -2696,16 +2716,19 @@ final class _Ctx {
 
   /// Объявлено ли поле по абсолютному пути [path] схемой [scheme] как
   /// `managed` (его пишет сборка).
-  bool _managedAt(String path) {
+  bool _managedAt(String path) => _fieldAt(path)?.managed ?? false;
+
+  /// Поле схемы [scheme] по абсолютному пути [path]; `null` — не объявлено.
+  FieldSchema? _fieldAt(String path) {
     Map<String, FieldSchema>? fields =
         ContractRegistry.I.schemaFor(scheme)?.fields;
     FieldSchema? f;
     for (final seg in path.split('.')) {
       f = fields?[seg];
-      if (f == null) return false;
+      if (f == null) return null;
       fields = f.fields;
     }
-    return f?.managed ?? false;
+    return f;
   }
 
   /// Значение по абсолютному пути в ИСХОДНОМ теле; `null` — пути нет.

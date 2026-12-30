@@ -26,11 +26,15 @@ class DnsRuleTile extends StatelessWidget {
     required this.onDelete,
     this.dragIndex,
     this.ipOnly = false,
+    this.missing,
   });
 
   /// 692 — в правиле одни IP-адреса: в конфиг оно не попадёт, под превью —
   /// причина.
   final bool ipOnly;
+
+  /// Нет сервера или набора, на который правило ссылается.
+  final ({String? server, String? ruleSet})? missing;
 
   /// Индекс записи в **storage**-списке (`_rules`) — для mutating-callbacks.
   final int index;
@@ -134,7 +138,18 @@ class DnsRuleTile extends StatelessWidget {
                   : 2,
               overflow: TextOverflow.ellipsis,
             ),
-            if (ipOnly) const DnsIpOnlyNote(),
+            if (missing case (:final server?, ruleSet: _))
+              DnsRuleNote(getLocalText.s(
+                  "DNS server \"%s\" is off or missing, so the rule does not work.",
+                  server))
+            else if (missing case (server: _, :final ruleSet?))
+              DnsRuleNote(getLocalText.s(
+                  "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.",
+                  ruleSet))
+            else if (ipOnly)
+              // Не const: текст меняется вместе с языком.
+              // ignore: prefer_const_constructors
+              DnsIpOnlyNote(),
           ],
         ),
         // Badge над action-кнопками. У kind:inline — edit/delete; у

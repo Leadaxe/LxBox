@@ -214,7 +214,8 @@ POST /action/refresh-subs[?force=true][&wait=true]  Load the subscriptions whose
                                                  {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],
                                                  changed,failed,skipped}; not in time → 504 still_loading.
 
-POST /action/download-srs?ruleId=<id>          Download SRS for a rule
+POST /action/download-srs?ruleId=<id>          Download all rule sets of a rule or of a preset in the rules, then
+                                                 rebuild-config. Not loaded → 502 with the names
 POST /action/clear-srs?ruleId=<id>             Delete cached SRS
 POST /action/pathmtu[?target=<host|ip>][&limit=<576..9000>]  §725: Path MTU past the tunnel (ICMP, DF; default target 8.8.8.8;
                                                  limit — probe up to it even above the interface MTU). Sync, ≤~25 s.
@@ -243,14 +244,33 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                    "quicParams":{"sni":"www.google.com","ip":"quic",
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
-POST /warp/quick                               (transport, address and port of a WARP over MASQUE server: PATCH
-                                                 its raw, see /folders/{id}/members/{idx}; SNI: PATCH /nodes/{tag})
+GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in the settings of a WARP server:
+                                                  {network_ipv6, wireguard:{direct:[{server,recommended?,http?}],
+                                                  nat64_list:[{server,nat64,country,needs_ipv6,slower?}], ports,
+                                                  fallback_ports?, nat64_ports}, masque:{…}}. NAT64 = the same WARP
+                                                  server through a public NAT64 gateway: the exit country becomes the
+                                                  country of the gateway, all traffic goes through the gateway, and it
+                                                  is reached only over IPv6: from the network (network_ipv6) or from
+                                                  another WARP server set as "detour". With tag: the lists of this
+                                                  server, its server, port, nat64 (gateway or null) and detour_hint
+                                                  {kind: network|noIpv6|detour|detourNoIpv6, text, warning,
+                                                  use_as_detour?}. Set: PATCH /nodes/{tag} {"server","port"}, then
+                                                  {"detour": use_as_detour}.
+POST /warp/quick                               (transport of a WARP over MASQUE server: PATCH its raw, see
+                                                 /folders/{id}/members/{idx}; address, port, SNI: PATCH /nodes/{tag})
                                                  WARP quick start headless (the Auto tab of Get WARP): registrations
                                                   (saved accounts reused), 15 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
                                                   nodes go to a NEW folder WARP (WARP 2… if taken; auto-select view).
+                                                  Then up to three servers through a NAT64 gateway, exit country
+                                                  changed: WireGuard and MASQUE behind the gateway (detour = a direct
+                                                  server; not in auto-select, choose by hand) and MASQUE that opens
+                                                  through them (handshake_detour) and then goes directly. With them the
+                                                  folder is a group chosen by hand whose first choice, the auto node
+                                                  "WARP auto", takes the rest. nat64:[{name,added,tag?,gateway?,loc?,
+                                                  colo?,delay_ms?,reason?,tried?}]: without them the run is still ready.
                                                   VPN is not started; VPN on → 409, outcome vpn_running. Sync, up to
-                                                  ~4 min. Body (all optional):
+                                                  ~7 min. Body (all optional):
                                                   {"retry":"awg|masque",     // Try again for one transport, into the
                                                                              // folder of the last run
                                                    "url":"https://1.1.1.1/cdn-cgi/trace","timeout_ms":8000}
@@ -293,6 +313,9 @@ POST   /rules[?rebuild=true]                   Create. Body: CustomRule JSON, ki
                                                  "vars_values": {"outbound": "vpn-1"}; a var with a closed
                                                  list takes only its values, else 400 that lists them.
                                                  (409 for a preset already in the rules: one rule per preset).
+                                                 A preset with rule sets to download is added turned off unless
+                                                 "enabled" is given: POST /action/download-srs?ruleId=<id>, then
+                                                 PATCH {"enabled":true} and rebuild-config.
                                                  kind=srs: {"name":"YouTube","kind":"srs","srs_urls":["https://….srs"],
                                                  "outbound":"vpn-1"}. The files are NOT downloaded with the rule: call
                                                  POST /action/download-srs?ruleId=<id>, then rebuild-config; until then
@@ -517,16 +540,20 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  core 1.15), WARP connects the way the Cloudflare app does; false =
                                                  off, also when the server JSON has the key; null = the default of
                                                  the app, off now. If WARP does not connect, set false.
-                                                 Or {"handshake_detour_warmup": true|false}, default true, only
-                                                 for WARP over MASQUE: before WARP moves from the handshake detour
-                                                 to the direct path, it makes a connection over that path; if that
-                                                 fails, the core tries without it by itself. false only if the
-                                                 warm-up is not wanted at all. When WARP is connected through a
-                                                 handshake detour but sites do not open, change "sni" to the name
-                                                 WARP opens with without the detour. Without a
-                                                 handshake detour the key does nothing. /subs and /folders show
-                                                 it next to handshake_detour. A core older than 1.15.0-lx.1-rc.14
-                                                 does not get the key.
+                                                 Or {"handshake_detour_warmup": "auto"|true|false}, only for
+                                                 WARP over MASQUE: before WARP moves from the handshake detour
+                                                 to the direct path, it makes a handshake over that path.
+                                                 "auto" (default) = with and without it in turn; true = on
+                                                 every connect, try it if the tunnel opens and then goes
+                                                 silent; false = never. When WARP is connected through a
+                                                 handshake detour but sites do not open, change "sni" to the
+                                                 name WARP opens with without the detour. Without a handshake
+                                                 detour the key does nothing. /subs and /folders show it next
+                                                 to handshake_detour.
+                                                 Or {"server": "<address>", "port": N}, together or one of them:
+                                                 the WARP server this node connects to, both transports; the
+                                                 known ones and the NAT64 gateways: GET /warp/servers. The rest
+                                                 of its text stays; back = the old address.
                                                  Or {"sni": "<domain>"|null}: the SNI of a WARP over MASQUE
                                                  server; the rest of its text stays. null = the name of the core,
                                                  www.cloudflare.com. Acts the next time WARP opens.
@@ -1086,10 +1113,13 @@ GET  /build                                    What the last config build left o
                                                  (by source id), chains, rules and DNS servers with a missing target,
                                                  directions without nodes, template. built=false — no build since start
 GET  /catalog/vars[?q=][&reveal=true]                        Variables of VPN Settings: name, type, default, value, options, title, tooltip
-GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled, locked, vars
+GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled (on a new install in the current region), default_regions, locked, vars
 GET  /catalog/dns_servers[?q=]                 Ready-made DNS servers: tag, description, default_enabled, vars
-GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled}. POST {"enabled": bool,
-                                                 "nodes"?: [names]} — without nodes all of them
+GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled, off_reason?}. POST {"enabled": bool,
+                                                 "nodes"?: [names]} — without nodes all of them. off_reason of a
+                                                 node that is off: off_by_default (Tailscale, OpenConnect or a
+                                                 server behind one: a subscription brings them off), core_rejected,
+                                                 switched_off (by the user or an import rule)
 POST /action/clear-dns-cache                   Drop cached DNS answers of the running core; connections stay. 409 VPN off
 
 === Diagnostics ===
@@ -1150,6 +1180,11 @@ GET    /settings/dns_options/rules/{key}       One DNS rule. The key comes from 
                                                  A name or a preset ref works too if only one rule has it, else 409.
                                                  Rules with the same content: r-…-1of2, r-…-2of2
 POST   /settings/dns_options/rules             Add one, FIRST or after "after":"<key>" (rules are checked from the top): {"kind":"user","name","body":{"domain_suffix":[".corp"],"server":"<tag>"}}
+                                                 A server or rule set of a preset has its full name in a
+                                                 rule, "<preset_id>:<tag>" (ru-direct:yandex_doh). A short name
+                                                 of one preset becomes full (see the reply), an unknown one or
+                                                 one of several presets → 400. A server that is off is accepted,
+                                                 the reply has "note"
 PATCH  /settings/dns_options/rules/{key}       Change one, only the fields sent: {name, enabled, body (by key)}
 DELETE /settings/dns_options/rules/{key}       Remove one
 POST   /settings/dns_options/rules/move        {"rule":"<key>","after":"<key>"|null}. Rules of presets move as one group
@@ -1188,6 +1223,9 @@ GET|PUT /settings/app                           App settings, any subset, applie
                                                  core), theme: system|light|dark}.
 GET|PUT /settings/vpn/allow_bypass              VpnService.Builder.allowBypass(). body {"enabled":bool}.
                                                  Effect at next establish() — reload VPN.
+GET|PUT /settings/vpn/allow_tailscale_ssh       may a Tailscale server run its SSH server (ssh_server.enabled) on this
+                                                 device; off by default, applies after a VPN restart. Not in backups,
+                                                 snapshots or workspaces. body {"enabled":bool}.
 GET|PUT /settings/vpn/keep_on_exit              keep VPN running when app closed. body {"enabled":bool}.
 GET|PUT /settings/vpn/background_mode           foreground-service tunnel sleep mode.
                                                  body {"mode":"never|lazy|always"} = when the tunnel sleeps.
@@ -1350,7 +1388,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/set-group', 'params': {'group': 'group tag'}, 'description': 'Change active group'},
     {'method': 'POST', 'path': '/action/rebuild-config', 'description': 'Regenerate sing-box config'},
     {'method': 'POST', 'path': '/action/refresh-subs', 'params': {'force': 'true|false: all the enabled ones (the disabled too if the app is set to update them), not only those whose time has come', 'wait': 'true (45 s) or 1..60 seconds'}, 'description': 'Load the subscriptions. Without wait the answer comes BEFORE anything is loaded; with wait — after loading and parsing: {loaded:[{id,title,last_update_status,last_update_at,nodes_count}],changed,failed,skipped}; not in time → 504 still_loading.'},
-    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule; needed after a rule of kind srs is created or its srs_urls change, then rebuild-config'},
+    {'method': 'POST', 'path': '/action/download-srs', 'params': {'ruleId': 'id'}, 'description': 'Download the files of all srs_urls of a rule, or all rule sets of a preset in the rules; needed after a rule of kind srs or a preset with rule sets is created or its srs_urls change, then rebuild-config. Not loaded → 502 with the names of the sets.'},
     {'method': 'POST', 'path': '/action/clear-srs', 'params': {'ruleId': 'id'}, 'description': 'Clear cached SRS'},
     {'method': 'POST', 'path': '/action/toast', 'params': {'msg': 'text', 'duration': 'short|long'}, 'description': 'Android toast (sanity-check)'},
     {'method': 'POST', 'path': '/action/emulate-error', 'params': {'kind': 'socket|timeout|http-401|http-404|http-410|http-429|http-503|format|fs|plain|all'}, 'description': 'Demo humanizeError in /logs'},
@@ -1358,12 +1396,13 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)', 'limit': '576..9000: search ceiling, sizes above the interface MTU are probed too (default: the interface MTU)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU or limit). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
+    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
-    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~4 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
+    {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~7 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
     {'method': 'GET', 'path': '/rules', 'description': 'Alias /state/rules'},
     {'method': 'GET', 'path': '/rules/{id}', 'description': 'Single rule'},
-    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. Match fields and "outbound" go at the top level; "body" only for condition groups (and/or) and inverted conditions, sing-box form: {"type":"logical","mode":"and","rules":[{"refs":["https://….srs"]},{"domain_suffix":["example.com"],"invert":true}]}. update_interval_hours = refresh of the rule sets. An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
+    {'method': 'POST', 'path': '/rules', 'params': {'rebuild': 'true|false'}, 'body': '{"name":"...","kind"?:"inline|srs|preset|json","domain_suffixes"?:["..."],"srs_urls"?:["https://….srs"],"outbound"?:"vpn-1"}', 'description': 'Create → 201. kind srs: "srs_urls" is the list of rule-set links; the files are not downloaded with the rule — then POST /action/download-srs?ruleId=<id> and POST /action/rebuild-config, until then the rule is not in the config. kind preset with rule sets to download is added turned off unless "enabled" is given: download-srs, then PATCH {"enabled":true} and rebuild-config. Match fields and "outbound" go at the top level; "body" only for condition groups (and/or) and inverted conditions, sing-box form: {"type":"logical","mode":"and","rules":[{"refs":["https://….srs"]},{"domain_suffix":["example.com"],"invert":true}]}. update_interval_hours = refresh of the rule sets. An unknown field, a field of another kind or a rule without conditions → 400, nothing is written.'},
     {'method': 'PATCH', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'body': 'Partial CustomRule', 'description': 'Update, same checks as POST. The GET answer can be sent back: read-only fields are ignored, "body" (condition groups) is replaced whole.'},
     {'method': 'DELETE', 'path': '/rules/{id}', 'params': {'rebuild': 'true|false'}, 'description': 'Delete'},
     {'method': 'POST', 'path': '/rules/reorder', 'body': '{"order":[id,...]}', 'description': 'Reorder (all ids required). Renumbers the num axis so the order survives a reload.'},
@@ -1386,7 +1425,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": true|false} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null}', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": "auto"|true|false} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
@@ -1516,9 +1555,9 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/nodes/test', 'params': {'direction': 'tag or name, repeatable', 'source': 'subscription or folder: id or name, repeatable', 'protocol': 'comma-separated: vless,trojan,hysteria2', 'name': 'mask, * = anything, repeatable', 'fastest': 'show the N fastest; all matching are tested (default 50)', 'wait': '1..60 s (default 25)'}, 'description': 'Test servers and wait for the result; no filters = every server of the running VPN. → {complete,summary:{total,answered,no_answer,not_measured},delays_ms:{tag:ms, fastest first},no_answer,not_measured}. complete=false — out of time, the measured part is there. 409: VPN off or a test already running. Use it instead of many /action/urltest?tag='},
     {'method': 'GET', 'path': '/build', 'description': 'What the last config build left out and why: nodes, sources, chains, rules, route_final, dns_servers, directions_without_nodes, template'},
     {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
-    {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled, locked, vars'},
+    {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled (on a new install in the current region), default_regions, locked, vars'},
     {'method': 'GET', 'path': '/catalog/dns_servers', 'params': {'q': 'substring'}, 'description': 'Ready-made DNS servers: tag, description, default_enabled, vars'},
-    {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled}'},
+    {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled, off_reason?}; off_reason: off_by_default | core_rejected | switched_off'},
     {'method': 'POST', 'path': '/subs/{id}/nodes', 'params': {'rebuild': 'true|false'}, 'body': '{enabled: bool, nodes?: [names as in GET]}', 'description': 'Turn nodes of a subscription on or off; without nodes all of them'},
     {'method': 'POST', 'path': '/action/clear-dns-cache', 'description': 'Drop cached DNS answers of the running core; connections stay. 409 VPN off'},
     // Diagnostics
@@ -1563,6 +1602,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/allow_bypass', 'body': '{"enabled":true|false}', 'description': 'Toggle allowBypass — apply on next establish()'},
     {'method': 'GET', 'path': '/settings/app', 'description': 'App settings: {auto_start, notification_stop, notification_restart, notification_send, memory_limit, theme}'},
     {'method': 'PUT', 'path': '/settings/app', 'body': 'Any subset: {auto_start:bool, notification_stop|notification_restart|notification_send:bool, memory_limit:"auto|200|384|512|768", theme:"system|light|dark"}', 'description': 'Applied at once'},
+    {'method': 'GET', 'path': '/settings/vpn/allow_tailscale_ssh', 'description': 'May a Tailscale server run its SSH server (ssh_server.enabled) on this device; off by default'},
+    {'method': 'PUT', 'path': '/settings/vpn/allow_tailscale_ssh', 'body': '{"enabled":true|false}', 'description': 'Allow or forbid the Tailscale SSH server — applies after a VPN restart; not in backups, snapshots or workspaces'},
     {'method': 'GET', 'path': '/settings/vpn/keep_on_exit', 'description': 'keep-VPN-on-app-exit state'},
     {'method': 'PUT', 'path': '/settings/vpn/keep_on_exit', 'body': '{"enabled":true|false}', 'description': 'Toggle keep-on-exit'},
     {'method': 'GET', 'path': '/settings/vpn/background_mode', 'description': 'tunnel sleep mode (never|lazy|always)'},

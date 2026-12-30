@@ -343,6 +343,9 @@ void main() {
 
   testWidgets('VPN mode: порт сменили извне, имя — человек',
       (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
     final home = HomeController();
     addTearDown(home.dispose);
     final template = (await tester.runAsync(TemplateLoader.load))!;

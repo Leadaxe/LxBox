@@ -1774,7 +1774,10 @@ class BoxService(
         }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val channelId = notification.identifier.ifBlank { "lxbox-core" }
+        // Канал — на вид уведомления, без тега узла (`…/<тег>`): иначе в
+        // настройках Android был бы свой канал на каждый узел.
+        val channelId = notification.identifier.substringBefore('/')
+            .ifBlank { "lxbox-core" }
         val channelName = notification.typeName.ifBlank {
             L10n.str(context, R.string.core_channel_fallback_name)
         }
@@ -1816,7 +1819,7 @@ class BoxService(
         }
 
         runCatching {
-            nm.notify(notification.typeID, builder.build())
+            nm.notify(notification.identifier, notification.typeID, builder.build())
         }.onFailure {
             Log.e(TAG, "sendNotification.notify failed", it)
         }
@@ -1830,10 +1833,10 @@ class BoxService(
 
     /// `cancelNotification` — парный к [sendNotification] (появился в
     /// PlatformInterface ядра lx.27-rc.2 вслед за апстримом). Снимаем ровно то
-    /// уведомление, которое поставил `sendNotification`: там `nm.notify` берёт
-    /// `typeID` как id, значит и отменяем по `typeID`. `identifier` (id канала)
-    /// ядро передаёт для платформ, где отмена адресуется иначе; на Android он
-    /// в адресации не участвует.
+    /// уведомление, которое поставил `sendNotification`: адрес — пара
+    /// `identifier` + `typeID`. `typeID` — вид уведомления, один на все узлы
+    /// (вход в Tailscale — 10), узлы различает `identifier`
+    /// (`tailscale-authentication/<тег>`): два узла друг друга не затирают.
     fun cancelNotification(identifier: String, typeID: Int) {
         val context = service.applicationContext
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -1842,7 +1845,7 @@ class BoxService(
             return
         }
         runCatching {
-            nm.cancel(typeID)
+            nm.cancel(identifier, typeID)
         }.onFailure {
             Log.e(TAG, "cancelNotification failed", it)
         }

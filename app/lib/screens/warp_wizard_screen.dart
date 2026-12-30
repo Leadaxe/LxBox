@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -6,6 +7,9 @@ import 'package:flutter/services.dart';
 import '../controllers/subscription_controller.dart';
 import '../widgets/masque_sni_field.dart';
 import '../widgets/ui_helpers.dart';
+import '../widgets/warp_server_fields.dart';
+import '../services/warp/nat64_gateway.dart';
+import '../services/warp/warp_server.dart' show WarpServerLists, hostPort;
 import '../services/warp/masquerade_params.dart';
 import '../services/warp/warp_account.dart';
 import '../services/warp/masque_account.dart';
@@ -181,10 +185,48 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     });
   }
 
+  Nat64Pool get _nat64 => _picker?.scan?.nat64 ?? const Nat64Pool();
+
+  WarpServerLists _lists({required bool masque}) =>
+      WarpServerLists(_picker?.scan,
+          masque: masque, http2Only: masque && _masqueNetwork == 'h2');
+
+  bool get _masqueGateway => _nat64.of(_masqueIp.text.trim()) != null;
+
+  List<int> get _masquePorts => _masqueGateway
+      ? _nat64.masquePorts
+      : _picker?.masquePortsFor(_masqueNetwork) ?? const <int>[];
+
+  /// Шлюзы NAT64 в конце списка адресов: в поле встаёт адрес, в списке — город.
+  /// [value] — что писать в поле.
+  List<DropdownMenuEntry<String>> _gatewayEntries(
+          {required bool masque, required String Function(String host) value}) =>
+      [
+        for (final o in _lists(masque: masque).gateways)
+          DropdownMenuEntry(
+            value: value(o.host),
+            label: value(o.host),
+            labelWidget: Nat64GatewayLabel(o.gateway!),
+          ),
+      ];
+
   /// §136 — генерирует рандомный endpoint в поле (при включении обфускации).
   /// Помечает поле как авто-заполненное.
   void _fillRandomEndpoint() {
-    final ep = _picker?.randomEndpoint(allowV6: _ipv6Enabled);
+    final now = _endpoint.text.trim();
+    final colon = now.lastIndexOf(':');
+    final host = colon < 0
+        ? now
+        : now.substring(0, colon).replaceAll(RegExp(r'^\[|\]$'), '');
+    // За шлюзом кубик меняет только порт.
+    final ep = _nat64.of(host) != null
+        ? switch (_lists(masque: false).random(
+            (host: host, port: int.tryParse(now.substring(colon + 1)) ?? 0),
+            Random.secure())) {
+            final s? => hostPort(s.host, s.port),
+            _ => null,
+          }
+        : _picker?.randomEndpoint(allowV6: _ipv6Enabled);
     if (ep != null) {
       setState(() {
         // §386 — сперва запоминаем авто-значение, потом пишем text: иначе
@@ -208,8 +250,9 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// пусто ИЛИ значение не из набора этого транспорта (h3↔h2 сменили) —
   /// ставим первый порт набора. Пустой набор → не трогаем.
   void _syncDefaultMasquePort([WarpEndpointPicker? picker]) {
-    final ports = (picker ?? _picker)?.masquePortsFor(_masqueNetwork) ??
-        const <int>[];
+    final ports = picker == null
+        ? _masquePorts
+        : picker.masquePortsFor(_masqueNetwork);
     if (ports.isEmpty) return;
     final cur = int.tryParse(_masquePort.text.trim());
     if (cur == null || !ports.contains(cur)) {
@@ -238,6 +281,14 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// §305 — 🎲 у endpoint IP: случайный MASQUE-IP из блока + случайный порт из
   /// набора текущего транспорта.
   void _fillRandomMasqueIp() {
+    if (_masqueGateway) {
+      final s = _lists(masque: true).random((
+        host: _masqueIp.text.trim(),
+        port: int.tryParse(_masquePort.text) ?? 0,
+      ), Random.secure());
+      if (s != null) setState(() => _masquePort.text = '${s.port}');
+      return;
+    }
     // §305 — IP по текущему транспорту (h3 — только 4 живых хоста).
     final ip = _picker?.randomMasqueIp(network: _masqueNetwork);
     if (ip == null) return;
@@ -685,7 +736,12 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                   for (final h in _masqueHostsForNetwork)
                                     _presetEntry(h,
                                         _picker?.recommendedMasqueHost ?? ''),
+                                  ..._gatewayEntries(
+                                      masque: true, value: (h) => h),
                                 ],
+                                // Порты у шлюза свои.
+                                onSelected: (_) =>
+                                    setState(_syncDefaultMasquePort),
                               ),
                             ),
                           ),
@@ -700,6 +756,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           Expanded(
                             flex: 2,
                             child: DropdownButtonFormField<String>(
+                              key: ValueKey(
+                                  'port-$_masqueGateway-${_masquePort.text}'),
                               // Текущее значение порта; если его нет в наборе
                               // транспорта — всё равно валидно (custom).
                               initialValue: _masquePort.text.isEmpty
@@ -710,9 +768,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                 labelText: getLocalText.s("Port"),
                               ),
                               items: [
-                                for (final p in (_picker
-                                        ?.masquePortsFor(_masqueNetwork) ??
-                                    const <int>[]))
+                                for (final p in {
+                                  ..._masquePorts,
+                                  ?int.tryParse(_masquePort.text),
+                                })
                                   DropdownMenuItem(
                                       value: '$p', child: Text('$p')),
                               ],
@@ -724,6 +783,14 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           ),
                         ],
                       ),
+                      if (_masqueGateway) ...[
+                        const SizedBox(height: 6),
+                        Text(nat64Note(),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant)),
+                      ],
                       const SizedBox(height: 6),
                       Text(
                         getLocalText.s("Leave IP empty to use the server from registration. HTTP/3 only works on a few Cloudflare addresses, HTTP/2 works across the whole block."),
@@ -897,6 +964,10 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                     for (final e in _endpointsPreset)
                                       _presetEntry(e,
                                           _picker?.recommendedEndpoint ?? ''),
+                                    ..._gatewayEntries(
+                                        masque: false,
+                                        value: (h) => hostPort(
+                                            h, _nat64.wgPorts.firstOrNull ?? 2408)),
                                   ],
                                 ),
                               ),
@@ -910,6 +981,25 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                 onPressed: _busy ? null : _fillRandomEndpoint,
                               ),
                           ],
+                        ),
+                        ListenableBuilder(
+                          listenable: _endpoint,
+                          builder: (context, _) {
+                            final t = _endpoint.text.trim();
+                            final end = t.indexOf(']');
+                            return end > 1 &&
+                                    _nat64.of(t.substring(1, end)) != null
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Text(nat64Note(),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                                color: cs.onSurfaceVariant)),
+                                  )
+                                : const SizedBox.shrink();
+                          },
                         ),
                         const SizedBox(height: 6),
                         Text(

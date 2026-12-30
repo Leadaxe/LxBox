@@ -407,6 +407,32 @@ class DnsController {
         _ => false,
       };
 
+  /// Чего не хватает DNS-правилу [entry], чтобы попасть в конфиг: сервера или
+  /// набора. `null` — всего хватает. [servers] — включённые серверы
+  /// вкладки.
+  static ({String? server, String? ruleSet})? missingFor(DnsRuleRef entry,
+      List<Map<String, dynamic>> ruleSets, Set<String> servers) {
+    final (rule, server) = switch (entry) {
+      DnsRuleInline(:final rule) => (rule, rule['server']),
+      DnsRuleSrs(:final server, :final body) => (null, server ?? body?['server']),
+      _ => (null, null),
+    };
+    if (server is String && !servers.contains(server)) {
+      return (server: server, ruleSet: null);
+    }
+    if (rule == null) return null;
+    final live = {
+      for (final rs in ruleSets)
+        // `<srs>` — файл набора не скачан.
+        if (rs['tag'] case final String t when rs['path'] != '<srs>') t,
+    };
+    if (cleanDanglingDnsRuleSet(rule, live) != null) return null;
+    return (
+      server: null,
+      ruleSet: dnsRuleSetTags([rule]).firstWhere((t) => !live.contains(t)),
+    );
+  }
+
   /// §300 D3 — staged-запись DNS-секции (servers/rules/dns-vars). custom_rules
   /// НЕ входит — это §295 (device-required). Всегда `flush: false` — дисковый
   /// flush делает `LazyPersistMixin` экрана на dispose/paused.

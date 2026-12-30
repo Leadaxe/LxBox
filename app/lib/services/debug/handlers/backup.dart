@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../../controllers/subscription_controller.dart';
+import '../../dns/preset_full_names.dart';
 import '../../l10n/locale_controller.dart';
 import '../../record_vars.dart';
 import '../../settings_storage.dart';
@@ -179,6 +180,7 @@ Future<DebugResponse> _import(DebugRequest req, DebugContext ctx) async {
       );
       // §757 — ссылки на прежние теги наборов правил (архив без маркера).
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(template);
+      await migratePresetNames(always: true);
       // 782 — импорт узлы «все узлы» не мигрирует: маркер, а не миграция.
       await SettingsStorage.markFolderAllAutoNodesMigrated();
     }

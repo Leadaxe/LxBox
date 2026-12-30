@@ -41,7 +41,9 @@ valid JSON object." This holds for every way the screen is opened.
 
 - **Protocol**: the node's protocol; for AmneziaWG — "AmneziaWG (wireguard)".
 - **Server**: `host:port`; for Tailscale — "No address (Tailscale)", for an
-  addressless node — "No address".
+  addressless node — "No address". A Cloudflare WARP server has the editable
+  Server, Port and dice instead
+  ([015-WARP](../../015-WARP/FUNCTIONS/nat64-gateways.md)).
 - **Emoji palette** (14): 🏠 ⚡ 🚀 🔁 ⚙ ⭐ 🌍 🔒 ☁️ 🎭 ⛈️ 🌀 🛡️ ❤️ —
   inserted at the cursor position followed by a space.
 - **Detour server**: "None (direct)" or a target; caption "Traffic goes

@@ -5,6 +5,7 @@ import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
 import '../../models/server_list.dart';
 import '../node_hash.dart';
+import '../subscription/network_nodes.dart' show arrivesOff;
 import '../tag_resolver.dart';
 import '../url_mask.dart' show publicLinkKeys;
 
@@ -15,6 +16,7 @@ class AiServerFact {
     required this.source,
     required this.selfOn,
     this.verdict,
+    this.offByDefault = false,
   });
 
   final NodeSpec node;
@@ -26,6 +28,10 @@ class AiServerFact {
 
   /// Почему его выключило приложение; `null` — выключил человек.
   final StoredWarning? verdict;
+
+  /// Выключенный узел подписки, который входит в сеть провайдера: такие
+  /// приходят выключенными, включает человек.
+  final bool offByDefault;
 
   bool get enabled => selfOn && list.enabled;
 }
@@ -60,6 +66,20 @@ List<AiServerFact> aiServerFacts(SubscriptionController sub) {
   ];
 }
 
+/// Подписки, чьи узлы ещё не прочитаны из кэша: после запуска и отката
+/// читаются только включённые. Сколько в них серверов, говорит `lastNodeCount`.
+List<(SubscriptionEntry, int)> aiNotLoaded(SubscriptionController sub) => [
+      for (final e in sub.entries)
+        if (e.list case final SubscriptionServers l
+            when l.nodes.isEmpty && l.lastNodeCount > 0)
+          (e, l.lastNodeCount),
+    ];
+
+/// Сколько всего серверов в настройках, прочитаны их узлы или нет.
+int aiServerTotal(SubscriptionController sub) =>
+    aiServerFacts(sub).length +
+    aiNotLoaded(sub).fold(0, (n, x) => n + x.$2);
+
 Iterable<AiServerFact> _factsOf(SubscriptionEntry e) sync* {
   final list = e.list;
   StoredWarning? verdict(Iterable<StoredWarning>? w) =>
@@ -84,10 +104,12 @@ Iterable<AiServerFact> _factsOf(SubscriptionEntry e) sync* {
       final ids = sourceDisableKeys(list.nodes);
       for (final n in list.nodes) {
         final id = ids[n];
+        final on = id == null || !list.disabledHashes.containsKey(id);
         yield AiServerFact(
             node: n,
             source: e,
-            selfOn: id == null || !list.disabledHashes.containsKey(id),
+            selfOn: on,
+            offByDefault: !on && arrivesOff(n),
             verdict: verdict(list.nodeWarnings[id]));
       }
   }
@@ -134,7 +156,10 @@ class AiBuiltConfig {
                 ? 'source'
                 : 'both',
       if (!f.enabled && f.verdict != null)
-        'off_reason': reason.isEmpty ? 'rejected by the core' : reason,
+        'off_reason': reason.isEmpty ? 'rejected by the core' : reason
+      else if (f.offByDefault)
+        'off_reason': 'off by default: it joins a private network run by the '
+            "subscription's provider; on only when the user asks for it",
       'in_config': inConfig,
       if (f.enabled && inConfig == false && (stale || why.isNotEmpty))
         'not_in_config_because': [

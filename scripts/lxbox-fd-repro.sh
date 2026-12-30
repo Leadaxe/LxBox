@@ -35,7 +35,7 @@ set -uo pipefail   # -e не используем: фейл одной проб�
 
 TS="$(date +%Y-%m-%d-%H%M%S)"
 OUT_DIR="/tmp/lxbox-fd-repro-$TS"
-TOKEN="${LXBOX_DEBUG_TOKEN:-471592e5f676d0eddee669c0548b3edb}"   # override через LXBOX_DEBUG_TOKEN / --token
+TOKEN="${LXBOX_DEBUG_TOKEN:-}"   # задаётся через LXBOX_DEBUG_TOKEN или --token (App Settings → Diagnostics)
 LB_HOST_PORT="9269"
 LB_DEVICE_PORT="9269"
 ITERATIONS=120

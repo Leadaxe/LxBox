@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Application:** L×Box (`com.leadaxe.lxbox`)
-**Last updated:** 28 December 2026
+**Last updated:** 30 December 2026
 
 > Русская версия: [PRIVACY_POLICY.ru.md](PRIVACY_POLICY.ru.md)
 
@@ -76,14 +76,15 @@ statistics** in App Settings → General. To remove what was already sent, see
 **What is sent.** At most once a day, one summary of the whole days since the
 last successful send (up to 30 days): the app version, the install channel
 (GitHub, Google Play, F-Droid, other), the Android version, the interface
-language, the language and region set in the phone settings, the date the app was first installed (the day during the first month, then only the month), the days of the period on which
+language, the language and region set in the phone settings, the app's region (a two-letter country code), the date the app was first installed (the day during the first month, then only the month), the days of the period on which
 the VPN was on, the average share of the day it was on and VPN starts per
-day, and the features and settings in use, the failures and how often things
-happen — as numbers from a fixed list. Never: server addresses, IPs, domains,
+day, and the features and settings in use, the failures, how often things
+happen, and how much processor time L×Box uses: with the screen off, with the app
+open, and per day in total — as numbers from a fixed list. Never: server addresses, IPs, domains,
 subscription addresses or their hashes, names and tags, rule values, Wi-Fi
-names, package names, keys, exact times or your location: the country is not
-determined from the SIM, the network or your address, only the region set in
-the phone settings is sent. **See what is sent**
+names, package names, keys, exact times, your coordinates or city. The app's
+region is the **Usage region** setting; on Auto it is the country of the mobile
+network, then of the SIM, then of the phone's language settings. **See what is sent**
 in Settings shows the exact summary that would leave now. The same summary, without
 the ID and the dates, is sent along with your message in the
 [L×Box chat](#messages-to-lbox).
@@ -125,7 +126,7 @@ after the last summary. Under the ID the server keeps:
 - which days the app was used and the VPN was on — for the last 90 days only,
   older days are cut off;
 - the details of the last summary (features, failures, the phone language
-  and region, the day of install) — no longer than 3 days.
+  and region, the app's region, the day of install) — no longer than 3 days.
 
 The app replaces the ID at least once every 12 months, so no record lives
 longer than 12 months and 90 days. Totals (how many people use a feature, a
@@ -231,6 +232,10 @@ request reports a fixed placeholder device model (`PC`), the platform name
 (`Android`) and a fixed locale (`en_US`) rather than your real device details,
 and the installation and push-token fields are sent empty. Cloudflare's handling of this request is governed by the
 [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/).
+
+WARP servers with an exit country connect through a public NAT64 gateway run by a
+third party. The gateway sees the encrypted WARP traffic and the address it came
+from, but not its content.
 
 **Rule-set downloads.** Files fetched from URLs you configure. These can also
 refresh on a schedule once you enable automatic updates for them.

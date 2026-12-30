@@ -316,7 +316,7 @@ EngineResult? _execEach(
   for (var i = 0; i < instances.length; i++) {
     final index = '${i + 1}';
     final path = '$name.$index';
-    final missing = _missingIniKeys(section, space.formId, name, instances[i]);
+    final missing = _missingIniKeys(section, space, name, instances[i]);
     if (missing.isNotEmpty) {
       final code = rule.onDropCode;
       if (code != null && code.isNotEmpty) {
@@ -388,14 +388,23 @@ EngineResult? _execEach(
 /// формы [formId]) — ключи этой секции (`ini.<Секция>.<Ключ>`): только о
 /// таких экземпляр судит сам. Имена — как их пишет реестр (`PublicKey`), без
 /// повторов, в алфавитном порядке (`exec.go:missingINIKeys`).
-List<String> _missingIniKeys(MapperSection section, String formId,
+///
+/// Запись со снятой обязательностью (`required_unless`, контракт 1.1.294) не
+/// судится: её источник лежит в общей секции [space].
+List<String> _missingIniKeys(MapperSection section, SourceSpace space,
     String name, Map<String, String> inst) {
   final plan = _planCache[section] ??= _SectionPlan(section);
   final prefix = 'ini.$name.';
   final missing = <String>[];
   for (final p in plan.all) {
     if (!p.required) continue;
-    final srcs = p.sourceByForm[formId] ?? p.source;
+    if (p.requiredUnless.any((src) =>
+        src.startsWith('ini.') &&
+        (space.ini?[src.substring('ini.'.length).toLowerCase()] ?? '')
+            .isNotEmpty)) {
+      continue;
+    }
+    final srcs = p.sourceByForm[space.formId] ?? p.source;
     if (srcs.isEmpty) continue;
     final keys = <String>[];
     for (final src in srcs) {
@@ -1508,12 +1517,15 @@ List<String> expandSelectorPaths(dynamic root, String path) {
 /// по `list.sep`, а не над исходной строкой.
 const Set<String> _kListNormalizers = {'port_range_spec', 'cidr_prefix'};
 
+final _sha256HexRe = RegExp(r'^[0-9A-Fa-f]{64}$');
+
 /// Нормализаторы, которые у записи со `list` судят каждый ЭЛЕМЕНТ: над
 /// строкой целиком они приняли бы несколько значений за одно.
 const Set<String> _kItemNormalizers = {
   'trim',
   'optional_upper',
   'hex_compact',
+  'hex_sha256_base64',
   'cidr_netmask',
   'cidr_ifconfig',
 };
@@ -2296,6 +2308,12 @@ final class _Run {
     // Обязательные записи: их отсутствие — это «узла нет».
     for (final p in _plan.all) {
       if (!p.required) continue;
+      if (p.requiredUnless.any((src) {
+        final v = _readSourceBare(src);
+        return v != null && '$v'.trim().isNotEmpty;
+      })) {
+        continue;
+      }
       // Пути, которые запись обязана наполнить. Обычно один (`maps_to`), но
       // целевых путей у записи бывает несколько, и `maps_to` у неё может не
       // быть вовсе: «обязательна» значит «заполнен ХОТЬ ОДИН из объявленных
@@ -2324,7 +2342,7 @@ final class _Run {
         return v != null && !(v is String && v.isEmpty);
       });
       if (!any) {
-        _rejectFieldMissing(bodyPath: paths.first, param: p);
+        _rejectFieldMissing(paths.first);
         return null;
       }
     }
@@ -2608,21 +2626,13 @@ final class _Run {
       p.sourceByForm[space.formId] ?? p.source;
 
   /// §484 — обязательная запись маппера не наполнилась: узел снимается с
-  /// `field_missing`, как у санитайзера на корне тела, а текст `{field}` берёт
-  /// `desc_en` записи, если реестр его объявил, иначе путь тела.
-  void _rejectFieldMissing({
-    required String bodyPath,
-    MapperParam? param,
-    String? fallbackField,
-  }) {
-    final descEn = param?.raw['desc_en'] as String?;
-    final field = (descEn != null && descEn.isNotEmpty)
-        ? descEn
-        : (fallbackField ?? bodyPath);
+  /// `field_missing`, как у санитайзера на корне тела. `field` — путь тела
+  /// (контракт 1.1.284), фразу по нему выбирает `titles_by_field` реестра.
+  void _rejectFieldMissing(String bodyPath) {
     final w = RegistryWarning(
       code: 'field_missing',
       path: bodyPath,
-      params: {'field': field},
+      params: {'field': bodyPath},
     );
     warnings.add(w);
     if (_dropped != null) {
@@ -2685,7 +2695,7 @@ final class _Run {
       if (u.required) {
         final path =
             u.singleInto ?? (u.into.isNotEmpty ? u.into.first : 'userinfo');
-        _rejectFieldMissing(bodyPath: path, fallbackField: path);
+        _rejectFieldMissing(path);
         return false;
       }
       if (u.into.isNotEmpty) return true;
@@ -4570,6 +4580,15 @@ final class _Run {
       // Отпечаток без двоеточий нижним регистром.
       case 'hex_compact':
         return value.trim().replaceAll(':', '').toLowerCase();
+      // SHA-256 в hex (двоеточия допустимы) → base64. Прочее остаётся как
+      // пришло: годность судит правило поля тела.
+      case 'hex_sha256_base64':
+        final hex = value.trim().replaceAll(':', '');
+        if (!_sha256HexRe.hasMatch(hex)) return value;
+        return _b64.encode([
+          for (var i = 0; i < hex.length; i += 2)
+            int.parse(hex.substring(i, i + 2), radix: 16),
+        ]);
       case 'cidr_netmask':
         return cidrFromNetmask(value);
       case 'cidr_ifconfig':

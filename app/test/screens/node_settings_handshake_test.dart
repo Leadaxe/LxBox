@@ -376,22 +376,32 @@ void main() {
     ('сервер', _server('s1', _warp(), helper: _de)),
     ('член папки', _folder(_warp(), helper: _de)),
   ]) {
-    testWidgets('$where: прогрев виден с помощником, выключенный хранится',
+    testWidgets('$where: прогрев виден с помощником, три положения',
         (tester) async {
       const warmup = ValueKey('handshake-warmup');
       final c = await open(tester, [list, _server('s2', _vless('DE Frankfurt'))]);
       Object? key() => c.entries.first.list.nodes.first
           .emit(TemplateVars.empty)
           .map['handshake_detour_warmup'];
-      bool on() => tester.widget<SwitchListTile>(find.byKey(warmup)).value;
-      expect(on(), isTrue);
+      bool shows(String label) => find
+          .descendant(
+              of: find.byKey(warmup), matching: find.textContaining('$label — '))
+          .evaluate()
+          .isNotEmpty;
+      expect(shows('Auto'), isTrue);
       expect(key(), isNull);
-      for (final next in [false, true]) {
+      for (final (name, label, value) in [
+        ('never', 'Never', false),
+        ('always', 'Always', true),
+        ('auto', 'Auto', null),
+      ]) {
         await tester.ensureVisible(find.byKey(warmup));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(warmup));
-        await settle(tester, () => on() == next);
-        expect(key(), next ? isNull : false);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('handshake-warmup-$name')));
+        await settle(tester, () => shows(label));
+        expect(key(), value);
       }
     });
   }

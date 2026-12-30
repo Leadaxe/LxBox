@@ -11,6 +11,19 @@ class DnsIpOnlyNote extends StatelessWidget {
   final bool inRouting;
 
   @override
+  Widget build(BuildContext context) => DnsRuleNote(inRouting
+      ? getLocalText.s("This list has only IP addresses; they do not suit DNS.")
+      : getLocalText.s(
+          "This list has only IP addresses; they do not suit DNS. Add it to the routing rules."));
+}
+
+/// Почему правило DNS не попадёт в конфиг.
+class DnsRuleNote extends StatelessWidget {
+  const DnsRuleNote(this.text, {super.key});
+
+  final String text;
+
+  @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.error;
     return Row(
@@ -19,14 +32,7 @@ class DnsIpOnlyNote extends StatelessWidget {
         Icon(Icons.warning_amber_rounded, size: 12, color: color),
         const SizedBox(width: 4),
         Flexible(
-          child: Text(
-            inRouting
-                ? getLocalText.s(
-                    "This list has only IP addresses; they do not suit DNS.")
-                : getLocalText.s(
-                    "This list has only IP addresses; they do not suit DNS. Add it to the routing rules."),
-            style: TextStyle(fontSize: 11, color: color),
-          ),
+          child: Text(text, style: TextStyle(fontSize: 11, color: color)),
         ),
       ],
     );

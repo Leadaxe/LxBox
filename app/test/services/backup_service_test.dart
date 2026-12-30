@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/source_chain.dart';
 import 'package:lxbox/services/backup_service.dart';
+import 'package:lxbox/services/dns/preset_full_names.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/template_loader.dart';
 
@@ -367,7 +368,7 @@ void main() {
       expect(parsed.containsKey('vpn_settings'), isFalse);
       final st = parsed['storage'] as Map<String, dynamic>;
       expect(st['rules'], isA<List>());
-      expect(st['storage_version'], 3);
+      expect(st['storage_version'], 4);
       expect(st['tun_apps'], isA<Map>());
       expect(st['vars']['debug_token'], 'secret-token-xyz');
     });
@@ -401,7 +402,7 @@ void main() {
           {'debug_enabled', 'debug_token', 'debug_port'});
       expect((parsed['storage'] as Map).containsKey('rules'), isFalse);
       expect((parsed['storage'] as Map).containsKey('sources'), isFalse);
-      expect((parsed['storage'] as Map)['storage_version'], 3,
+      expect((parsed['storage'] as Map)['storage_version'], 4,
           reason: 'признак формы едет при любом наборе категорий');
     });
 
@@ -600,7 +601,7 @@ void main() {
     expect(restored['route_final'], original['route_final']);
     expect(restored['enabled_groups'], original['enabled_groups']);
     expect(restored['dns'], original['dns']);
-    expect(restored['storage_version'], 3);
+    expect(restored['storage_version'], 4);
     expect((restored['vars'] as Map)['log_level'], 'info');
     expect((restored['vars'] as Map)['debug_token'], 'secret-token-xyz');
     expect((restored['vars'] as Map)['wifi_history'],
@@ -1164,6 +1165,7 @@ void main() {
       // маркера получает перезапись ссылок на теги наборов и маркер.
       await SettingsStorage.migrateRuleSetTagRefsIfNeeded(
           await TemplateLoader.load());
+      await migratePresetNames(always: true);
       // 782 — тот же шаг `applyImport`: маркер узлов «все узлы» ставится.
       await SettingsStorage.markFolderAllAutoNodesMigrated();
       final whole = await SettingsStorage.exportRaw();

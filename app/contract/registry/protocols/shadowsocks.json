@@ -208,6 +208,7 @@
       },
       "udp_over_tcp": {
         "type": "object",
+        "bool_as": "enabled",
         "order": [
           "enabled",
           "version"
@@ -411,6 +412,33 @@
         "shadowsocks": "ss"
       },
       "forms": [
+        {
+          "id": "flat",
+          "detect": {
+            "all": [
+              {
+                "json": {
+                  "type_of": {
+                    "settings": "object"
+                  }
+                }
+              },
+              {
+                "json": {
+                  "key_absent": [
+                    "settings.servers"
+                  ],
+                  "required_keys": [
+                    "settings.address"
+                  ]
+                }
+              }
+            ]
+          },
+          "space": "json",
+          "base": "settings",
+          "impl": "Плоская запись Xray — развёрнуто у vless."
+        },
         {
           "id": "servers",
           "detect": {

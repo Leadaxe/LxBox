@@ -31,6 +31,7 @@ const kTlsPassthroughKeys = <String>[
   'curve_preferences',
   'certificate',
   'certificate_path',
+  'certificate_sha256',
   'client_certificate',
   'client_certificate_path',
   'client_key',
@@ -58,6 +59,7 @@ const kTlsListableKeys = <String>{
   'cipher_suites',
   'curve_preferences',
   'certificate',
+  'certificate_sha256',
   'client_certificate',
   'client_key',
 };
@@ -101,6 +103,7 @@ const _kTlsEmitOrder = <String>[
   'curve_preferences',
   'certificate',
   'certificate_path',
+  'certificate_sha256',
   'certificate_public_key_sha256',
   'client_certificate',
   'client_certificate_path',

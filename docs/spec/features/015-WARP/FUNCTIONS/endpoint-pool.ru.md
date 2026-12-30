@@ -29,12 +29,14 @@
 | `wireguard` | `v4_cidr`, `v6_cidr` | Блоки для случайного endpoint |
 | | `ports`, `ports_extra` | Надёжные порты (2408/500/1701/4500) и эмпирические |
 | | `endpoints_preset`, `recommended_endpoint` | Список поля Endpoint и помеченный пункт |
+| | `hosts_preset`, `recommended_host` | Адреса без порта: список Server в настройках сервера WARP |
 | | `keepalive` | Keepalive узлов эксперимента, с; 0/нет — не писать |
 | | `sni_pool` | Домены маскировки AWG (без доменов Cloudflare) |
 | `masque` | `hosts_preset`, `recommended_host` | Хосты, где живут и h3, и h2 |
 | | `h3.hosts_extra`, `h3.ports` | Хосты только для h3, порты h3 |
 | | `h2.v4_cidr`, `h2.exclude`, `h2.ports` | Блок h2 и исключённые из него адреса |
 | | `sni_pool`, `recommended_sni` | SNI MASQUE (домены Cloudflare допустимы); рекомендуемый — `www.cloudflare.com`, дефолт ядра |
+| `nat64` | `gateways`, `wireguard`, `masque` | Публичные шлюзы NAT64, серверы и порты за ними ([nat64-gateways.ru.md](nat64-gateways.ru.md)) |
 | `loc.<cc>` | любые ключи выше или `alias` | Поправки для региона |
 
 Настройка «Usage region» (App Settings → General): Auto (страна сети
@@ -75,6 +77,9 @@ JSON-окно эксперимента (тот же формат).
   `.199.1` — только h3; прочее в `162.159.198/199.0/24` — только h2; порты
   обоих — 443/500/1701/4500/4443/8443/8095. Регион `ru` добавляет
   российские домены в оба SNI-пула.
+- **Порядок адресов.** Везде первым стоит `engage.cloudflareclient.com`,
+  он же рекомендуемый; в регионе `ru` первым и рекомендуемым —
+  `162.159.192.1`, а `engage` последним.
 
 ## Границы
 

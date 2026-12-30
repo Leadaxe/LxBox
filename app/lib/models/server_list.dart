@@ -204,6 +204,15 @@ final class SubscriptionServers extends ServerList {
   /// кодеке записи и в copyWith — поле без чтения молча терялось бы.
   final Map<String, DateTime> disabledHashes;
 
+  /// Имена узлов, входящих в чужую сеть (Tailscale, OpenConnect), о которых
+  /// решение уже есть (`services/subscription/network_nodes.dart`): ключ и
+  /// время — как у [disabledHashes], очистка по тем же правилам. Новый такой
+  /// узел сюда попадает вместе с отметкой выключения; включённый человеком
+  /// остаётся здесь, и обновление его не выключает. `null` — запись прежней
+  /// версии: имеющиеся узлы войдут сюда при первом разборе. В бэкап не едет
+  /// (TASKS_LXBOX §292 п. 7).
+  final Map<String, DateTime>? networkNodes;
+
   /// Фича 478 / PARSING_PRINCIPLES §9.4 — оверлей ХРАНИМЫХ предупреждений узлов тем же
   /// ключом, что и [disabledHashes]: тег-идентичность → записи
   /// `{code, params}`. Сегодня здесь живёт ровно `core_rejected` — вердикт
@@ -275,6 +284,7 @@ final class SubscriptionServers extends ServerList {
     this.totalNodeCount = 0,
     this.consecutiveFails = 0,
     this.disabledHashes = const {},
+    this.networkNodes = const {},
     this.nodeWarnings = const {},
     this.identity,
     this.importRules = const [],
@@ -284,7 +294,13 @@ final class SubscriptionServers extends ServerList {
     this.replace,
     this.groupDefaults = const {},
     super.nodes,
-  });
+  }) {
+    for (final node in nodes) {
+      for (NodeSpec? hop = node; hop != null; hop = hop.chained) {
+        hop.fromSubscription = true;
+      }
+    }
+  }
 
   /// §565 / задача 570 — копия со [groupDefaults], наложенными на группы
   /// ручного рода: `manualDefault` группы — выбор человека. Без выбора —
@@ -333,6 +349,7 @@ final class SubscriptionServers extends ServerList {
     int? totalNodeCount,
     int? consecutiveFails,
     Map<String, DateTime>? disabledHashes,
+    Map<String, DateTime>? networkNodes,
     Map<String, List<StoredWarning>>? nodeWarnings,
     SubscriptionIdentityOverride? identity,
     bool clearIdentity = false,
@@ -362,6 +379,7 @@ final class SubscriptionServers extends ServerList {
         totalNodeCount: totalNodeCount ?? this.totalNodeCount,
         consecutiveFails: consecutiveFails ?? this.consecutiveFails,
         disabledHashes: disabledHashes ?? this.disabledHashes,
+        networkNodes: networkNodes ?? this.networkNodes,
         nodeWarnings: nodeWarnings ?? this.nodeWarnings,
         // §289 — clearIdentity: true снимает Custom (→ Default); иначе обычный
         // ?? (передача identity меняет слепок, null-аргумент сохраняет старый).
@@ -398,6 +416,9 @@ final class SubscriptionServers extends ServerList {
           consecutiveFails == other.consecutiveFails &&
           _eq.equals(_disabledSeconds(disabledHashes),
               _disabledSeconds(other.disabledHashes)) &&
+          (networkNodes == null) == (other.networkNodes == null) &&
+          _eq.equals(_disabledSeconds(networkNodes ?? const {}),
+              _disabledSeconds(other.networkNodes ?? const {})) &&
           _eq.equals(nodeWarnings, other.nodeWarnings) &&
           identity == other.identity &&
           _eq.equals(importRules, other.importRules) &&
@@ -424,6 +445,9 @@ final class SubscriptionServers extends ServerList {
         totalNodeCount,
         consecutiveFails,
         _eq.hash(_disabledSeconds(disabledHashes)),
+        networkNodes == null
+            ? null
+            : _eq.hash(_disabledSeconds(networkNodes!)),
         _eq.hash(nodeWarnings),
         identity,
         _eq.hash(importRules),

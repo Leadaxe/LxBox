@@ -6,7 +6,7 @@ Copyright © Leadaxe. All rights reserved.
 
 L×Box is distributed under the **GNU General Public License, version 3** as published by the Free Software Foundation. See [LICENSE](LICENSE) for the full license text.
 
-L×Box links against [`libbox`](https://github.com/SagerNet/sing-box) (part of the [sing-box](https://github.com/SagerNet/sing-box) project), which is itself licensed under **GPLv3-or-later**. Any compiled L×Box binary (the APK) is therefore a combined GPLv3 work and must remain under GPLv3 when redistributed.
+L×Box links against [`libbox`](https://github.com/Leadaxe/sing-box-lx) (part of the [sing-box](https://github.com/SagerNet/sing-box) project), which is itself licensed under **GPLv3-or-later**. Any compiled L×Box binary (the APK) is therefore a combined GPLv3 work and must remain under GPLv3 when redistributed.
 
 ## Third-party materials
 
@@ -33,7 +33,7 @@ This file does not grant a commercial license; it only describes the scope and h
 
 L×Box распространяется на условиях **GNU General Public License, версия 3**. Полный текст — в файле [LICENSE](LICENSE).
 
-L×Box использует [`libbox`](https://github.com/SagerNet/sing-box) из проекта [sing-box](https://github.com/SagerNet/sing-box), который сам по себе лицензирован под **GPLv3-or-later**. Любая собранная сборка L×Box (APK) является combined-произведением под GPLv3 и при дальнейшем распространении должна оставаться под GPLv3.
+L×Box использует [`libbox`](https://github.com/Leadaxe/sing-box-lx) из проекта [sing-box](https://github.com/SagerNet/sing-box), который сам по себе лицензирован под **GPLv3-or-later**. Любая собранная сборка L×Box (APK) является combined-произведением под GPLv3 и при дальнейшем распространении должна оставаться под GPLv3.
 
 ### Сторонние материалы
 

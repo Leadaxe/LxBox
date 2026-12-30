@@ -29,6 +29,21 @@
   "This list has only IP addresses; they do not suit DNS.": {
     "value": "В этом списке только IP-адреса, для DNS они не подходят."
   },
+  "Several presets have \"%1$s\"; write the full name: %2$s": {
+    "value": "Имя «%1$s» есть в нескольких пресетах, напишите полное: %2$s"
+  },
+  "There is no DNS server \"%s\"": {
+    "value": "DNS-сервера «%s» нет"
+  },
+  "There is no rule set \"%s\"": {
+    "value": "Набора правил «%s» нет"
+  },
+  "DNS server \"%s\" is off or missing, so the rule does not work.": {
+    "value": "DNS-сервер «%s» выключен или отсутствует, поэтому правило не работает."
+  },
+  "Rule set \"%s\" is off, not downloaded or missing, so the rule does not work.": {
+    "value": "Набор правил «%s» выключен, не скачан или отсутствует, поэтому правило не работает."
+  },
   "This list has only IP addresses; they do not suit DNS. Add it to the routing rules.": {
     "value": "В этом списке только IP-адреса, для DNS они не подходят. Добавьте его в правила маршрутизации."
   },
@@ -1027,6 +1042,9 @@
   "Get free WARP servers": {
     "value": "Получить бесплатные серверы WARP"
   },
+  "Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.": {
+    "value": "Люди из вашей сети Tailscale смогут входить на это устройство по SSH, если у сервера Tailscale это включено. Действует после перезапуска VPN."
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "Ассистенты Android смогут управлять VPN, проверять сеть и читать настройки маршрутизации (Android 16+)"
   },
@@ -1334,6 +1352,9 @@
   "Allow": {
     "value": "Разрешить"
   },
+  "Allow Tailscale SSH server": {
+    "value": "Разрешить SSH-сервер Tailscale"
+  },
   "Allow VPN bypass": {
     "value": "Разрешить обход VPN"
   },
@@ -1379,8 +1400,8 @@
   "Android restricts background activity to save battery. Without an exception, the VPN tunnel may be killed when the screen turns off — your connection drops until you reopen L×Box.\n\nOpen system settings and choose \"Unrestricted\" / \"Not optimized\".": {
     "value": "Android ограничивает фоновую активность ради экономии батареи. Без исключения туннель VPN может быть закрыт при выключении экрана — связь пропадёт, пока вы снова не откроете L×Box.\n\nОткройте системные настройки и выберите «Без ограничений» / «Не оптимизировать»."
   },
-  "Announce a local HTTP proxy to the VPN network (Android 10+).": {
-    "value": "Объявить локальный HTTP-прокси в сети VPN (Android 10+)."
+  "Announce a local HTTP proxy to the VPN network (Android 10+). Any app on this device can use its port, even one excluded from the VPN.": {
+    "value": "Объявить локальный HTTP-прокси в сети VPN (Android 10+). Его порт доступен любому приложению на устройстве, даже исключённому из VPN."
   },
   "Another VPN app is currently running. Switch to L×Box?\n\nTo see which app it is, open VPN settings — the active VPN is marked as connected.": {
     "value": "Сейчас работает VPN другого приложения. Переключиться на L×Box?\n\nЧтобы узнать, какое именно, откройте настройки VPN — активный VPN отмечен как подключённый."
@@ -1454,8 +1475,8 @@
   "Apps may use ConnectivityManager to bypass tun.": {
     "value": "Приложения могут обходить туннель через ConnectivityManager."
   },
-  "Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC.": {
-    "value": "Приложения, учитывающие системный прокси (Chrome, Play), подключаются по TCP через ядро; без QUIC."
+  "Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC. Any app on this device can use the proxy port, even one excluded from the VPN.": {
+    "value": "Приложения, учитывающие системный прокси (Chrome, Play), подключаются по TCP через ядро; без QUIC. Порт прокси доступен любому приложению на устройстве, даже исключённому из VPN."
   },
   "At least two positions are needed: the core rejects a single-hop chain.": {
     "value": "Нужно минимум две позиции: цепочку из одного хопа ядро отвергает."
@@ -2588,8 +2609,17 @@
   "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
     "value": "Соединяется так же, как приложение Cloudflare. Если WARP не подключается, выключите."
   },
-  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
-    "value": "WARP сначала соединяется по прямой линии. Не вышло — сам пробует без прогрева. Выключайте, только если прогрев вам не нужен совсем."
+  "Always": {
+    "value": "Всегда"
+  },
+  "Tries with and without the warm-up in turn.": {
+    "value": "Пробует с прогревом и без него по очереди."
+  },
+  "Warms up on every connect. Try it if the tunnel opens and then goes silent.": {
+    "value": "Прогревает при каждом подключении. Попробуйте, если туннель открывается, а потом замолкает."
+  },
+  "Connects without the warm-up.": {
+    "value": "Подключается без прогрева."
   },
   "Empty: the core uses %s.": {
     "value": "Пусто: ядро возьмёт %s."
@@ -4435,6 +4465,9 @@
   "Partial: %1$d ok, %2$d failed for \"%3$s\"": {
     "value": "Частично: %1$d успешно, %2$d с ошибкой для «%3$s»"
   },
+  "No password: anyone on this network can use the proxy": {
+    "value": "Пароля нет: прокси может пользоваться любой в этой сети"
+  },
   "Password (optional)": {
     "value": "Пароль (необязательно)"
   },
@@ -4488,6 +4521,99 @@
   },
   "Pick a folder on this device": {
     "value": "Выбрать папку на устройстве"
+  },
+  "Testing NAT64 gateways": {
+    "value": "Проверка шлюзов NAT64"
+  },
+  "%1$s not added: %2$s": {
+    "value": "%1$s не добавлен: %2$s"
+  },
+  "there is no account for it.": {
+    "value": "для него нет аккаунта."
+  },
+  "no WARP server works on this network.": {
+    "value": "в этой сети не работает ни один сервер WARP."
+  },
+  "no NAT64 gateway answered.": {
+    "value": "ни один шлюз NAT64 не ответил."
+  },
+  "the gateways answered, but the country did not change.": {
+    "value": "шлюзы ответили, но страна не сменилась."
+  },
+  "it connects through a NAT64 server, and none works.": {
+    "value": "он подключается через сервер NAT64, а ни один из них не работает."
+  },
+  "the server test was interrupted.": {
+    "value": "проверка серверов прервалась."
+  },
+  "Pick another random port": {
+    "value": "Подставить другой случайный порт"
+  },
+  "Through a NAT64 gateway": {
+    "value": "Через шлюз NAT64"
+  },
+  "slower": {
+    "value": "медленнее"
+  },
+  "recommended": {
+    "value": "рекомендуется"
+  },
+  "HTTP/3 and HTTP/2": {
+    "value": "HTTP/3 и HTTP/2"
+  },
+  "HTTP/3 only": {
+    "value": "только HTTP/3"
+  },
+  "Enter your own address…": {
+    "value": "Ввести свой адрес…"
+  },
+  "Enter your own port…": {
+    "value": "Ввести свой порт…"
+  },
+  "Not a valid address.": {
+    "value": "Адрес записан неверно."
+  },
+  "Enter a port from 1 to 65535.": {
+    "value": "Введите порт от 1 до 65535."
+  },
+  "Fallback": {
+    "value": "Запасные"
+  },
+  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
+    "value": "В вашей сети нет IPv6? Выберите сервер WARP в Detour. Весь трафик этого сервера идёт через шлюз."
+  },
+  "The gateway is reached over IPv6.": {
+    "value": "Шлюз доступен по IPv6."
+  },
+  "Your network has no IPv6. Set a WARP server here.": {
+    "value": "В вашей сети нет IPv6. Выберите здесь сервер WARP."
+  },
+  "IPv6 comes from %s.": {
+    "value": "IPv6 даёт %s."
+  },
+  "%s has no IPv6 address, the gateway will not answer. Choose another server.": {
+    "value": "У %s нет IPv6-адреса, шлюз не ответит. Выберите другой сервер."
+  },
+  "Use %s as detour": {
+    "value": "Поставить %s в Detour"
+  },
+  "Direct": {
+    "value": "Напрямую"
+  },
+  "SSH server is off: allow it in VPN Settings → Mode": {
+    "value": "SSH-сервер выключен: разрешите его в настройках VPN → «Режим»"
+  },
+  "none of %d answered": {
+    "value": "ни один из %d не ответил"
+  },
+  "#%1$d answered (%2$d ms)": {
+    "value": "#%1$d ответил (%2$d мс)"
+  },
+  "%s silent": {
+    "value": "%s — без ответа"
+  },
+  "%s failed": {
+    "value": "%s — с ошибкой"
   },
   "Pick another random IP:port": {
     "value": "Подставить другой случайный IP:port"
@@ -4874,8 +5000,14 @@
   "Request rejected (%d)": {
     "value": "Запрос отклонён (%d)"
   },
+  "The server's response is too large (over 10 MB)": {
+    "value": "Ответ сервера слишком большой (больше 10 МБ)"
+  },
   "Request timed out — server slow or unreachable": {
     "value": "Тайм-аут запроса — сервер медленный или недоступен"
+  },
+  "Has no effect until a password is set.": {
+    "value": "Не действует, пока не задан пароль."
   },
   "Required for LAN-exposed proxy (cannot be disabled).": {
     "value": "Обязательно для прокси, доступного из локальной сети (нельзя отключить)."
@@ -6243,8 +6375,8 @@
   "The core rejected them, so they were turned off to apply the new settings: %s": {
     "value": "Ядро их не приняло — они выключены, чтобы применить новые настройки: %s"
   },
-  "The country you use the app in. Drives region-specific defaults: today the WARP SNI pool, later routing rule presets. Auto = country of the mobile network, then of the device locale.": {
-    "value": "Страна, в которой вы пользуетесь приложением. Определяет региональные дефолты: сегодня SNI-пул WARP, дальше пресеты правил маршрутизации. Auto = страна мобильной сети, затем локали устройства."
+  "The country you use the app in. It chooses the WARP SNI names and, on a new install, turns on the Ru or China internet segment preset. Auto = country of the mobile network, then of the device locale.": {
+    "value": "Страна, в которой вы пользуетесь приложением. По ней выбираются имена SNI для WARP, а при первой установке включается пресет Ru или China internet segment. Auto = страна мобильной сети, затем локали устройства."
   },
   "The current workspace cannot be deleted": {
     "value": "Текущее рабочее пространство удалить нельзя"
@@ -9667,8 +9799,14 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "AI-помощь не ответила. Сообщение не потеряно."
   },
-  "The assistant does everything below without asking. It still asks before deleting data.": {
-    "value": "AI-помощь делает всё перечисленное ниже без вопросов. Перед удалением данных она всё же спросит."
+  "lets a server write files into a folder of its choice on this phone": {
+    "value": "разрешает серверу писать файлы в указанную им папку на этом телефоне"
+  },
+  "adds remote access to this phone or a program to run": {
+    "value": "добавляет удалённый доступ к этому телефону или запускаемую программу"
+  },
+  "The assistant does what is below without asking, except sending keys to new addresses. It always asks before deleting data, adding remote access or a program to run.": {
+    "value": "AI-помощь делает всё ниже без вопросов, кроме отправки ключей на новые адреса. Перед удалением данных, удалённым доступом и запуском программ спросит всегда."
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "Включённое ниже AI-помощь делает без вопросов. Об остальном спрашивает в чате."
@@ -10627,5 +10765,20 @@
   },
   "\"%s\" will no longer be one group.": {
     "value": "«%s» больше не будет одной группой."
+  },
+  "Add this server?": {
+    "value": "Добавить этот сервер?"
+  },
+  "This server lets others log in to this device remotely, over SSH.": {
+    "value": "Этот сервер разрешает другим удалённый вход на это устройство, по SSH."
+  },
+  "This server runs a program on this device when it connects.": {
+    "value": "Этот сервер при подключении запускает программу на этом устройстве."
+  },
+  "This server writes files into a folder of its choice on this device.": {
+    "value": "Этот сервер пишет файлы в указанную им папку на этом устройстве."
+  },
+  "Add it only if you trust who sent it.": {
+    "value": "Добавляйте, только если доверяете тому, кто его прислал."
   }
 }

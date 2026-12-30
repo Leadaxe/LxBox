@@ -29,6 +29,7 @@ import 'dns_settings_screen/dns_server_catalog_screen.dart';
 import 'dns_settings_screen/dns_server_copy.dart';
 import 'dns_settings_screen/dns_server_delete.dart';
 import '../services/dns/dns_server_resolver.dart';
+import '../services/dns/preset_full_names.dart';
 import '../services/dns/resolved_server.dart';
 import 'dns_settings_screen/user_rule_edit_screen.dart';
 import 'dns_settings_screen/widgets/dns_mirror_group_card.dart';
@@ -889,7 +890,11 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
     final existing = isNew ? null : _rules[index] as DnsRuleInline;
     // §626 ревизия 2 — полноэкранный редактор вместо шторки.
     final opened = storedNow;
-    final entry = await openUserRuleEditor(context, existing: existing);
+    final names = (await PresetFullNames.load())
+        .withServers([for (final s in _displayedServers) s.tag]);
+    if (!mounted) return;
+    final entry = await openUserRuleEditor(context,
+        existing: existing, names: names, dnsFinal: _dnsFinal);
     if (entry == null || !mounted) return;
     final at = existing == null ? -1 : _ruleAt(existing, index);
     if (!isNew && at < 0) return tellGone(existing!.name);
@@ -1038,6 +1043,8 @@ class _DnsSettingsTabState extends State<DnsSettingsTab>
                 dragIndex: i,
                 entry: _rules[row],
                 ipOnly: DnsController.isIpOnly(_rules[row], _ruleSetContents),
+                missing: DnsController.missingFor(
+                    _rules[row], _ruleSets, _enabledServerTags.toSet()),
                 templateRulesByName: _templateRulesByName,
                 presetRulesByPresetId: _presetRulesByPresetId,
                 presetLabelByPresetId: _presetLabelByPresetId,

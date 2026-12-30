@@ -9,6 +9,8 @@ import '../../../models/parser_config.dart';
 import '../../../models/record_codec.dart';
 import '../../builder/post_steps.dart' show presetDnsEnableVar;
 import '../../dns/dns_server_links.dart';
+import '../../dns/preset_full_names.dart';
+import '../../json_clone.dart' show deepCloneJson;
 import '../../listed_values.dart';
 import '../../settings_storage.dart';
 import '../../template_loader.dart';
@@ -240,12 +242,16 @@ Future<DebugResponse> _putDnsRules(DebugRequest req, DebugContext ctx) async {
     throw const BadRequest('field "rules" required (array of dns rule records)');
   }
   final stored = await SettingsStorage.dnsRecords('rules');
+  final links = await DnsServerLinks.load(ctx.registry.sub);
   final rules = <DnsRuleRef>[];
   for (final (i, r) in arr.indexed) {
     if (r is! Map) {
       throw const BadRequest('each rules[i] must be an object');
     }
-    rules.add(_checkedRule(r, at: 'rules[$i]', stored: stored));
+    _checkedRule(r, at: 'rules[$i]', stored: stored);
+    // Сохранённое раньше правило с пропавшим сервером возвращается как было.
+    _useFullNames(links, r, at: 'rules[$i]', strict: !_isStored(stored, r));
+    rules.add(dnsRuleFromRecord(r.cast<String, dynamic>()).value!);
   }
   await SettingsStorage.saveDnsRulesList(rules);
   final kept = [for (final r in arr) _ruleTitle(r)];
@@ -736,21 +742,36 @@ Future<DebugResponse> _addRule(DebugRequest req, DebugContext ctx) async {
         '"<tag>"}');
   }
   final next = _withEnabled(record);
-  _checkRuleServer(links, next);
+  _useFullNames(links, next, at: 'rule');
   _checkNoTwin(links.rules, next);
   final at = after == null ? 0 : _placeAfter(links.rules, after);
   links.rules.insert(at, next);
   await links.save(rules: true);
-  return _ruleReply(req, ctx, 'dns-rule-add', links.rules, at, status: 201);
+  return _ruleReply(req, ctx, 'dns-rule-add', links, at, status: 201);
 }
 
 Future<DebugResponse> _ruleReply(DebugRequest req, DebugContext ctx,
-    String action, List<Object?> rules, int i,
+    String action, DnsServerLinks links, int i,
     {int status = 200}) async {
   final extras = await maybeRebuild(req, ctx);
-  return JsonResponse(
-      {'ok': true, 'action': action, ..._ruleJson(rules, i), ...extras},
-      status: status);
+  return JsonResponse({
+    'ok': true,
+    'action': action,
+    ..._ruleJson(links.rules, i),
+    'note': ?_offServerNote(links, _map(links.rules[i])),
+    ...extras,
+  }, status: status);
+}
+
+/// Включённое правило на выключенный сервер сохраняется, но не работает.
+String? _offServerNote(DnsServerLinks links, Map<String, dynamic> rule) {
+  if (rule['enabled'] == false) return null;
+  final body = rule['body'];
+  final tag = rule['server'] ?? (body is Map ? body['server'] : null);
+  if (tag is! String || links.isPreset(tag)) return null;
+  final i = links.indexOf(tag);
+  if (i >= 0 && DnsServerLinks.isOn(links.servers[i])) return null;
+  return 'DNS server "$tag" is off, so the rule does not work until it is on';
 }
 
 /// Второе такое же правило ничего не меняет, а адреса обоих сдвигает.
@@ -760,24 +781,21 @@ void _checkNoTwin(List<Object?> rules, Map<String, dynamic> rule) {
   }
 }
 
-/// Правило на сервер, которого в конфиге не будет, сборка выбросит.
-void _checkRuleServer(DnsServerLinks links, Map<String, dynamic> rule) {
-  if (rule['enabled'] == false) return;
-  for (final tag in [
-    rule['server'],
-    if (rule['body'] case final Map b) b['server'],
-  ].whereType<String>()) {
-    final i = links.indexOf(tag);
-    if (i < 0 && !links.isPreset(tag)) {
-      throw BadRequest('no DNS server "$tag"; tags: ${_tags(links)}');
-    }
-    if (i >= 0 && !DnsServerLinks.isOn(links.servers[i]) &&
-        !links.isPreset(tag)) {
-      throw BadRequest('DNS server "$tag" is off; turn it on first: PATCH '
-          '/settings/dns_options/servers/${Uri.encodeComponent(tag)} '
-          '{"enabled": true}');
-    }
+/// Имена серверов и наборов в [record] — полные, на месте: короткое имя сборка
+/// не понимает. Выключенный сервер годится. [strict] — неизвестное имя и имя
+/// из нескольких пресетов дают 400.
+void _useFullNames(DnsServerLinks links, Map<dynamic, dynamic> record,
+    {required String at, bool strict = true}) {
+  final unclear =
+      PresetFullNames.of(links).completeDnsRecord(record).firstOrNull;
+  if (unclear == null || !strict) return;
+  final what = unclear.isServer ? 'DNS server' : 'rule set';
+  if (unclear.variants.isNotEmpty) {
+    throw BadRequest('$at: several presets have $what "${unclear.name}", '
+        'write the full name: ${unclear.variants.join(', ')}');
   }
+  throw BadRequest('$at: no $what "${unclear.name}"'
+      '${unclear.isServer ? '; tags: ${_tags(links)}' : ''}');
 }
 
 Future<DebugResponse> _patchRule(
@@ -805,16 +823,18 @@ Future<DebugResponse> _patchRule(
   if (body.isEmpty) throw const BadRequest('nothing to change');
   fieldBool(body, 'enabled');
   if (body['name'] != null) fieldString(body, 'name');
-  final next = _patched(was, body, const {'body', 'rule'});
+  final next = deepCloneJson(_patched(was, body, const {'body', 'rule'}))
+      as Map<String, dynamic>;
   final read = dnsRuleFromRecord(next);
   if (read.value == null) throw BadRequest('${read.dropped}');
-  final namesServer = body['server'] != null ||
-      body['body'] is Map && (body['body'] as Map)['server'] != null;
-  if (namesServer || body['enabled'] == true) _checkRuleServer(links, next);
+  _useFullNames(links, next,
+      at: 'rule',
+      strict: body['enabled'] == true ||
+          const ['server', 'body', 'rule'].any((k) => body[k] != null));
   if (_ruleKey(next) != _ruleKey(was)) _checkNoTwin(rules, next);
   rules[i] = next;
   await links.save(rules: true);
-  return _ruleReply(req, ctx, 'dns-rule-update', rules, i);
+  return _ruleReply(req, ctx, 'dns-rule-update', links, i);
 }
 
 Future<DebugResponse> _deleteRule(

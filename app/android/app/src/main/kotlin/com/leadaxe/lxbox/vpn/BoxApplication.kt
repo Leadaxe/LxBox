@@ -81,6 +81,8 @@ class BoxApplication : Application() {
 
         runCatching { QuickShortcuts.refresh(this) }
             .onFailure { android.util.Log.w(TAG, "QuickShortcuts.refresh failed: ${it.message}") }
+        runCatching { QuickShortcuts.migrateIntents(this) }
+            .onFailure { android.util.Log.w(TAG, "QuickShortcuts.migrateIntents failed: ${it.message}") }
 
         // Статистика использования: журнал туннеля держит только окно хранения.
         UsageJournal.trimNow(this)
@@ -338,7 +340,7 @@ class BoxApplication : Application() {
         /**
          * §747 — загрузить ядро в процесс `:bg`, если ещё не загружено
          * (`Libbox.setup` — один раз на процесс): локаль, лог, порог памяти,
-         * crash-файл, `CrashRecovery`, ручки quic-go. Блокирует на время
+         * crash-файл, `CrashRecovery`, ручки quic-go, [SecurityFeatures]. Блокирует на время
          * загрузки библиотеки; звать вне главного потока. Отказ — исключение,
          * следующий вызов попробует снова.
          *
@@ -354,7 +356,7 @@ class BoxApplication : Application() {
                 val app = instance
                 check(ProcessRole.role != ProcessRole.Role.Ui) { "the core is never loaded in :ui" }
                 app.initializeLibboxForCore(app)
-                libboxLoaded = true
+                SecurityFeatures.onCoreLoaded(app) { libboxLoaded = true }
             }
         }
 

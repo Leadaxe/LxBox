@@ -192,10 +192,11 @@ vless://UUID@host:port?query_params#label
 | Path | `path` | WebSocket/HTTP/HTTPUpgrade path |
 | Host | `host` | WebSocket Host header / HTTP host |
 | Service name | `serviceName` or `service_name` | gRPC service name, passed to the core **verbatim** (§468, contract 1.1.3, core `v1.14.1-lx.8`+). A leading `/` makes the value a ready-made request path in Xray's absolute-path notation: the core escapes it segment by segment, reads the last segment as the *stream* name and drops a `\|…` tail, so `/a/b/Tun` reaches the wire as `/a/b/Tun` and `/a/Stream` as `/a/Stream`. Without a leading `/` it is a service name — one escaped segment plus the core's own `/Tun` (`a/b` → `/a%2Fb/Tun`). The §464 translation `/<service>/Tun` → `<service>` was removed with the lx.8 pin: it only ever fixed the single-segment form and would now strip a `/` the core expects. Note that the URI parser percent-decodes `serviceName`, so a `%2F` inside a segment becomes a separator after parsing — exactly as in Xray |
-| Header type | `headerType` | **Drops the node** with `transport_header_unsupported` when it names real obfuscation (§514, contract 1.1.52, D133-58). Until 1.1.52 the value became `transport.type: "http"`, which is a *wrong* mapping, not an approximate one: sing-box `http` is the HTTP/2 transport — a different protocol on the wire — while Xray's camouflage keeps the transport as TCP and only fakes the first packet. A server expecting camouflage received an h2 handshake and closed the connection: the node looked healthy and never worked. `none` and empty mean *no* camouflage and are silent |
+| Header type | `headerType` | `http` with `type` `tcp`, `raw` or absent is Xray's HTTP camouflage over TCP. **Without TLS** the node gets `transport: {type: http, method: GET, host, path}`: without TLS that transport of the core is HTTP/1.1 and looks the same on the wire (contract 1.1.289). A VLESS link without `security` counts as having no TLS here; a Trojan one does not. **With Vision** over TLS or REALITY the value does nothing and is ignored (1.1.286). **With TLS or REALITY and no Vision**, and for any other value, the node is dropped with `transport_header_unsupported`: with TLS the transport is HTTP/2, a different protocol. `none` and empty mean *no* camouflage. Share link: `headerType`, `host` and `path` are written back |
 | Packet encoding | `packetEncoding` (case-insensitive) | An allow-list of `xudp` / `packetaddr`. The xray-style `none`, and any garbage, is dropped silently — sing-box `NewOutbound` accepts only those two values, and anything else panics inside libbox. |
 | Encryption | `encryption` | The post-quantum layer (§335, core SPEC 032). Its **shape** is checked against the registry, and a value that fails **drops the node** (§477, contract 1.1.9) — see the note below. |
 | Insecure | `insecure`, `allowInsecure` | Skip certificate verification |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 
 ### sing-box Outbound Mapping
 
@@ -232,7 +233,7 @@ vless://UUID@host:port?query_params#label
 | Type | Query `type=` | sing-box transport |
 |------|---------------|-------------------|
 | TCP (raw) | `tcp`, `raw`, empty | No transport block |
-| TCP + HTTP headers | `tcp`/`raw` + `headerType=http` | **No node** — dropped with `transport_header_unsupported` (§514). The Xray JSON spellings `tcpSettings.header.type` and `rawSettings.header.type` behave identically; before 1.1.52 that form was lost in complete silence and the node was assembled as plain TCP |
+| TCP + HTTP headers | `tcp`/`raw`/empty + `headerType=http` | Without TLS: `{"type": "http", "method": "GET", "host": [...], "path": ...}`; all hosts, the first path, `/` when there is none. With TLS or REALITY: no node (`transport_header_unsupported`), except Vision — plain TCP. The same for VMess `net: tcp, type: http` and Xray JSON `tcpSettings.header` / `rawSettings.header` (its own `method` is kept) |
 | WebSocket | `ws` | `{"type": "ws", "path": ..., "headers": {"Host": ...}}` — a `?ed=N` in the path becomes `max_early_data` (§303, see the note below) |
 | gRPC | `grpc` | `{"type": "grpc", "service_name": ...}` |
 | HTTP/2 | `http` | `{"type": "http", "path": ..., "host": [...]}` |
@@ -376,6 +377,7 @@ Decoded as `method:uuid@host:port`. The method is normalized to a sing-box VMess
 | ALPN | `alpn` | Comma-separated ALPN |
 | Fingerprint | `fp` | UTLS fingerprint |
 | Insecure | `insecure` | `"1"` to skip cert verify |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 
 ### Security Normalization
 
@@ -449,6 +451,7 @@ trojan://password@host:port?query_params#label
 | Fingerprint | `fp` | UTLS fingerprint |
 | ALPN | `alpn` | Comma-separated ALPN |
 | Insecure | `insecure`, `allowInsecure` | Skip cert verify |
+| Fingerprint | `pcs` | SHA-256 of the server certificate, hex, several through a comma → `tls.certificate_sha256` |
 | Transport | `type` | `ws`, `grpc`, `http`, `httpupgrade`, `xhttp` (native since §097, see [XHTTP transport](#xhttp-transport)) |
 | Path | `path` | Transport path |
 | Host | `host` | Transport host |
@@ -588,6 +591,7 @@ Both `hysteria2://` and `hy2://` schemes are supported (the latter is normalized
 | Password | userinfo | Authentication password |
 | SNI | `sni` | TLS server name |
 | Insecure | `insecure`, `allowInsecure`, `skip-cert-verify` | Skip cert verify |
+| Fingerprint | `pinSHA256` | SHA-256 of the server certificate, hex → `tls.certificate_sha256`; a base64 value is the hash of the public key → `tls.certificate_public_key_sha256` |
 | Fingerprint | `fp` or `fingerprint` | UTLS fingerprint |
 | ALPN | `alpn` | Comma-separated ALPN |
 | Obfuscation | `obfs` | Obfuscation type (only `salamander` supported) |
@@ -641,8 +645,8 @@ as one: `short_id` and `key_share` inside it produce no codes of their own.
 The node's body is unchanged by this — the blocks never reached the config.
 
 Everything else in the TLS block is fine over QUIC and is kept:
-`server_name`, `alpn`, `insecure`, `certificate_public_key_sha256` (the
-`pinSHA256=` pin), certificates and TLS versions.
+`server_name`, `alpn`, `insecure`, `certificate_sha256` and
+`certificate_public_key_sha256` (the `pinSHA256=` pin), certificates and TLS versions.
 
 ### Notes
 
@@ -1573,11 +1577,11 @@ request address that is not https, a key core 1.14 did not know) is left out of 
 config with the warning `masque_core_unsupported`; the rest of the config works.
 
 The core brings these tunnels up at its start; a connection made before that,
-in the first second or so, is refused. Probes do not wait for the start:
-the app gives their temporary nodes `on_demand: true`, and the core then holds
-the first request until the tunnel is up. The tunnel config has no `on_demand`:
-with it the core closes a node, and its open connections, when another node is
-picked or the device pauses.
+in the first second or so, is refused. A check of one server (Test servers, a
+ping) is different: from core `v1.15.0-lx.1-rc.16` it waits for the tunnel
+within its time limit, and the wait is not part of the delay. The app never
+writes `on_demand`: with it the core closes a node, and its open connections,
+when another node is picked or the device pauses.
 
 **Fragmentation yields** (§574, contract 1.1.84). A node flag `tls.fragment`
 is removed when the build gives the node a `detour` (code
@@ -2041,6 +2045,22 @@ The parser tries multiple base64 variants in order:
 ### URI Length Limit
 
 URIs exceeding the maximum length (defined by `maxURILength`) are rejected with a `FormatException`.
+
+### Fingerprint of the server certificate
+
+`tls.certificate_sha256` (contract 1.1.292): SHA-256 of the whole certificate in base64, a list. It comes from
+`pinnedPeerCertSha256` of an Xray config, `pcs` of VLESS, VMess and Trojan links and `pinSHA256` of Hysteria 2
+links; there it is hex, colons are allowed. With a match the certificate is not checked against the trust store,
+so a server with its own certificate needs no `insecure`. A bad value is left out with `type_invalid`.
+
+- The core compares only the certificate of the server itself. Xray also takes the fingerprint of an authority
+  from the chain: such a server does not connect.
+- `server_name` goes exactly as the subscription gives it: a Hysteria 2 server refuses a name that is not in its
+  certificate (`CRYPTO_ERROR 0x150`), and the fingerprint does not help there.
+- It does not go together with `certificate` and `certificate_path`: the fingerprints are left out.
+- The older `pinnedPeerCertificateChainSha256` is the hash of the whole chain. It is not carried over, the server
+  gets the note `xray_cert_chain_pin_unsupported`.
+- A core older than 1.15 does not know the key; the build leaves it out of the config.
 
 ### TLS Insecure Flag
 

@@ -32,7 +32,7 @@ L×Box is a VPN client: it accepts other apps' traffic, wraps it in a tunnel and
 |-------|--------|------------|
 | **Traffic leak** | Traffic escapes the tunnel or the routing rules: the destination sees the user's IP, the rules do not apply | [§2](#2-traffic-leaks-out-of-the-tunnel) |
 | **Local surface** | Another app on the device uses the client's open local proxy or API | [§3](#3-local-attack-surface) |
-| **Tunnel ingress** | The server or a peer of a client tunnel (WireGuard, OpenVPN, OpenConnect) opens a connection inward: to the device, into the LAN, or out to the internet from the user's IP | [§4](#4-inbound-connections-from-client-tunnels) |
+| **Tunnel ingress** | The server or a peer of a client tunnel (WireGuard, OpenVPN, OpenConnect, MASQUE) opens a connection inward: to the device, into the LAN, or out to the internet from the user's IP | [§4](#4-inbound-connections-from-client-tunnels) |
 | **Secret theft** | Private keys, device tokens, subscription credentials leak out of the app or out of a backup | [§5](#5-secrets-on-the-device) |
 
 ---
@@ -177,12 +177,12 @@ Source — [`020 — Security & DPI Bypass`](spec/tasks/020F-security-and-dpi-by
 
 ## 4. Inbound connections from client tunnels
 
-Threat: a client endpoint (WireGuard/AWG, OpenVPN, OpenConnect) is a two-way channel. The server, or any peer on the far side, can open a connection inward on its own, and the gVisor stack accepts a connection to any address. Without a dedicated rule such a connection follows the general routing. With `final = direct` the peer reaches the device itself (`127.0.0.1`), the user's local network, and the internet from the user's IP.
+Threat: a client endpoint (WireGuard/AWG, OpenVPN, OpenConnect, MASQUE) is a two-way channel. The server, or any peer on the far side, can open a connection inward on its own, and the gVisor stack accepts a connection to any address. Without a dedicated rule such a connection follows the general routing. With `final = direct` the peer reaches the device itself (`127.0.0.1`), the user's local network, and the internet from the user's IP.
 
 The defence is the **Tunnel ingress** preset (`tunnel-ingress`, [Tunnel ingress preset](spec/tasks/656-contract-1130-tunnel-ingress.md)):
 
 - **On by default.** Existing installs get it once on update (late default). A preset the user deleted does not come back.
-- **Coverage.** Every node of type `wireguard`, `openvpn-client` or `openconnect`: own servers, folder members and subscription nodes. Rules match on the inbound: `inbound` = the endpoint tag.
+- **Coverage.** Every node of type `wireguard`, `openvpn-client`, `openconnect`, `masque` or `masque-client`: own servers, folder members and subscription nodes. Rules match on the inbound: `inbound` = the endpoint tag.
 - **Node switches.** The "Incoming connections from this tunnel" block on the node screen: access to this device (`allow_local`), to the local network (`allow_lan`), using this device as a gateway (`allow_gateway`). All off by default. A subscription node has no switches and is always closed.
 
 Preset rules, top to bottom:

@@ -15,7 +15,7 @@ User state lives in `lxbox_settings.json`; the catalog of presets, vars and sect
 ```
 lxbox_settings.json                          # SettingsStorage (Dart), the main state file
 │
-├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773), 3 = the IP version is not forced (strategies set by the old IPv6 switch read as «not set», the resolve strategy in the `traffic-processing` record).
+├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773), 3 = the IP version is not forced (strategies set by the old IPv6 switch read as «not set», the resolve strategy in the `traffic-processing` record), 4 = `handshake_detour_warmup: true` in a server's JSON means «always» (removed once from older documents, where it meant «in turn»).
 │                                                No key = the 2.23.2 form, migrated on the next _load()
 │
 ├─ vars                          object          template-vars override + app feature flags
@@ -31,6 +31,7 @@ lxbox_settings.json                          # SettingsStorage (Dart), the main 
 │       ├─ identity              object?       §289 — per-sub fetch identity
 │       ├─ update                object        {interval_hours}
 │       ├─ disabled              map?          §283/§400 — {node identity: unix seconds}
+│       ├─ network_nodes         map?          LxBox — Tailscale / OpenConnect nodes already decided on
 │       ├─ detour                NodeLink?     {folder_id?, tag} — the shared detour of the source
 │       ├─ detour_policy         object?       LxBox: the flags, only when not default
 │       ├─ import_rules[], import_rules_enabled, on_update_action     LxBox (§302, §323)
@@ -209,6 +210,8 @@ files/                                      # Context.filesDir = Dart getApplica
     └── <url.hashCode>.headers
 
 no_backup/                                  # Context.noBackupFilesDir — outside the Android system backup
+├── allow_tailscale_ssh                     # [device] empty file: the Tailscale SSH server is allowed (SecurityFeatures, VPN process);
+│                                           #   in no backup, snapshot or workspace
 ├── ai_chat/                                # [device] the AI chat and the L×Box chat; in no backup, snapshot or workspace
 │   ├── state.json, state.json.bak          #   device token, promo code, own model with its key, permissions
 │   ├── chats/<key>.json                    #   one conversation with the assistant, up to 50
@@ -294,7 +297,7 @@ Downloads/ (MediaStore, Android 10+)        # a backup or rules export saved to 
 
 ```jsonc
 {
-  "storage_version":    3,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
+  "storage_version":    4,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
   "vars":               { … },     // Map<String,String>
   "sources":            [ … ],     // §439 — subscription / server / folder records, then chain records
   "rules":              [ … ],     // §439 — route rule records: inline / srs / preset
@@ -408,10 +411,12 @@ start, a workspace load (`clearCache` → `_load`) and tests all pass through it
    `ipv4_only` with `ipv6_enabled` false or absent, become «not set» for
    `dns_strategy` and the root `resolve_strategy`; `ipv6_enabled` false is
    removed; a surviving root `resolve_strategy` moves into the `vars` of the
-   `traffic-processing` record); `storage_version: 3`. The step is decided by the
+   `traffic-processing` record); the warm-up step of form 4 (`warmup_true_to_auto.dart`:
+   `handshake_detour_warmup: true` leaves the JSON of every server and folder member,
+   `false` stays); `storage_version: 4`. The steps are decided by the
    document's version, so a form-2 document (also a Workspaces slot, the
    `storage` block of the internal backup, the body of Debug `POST
-   /backup/import`) gets only this step.
+   /backup/import`) gets only the steps after its form.
 3. A copy of the original bytes goes to `lxbox_settings.json.v0.bak` — only when there
    is no copy yet (tmp + rename; the first original is never overwritten).
 4. The new document is written by `_atomicSave` (§072); `.bak` then holds the old file.
@@ -678,6 +683,14 @@ the whole array (`reorderSources`).
                                               // is a legacy content hash written before §400: on
                                               // the source's first parse it migrates onto the
                                               // matching node's identity or is dropped.
+  "network_nodes": {                          // Nodes that join the provider's network
+    "Office": 1784368800                      // (off_in_subscription of the contract) and are
+  },                                          // already decided on. A new one gets here together
+                                              // with its `disabled` mark; the user turns it on by
+                                              // dropping the mark, and a refresh leaves it on.
+                                              // Key, value and GC as in `disabled`. No key and a
+                                              // `last_updated`: a record of an older version, the
+                                              // nodes it has count as decided. Not in a backup.
   "warnings": {                               // feature 478 — the core's verdict on a node, an
     "NL-42": [                                // overlay keyed exactly as `disabled` (the node's
       { "code": "core_rejected",              // identity) in local storage. Not written when empty.
@@ -1495,7 +1508,7 @@ The VPN's operating mode (how inbound traffic is treated): how the core captures
 - `proxy` yields only `mixed-in` (no `tun-in`); `vpn_proxy` yields `tun-in` plus `mixed-in`.
 - `mixed-in` = `{type:mixed, tag:mixed-in, listen, listen_port, users?}`.
 
-**Auth.** `users:[{username,password}]` is written only when `effectiveAuth && password != ""`. For any **non-loopback** listen address the auth is forced on (§120): a proxy reachable from the LAN without a password would be an open relay.
+**Auth.** `users:[{username,password}]` is written only when `effectiveAuth && password != ""`. For any **non-loopback** listen address the auth is forced on (§120): a proxy reachable from the LAN without a password would be an open relay. The password can still be cleared by hand: the proxy then works without one, and the mode screen shows an orange warning under the field.
 
 **Changing the mode changes the inbounds, so the VPN restarts fully** (inherited from the config-dirty machinery: the home banner's Apply, or a restart).
 

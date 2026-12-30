@@ -547,6 +547,14 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// WARP quick start — folder of the kept nodes (view: auto-select).
   static const kQuickStartFolderName = 'WARP';
 
+  /// Срок Test папки с серверами через шлюз NAT64. WireGuard повторяет
+  /// потерянное рукопожатие через 5 с, а обычный срок Test — те же 5 с: живой
+  /// сервер показывал err.
+  static const kQuickStartTestTimeoutMs = 12000;
+
+  /// Имя авто-узла этой папки: «WARP auto».
+  static const kQuickStartAutoSuffix = 'auto';
+
   /// WARP quick start — caches a fresh registration (P20) under the scene
   /// guard. Throws [StaleSceneOwnerError] when the controller is stale.
   Future<void> saveQuickStartWarpAccount(WarpAccount acc) =>
@@ -561,9 +569,9 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// folder [kQuickStartFolderName] with the auto-select view — ` 2`, ` 3`…
   /// when the name is taken by a folder, a group name or a node tag. Existing
   /// folders, the user's `WARP` included, are never touched.
-  Future<({String folderId, String folderName, List<String> tags})>
+  Future<({String folderId, String folderName, List<String?> tags})>
       addWarpQuickStartNodes(
-    List<({String baseTag, String Function(String tag) uriFor})> nodes, {
+    List<WarpQuickNode> nodes, {
     String? folderId,
   }) async {
     // Disabled folder members count too: enabling one later must not clash.
@@ -580,33 +588,57 @@ mixin _FolderOpsMixin on ChangeNotifier {
       }
     }
     taken.addAll((await _serverNames()).all);
-    final members = <FolderMember>[];
-    final tags = <String>[];
+    int? idx;
+    for (var i = 0; i < _entries.length; i++) {
+      final l = _entries[i].list;
+      if (l is FolderServers && folderId != null && l.id == folderId) idx = i;
+    }
+    final old = idx == null ? null : _entries[idx].list as FolderServers;
+    final id = old?.id ?? newUuidV4();
+
+    final tags = <String?>[];
+    final finalTag = <String, String>{};
     for (final n in nodes) {
       var tag = n.baseTag;
       for (var i = 2; taken.contains(tag); i++) {
         tag = '${n.baseTag} $i';
       }
       taken.add(tag);
-      final uri = n.uriFor(tag);
-      final m = FolderMember(raw: uri, nameHint: tag);
-      if (m.node == null) throw StateError('node for "$tag" did not parse');
-      members.add(m);
       tags.add(tag);
+      finalTag[n.baseTag] = tag;
+    }
+    // A server without the one it goes through would exit with its own country:
+    // it is not added at all.
+    NodeLink? linkTo(String? to) {
+      if (to == null) return NodeLink.none;
+      final tag = finalTag[to] ??
+          (old?.members.any((m) => m.node?.tag == to) == true ? to : null);
+      return tag == null ? null : NodeLink(folderId: id, tag: tag);
     }
 
-    int? idx;
-    for (var i = 0; i < _entries.length; i++) {
-      final l = _entries[i].list;
-      if (l is FolderServers && folderId != null && l.id == folderId) idx = i;
+    final members = <FolderMember>[];
+    final manual = <NodeLink>{};
+    for (final (i, n) in nodes.indexed) {
+      final tag = tags[i]!;
+      final detour = linkTo(n.detour), handshake = linkTo(n.handshake);
+      if (detour == null || handshake == null) {
+        tags[i] = null;
+        continue;
+      }
+      final m = FolderMember(
+        raw: n.uriFor(tag),
+        nameHint: tag,
+        detour: detour,
+        handshakeDetour: handshake,
+      );
+      if (m.node == null) throw StateError('node for "$tag" did not parse');
+      members.add(m);
+      if (!n.inAuto) manual.add(NodeLink(folderId: id, tag: tag));
     }
-    final FolderServers folder;
-    if (idx != null) {
-      final entry = _entries[idx];
-      final old = entry.list as FolderServers;
+
+    FolderServers folder;
+    if (old != null) {
       folder = old.copyWith(members: [...old.members, ...members]);
-      entry._replaceList(folder);
-      entry.nodeCount = folder.nodes.length;
     } else {
       final names = <String>{
         ...taken,
@@ -619,7 +651,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         name = '$kQuickStartFolderName $i';
       }
       folder = FolderServers(
-        id: newUuidV4(),
+        id: id,
         name: name,
         enabled: true,
         tagPrefix: '',
@@ -627,11 +659,75 @@ mixin _FolderOpsMixin on ChangeNotifier {
         members: members,
         replace: SourceReplace(mode: ReplaceMode.auto, tag: name),
       );
-      _entries.add(SubscriptionEntry(list: folder, nodeCount: members.length));
+    }
+    folder = _withQuickAuto(folder, members, manual, taken);
+    if (idx != null) {
+      final entry = _entries[idx];
+      entry._replaceList(folder);
+      entry.nodeCount = folder.nodes.length;
+    } else {
+      _entries.add(
+          SubscriptionEntry(list: folder, nodeCount: folder.nodes.length));
     }
     await _persist();
     notifyListeners();
     return (folderId: folder.id, folderName: folder.name, tags: tags);
+  }
+
+  /// Auto-select of a quick-start folder that leaves [manual] out. The "Auto"
+  /// view takes every server of the folder, so with such servers the folder
+  /// becomes a "Manual" group whose first (default) choice is an auto node with
+  /// the rest. A folder without them keeps the "Auto" view; an auto node that is
+  /// already there gets the [added] servers. The view the user has chosen is
+  /// not touched.
+  FolderServers _withQuickAuto(FolderServers folder, List<FolderMember> added,
+      Set<NodeLink> manual, Set<String> taken) {
+    final auto = '${folder.name} $kQuickStartAutoSuffix';
+    List<NodeLink> linksOf(Iterable<FolderMember> ms) => [
+          for (final m in ms)
+            if (m.node case final n? when !n.isGroup)
+              if (NodeLink(folderId: folder.id, tag: n.tag) case final l
+                  when !manual.contains(l))
+                l,
+        ];
+    final at = folder.members.indexWhere((m) =>
+        m.node is AutoSelectSpec &&
+        m.node!.tag == auto &&
+        (m.node! as AutoSelectSpec).membership is ExplicitMembers);
+    if (at >= 0) {
+      final group = folder.members[at].node! as AutoSelectSpec;
+      final has = (group.membership as ExplicitMembers).members;
+      final members = [...folder.members];
+      members[at] = FolderMember.auto(
+          group.copyWith(
+              membership: ExplicitMembers([...has, ...linksOf(added)])),
+          enabled: members[at].enabled,
+          warnings: members[at].warnings);
+      return folder.copyWith(members: members);
+    }
+    if (manual.isEmpty || folder.replace?.mode != ReplaceMode.auto) {
+      return folder;
+    }
+    var tag = auto;
+    for (var i = 2; taken.contains(tag); i++) {
+      tag = '$auto $i';
+    }
+    return folder.copyWith(
+      members: [
+        FolderMember.auto(AutoSelectSpec(
+          id: newUuidV4(),
+          tag: tag,
+          label: tag,
+          membership: ExplicitMembers(linksOf(folder.members)),
+        )),
+        ...folder.members,
+      ],
+      // The direct servers are detours of the gateway ones: without this the
+      // folder would hide them from the group.
+      detourPolicy: folder.detourPolicy.copyWith(registerDetourServers: true),
+      pingTimeoutMs: folder.pingTimeoutMs ?? kQuickStartTestTimeoutMs,
+      replace: SourceReplace(mode: ReplaceMode.manual, tag: folder.replace!.tag),
+    );
   }
 
   Future<WarpAccount?> _tryRegisterWarp(WarpClient warp, String now) async {
@@ -861,7 +957,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
     if (src is! SubscriptionServers || node.rawSource.trim().isEmpty) {
       return null;
     }
-    final stored = storedSourceOf(node.rawSource);
+    // Задача 824 — копия станет своим сервером.
+    final stored = withoutOwnOnlyFields(storedSourceOf(node.rawSource));
     final nodes = parseAll(decode(stored), own: true);
     if (nodes.isEmpty) return null;
     final server = UserServer(
@@ -1158,7 +1255,10 @@ mixin _FolderOpsMixin on ChangeNotifier {
       final added = _bindAutoMembers(
           result.nodes
               .map((n) => FolderMember(
-                  raw: memberRawFor(n),
+                  // Задача 824 — член станет своим сервером.
+                  raw: withoutOwnOnlyFields(memberRawFor(n)),
+                  // Как у узла подписки: включает человек.
+                  enabled: !arrivesOff(n),
                   nameHint: memberNameHintFor(n)))
               .toList(),
           result.nodes,
@@ -1711,14 +1811,15 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
   /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
-  Future<UiMsg?> setHandshakeWarmup(int index, int? memberIndex, bool on) =>
+  Future<UiMsg?> setHandshakeWarmup(
+          int index, int? memberIndex, HandshakeWarmup to) =>
       _editNodeText(index, memberIndex, (raw, node) {
-        if (handshakeWarmupOf(node) == on) return null;
+        if (handshakeWarmupOf(node) == to) return null;
         return withBodyFields(
             sourceKindOf(raw) == SourceKind.singboxOutbound
                 ? raw
                 : jsonEncode(node.emit(TemplateVars.empty).map),
-            {kHandshakeWarmupKey: on ? null : false});
+            {kHandshakeWarmupKey: to.body});
       });
 
   /// Имя SNI узла WARP по MASQUE; пустое снимает ключ. Возвращает null при
@@ -1729,6 +1830,16 @@ mixin _FolderOpsMixin on ChangeNotifier {
           memberIndex,
           (raw, node) =>
               masqueSniOf(node) == sni ? null : withMasqueSni(raw, node, sni));
+
+  /// Адрес и порт сервера WARP одной правкой. Возвращает null при успехе.
+  Future<UiMsg?> setWarpServer(
+          int index, int? memberIndex, String host, int port) =>
+      _editNodeText(
+          index,
+          memberIndex,
+          (raw, node) => warpServerOf(node) == (host: host, port: port)
+              ? null
+              : withWarpServer(raw, node, host, port));
 
   /// Правка текста узла: одиночный сервер или член папки [memberIndex].
   /// [edit] отдаёт новый текст; `null` — менять нечего.

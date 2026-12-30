@@ -362,24 +362,10 @@ Future<void> applyCustomDns(
 ///   сохраняется);
 /// - висячие ВСЕ → `null`: правило выпадает целиком, ссылку не снимаем с
 ///   сохранением правила по `server`.
-///
-/// Живой считается и локальный тег, однозначно принадлежащий одному
-/// префиксованному `<preset_id>:<tag>`: его позже перепишет
-/// [healPresetTagPrefix] (§103 C7).
 Map<String, dynamic>? cleanDanglingDnsRuleSet(
     Map<String, dynamic> rule, Set<String> live) {
-  bool isLive(String ref) {
-    if (live.contains(ref)) return true;
-    var matches = 0;
-    for (final t in live) {
-      final sep = t.indexOf(':');
-      if (sep > 0 && t.substring(sep + 1) == ref) matches++;
-    }
-    return matches == 1;
-  }
-
   // §104 (контракт 1.1.107) — то же в под-правилах логического правила.
-  return cleanRuleSetRefsDeep(rule, isLive);
+  return cleanRuleSetRefsDeep(rule, live.contains);
 }
 
 /// §061 + §033: разрешает текущий список DNS-правил из storage.

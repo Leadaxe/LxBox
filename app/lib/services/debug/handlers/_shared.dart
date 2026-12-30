@@ -21,7 +21,7 @@ import '../../builder/handshake_detour.dart'
 import '../../core_duration.dart';
 import '../../detour_loops.dart';
 import '../../node_link_address.dart' show nodeAddressIn;
-import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes;
+import '../../preset_nodes_view.dart' show kTunnelIngressNodeTypes, kTunnelRoutesNodeTypes;
 import '../../parser/body_decoder.dart';
 import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
@@ -476,13 +476,15 @@ Map<NodeRecordFlag, bool> fieldNodeFlags(
   for (final MapEntry(:key, value: flag) in kNodeFlagFields.entries) {
     final on = fieldBool(body, key);
     if (on == null) continue;
-    final fits = flag == NodeRecordFlag.skipTailscalePresets
-        ? type == 'tailscale'
-        : kTunnelIngressNodeTypes.contains(type);
-    if (on && !fits) {
+    final types = switch (flag) {
+      NodeRecordFlag.skipTailscalePresets => const {'tailscale'},
+      NodeRecordFlag.ownRoutes => kTunnelRoutesNodeTypes,
+      _ => kTunnelIngressNodeTypes,
+    };
+    if (on && !types.contains(type)) {
       throw BadRequest('Not saved: "$key" has no effect on '
           '"${node?.tag ?? ''}" ($type); it works for '
-          '${flag == NodeRecordFlag.skipTailscalePresets ? 'tailscale' : kTunnelIngressNodeTypes.join(', ')}');
+          '${types.join(', ')}');
     }
     out[flag] = on;
   }

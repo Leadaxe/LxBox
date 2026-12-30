@@ -72,7 +72,8 @@ void main() {
     for (final (m, p) in [
       ('DELETE', '/workspaces/Home'), ('DELETE', '/snapshots/x'),
       ('POST', '/logs/clear'), ('POST', '/taildrop/send'),
-      ('POST', '/taildrop/inbox/delete'), ('POST', '/usage/send'), //
+      ('POST', '/taildrop/inbox/delete'), ('POST', '/usage/send'),
+      ('PUT', '/settings/vpn/allow_tailscale_ssh'), //
     ]) {
       expect(aiUndoReturns(m, p), isFalse, reason: '$m $p');
     }

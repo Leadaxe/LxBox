@@ -82,7 +82,7 @@ void main() {
     ('пустое тело', <String, Object?>{}),
     ('пустой storage', <String, Object?>{'storage': <String, Object?>{}}),
     ('пустые оба', <String, Object?>{'storage': <String, Object?>{}, 'vpn_settings': <String, Object?>{}}),
-    ('одна версия', <String, Object?>{'storage': <String, Object?>{'storage_version': 3}}),
+    ('одна версия', <String, Object?>{'storage': <String, Object?>{'storage_version': 4}}),
     ('пустой storage при vpn_settings', <String, Object?>{'storage': <String, Object?>{}, 'vpn_settings': <String, Object?>{'auto_start': true}}),
     ('одна обёртка', <String, Object?>{'app': 'lxbox', 'kind': 'backup'}),
   ]) {

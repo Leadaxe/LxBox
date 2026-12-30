@@ -136,6 +136,7 @@ const Map<String, AiCallClass> kAiCallClasses = {
   'PUT /settings/core_logs_verbose': AiCallClass.change,
   'PUT /settings/app': AiCallClass.change,
   'PUT /settings/vpn/allow_bypass': AiCallClass.change,
+  'PUT /settings/vpn/allow_tailscale_ssh': AiCallClass.change,
   'PUT /settings/vpn/keep_on_exit': AiCallClass.change,
   'PUT /settings/vpn/background_mode': AiCallClass.change,
 };
@@ -148,6 +149,7 @@ const Set<String> _kBeyondUndo = {
   'POST /usage/send',
   'POST /taildrop/send',
   'POST /taildrop/inbox/delete',
+  'PUT /settings/vpn/allow_tailscale_ssh',
 };
 
 /// Вернёт ли снимок настроек то, что вызов удалит.

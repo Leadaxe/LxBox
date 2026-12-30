@@ -726,6 +726,13 @@ Sentinel `Dropped` (`if_engine.dart:21-24`) — «этого значения б
   `default_enabled`) — плоские. Mobile-представление `preset_id` + обёртка
   `ui{}` — текущий разрыв представления (N4); при чтении оба движка обязаны
   принимать обе формы до выравнивания.
+- `ui.default_regions` — необязательное, **читает только L×Box** (контракт
+  1.1.287): список кодов стран, две строчные буквы (`["ru"]`, `["cn"]`). При
+  первой расстановке правил пресет включён, если `default: true` **или**
+  регион приложения есть в списке. Поля нет, регион неизвестен или выбран
+  «без региона» — действует только `default`. Поле читается один раз: у
+  установленных приложений, при импорте бэкапа и при смене региона оно ничего
+  не включает и не выключает. Лаунчер блок `ui{}` не читает.
 - Переносимость: тело пресета живёт в шаблоне каждого приложения; бэкап несёт
   только ссылку `{kind: "preset", ref: "<id>", vars: {…}}` — поэтому общие id
   регистрируются в `contract/registry/presets.json`, а неизвестный id при
@@ -1016,7 +1023,7 @@ LxBox: `preset_id`, `ui{}`, `vars[].default_value`), D-046. Тело в форм
 {
   "id": "tunnel-ingress",
   "label": "Tunnel ingress",
-  "description": "Connections arriving from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect) are rejected unless the node's own switches allow them: access to this device, the local network, or using this device as a gateway. The settings below choose what happens to the rest and where allowed and gateway traffic goes.",
+  "description": "Connections arriving from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect, MASQUE) are rejected unless the node's own switches allow them: access to this device, the local network, or using this device as a gateway. The settings below choose what happens to the rest and where allowed and gateway traffic goes.",
   "default_enabled": true,
   "num": 940,
   "vars": [
@@ -1033,7 +1040,7 @@ LxBox: `preset_id`, `ui{}`, `vars[].default_value`), D-046. Тело в форм
       "tooltip": "Outbound for peers allowed to use this device as a gateway." }
   ],
   "for_each_node_do": {
-    "#filter": { "@node.body.type": { "#in": ["wireguard", "openvpn-client", "openconnect"] } },
+    "#filter": { "@node.body.type": { "#in": ["wireguard", "openvpn-client", "openconnect", "masque", "masque-client"] } },
     "#do": {
       "@all_nodes":           { "#append": "@node" },
       "@allow_local_nodes":   { "#if": ["@node.allow_local",   { "#append": "@node" }] },

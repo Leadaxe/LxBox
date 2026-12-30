@@ -186,6 +186,48 @@ void main() {
 
   // `gateway_out` по умолчанию — `route.final` (у лаунчера `proxy-out`, у
   // LxBox — главное Направление `vpn-1`).
+  test('туннель звеном цепочки узла подписки тоже закрыт от входящих',
+      () async {
+    await seedState();
+    await SettingsStorage.saveCustomRules([preset('tunnel-ingress')]);
+    const body = '{"outbounds":['
+        '{"type":"socks","tag":"front","server":"198.51.100.7",'
+        '"server_port":1080,"detour":"wg"}],"endpoints":['
+        '{"type":"wireguard","tag":"wg",'
+        '"private_key":"yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=",'
+        '"address":["10.9.0.2/32"],"peers":[{"address":"203.0.113.9",'
+        '"port":51820,'
+        '"public_key":"xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",'
+        '"allowed_ips":["0.0.0.0/0"]}]}]}';
+    final parsed = await parseFromSource(const InlineSource(body));
+    final result = await buildConfig(
+      lists: [
+        SubscriptionServers(
+          id: 's',
+          name: 's',
+          enabled: true,
+          tagPrefix: '',
+          detourPolicy: DetourPolicy.defaults,
+          url: 'https://example.com/s',
+          nodes: parsed.nodes,
+        ),
+      ],
+      template: template,
+      settings: BuildSettings(
+        enabledGroups: const {'vpn-1', kAutoOutboundTag},
+        customRules: await SettingsStorage.getCustomRules(),
+      ),
+    );
+    expect(parsed.nodes.single.chained, isNotNull);
+    final wg = [
+      for (final e in (result.config['endpoints'] as List? ?? const []))
+        if ((e as Map)['type'] == 'wireguard') e['tag'] as String,
+    ].single;
+    final closed = listOf(result.config, 'route').where(
+        (r) => r['action'] == 'reject' && '${r['inbound']}'.contains(wg));
+    expect(closed, isNotEmpty);
+  });
+
   test('allow_gateway: правило шлюза в route.final, DNS не режется', () async {
     await seedState();
     await SettingsStorage.seedLateDefaultPresets(template);

@@ -1,7 +1,14 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/screens/warp_wizard/warp_auto_tab.dart';
+import 'package:lxbox/services/l10n/locale_controller.dart';
+import 'package:lxbox/services/probe/probe_trace.dart';
 import 'package:lxbox/services/warp/masque_account.dart';
 import 'package:lxbox/services/warp/quick_start.dart';
 import 'package:lxbox/services/warp/scan/scan_pool.dart';
@@ -41,6 +48,11 @@ class _FailingHost implements WarpQuickStartHost {
   @override
   Future<QuickProbeReply> probe(List<NodeSpec> nodes) =>
       throw UnimplementedError();
+  @override
+  Future<ProbeTraceReply> trace(List<ProbeTraceNode> nodes, List<int> t) =>
+      throw UnimplementedError();
+  @override
+  bool hasFolder(String id) => true;
   @override
   Future<QuickAddResult> addNodes(List<QuickKeptNode> nodes,
           {String? folderId}) =>
@@ -128,4 +140,117 @@ void main() {
     expect(quick.state.steps[QuickStepId.registerOf(QuickTransport.awg)]!.error,
         isEmpty);
   });
+
+  for (final (lang, answered, none) in [
+    (
+      'en',
+      'AWG: #3 answered (396 ms), #1 silent, #2 failed',
+      'MASQUE: none of 15 answered'
+    ),
+    (
+      'ru',
+      'AWG: #3 ответил (396 мс), #1 — без ответа, #2 — с ошибкой',
+      'MASQUE: ни один из 15 не ответил'
+    ),
+    ('zh', 'AWG: #3 已响应（396 毫秒）, #1 无响应, #2 失败', 'MASQUE: 15 个均无响应'),
+  ]) {
+    testWidgets('the lines of the test are translated: $lang', (tester) async {
+      // Pictures: LXBOX_SHOTS=<folder> ROBOTO=<folder with the fonts>.
+      final shots = Platform.environment['LXBOX_SHOTS'];
+      await tester.runAsync(() async {
+        await LocaleController.I.bootstrap(lang);
+        if (shots == null) return;
+        for (final (family, file) in [
+          ('Roboto', 'Roboto-Regular.ttf'),
+          ('MaterialIcons', 'MaterialIcons-Regular.otf'),
+        ]) {
+          final b =
+              File('${Platform.environment['ROBOTO']}/$file').readAsBytesSync();
+          await (FontLoader(family)
+                ..addFont(Future.value(ByteData.sublistView(b))))
+              .load();
+        }
+      });
+      addTearDown(LocaleController.I.resetForTesting);
+      final quick = _ShownRun();
+      tester.view.physicalSize = const Size(1080, 1800);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
+      await tester.pumpWidget(RepaintBoundary(
+        key: boundary,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: WarpAutoTab(
+              quick: quick,
+              onStart: () {},
+              onRetry: (_) {},
+              onOk: () {},
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(find.text(answered), findsOneWidget);
+      expect(find.text(none), findsOneWidget);
+      // The log and the Debug API stay in English.
+      expect(quick.state.transports[QuickTransport.awg]!.summary,
+          'AWG: #3 answered (396 ms), #1 silent, #2 failed');
+
+      if (shots == null) return;
+      await tester.runAsync(() async {
+        final img = await (boundary.currentContext!.findRenderObject()!
+                as RenderRepaintBoundary)
+            .toImage(pixelRatio: 3);
+        final png = await img.toByteData(format: ui.ImageByteFormat.png);
+        File('$shots/auto-lines-$lang.png')
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    });
+  }
+}
+
+/// A finished run: AWG kept its third candidate, MASQUE found none.
+class _ShownRun extends WarpQuickStart {
+  _ShownRun() : super(_FailingHost());
+
+  static QuickCandidateSpec _spec(QuickTransport t, int i) =>
+      QuickCandidateSpec(
+          index: i, transport: t, host: '192.0.2.$i', port: 443, domain: 'd');
+
+  @override
+  QuickStartState get state => QuickStartState(
+        steps: {
+          for (final id in QuickStepId.values)
+            id: QuickStep(id, state: QuickStepState.done)
+        },
+        outcome: QuickOutcomeKind.partlyReady,
+        transports: {
+          QuickTransport.awg: QuickTransportState(
+            QuickTransport.awg,
+            registered: true,
+            keptIndex: 3,
+            keptTag: 'WARP WireGuard',
+            results: [
+              QuickCandidateResult(
+                  _spec(QuickTransport.awg, 1), QuickVerdict.silent),
+              QuickCandidateResult(
+                  _spec(QuickTransport.awg, 2), QuickVerdict.error),
+              QuickCandidateResult(
+                  _spec(QuickTransport.awg, 3), QuickVerdict.answered,
+                  delayMs: 396),
+            ],
+          ),
+          QuickTransport.masque: QuickTransportState(
+            QuickTransport.masque,
+            registered: true,
+            results: [
+              for (var i = 1; i <= 15; i++)
+                QuickCandidateResult(
+                    _spec(QuickTransport.masque, i), QuickVerdict.silent),
+            ],
+          ),
+        },
+      );
 }

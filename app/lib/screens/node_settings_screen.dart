@@ -32,6 +32,7 @@ import '../models/server_list.dart';
 import '../models/source_dialect.dart';
 import '../models/template_vars.dart';
 import '../models/tls_policy.dart';
+import '../widgets/banner_palette.dart' show warningSeverityStyle;
 import '../widgets/detour_path_line.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/emoji_picker_button.dart';
@@ -52,6 +53,10 @@ import '../widgets/openconnect_status_tab.dart';
 import '../services/tailscale_network.dart';
 import '../services/l10n/locale_controller.dart';
 import '../services/probe/probe_detour.dart';
+import '../services/warp/device_ipv6.dart';
+import '../services/warp/nat64_detour_hint.dart';
+import '../services/warp/warp_server.dart';
+import '../widgets/warp_server_fields.dart';
 import '../services/warp/masque_sni.dart';
 import '../services/warp/warp_profile.dart';
 import '../services/warp/warp_endpoint_picker.dart';
@@ -66,7 +71,9 @@ import 'lazy_persist_mixin.dart' show tellRecordGone;
 import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
 import 'node_settings/own_record.dart';
+import 'settings_screen.dart' show SettingsScreen;
 import 'subscription_detail_screen/widgets/node_notifications_view.dart';
+
 import 'subscriptions_screen/entry_warnings.dart';
 import 'target_delete_confirm.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
@@ -159,6 +166,12 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Помощник WARP MASQUE (`handshake_detour`) и доступен ли он сейчас.
   NodeLink _handshake = NodeLink.none;
   bool _handshakeMissing = false;
+
+  /// «Allow Tailscale SSH server» в VPN Settings → Mode; `true` до чтения.
+  bool _allowTailscaleSsh = true;
+
+  /// IPv6 в сети телефона, без VPN: подсказка у Detour для шлюза NAT64.
+  bool _networkIpv6 = true;
   // Узел = AmneziaWG (WireguardSpec с непустыми AWG-obfuscation полями). У WG и
   // AWG одинаковый protocol == 'wireguard'; различие — поле `awg`. Используется
   // только для подписи схемы «AmneziaWG (wireguard)».
@@ -200,6 +213,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §656 — блок `Incoming connections from this tunnel` виден (см.
   /// [tunnelIngressTogglesVisible]).
   bool _tunnelIngressVisible = false;
+  bool _ownRoutesVisible = false;
   // WireGuard с 0.0.0.0/0 или ::/0 в allowed_ips: нотис под `own_routes`.
   bool _announcesDefaultRoute = false;
 
@@ -581,6 +595,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       isMember: member != null,
       nodeBody: nodeBody,
     );
+    _ownRoutesVisible = kTunnelRoutesNodeTypes.contains(nodeBody['type']);
     _announcesDefaultRoute = wireguardAnnouncesDefaultRoute(nodeBody);
 
     // §578/§643/§656 — видимость `Skip Tailscale presets`: узел `tailscale`
@@ -603,6 +618,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
+    if (tailscaleSshServerOn(node)) {
+      _allowTailscaleSsh = await tailscaleSshAllowed();
+    }
     if (_picker == null &&
         (node is WireguardSpec || isWarpMasque(node))) {
       try {
@@ -610,6 +628,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       } catch (_) {
         _picker = null;
       }
+    }
+    if (isWarpNode(node) && _picker?.scan?.nat64.of(node.server) != null) {
+      _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
     }
     return true;
   }
@@ -707,9 +728,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     setState(() => _handshakeMissing = missing);
   }
 
-  Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
+  Future<void> _setHandshakeWarmup(HandshakeWarmup to) => _editNode(() => widget
       .subController
-      .setHandshakeWarmup(_record.index, _record.memberIndex, on));
+      .setHandshakeWarmup(_record.index, _record.memberIndex, to));
 
   /// Поле записи: пишется сразу, несохранённый текст узла не трогает.
   Future<void> _setWarpProfile(bool on) async {
@@ -745,6 +766,47 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     final list = _record.entry.list;
     return _member?.warpProfile ??
         (list is UserServer ? list.warpProfile : null);
+  }
+
+  /// Списки Server и Port; `null` — узел не WARP, либо в записи несколько
+  /// узлов: их правят вкладкой Source.
+  WarpServerLists? get _warpLists {
+    final node = _node;
+    if (node == null || _recordNodes.length != 1 || !isWarpNode(node)) {
+      return null;
+    }
+    return WarpServerLists(_picker?.scan,
+        masque: isWarpMasque(node), http2Only: warpHttp2Only(node));
+  }
+
+  Future<void> _setWarpServer(WarpServer s) => _editNode(() => widget
+      .subController
+      .setWarpServer(_record.index, _record.memberIndex, s.host, s.port));
+
+  Nat64Hint? _nat64Hint() {
+    final lists = _warpLists;
+    if (lists == null) return null;
+    final own = _record.entry.list;
+    final all = [for (final e in widget.subController.entries) e.list];
+    final detour = _detour.isEmpty && _underDetour
+        ? own.detourPolicy.overrideDetour
+        : _detour;
+    return nat64HintOf(
+      host: _node!.server,
+      pool: lists.nat64,
+      detour: detour,
+      detourName: detour.isEmpty ? '' : _detourDisplayPlain(detour),
+      networkIpv6: _networkIpv6,
+      lists: all,
+      bridge: _detourBlocked
+          ? null
+          : () => nat64BridgeFor(_node!, own, all, lists.nat64),
+    );
+  }
+
+  Future<void> _useBridge(Nat64Bridge b) async {
+    setState(() => _detour = b.link);
+    await _persistDetour(b.link);
   }
 
   Future<void> _pickSni(String current) async {
@@ -1457,11 +1519,23 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           // §130 — для AWG subtitle = «AmneziaWG (wireguard)» (см. _scheme в _load).
           subtitle: Text(_scheme, style: theme.textTheme.bodyMedium),
         ),
-        ListTile(
+        if (_warpLists case final lists?)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+            child: WarpServerFields(
+              server: warpServerOf(_node!),
+              lists: lists,
+              onChanged: (s) => unawaited(_setWarpServer(s)),
+            ),
+          )
+        else ListTile(
           leading: const Icon(Icons.dns, size: 20),
           title: Text(getLocalText.s("Server")),
           subtitle: Text(_serverInfo, style: theme.textTheme.bodyMedium),
         ),
+        if (_node case final node?
+            when !_allowTailscaleSsh && tailscaleSshServerOn(node))
+          _tailscaleSshNotice(theme),
         // §728 — http-прокси несёт только TCP (CONNECT): узел на UDP за ним
         // не соединится, а выбранный выходом сам он не передаст UDP приложений.
         if (_node is HttpSpec)
@@ -1540,6 +1614,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                   ),
                 ),
         ),
+        if (_nat64Hint() case final hint?)
+          Nat64DetourHint(hint: hint, onUse: (b) => unawaited(_useBridge(b))),
         // У узла, который перестал быть WARP, строка остаётся, пока помощник
         // выбран: иначе его не снять, а узел из-за него вне конфига.
         if (_node case final node?
@@ -1567,6 +1643,38 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ..._buildTunnelIngressBlock(theme),
       ],
     );
+  }
+
+  /// SSH-сервер в узле включён, а на устройстве не разрешён: ядро его не
+  /// запустит. Тап ведёт к переключателю.
+  Widget _tailscaleSshNotice(ThemeData theme) {
+    final (color, icon) =
+        warningSeverityStyle(context, WarningSeverity.warning);
+    return ListTile(
+      key: const ValueKey('tailscale-ssh-off'),
+      dense: true,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(
+        getLocalText.s("SSH server is off: allow it in VPN Settings → Mode"),
+        style: theme.textTheme.bodySmall?.copyWith(color: color),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => unawaited(_openVpnMode()),
+    );
+  }
+
+  Future<void> _openVpnMode() async {
+    final home = DebugRegistry.I.home;
+    if (home == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SettingsScreen(
+        subController: widget.subController,
+        homeController: home,
+        initialTab: 2,
+      ),
+    ));
+    final on = await tailscaleSshAllowed();
+    if (mounted) setState(() => _allowTailscaleSsh = on);
   }
 
   /// Обычный detour с помощником WARP несовместим: пока помощник выбран, а
@@ -1746,7 +1854,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           getLocalText.s(
               "Peers route any traffic through this device; it leaves through the outbound chosen in the Tunnel ingress preset.")),
       // Пресет `tunnel-routes`: в узел только его собственные сети.
-      flag(
+      if (_ownRoutesVisible)
+        flag(
           'node-own-routes',
           Icons.call_split_outlined,
           NodeRecordFlag.ownRoutes,

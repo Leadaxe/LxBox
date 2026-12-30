@@ -15,7 +15,9 @@ const String kStorageVersionKey = 'storage_version';
 /// 3 — версия IP не навязывается: стратегии, которые ставила галка IPv6,
 /// переведены в «не задано», стратегия общего `resolve` — в записи пресета
 /// traffic-processing (`storage_migration/ip_version_not_forced.dart`).
-const int kStorageVersion = 3;
+/// 4 — `handshake_detour_warmup: true` в тексте узла значит «при каждом
+/// открытии»; прежнее `true` снято (`storage_migration/warmup_true_to_auto.dart`).
+const int kStorageVersion = 4;
 
 /// §612 — маркер one-shot миграции режима автовыбора от `passive_check`
 /// (`least_test` → `failover`). Guard, как `directions_migrated`.
@@ -24,6 +26,10 @@ const String kUrltestModeMigratedKey = 'urltest_mode_migrated';
 /// §757 — маркер разовой перезаписи рукописных ссылок `rule_set` на прежние
 /// теги наборов собственных правил (контракт 1.1.182, TASKS_LXBOX §185).
 const String kRuleSetTagsMigratedKey = 'rule_set_tags_migrated';
+
+/// Маркер разовой замены коротких имён серверов и наборов пресета полными
+/// (`services/dns/preset_full_names.dart`).
+const String kPresetNamesFullKey = 'preset_names_full';
 
 /// Фича 033 (задача 782 W3) — маркер разового удаления узлов автовыбора
 /// папок в режиме «все узлы» (решение владельца 01.12.2026).

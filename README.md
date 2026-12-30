@@ -66,6 +66,12 @@ Desktop (Windows, macOS): [Sing-Box Launcher](https://github.com/Leadaxe/singbox
 - **Keep the battery.** The core suspends unreachable tunnels instead of retrying them
   in a loop, and subscription auto-update is gated against request spam.
 
+## Installation
+
+Get L×Box from [Google Play](https://play.google.com/store/apps/details?id=com.leadaxe.lxbox), [F-Droid](https://f-droid.org/en/packages/com.leadaxe.lxbox/) or take an APK from the [latest release](https://github.com/Leadaxe/LxBox/releases/latest): `arm64-v8a` fits most phones, `universal` fits any.
+
+To update, install the new APK over the old one, without removing the app: settings and subscriptions stay. APKs from GitHub, Google Play and F-Droid may be signed with different keys, so update from the same place.
+
 ## Frequently asked questions
 
 **Is L×Box free?** Yes — free and open source under GPL-3.0, with no ads, no trackers,
@@ -563,4 +569,4 @@ The script wraps `flutter build apk --release` with `--dart-define`s that embed 
 
 L×Box is licensed under the [GNU General Public License v3.0](LICENSE).
 
-Commercial licensing from Leadaxe may be available for **Leadaxe's own code in L×Box**. Note that L×Box links against [`libbox`](https://github.com/SagerNet/sing-box) (sing-box, GPLv3), so any compiled L×Box build remains under GPLv3 regardless — a Leadaxe-only commercial license cannot authorize embedding L×Box into a proprietary product. Scope and limits: [LICENSING.md](LICENSING.md). Inquiries: [ledaxe@gmail.com](mailto:ledaxe@gmail.com).
+Commercial licensing from Leadaxe may be available for **Leadaxe's own code in L×Box**. Note that L×Box links against [`libbox`](https://github.com/Leadaxe/sing-box-lx) (sing-box, GPLv3), so any compiled L×Box build remains under GPLv3 regardless — a Leadaxe-only commercial license cannot authorize embedding L×Box into a proprietary product. Scope and limits: [LICENSING.md](LICENSING.md). Inquiries: [ledaxe@gmail.com](mailto:ledaxe@gmail.com).

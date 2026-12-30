@@ -9,6 +9,7 @@ import '../transport/response.dart';
 import '_body.dart';
 import '_shared.dart';
 import 'warp_last_attempt.dart';
+import 'warp_servers.dart';
 
 /// `POST /warp` — регистрирует Cloudflare WARP узел тем же путём, что кнопка
 /// «Get WARP» в визарде (`SubscriptionController.addWarp`). Узел добавляется в
@@ -39,6 +40,8 @@ import 'warp_last_attempt.dart';
 Future<DebugResponse> warpHandler(DebugRequest req, DebugContext ctx) async {
   final diag = warpDiagHandler(req, ctx); // /warp/last-attempt
   if (diag != null) return diag;
+  final servers = warpServersHandler(req, ctx); // /warp/servers
+  if (servers != null) return servers;
   if (req.path != '/warp') throw NotFound('warp path: ${req.path}');
   if (req.method != 'POST') {
     throw BadRequest('method ${req.method} not allowed on /warp (use POST)');

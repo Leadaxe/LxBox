@@ -10,12 +10,14 @@ import '../app_log.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
 import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
 import '../builder/handshake_detour.dart';
+import '../builder/nat64_mtu.dart';
 import '../builder/node_successor.dart' show promoteNodes;
 import '../builder/line_tags_gate.dart' show removeUnreadableLines;
 import '../builder/omit_defaults.dart' show omitDefaults;
 import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
 import '../builder/registry_gate.dart';
 import '../builder/sniff_guard.dart' show probeSniffGuard;
+import '../own_only_fields.dart';
 import '../settings_storage.dart' show SettingsStorage;
 import 'probe_detour.dart';
 
@@ -62,7 +64,9 @@ class ProbeConfig {
 /// §606 — переменные шаблона для [buildProbeConfig]/[buildProbeBatches]:
 /// из них probe берёт anti-DPI-настройки туннеля. Сбой чтения хранилища
 /// пробу не валит: без переменных она идёт без фрагментации и mixed-case SNI.
+/// Заодно читается список шлюзов NAT64: от него зависит MTU узла WARP.
 Future<Map<String, String>> loadProbeVars() async {
+  await loadNat64Gateways();
   try {
     return await SettingsStorage.getAllVars();
   } catch (e) {
@@ -338,15 +342,27 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
     // цепочки): свежие map на каждый вызов, копия на каждый узел.
     final targetRaw = target?.getEntries(null,
         skipDetour: route!.targetSkipChain);
+    // Помощник WARP сам идёт через другой узел.
+    final viaRaw = target == null ? null : route!.targetVia?.getEntries(null);
+    if (viaRaw != null && viaRaw.main.tag == targetRaw!.main.tag) {
+      return kProbeNeedsVpn; // тёзки: ссылку внутри цели не развести
+    }
     final targetEntries = targetRaw == null
         ? const <SingboxEntry>[]
-        : <SingboxEntry>[...targetRaw.detours, targetRaw.main];
+        : <SingboxEntry>[
+            ...?viaRaw?.all,
+            ...targetRaw.detours,
+            targetRaw.main,
+          ];
+    if (viaRaw != null) targetRaw!.main.map['detour'] = viaRaw.main.tag;
     // Зеркалим ServerListBuild: детуры первыми (main ссылается на tag).
     final entries = <SingboxEntry>[
       ...targetEntries,
       ...raw.detours,
       raw.main,
     ];
+    // Задача 824 — проба поднимает узел так же, как боевой конфиг.
+    entries.forEach(stripOwnOnlyFields);
     // §546 — гард реестра, как у боевой сборки (`build_config.dart`): эмиттер
     // значений не судит, и без гарда probe был бы единственным путём в ядро
     // мимо реестра. Тело переписывается на месте. Снятая запись — узел не
@@ -377,6 +393,10 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
       return kProbeNeedsVpn; // реестр ключа не знает и снял его
     }
     if (gate.dropped.isNotEmpty) return 'invalid: ${_dropReason(gate)}';
+    for (final e in entries) {
+      fitNat64Mtu(e.map, nat64Gateways,
+          detour: identical(e, raw.main) && targetRaw != null && !helper);
+    }
     var naive = 0;
     var wireguard = 0;
     for (final e in entries) {
@@ -558,14 +578,9 @@ ProbeConfig _assemble(
   applyTlsFragment(config, vars, byTag: tlsByTag);
   healTlsFragmentPair(config, coreVersion: coreVersion);
   applyMixedCaseSni(config, vars, byTag: tlsByTag);
-  // Контракт 1.1.254 — форма узла под ядро, как у туннеля. `on_demand` — только
-  // пробе: без него замер задержки отвечает «endpoint is not ready yet», пока
-  // туннель поднимается (запросы с rc.10 ждут, замер — нет), и живой узел
-  // выглядел бы мёртвым.
-  final promoted = promoteNodes(config, coreVersion: coreVersion).moved.toSet();
-  for (final e in config['endpoints'] as List<dynamic>? ?? const []) {
-    if (e is Map && promoted.contains(e['tag'])) e['on_demand'] = true;
-  }
+  // Контракт 1.1.254 — форма узла под ядро, как у туннеля. Туннель узла ядро
+  // с rc.16 поднимает и ждёт само, до замера и в пределах его срока.
+  promoteNodes(config, coreVersion: coreVersion);
   omitDefaults(config, coreVersion: coreVersion);
   removeUnreadableLines(config, coreVersion: coreVersion);
   return ProbeConfig(
