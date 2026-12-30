@@ -68,7 +68,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(native, (_) async => null);
     await File('${tmp.path}/lxbox_settings.json').writeAsString(jsonEncode({
-      'storage_version': 3,
+      'storage_version': 4,
       'directions_migrated': true,
       'directions': [
         for (final d in const [

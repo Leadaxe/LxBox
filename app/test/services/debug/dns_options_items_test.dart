@@ -80,7 +80,7 @@ void main() {
     List<_Json> mixins = const [],
   }) async {
     await box.settingsFile.writeAsString(jsonEncode({
-      'storage_version': 3,
+      'storage_version': 4,
       'vars': {
         'dns_final': 'keep',
         'dns_default_domain_resolver': 'keep',

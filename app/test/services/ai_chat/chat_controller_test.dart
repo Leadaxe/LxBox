@@ -653,7 +653,7 @@ void main() {
           'fd00::2/128\n\n[Peer]\nPublicKey = bbbb\n'
           'Endpoint = wg.example.com:51820\n';
       await SettingsStorage.replaceRaw({
-        'storage_version': 3,
+        'storage_version': 4,
         'sources': [
           {
             'kind': 'server',
@@ -691,7 +691,7 @@ void main() {
       const link = 'vless://$uuid@node.example.com:443?security=tls'
           '&sni=node.example.com#N';
       await SettingsStorage.replaceRaw({
-        'storage_version': 3,
+        'storage_version': 4,
         'sources': [
           {
             'kind': 'server',

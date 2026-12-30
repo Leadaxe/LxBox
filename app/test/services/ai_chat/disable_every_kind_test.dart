@@ -25,7 +25,7 @@ void main() {
 
   Future<void> seed() async {
     await box.settingsFile.writeAsString(jsonEncode({
-      'storage_version': 3,
+      'storage_version': 4,
       'vars': {
         'dns_final': 'keep', 'dns_default_domain_resolver': 'keep',
         // Без пересборки: она сама дописывает записи пресетов.

@@ -368,7 +368,7 @@ void main() {
       expect(parsed.containsKey('vpn_settings'), isFalse);
       final st = parsed['storage'] as Map<String, dynamic>;
       expect(st['rules'], isA<List>());
-      expect(st['storage_version'], 3);
+      expect(st['storage_version'], 4);
       expect(st['tun_apps'], isA<Map>());
       expect(st['vars']['debug_token'], 'secret-token-xyz');
     });
@@ -402,7 +402,7 @@ void main() {
           {'debug_enabled', 'debug_token', 'debug_port'});
       expect((parsed['storage'] as Map).containsKey('rules'), isFalse);
       expect((parsed['storage'] as Map).containsKey('sources'), isFalse);
-      expect((parsed['storage'] as Map)['storage_version'], 3,
+      expect((parsed['storage'] as Map)['storage_version'], 4,
           reason: 'признак формы едет при любом наборе категорий');
     });
 
@@ -601,7 +601,7 @@ void main() {
     expect(restored['route_final'], original['route_final']);
     expect(restored['enabled_groups'], original['enabled_groups']);
     expect(restored['dns'], original['dns']);
-    expect(restored['storage_version'], 3);
+    expect(restored['storage_version'], 4);
     expect((restored['vars'] as Map)['log_level'], 'info');
     expect((restored['vars'] as Map)['debug_token'], 'secret-token-xyz');
     expect((restored['vars'] as Map)['wifi_history'],
