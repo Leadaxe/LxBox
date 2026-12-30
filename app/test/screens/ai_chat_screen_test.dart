@@ -15,6 +15,7 @@ import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/tunnel_status.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_own_model_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_screen.dart';
+import 'package:lxbox/screens/ai_chat/ai_chat_settings_screen.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_icons.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_text.dart';
 import 'package:lxbox/screens/ai_chat/ai_chat_transcript.dart';
@@ -215,6 +216,46 @@ void main() {
     }
     return got;
   }
+
+  testWidgets('узкий экран и крупный шрифт: карточка входа и права без обрезки',
+      (tester) async {
+    await start(tester, permissions: const AiPermissions());
+    tester.view.physicalSize = const Size(880, 1800);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    replies = [
+      {
+        'items': [
+          {
+            'type': 'run',
+            'id': 'b1',
+            'calls': [
+              {
+                'label': 'Add the server Home',
+                'method': 'POST',
+                'api': '/subs',
+                'body': {
+                  'input': '{"type":"tailscale","tag":"Home",'
+                      '"ssh_server":{"enabled":true}}',
+                },
+              },
+            ],
+          },
+        ],
+        'done': false,
+      },
+    ];
+    await act(tester, () => chat.send('add my server'));
+    await quiet(tester);
+    await sees(tester,
+        find.text('adds remote access to this phone or a program to run'),
+        findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(MaterialApp(home: AiChatSettingsScreen(chat: chat)));
+    await tester.pumpAndSettle();
+    await sees(tester, find.text('Bypass permissions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('код: ошибка под полем, успех — приветствие и 0 %',
       (tester) async {
