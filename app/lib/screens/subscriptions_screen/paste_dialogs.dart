@@ -5,6 +5,7 @@ import '../subscription_detail_screen/widgets/node_warnings_sheet.dart'
     show showNodeWarningsSheet;
 import '../../services/l10n/count_label.dart';
 import '../../services/l10n/locale_controller.dart';
+import '../../widgets/own_access_dialog.dart';
 
 /// Dialog «Unknown format» — показывает обрезанный текст clipboard'а.
 /// Поведение 1:1 с прежней inline-версией в `_pasteFromClipboard`.
@@ -47,14 +48,16 @@ void showUnknownFormatDialog(BuildContext context, String text,
 /// Confirm-dialog «Add from clipboard» — детект + предпросмотр. Возвращает
 /// `true` если юзер нажал «Add» (поведение 1:1 с прежней inline-версией).
 /// [title] — заголовок для ссылки `lxbox://`; её содержимое бывает длинным, и
-/// окно прокручивается.
+/// окно прокручивается. [input] — сам текст: настройки сервера, которые
+/// открывают устройство, называются в этом же окне.
 Future<bool?> showConfirmAddDialog(
     BuildContext context, ClipboardAnalysis analysis,
-    {String? title}) {
+    {String? title, String input = ''}) {
+  final access = ownAccessText(input);
   return showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      scrollable: title != null,
+      scrollable: title != null || access.isNotEmpty,
       title: Text(title ?? getLocalText.s("Add from clipboard")),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -111,6 +114,14 @@ Future<bool?> showConfirmAddDialog(
                   const Icon(Icons.chevron_right, size: 18),
                 ],
               ),
+            ),
+          ],
+          if (access.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              access,
+              key: const ValueKey('paste-own-access'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
           ],
         ],

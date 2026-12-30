@@ -994,7 +994,7 @@
     {
       "preset_id": "tunnel-ingress",
       "for_each_node_do": {
-        "#filter": {"@node.body.type": {"#in": ["wireguard", "openvpn-client", "openconnect"]}},
+        "#filter": {"@node.body.type": {"#in": ["wireguard", "openvpn-client", "openconnect", "masque", "masque-client"]}},
         "#do": {
           "@all_nodes": {"#append": "@node"},
           "@allow_local_nodes": {"#if": ["@node.allow_local", {"#append": "@node"}]},
@@ -1003,7 +1003,7 @@
           "@closed_nodes": {"#if": [{"#not": "@node.allow_gateway"}, {"#append": "@node"}]}
         }
       },
-      "ui": {"label": "Tunnel ingress", "description": "Connections arriving from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect) are rejected unless the node's own switches allow them: access to this device, the local network, or using this device as a gateway. The settings below choose what happens to the rest and where allowed and gateway traffic goes.", "default": true, "num": 940, "isSortable": true},
+      "ui": {"label": "Tunnel ingress", "description": "Connections arriving from a client tunnel (WireGuard, AWG, OpenVPN, OpenConnect, MASQUE) are rejected unless the node's own switches allow them: access to this device, the local network, or using this device as a gateway. The settings below choose what happens to the rest and where allowed and gateway traffic goes.", "default": true, "num": 940, "isSortable": true},
       "vars": [
         {"name": "all_nodes", "type": "text_list", "wizard_ui": "internal"},
         {"name": "allow_local_nodes", "type": "text_list", "wizard_ui": "internal"},

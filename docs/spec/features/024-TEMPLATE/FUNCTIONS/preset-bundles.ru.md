@@ -43,7 +43,7 @@ DNS-серверы и DNS-правила.
 |---|---|---|---|---|
 | Traffic Processing | вкл, закреплён | 0 | `sniff`, `hijack-dns` для `protocol: dns` или `port: 53`, `resolve` | Packet sniffing, Sniff timeout, Fast fail for unsupported traffic, Hijack DNS, Resolve destination IP¹, Resolve strategy¹, Allow moving this rule |
 | Block HTTPS/SVCB records | выкл | 10 | только DNS: на HTTPS/SVCB-запросы любого домена — пустой ответ, приложения не используют ECH, правила по домену видят имя сайта (§755) | — |
-| Tunnel ingress | вкл | 940 | соединения из клиентского туннеля (WireGuard, AWG, OpenVPN, OpenConnect): разрешённое переключателями `allow_*` узла идёт в свой outbound, остальное — reject; DNS закрытых пиров — reject | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
+| Tunnel ingress | вкл | 940 | соединения из клиентского туннеля (WireGuard, AWG, OpenVPN, OpenConnect, MASQUE): разрешённое переключателями `allow_*` узла идёт в свой outbound, остальное — reject; DNS закрытых пиров — reject | Incoming from tunnels (`reject`), Device and local network go to (`direct-out`), Gateway traffic goes to (`vpn-1`) |
 | Tailscale networks | вкл | 945 | на каждый узел Tailscale: `preferred_by` → узел, резолв его DNS | DNS |
 | Private IPs | выкл | 950 | `ip_is_private` | Outbound (`direct-out`) |
 | Block Ads | выкл | 960 | внешний `ads-all` → reject | — |

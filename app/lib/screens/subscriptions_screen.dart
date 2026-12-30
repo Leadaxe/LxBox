@@ -39,6 +39,7 @@ import 'link_group/link_group_edit_flow.dart';
 import 'link_group/new_link_group_dialog.dart';
 import 'subscriptions_screen/widgets/add_icon_button.dart';
 import '../widgets/new_entry_highlight.dart';
+import '../widgets/own_access_dialog.dart';
 import 'subscriptions_screen/widgets/parse_input_error_banner.dart';
 import 'subscriptions_screen/widgets/chains_section.dart';
 import 'subscriptions_screen/widgets/link_group_tile.dart';
@@ -739,6 +740,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       }
       return;
     }
+    if (!await confirmOwnAccess(context, text) || !mounted) return;
     final baseline = _entryIds(widget.subController);
     await widget.subController.addFromInput(text);
     if (widget.subController.lastError == null) {
@@ -818,7 +820,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       showUnknownFormatDialog(context, input, title: title);
       return false;
     }
-    final confirmed = await showConfirmAddDialog(context, analysis, title: title);
+    final confirmed = await showConfirmAddDialog(context, analysis,
+        title: title, input: input);
     if (confirmed != true || !mounted) return false;
     final baseline = _entryIds(widget.subController);
     await widget.subController
@@ -879,7 +882,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       return;
     }
 
-    final confirmed = await showConfirmAddDialog(context, analysis);
+    final confirmed = await showConfirmAddDialog(context, analysis, input: text);
 
     if (confirmed != true || !mounted) return;
     final baseline = _entryIds(widget.subController);
@@ -933,7 +936,7 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       return;
     }
 
-    final confirmed = await showConfirmAddDialog(context, analysis);
+    final confirmed = await showConfirmAddDialog(context, analysis, input: text);
     if (confirmed != true || !mounted) return;
 
     final baseline = _entryIds(widget.subController);
@@ -1012,7 +1015,8 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
       final asFileSub =
           await widget.subController.addFileSubscription(text, file.name);
       if (!asFileSub) {
-        if (!mounted) return;
+        // У файловой подписки таких настроек нет: сборка их снимает.
+        if (!mounted || !await confirmOwnAccess(context, text)) return;
         // §243 — имя файла уходит nameHint'ом: для WG/AWG `.conf` оно
         // становится tag'ом узла (фрагмент синтетического URI). Прежний
         // §234-renameAt в entry.name убран — displayName одиночного сервера
@@ -1047,6 +1051,10 @@ class _SubscriptionsScreenState extends State<SubscriptionsScreen> {
     final name = await showFolderNameDialog(context,
         title: getLocalText.plural("Import %d files into folder", files.length));
     if (name == null || !mounted) return;
+    if (!await confirmOwnAccess(context, [for (final f in files) f.text]) ||
+        !mounted) {
+      return;
+    }
     final baseline = _entryIds(widget.subController);
     await widget.subController.addFolder(name);
     final folderIndex = widget.subController.entries.length - 1;

@@ -200,6 +200,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// §656 — блок `Incoming connections from this tunnel` виден (см.
   /// [tunnelIngressTogglesVisible]).
   bool _tunnelIngressVisible = false;
+  bool _ownRoutesVisible = false;
   // WireGuard с 0.0.0.0/0 или ::/0 в allowed_ips: нотис под `own_routes`.
   bool _announcesDefaultRoute = false;
 
@@ -581,6 +582,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       isMember: member != null,
       nodeBody: nodeBody,
     );
+    _ownRoutesVisible = kTunnelRoutesNodeTypes.contains(nodeBody['type']);
     _announcesDefaultRoute = wireguardAnnouncesDefaultRoute(nodeBody);
 
     // §578/§643/§656 — видимость `Skip Tailscale presets`: узел `tailscale`
@@ -1746,7 +1748,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           getLocalText.s(
               "Peers route any traffic through this device; it leaves through the outbound chosen in the Tunnel ingress preset.")),
       // Пресет `tunnel-routes`: в узел только его собственные сети.
-      flag(
+      if (_ownRoutesVisible)
+        flag(
           'node-own-routes',
           Icons.call_split_outlined,
           NodeRecordFlag.ownRoutes,

@@ -2152,7 +2152,7 @@ curl -s -H "$HDR" "$BASE/backup/export?include=storage&from=v0_bak" > /tmp/lxbox
 | `POST /nodes/test[?direction=&source=&protocol=&name=&fastest=&wait=]` | замерить серверы работающего VPN, дождаться конца и получить таблицу: `{ok, complete, summary{total, answered, no_answer, not_measured}, delays_ms{тег: мс}, no_answer[], not_measured[]}`, быстрые сверху. Подробно — ниже |
 | `GET /build` | что последняя сборка не взяла в конфиг и почему: узлы, источники, цепочки, правила и DNS-серверы без цели, Направления без узлов, шаблон. `built: false` — сборки с запуска не было |
 | `GET /catalog/vars`, `/catalog/presets`, `/catalog/dns_servers` `[?q=]` | что бывает в настройках: имена, допустимые значения, умолчания. Значения секретов — с `reveal=true` |
-| `GET\|POST /subs/{id}/nodes` | узлы подписки `{node, protocol, enabled}`; `POST {"enabled", "nodes"?}` переключает названные или все. Незнакомое имя — 404, ничего не меняется |
+| `GET\|POST /subs/{id}/nodes` | узлы подписки `{node, protocol, enabled, off_reason?}`; `POST {"enabled", "nodes"?}` переключает названные или все. `off_reason` — у выключенного: `off_by_default` (Tailscale, OpenConnect или сервер за таким звеном: подписка приносит их выключенными), `core_rejected`, `switched_off` (человек или правило импорта). Незнакомое имя — 404, ничего не меняется |
 
 **`POST /nodes/test`.** Без отбора — все серверы работающего конфига, не только выбранного
 Направления. `direction` (тег или имя), `source` (подписка или папка, id или имя) и `name` (маска,

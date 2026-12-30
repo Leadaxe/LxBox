@@ -158,8 +158,16 @@ bool skipTailscalePresetsToggleVisible({
 /// §656 (контракт 1.1.126/1.1.129) — типы клиентских endpoint'ов, у которых
 /// форма узла показывает блок `Incoming connections from this tunnel`
 /// (`allow_local` / `allow_lan` / `allow_gateway`). У AWG `type` тот же
-/// `wireguard`; `tailscale` выведен (1.1.129).
+/// `wireguard`; `tailscale` выведен (1.1.129); MASQUE обеих форм — 1.1.297.
 const Set<String> kTunnelIngressNodeTypes = {
+  ...kTunnelRoutesNodeTypes,
+  'masque',
+  'masque-client',
+};
+
+/// Типы, у которых действует `own_routes` (пресет `tunnel-routes`): своих
+/// сетей MASQUE не объявляет.
+const Set<String> kTunnelRoutesNodeTypes = {
   'wireguard',
   'openvpn-client',
   'openconnect',

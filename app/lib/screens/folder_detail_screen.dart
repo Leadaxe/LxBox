@@ -53,6 +53,7 @@ import '../widgets/ui_helpers.dart';
 import '../widgets/app_bottom_sheet.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
 import '../widgets/name_taken_dialog.dart';
+import '../widgets/own_access_dialog.dart';
 import '../services/link_groups/link_group_refs.dart';
 import 'folder_detail/find_replace_tab.dart';
 
@@ -915,6 +916,7 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
       await _showError(getLocalText.s("Clipboard is empty"));
       return;
     }
+    if (!await confirmOwnAccess(context, text) || !mounted) return;
     final idx = _index;
     if (idx < 0) return;
     final err = await widget.controller.addMembersToFolder(idx, text);
@@ -944,6 +946,11 @@ class _FolderDetailScreenState extends State<FolderDetailScreen>
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(zip)));
         }
+        return;
+      }
+      if (!mounted ||
+          !await confirmOwnAccess(
+              context, [for (final f in outcome.files) f.text])) {
         return;
       }
       var added = 0;

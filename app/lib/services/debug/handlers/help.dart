@@ -1092,8 +1092,11 @@ GET  /build                                    What the last config build left o
 GET  /catalog/vars[?q=][&reveal=true]                        Variables of VPN Settings: name, type, default, value, options, title, tooltip
 GET  /catalog/presets[?q=]                     Rule presets: preset_id, title, description, default_enabled (on a new install in the current region), default_regions, locked, vars
 GET  /catalog/dns_servers[?q=]                 Ready-made DNS servers: tag, description, default_enabled, vars
-GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled}. POST {"enabled": bool,
-                                                 "nodes"?: [names]} — without nodes all of them
+GET|POST /subs/{id}/nodes[?rebuild=true]       Nodes of a subscription {node, protocol, enabled, off_reason?}. POST {"enabled": bool,
+                                                 "nodes"?: [names]} — without nodes all of them. off_reason of a
+                                                 node that is off: off_by_default (Tailscale, OpenConnect or a
+                                                 server behind one: a subscription brings them off), core_rejected,
+                                                 switched_off (by the user or an import rule)
 POST /action/clear-dns-cache                   Drop cached DNS answers of the running core; connections stay. 409 VPN off
 
 === Diagnostics ===
@@ -1527,7 +1530,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'GET', 'path': '/catalog/vars', 'params': {'q': 'substring', 'reveal': 'true|false (values of secrets)'}, 'description': 'Variables of VPN Settings: name, type, default, value, options, title, tooltip; write with PUT /settings/vars/{key}'},
     {'method': 'GET', 'path': '/catalog/presets', 'params': {'q': 'substring'}, 'description': 'Rule presets: preset_id, title, description, default_enabled (on a new install in the current region), default_regions, locked, vars'},
     {'method': 'GET', 'path': '/catalog/dns_servers', 'params': {'q': 'substring'}, 'description': 'Ready-made DNS servers: tag, description, default_enabled, vars'},
-    {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled}'},
+    {'method': 'GET', 'path': '/subs/{id}/nodes', 'description': 'Nodes of a subscription: {node, protocol, enabled, off_reason?}; off_reason: off_by_default | core_rejected | switched_off'},
     {'method': 'POST', 'path': '/subs/{id}/nodes', 'params': {'rebuild': 'true|false'}, 'body': '{enabled: bool, nodes?: [names as in GET]}', 'description': 'Turn nodes of a subscription on or off; without nodes all of them'},
     {'method': 'POST', 'path': '/action/clear-dns-cache', 'description': 'Drop cached DNS answers of the running core; connections stay. 409 VPN off'},
     // Diagnostics

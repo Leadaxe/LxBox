@@ -67,6 +67,14 @@ Map<String, dynamic> _subscriptionToRecord(SubscriptionServers s) => {
           for (final e in s.disabledHashes.entries)
             e.key: e.value.millisecondsSinceEpoch ~/ 1000,
         },
+      // Пишется и пустым: ключа нет — запись прежней версии ([networkNodes]).
+      // Ни разу не скачанной подписке он не нужен.
+      if (s.networkNodes case final known?
+          when known.isNotEmpty || s.lastUpdated != null)
+        'network_nodes': {
+          for (final e in known.entries)
+            e.key: e.value.millisecondsSinceEpoch ~/ 1000,
+        },
       // Фича 478 / PARSING_PRINCIPLES §9.4 — вердикт ядра оверлеем тем же ключом, что и
       // `disabled`: рядом с отметкой выключения, симметрично в бэкапе (§221).
       if (s.nodeWarnings.isNotEmpty)
@@ -302,7 +310,8 @@ String? _recordTag(Map<String, dynamic> j) {
 /// `test/services/debug/record_fields_api_test.dart`.
 const Set<String> kRecordSubscriptionKeys = {
   'kind', 'id', 'name', 'enabled', 'url', 'tag_policy', 'identity', 'update',
-  'disabled', 'warnings', 'detour', 'detour_policy', 'import_rules',
+  'disabled', 'network_nodes', 'warnings', 'detour', 'detour_policy',
+  'import_rules',
   'import_rules_enabled', 'on_update_action', 'meta', 'last_updated',
   'last_update_attempt', 'last_update_status', 'last_node_count',
   'total_node_count', 'consecutive_fails', 'replace', 'group_defaults', 'tls',
@@ -415,6 +424,9 @@ SubscriptionServers _subscriptionFromRecord(
     totalNodeCount: _int(j['total_node_count'], 0),
     consecutiveFails: _int(j['consecutive_fails'], 0),
     disabledHashes: _disabledFromRecord(j['disabled']),
+    networkNodes: j['network_nodes'] is Map || j['last_updated'] == null
+        ? _disabledFromRecord(j['network_nodes'])
+        : null,
     nodeWarnings: storedWarningsMapFromJson(j['warnings']),
     identity: _identityFromRecord(j['identity'], unknown),
     importRules: _importRulesFromRecord(j['import_rules'], where, notes),

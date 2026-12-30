@@ -9,9 +9,11 @@ import 'package:http/testing.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
 import 'package:lxbox/models/node_spec.dart';
+import 'package:lxbox/models/node_warning.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/singbox_entry.dart';
 import 'package:lxbox/services/background_update/start_repair.dart';
+import 'package:lxbox/services/contract/registry.dart';
 import 'package:lxbox/services/lx_backup.dart';
 import 'package:lxbox/services/own_only_fields.dart';
 import 'package:lxbox/services/probe/probe_config.dart';
@@ -127,6 +129,9 @@ void main() {
         tagPrefix: '',
         detourPolicy: DetourPolicy.defaults,
         url: url,
+        // Запись прежней версии: её узлы Tailscale и OpenConnect включены.
+        lastUpdated: DateTime.now(),
+        networkNodes: null,
       );
 
   /// Подписка, как она лежит после прошлого обновления: запись и тело.
@@ -165,6 +170,7 @@ void main() {
     c.httpClientForTesting =
         MockClient((_) async => http.Response(document, 200));
     await c.refreshEntry(c.entries.single);
+    await c.setAllSubscriptionNodes(0, enabled: true);
     expectClean(await c.generateConfig());
   });
 
@@ -198,6 +204,10 @@ void main() {
     c.httpClientForTesting =
         MockClient((_) async => http.Response(document, 200));
     expect(await c.addUrlSnapshotToFolder(0, url), isNull);
+    final folder = c.entries.single.list as FolderServers;
+    expect([for (final m in folder.members) m.enabled], everyElement(isFalse));
+    await c.setMembersEnabled(
+        0, {for (var i = 0; i < folder.members.length; i++) i}, true);
     expectClean(await c.generateConfig());
   });
 
@@ -334,6 +344,37 @@ void main() {
     final text = config(sub.nodes.single);
     expect(text, contains('"openconnect"'));
     expect(text, isNot(contains('wrapper_path')));
+  });
+
+  test('corpus own_only', () {
+    final corpus = jsonDecode(
+            File('contract/corpus/own_only/own_only.json').readAsStringSync())
+        as Map<String, dynamic>;
+    for (final c in (corpus['cases'] as List).cast<Map<String, dynamic>>()) {
+      final name = c['name'] as String;
+      final sub = c['from_subscription'] as bool;
+      final body = (c['body'] as Map).cast<String, dynamic>();
+      final expected = c['expect'] as Map;
+      final node = FolderMember(raw: jsonEncode({...body, 'tag': 'n'})).node!;
+      if (sub) subscription().copyWith(nodes: [node]);
+      final entry = node.getEntries(null).main;
+      stripOwnOnlyFields(entry);
+      expect({...entry.map}..remove('tag'), expected['body'], reason: name);
+      if (sub) warnOwnOnlyFields([node]);
+      expect([
+        for (final w in node.warnings.whereType<RegistryWarning>())
+          if (w.code == 'field_own_server_only') {'code': w.code, 'path': w.path},
+      ], expected['warnings'], reason: name);
+    }
+  });
+
+  test('the fields left out are the own_only fields of the registry', () {
+    for (final name in ContractRegistry.I.ownOnlyFieldNames) {
+      final e = Endpoint({'type': 'x', name: 1})..fromSubscription = true;
+      stripOwnOnlyFields(e);
+      expect(e.map, isNot(contains(name)));
+    }
+    expect(ContractRegistry.I.ownOnlyFieldNames, hasLength(6));
   });
 
   // Случаи корпуса `own_only/own_only.json` контракта 1.1.296.

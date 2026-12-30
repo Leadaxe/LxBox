@@ -165,6 +165,10 @@ final class FieldSchema {
     return v is Map ? v.cast<String, dynamic>() : null;
   }
 
+  /// Контракт 1.1.296 — поле действует только у своего сервера: код, который
+  /// получает узел подписки. `null` — атрибута нет.
+  String? get ownOnlyCode => (raw['own_only'] as Map?)?['code'] as String?;
+
   bool get secret => raw['secret'] == true;
 
   bool get allOrNothing => raw['all_or_nothing'] == true;
@@ -511,7 +515,12 @@ final class BodySchema {
     this.levels = const [],
     this.form,
     this.successor,
+    this.offInSubscription = false,
   });
+
+  /// Контракт 1.1.298 — новый узел подписки приходит выключенным, пока его не
+  /// включит человек (`services/subscription/network_nodes.dart`).
+  final bool offInSubscription;
 
   /// Контракт 1.1.254 — новая форма узла для ядра не младше порога.
   final Successor? successor;
@@ -1030,6 +1039,14 @@ final class ContractRegistry {
   /// перечисляя протоколы в коде (в пакете движка имён схем быть не должно).
   Iterable<String> get protocolNames => _protocols.keys;
 
+  /// Поля корня тела с `own_only` у всех схем.
+  Set<String> get ownOnlyFieldNames => {
+        for (final type in _protocols.keys)
+          for (final MapEntry(:key, :value)
+              in (schemaFor(type)?.fields ?? const {}).entries)
+            if (value.ownOnlyCode != null) key,
+      };
+
   /// §480 — СЫРОЙ JSON общего файла по имени (`tls.json`, `transports.json`).
   ///
   /// Движку маппера нужны `blocks` — исполняемые записи общих блоков по
@@ -1167,6 +1184,7 @@ final class ContractRegistry {
         for (final e in (body['levels'] as List?) ?? const []) '$e',
       ],
       form: (body['form'] as Map?)?.cast<String, dynamic>(),
+      offInSubscription: body['off_in_subscription'] == true,
       successor: body['successor'] == null
           ? null
           : Successor.tryParse(

@@ -57,6 +57,7 @@ import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/builder/build_config.dart';
 import '../services/own_only_fields.dart' show withoutOwnOnlyFields;
+import '../services/subscription/network_nodes.dart';
 import '../services/builder/direction_pool_preview.dart'
     show readStoredBuildSettings;
 import '../services/builder/if_engine.dart' show TemplateWarning;
@@ -676,11 +677,20 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       }
       final nodes = parsed.nodes;
       final migrated = parsed.migrated;
+      // У записи прежней версии всё, что лежит в кэше, — имеющиеся узлы.
+      final admitted = admitNetworkNodes(
+        nodes: nodes,
+        previous: nodes,
+        disabled: migrated ?? cur.disabledHashes,
+        known: cur.networkNodes,
+        now: DateTime.now(),
+      );
       final next = cur.copyWith(
         nodes: nodes,
         lastNodeCount: nodes.length,
         totalNodeCount: parsed.totalNodeCount,
-        disabledHashes: migrated ?? cur.disabledHashes,
+        disabledHashes: admitted.disabled,
+        networkNodes: admitted.known,
         dropped: parsed.dropped,
       );
       entry._replaceList(next);
@@ -688,7 +698,10 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // §400 — результат миграции обязан лечь на диск: иначе legacy-ключи
       // прогоняются заново на каждом старте. Метаданные — флаг пересборки
       // не поднимаем (регидрация состав конфига не меняет).
-      if (migrated != null) await _persist(keepDirtyFlag: true);
+      // Так же и отметки узлов, входящих в чужую сеть.
+      if (migrated != null || !identical(admitted.known, cur.networkNodes)) {
+        await _persist(keepDirtyFlag: true);
+      }
       final detours = nodes.where((n) => n.chained != null).length;
       entry.nodeCount = nodes.length;
       entry.status =
@@ -1711,6 +1724,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         lastUpdateStatus: UpdateStatus.ok,
         lastNodeCount: nodes.length,
         updateIntervalHours: -1, // §129 — файловая: авто-обновления нет
+        networkNodes: null, // вставка: узлы считаются имеющимися
         dropped: summaryDropped(dropped),
         nodes: nodes,
       );
@@ -1816,6 +1830,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
           lastUpdateStatus: UpdateStatus.ok,
           lastNodeCount: nodes.length,
           updateIntervalHours: -1, // §129 — файловая: авто-обновления нет
+          networkNodes: null, // вставка: узлы считаются имеющимися
           dropped: summaryDropped(dropped),
           nodes: nodes,
         ),
@@ -2253,7 +2268,15 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
     final url = 'file:${newUuidV4()}';
     await HttpCache.save(url, body, const {});
     final name = result.meta?.profileTitle ?? _stripExt(fileName);
+    final admitted = admitNetworkNodes(
+      nodes: result.nodes,
+      disabled: const {},
+      known: const {},
+      now: DateTime.now(),
+    );
     final list = SubscriptionServers(
+      disabledHashes: admitted.disabled,
+      networkNodes: admitted.known,
       id: probe.id,
       name: name,
       enabled: true,
@@ -2344,8 +2367,17 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       final nextInterval = toFile
           ? -1
           : (isFileSubscription(old.url) ? 0 : old.updateIntervalHours);
+      final admitted = admitNetworkNodes(
+        nodes: result.nodes,
+        previous: old.nodes,
+        disabled: old.disabledHashes,
+        known: old.networkNodes,
+        now: DateTime.now(),
+      );
       final next = old.copyWith(
         url: newUrl,
+        disabledHashes: admitted.disabled,
+        networkNodes: admitted.known,
         meta: result.meta,
         lastUpdated: DateTime.now(),
         lastUpdateStatus: UpdateStatus.ok,
@@ -3661,6 +3693,21 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       );
       // Фича 478 — уцелевшие вердикты дописываем на свежеразобранные узлы.
       stampStoredVerdicts(result.nodes, verdicts.warnings);
+      // Новый узел, входящий в чужую сеть, — выключенным. После вердиктов:
+      // снятый вердикт относился к прежнему узлу под этим именем.
+      final admitted = admitNetworkNodes(
+        nodes: result.nodes,
+        previous: current.nodes,
+        disabled: verdicts.disabled,
+        known: isFile || current.networkNodes == null
+            ? current.networkNodes
+            : gcDisabledHashes(current.networkNodes!, freshIdentities,
+                updateIntervalHours: effectiveUpdateIntervalHours(
+                    nextInterval, result.meta?.updateIntervalHours),
+                now: ruleNow),
+        now: ruleNow,
+        keepOn: ruleMarks.enable,
+      );
 
       final next = current.copyWith(
         name: nextName,
@@ -3674,7 +3721,8 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
         totalNodeCount: parsed.totalNodeCount,
         consecutiveFails: 0,
         updateIntervalHours: nextInterval,
-        disabledHashes: verdicts.disabled,
+        disabledHashes: admitted.disabled,
+        networkNodes: admitted.known,
         nodeWarnings: verdicts.warnings,
         dropped: summaryDropped(result.dropped),
         nodes: result.nodes,
@@ -3692,7 +3740,7 @@ class SubscriptionController extends ChangeNotifier with _FolderOpsMixin {
       // списке узлов). Всё прочее в подписке — метаданные, конфиг от них не
       // зависит.
       final sameComposition = _compositionKey(current.nodes, current.disabledHashes.keys) ==
-          _compositionKey(result.nodes, verdicts.disabled.keys);
+          _compositionKey(result.nodes, admitted.disabled.keys);
       // §349 — выключенная подписка в конфиг не эмитится (билдер пропускает
       // `!list.enabled`): её состав на конфиг не влияет, флаг не поднимаем.
       // Иначе §337 («обновлять выключенные») давал ложную синюю плашку на

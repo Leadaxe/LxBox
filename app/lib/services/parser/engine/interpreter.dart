@@ -316,7 +316,7 @@ EngineResult? _execEach(
   for (var i = 0; i < instances.length; i++) {
     final index = '${i + 1}';
     final path = '$name.$index';
-    final missing = _missingIniKeys(section, space.formId, name, instances[i]);
+    final missing = _missingIniKeys(section, space, name, instances[i]);
     if (missing.isNotEmpty) {
       final code = rule.onDropCode;
       if (code != null && code.isNotEmpty) {
@@ -388,14 +388,23 @@ EngineResult? _execEach(
 /// формы [formId]) — ключи этой секции (`ini.<Секция>.<Ключ>`): только о
 /// таких экземпляр судит сам. Имена — как их пишет реестр (`PublicKey`), без
 /// повторов, в алфавитном порядке (`exec.go:missingINIKeys`).
-List<String> _missingIniKeys(MapperSection section, String formId,
+///
+/// Запись со снятой обязательностью (`required_unless`, контракт 1.1.294) не
+/// судится: её источник лежит в общей секции [space].
+List<String> _missingIniKeys(MapperSection section, SourceSpace space,
     String name, Map<String, String> inst) {
   final plan = _planCache[section] ??= _SectionPlan(section);
   final prefix = 'ini.$name.';
   final missing = <String>[];
   for (final p in plan.all) {
     if (!p.required) continue;
-    final srcs = p.sourceByForm[formId] ?? p.source;
+    if (p.requiredUnless.any((src) =>
+        src.startsWith('ini.') &&
+        (space.ini?[src.substring('ini.'.length).toLowerCase()] ?? '')
+            .isNotEmpty)) {
+      continue;
+    }
+    final srcs = p.sourceByForm[space.formId] ?? p.source;
     if (srcs.isEmpty) continue;
     final keys = <String>[];
     for (final src in srcs) {
@@ -2299,6 +2308,12 @@ final class _Run {
     // Обязательные записи: их отсутствие — это «узла нет».
     for (final p in _plan.all) {
       if (!p.required) continue;
+      if (p.requiredUnless.any((src) {
+        final v = _readSourceBare(src);
+        return v != null && '$v'.trim().isNotEmpty;
+      })) {
+        continue;
+      }
       // Пути, которые запись обязана наполнить. Обычно один (`maps_to`), но
       // целевых путей у записи бывает несколько, и `maps_to` у неё может не
       // быть вовсе: «обязательна» значит «заполнен ХОТЬ ОДИН из объявленных

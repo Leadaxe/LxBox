@@ -1161,6 +1161,8 @@ mixin _FolderOpsMixin on ChangeNotifier {
               .map((n) => FolderMember(
                   // Задача 824 — член станет своим сервером.
                   raw: withoutOwnOnlyFields(memberRawFor(n)),
+                  // Как у узла подписки: включает человек.
+                  enabled: !arrivesOff(n),
                   nameHint: memberNameHintFor(n)))
               .toList(),
           result.nodes,
