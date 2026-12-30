@@ -5,6 +5,8 @@ library;
 
 import 'dart:convert';
 
+import '../models/node_spec.dart' show NodeSpec, TailscaleSpec;
+import '../vpn/box_vpn_client.dart' show BoxVpnClient;
 import '../vpn/cc_channel.dart';
 import 'l10n/locale_controller.dart';
 import 'parser/json_comments.dart';
@@ -94,6 +96,17 @@ String exitNodeConfigValue(CcTailscalePeer peer) {
   if (peer.ips.isNotEmpty) return peer.ips.first;
   if (peer.dnsNameClean.isNotEmpty) return peer.dnsNameClean;
   return peer.hostName;
+}
+
+/// Разрешён ли SSH-сервер Tailscale на этом устройстве (VPN Settings → Mode).
+Future<bool> tailscaleSshAllowed() => BoxVpnClient().getAllowTailscaleSsh();
+
+/// Включён ли в узле SSH-сервер Tailscale: `ssh_server` — `true` или объект с
+/// `enabled`.
+bool tailscaleSshServerOn(NodeSpec node) {
+  if (node is! TailscaleSpec) return false;
+  final v = node.body['ssh_server'];
+  return v == true || v is Map && v['enabled'] == true;
 }
 
 /// Текст источника узла с полем `exit_node` = [value] (`null` — поле

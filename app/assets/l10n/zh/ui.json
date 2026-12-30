@@ -4315,6 +4315,9 @@
   "Direct": {
     "value": "直连"
   },
+  "SSH server is off: allow it in VPN Settings → Mode": {
+    "value": "SSH 服务器已关闭：请在“VPN 设置”→“模式”中允许"
+  },
   "Pick another random IP:port": {
     "value": "换一个随机 IP:port"
   },

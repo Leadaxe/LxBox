@@ -32,6 +32,7 @@ import '../models/server_list.dart';
 import '../models/source_dialect.dart';
 import '../models/template_vars.dart';
 import '../models/tls_policy.dart';
+import '../widgets/banner_palette.dart' show warningSeverityStyle;
 import '../widgets/detour_path_line.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/emoji_picker_button.dart';
@@ -70,7 +71,9 @@ import 'lazy_persist_mixin.dart' show tellRecordGone;
 import 'node_settings/auto_group_source.dart';
 import 'node_settings/node_document.dart';
 import 'node_settings/own_record.dart';
+import 'settings_screen.dart' show SettingsScreen;
 import 'subscription_detail_screen/widgets/node_notifications_view.dart';
+
 import 'subscriptions_screen/entry_warnings.dart';
 import 'target_delete_confirm.dart';
 import '../widgets/focus_safe_tab_bar_view.dart';
@@ -163,6 +166,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// Помощник WARP MASQUE (`handshake_detour`) и доступен ли он сейчас.
   NodeLink _handshake = NodeLink.none;
   bool _handshakeMissing = false;
+
+  /// «Allow Tailscale SSH server» в VPN Settings → Mode; `true` до чтения.
+  bool _allowTailscaleSsh = true;
 
   /// IPv6 в сети телефона, без VPN: подсказка у Detour для шлюза NAT64.
   bool _networkIpv6 = true;
@@ -612,6 +618,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     // других включённых папок.
 
     // §623 — пул доменов маскировки; не загрузился — поле без подсказок.
+    if (tailscaleSshServerOn(node)) {
+      _allowTailscaleSsh = await tailscaleSshAllowed();
+    }
     if (isWarpNode(node)) {
       _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
     }
@@ -1524,6 +1533,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           title: Text(getLocalText.s("Server")),
           subtitle: Text(_serverInfo, style: theme.textTheme.bodyMedium),
         ),
+        if (_node case final node?
+            when !_allowTailscaleSsh && tailscaleSshServerOn(node))
+          _tailscaleSshNotice(theme),
         // §728 — http-прокси несёт только TCP (CONNECT): узел на UDP за ним
         // не соединится, а выбранный выходом сам он не передаст UDP приложений.
         if (_node is HttpSpec)
@@ -1631,6 +1643,38 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         ..._buildTunnelIngressBlock(theme),
       ],
     );
+  }
+
+  /// SSH-сервер в узле включён, а на устройстве не разрешён: ядро его не
+  /// запустит. Тап ведёт к переключателю.
+  Widget _tailscaleSshNotice(ThemeData theme) {
+    final (color, icon) =
+        warningSeverityStyle(context, WarningSeverity.warning);
+    return ListTile(
+      key: const ValueKey('tailscale-ssh-off'),
+      dense: true,
+      leading: Icon(icon, size: 20, color: color),
+      title: Text(
+        getLocalText.s("SSH server is off: allow it in VPN Settings → Mode"),
+        style: theme.textTheme.bodySmall?.copyWith(color: color),
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => unawaited(_openVpnMode()),
+    );
+  }
+
+  Future<void> _openVpnMode() async {
+    final home = DebugRegistry.I.home;
+    if (home == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => SettingsScreen(
+        subController: widget.subController,
+        homeController: home,
+        initialTab: 2,
+      ),
+    ));
+    final on = await tailscaleSshAllowed();
+    if (mounted) setState(() => _allowTailscaleSsh = on);
   }
 
   /// Обычный detour с помощником WARP несовместим: пока помощник выбран, а

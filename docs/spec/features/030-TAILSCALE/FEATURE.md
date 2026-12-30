@@ -339,7 +339,8 @@ Delete node / Workspace delete → index record removed → directory removed wh
 - The SSH server on the phone (`ssh_server` in the JSON of the user's own node)
   is off until the user turns on VPN Settings → Mode → **Allow Tailscale SSH
   server** (core v1.15.0-lx.1-rc.18 and later, owner decision 2026-12-30).
-  Without it the node works and there is no SSH login. A session runs as
+  Without it the node works and there is no SSH login. The
+  settings of such a server say so under Server and open the switch. A session runs as
   L×Box itself; other accounts need root (read from the core's code, not
   verified on a device). Only a person turns the switch on: the screen, the
   Debug API, or the assistant after a card, which it shows with Bypass

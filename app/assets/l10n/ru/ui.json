@@ -4591,6 +4591,9 @@
   "Direct": {
     "value": "Напрямую"
   },
+  "SSH server is off: allow it in VPN Settings → Mode": {
+    "value": "SSH-сервер выключен: разрешите его в настройках VPN → «Режим»"
+  },
   "Pick another random IP:port": {
     "value": "Подставить другой случайный IP:port"
   },
