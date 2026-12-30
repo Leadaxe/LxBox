@@ -444,11 +444,13 @@ Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
       null => const {},
       _ when isWarpWireguard(node) => {
           kWarpProfileRecordKey: profile,
+          'server': node.server,
           'port': node.port,
         },
       _ when isWarpMasque(node) => {
           kHandshakeWarmupKey: handshakeWarmupOf(node),
           'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
+          'server': node.server,
           'port': node.port,
         },
       _ => const {},
