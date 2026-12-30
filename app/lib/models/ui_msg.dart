@@ -181,6 +181,7 @@ enum ErrKey {
   noConnection,
   requestTimedOut,
   cantParseResponse,
+  responseTooLarge,
   // ── папки / источники ──
   folderNotFound,
   notAFolder,
@@ -275,6 +276,7 @@ final class ErrMsg extends UiMsg {
         ErrKey.noConnection => t.s("No connection — check network or URL"),
         ErrKey.requestTimedOut => t.s("Request timed out — server slow or unreachable"),
         ErrKey.cantParseResponse => t.s("Can't parse response (invalid format)"),
+        ErrKey.responseTooLarge => t.s("The server's response is too large (over 10 MB)"),
         ErrKey.folderNotFound => t.s("Folder not found"),
         ErrKey.notAFolder => t.s("Not a folder"),
         ErrKey.serverNotFound => t.s("Server not found"),

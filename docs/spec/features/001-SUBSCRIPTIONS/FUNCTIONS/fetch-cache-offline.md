@@ -23,7 +23,8 @@ source at start and as the contents of the Source tab.
 No settings of its own. Request constants: 3 attempts, pauses of 1 s and 3 s, attempt
 timeout 9 s (worst case ≈ 31 s). A 4xx response is not retried; 5xx, network
 errors and timeouts are retried. In the Proxy mode one more attempt of up to 9 s may
-follow, through the app's own proxy (below).
+follow, through the app's own proxy (below). A response over 10 MB after decompression
+is cut off and is a failed update: no retry, the previous nodes and cache stay.
 
 ## Inputs / Outputs
 

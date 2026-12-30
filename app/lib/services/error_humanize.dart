@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../models/ui_msg.dart';
 import '../models/validation.dart';
+import 'limited_get.dart' show ResponseTooLargeException;
 
 /// Превращает технический exception в user-facing сообщение (night T2-2).
 ///
@@ -47,6 +48,9 @@ UiMsg humanizeError(Object e) {
       return HttpStatusMsg(int.parse(m.group(1)!));
     }
     return RawMsg(msg);
+  }
+  if (e is ResponseTooLargeException) {
+    return const ErrMsg(ErrKey.responseTooLarge);
   }
   if (e is FormatException) {
     return const ErrMsg(ErrKey.cantParseResponse);

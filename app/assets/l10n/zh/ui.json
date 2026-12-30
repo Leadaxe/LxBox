@@ -4607,6 +4607,9 @@
   "Request rejected (%d)": {
     "value": "请求被拒绝（%d）"
   },
+  "The server's response is too large (over 10 MB)": {
+    "value": "服务器响应过大（超过 10 MB）"
+  },
   "Request timed out — server slow or unreachable": {
     "value": "请求超时——服务器缓慢或不可达"
   },

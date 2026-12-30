@@ -11,6 +11,7 @@ import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
 import '../../models/server_list.dart';
 import '../../models/subscription_meta.dart';
+import '../limited_get.dart';
 import '../parser/body_decoder.dart';
 import '../parser/engine/decoders.dart' show decodeUtf8Lenient;
 import '../app_log.dart';
@@ -258,14 +259,15 @@ Future<http.Response?> _getViaOwnProxy(
     AppLog.I.warning('Direct fetch failed for $where: ${text(direct)} — '
         "trying through the app's own proxy (${path.proxy})");
     client = IOClient(usagePathClient(path));
-    final resp = await client
-        .get(target, headers: headers)
+    final resp = await limitedGet(client, target, headers: headers)
         .timeout(limit - spent.elapsed);
     if (resp.statusCode >= 400) {
       throw HttpException('HTTP ${resp.statusCode}');
     }
     AppLog.I.info("Fetch through the app's own proxy succeeded for $where");
     return resp;
+  } on ResponseTooLargeException {
+    rethrow;
   } catch (e) {
     // Клиента ещё нет — не узнали путь: попытки не было.
     if (client != null) {
@@ -331,8 +333,7 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
       final backoffs = _fetchBackoffsOverride ?? _prodFetchBackoffs;
       for (var attempt = 0; attempt < 3; attempt++) {
         try {
-          final resp = await client
-              .get(target, headers: reqHeaders)
+          final resp = await limitedGet(client, target, headers: reqHeaders)
               .timeout(t);
           if (resp.statusCode >= 400 && resp.statusCode < 500) {
             throw HttpException('HTTP ${resp.statusCode} for $shown');
@@ -341,6 +342,8 @@ Future<FetchResult> _fetch(SubscriptionSource source, http.Client client) async 
             throw HttpException('HTTP ${resp.statusCode} for $shown');
           }
           return result(resp);
+        } on ResponseTooLargeException {
+          rethrow; // повтор скачал бы то же самое
         } on HttpException catch (e) {
           lastErr = e;
           answered = true;
