@@ -14,7 +14,17 @@
 
 ## 🇬🇧 English
 
-**More servers from Xray panels connect: with their own certificate, in the new config form, with HTTP camouflage.**
+**A safety update: a subscription can no longer open your device to others. More servers from Xray panels connect.**
+
+### Safety
+
+- **New Tailscale and OpenConnect servers of a subscription arrive turned off,** and so do servers that connect through them. Turn one on with its switch if you trust the provider; your choice stays when the subscription updates.
+- **A subscription cannot bring remote login, programs to run or its own folders** to the device. Your own servers are not changed.
+- **The app asks before it adds a server that opens this device** when you paste it, scan it, open a file or a link.
+- **Another app can no longer turn the VPN on or off** by opening L×Box. The tile, the shortcuts and the automation commands work as before.
+- **The AI assistant asks even with Bypass permissions on** before it sends a key to a new address or adds such a server.
+- **A subscription or a rule set larger than 10 MB is not downloaded;** the previous servers stay.
+- **A local proxy open to the network without a password is marked** on the VPN mode screen.
 
 ### New
 
@@ -43,6 +53,9 @@
 
 ### What may change after the update
 
+- A Tailscale server that came from a subscription with its own state folder signs in as a new device, and receiving files is off for it.
+- A subscription no longer brings a ready chain of servers.
+- A copy of the settings moved to another device does not carry your “turned on” choice for servers of a subscription.
 - An old DNS rule with a short server name (`yandex_doh`) did nothing before and may start to work: the app writes the full name once.
 - If the Russian preset is on in a copy from the launcher, it comes turned on. Before, it came turned off.
 
@@ -51,7 +64,17 @@
 
 ## 🇷🇺 Русский
 
-**Подключается больше серверов из панелей Xray: со своим сертификатом, в новой форме конфига, с маскировкой под HTTP.**
+**Обновление безопасности: подписка больше не может открыть ваше устройство чужим. Подключается больше серверов из панелей Xray.**
+
+### Безопасность
+
+- **Новые серверы Tailscale и OpenConnect из подписки приезжают выключенными,** и серверы, которые подключаются через них, тоже. Включите нужный переключателем, если доверяете провайдеру; ваш выбор сохранится при обновлении подписки.
+- **Подписка не может принести удалённый вход, запуск программ и свои папки** на устройство. Ваши собственные серверы не меняются.
+- **Приложение спрашивает, прежде чем добавить сервер, открывающий это устройство,** при вставке, QR, из файла и по ссылке.
+- **Другое приложение больше не может включить или выключить VPN,** открыв L×Box. Плитка, ярлыки и команды автоматизации работают как раньше.
+- **AI-помощник спрашивает и при «Не спрашивать разрешений»,** прежде чем отправить ключ на новый адрес или добавить такой сервер.
+- **Подписка или набор правил больше 10 МБ не скачиваются;** прежние серверы остаются.
+- **Локальный прокси, открытый в сеть без пароля, отмечен** на экране режима VPN.
 
 ### Новое
 
@@ -80,6 +103,9 @@
 
 ### Что может измениться после обновления
 
+- Сервер Tailscale, пришедший подпиской со своей папкой состояния, войдёт в сеть новым устройством, приём файлов у него выключен.
+- Готовую цепочку серверов подписка больше не приносит.
+- Копия настроек, перенесённая на другое устройство, не переносит ваш выбор «включён» для серверов подписки.
 - Старое DNS-правило с коротким именем сервера (`yandex_doh`) раньше не действовало и может заработать: приложение один раз впишет полное имя.
 - Если в копии из лаунчера включён российский набор, он приедет включённым. Раньше приезжал выключенным.
 
