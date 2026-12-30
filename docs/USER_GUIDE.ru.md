@@ -2067,7 +2067,7 @@ IPv4 only в её пресете или IP version в своём правиле,
 |---|---|
 | Memory limit, Keep VPN on exit | Сразу |
 | Вкладка Core, опции локального прокси, System HTTP proxy | После перезапуска VPN. Эти изменения меняют конфигурацию, и при работающем VPN главный экран показывает баннер `Config changed — restart VPN to apply`. |
-| Tunnel sleep mode, Allow VPN bypass | После перезапуска VPN, который делаете вы: главный экран показывает тот же баннер, но Auto-restart VPN on settings change эти настройки не применяет. |
+| Tunnel sleep mode, Allow VPN bypass, Allow Tailscale SSH server | После перезапуска VPN, который делаете вы: главный экран показывает тот же баннер, но Auto-restart VPN on settings change эти настройки не применяет. |
 
 Перезапуск после изменений конфигурации можно поручить приложению: App
 Settings → General → **Auto-restart VPN on settings change**. Тогда приложение
@@ -2343,14 +2343,15 @@ Settings → Mode. Переключатель VPN / Proxy / VPN + Proxy и оп�
 Allow VPN bypass — в разделе
 [Allow VPN bypass](#allow-vpn-bypass-разрешает-приложениям-выходить-мимо-туннеля).
 
-Группа **Tunnel options** видна в режимах VPN и VPN + Proxy и скрыта в Proxy:
-без туннеля её опциям не к чему применяться.
+В режиме Proxy в группе **Tunnel options** остаётся только Allow Tailscale SSH
+server: без туннеля остальным опциям не к чему применяться.
 
 | Опция | Что делает | По умолчанию |
 |---|---|---|
 | **Keep VPN on exit** | VPN продолжает работать, когда приложение смахнули из списка недавних. Выключен — смахивание останавливает VPN. | Включён |
 | **Allow VPN bypass** | См. раздел Allow VPN bypass | Выключен |
 | **System HTTP proxy** | Сообщает приложениям в сети VPN адрес локального HTTP-прокси. Приложения, которые учитывают системный прокси (Chrome, Play), подключаются через него к ядру по TCP, без QUIC. | Выключен |
+| **Allow Tailscale SSH server** | Разрешает людям из вашей сети Tailscale входить на это устройство по SSH, если у вашего сервера Tailscale в JSON включён `ssh_server`. Настройка остаётся на этом устройстве: резервная копия её не переносит. | Выключен |
 
 System HTTP proxy работает на Android 10 и выше; на Android 9 и ниже тумблер
 переключается, но адрес прокси приложениям не передаётся. Приложения, которые системный прокси

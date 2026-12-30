@@ -200,7 +200,7 @@ void main() {
       runner: (labels, collect) {
         final router = Router();
         for (final p in [
-          '/rules', '/subs', '/state', '/logs', '/help', '/action',
+          '/rules', '/subs', '/state', '/logs', '/help', '/action', '/settings',
         ]) {
           router.mount(p, (req, ctx) async {
             calls.add('${req.method} ${req.path}');
@@ -395,6 +395,12 @@ void main() {
       ('patch', c('PATCH /nodes/o', {
         'body': {'hip': {'wrapper_path': '/x'}},
       })),
+      ('allow the SSH server', c('PUT /settings/vpn/allow_tailscale_ssh', {
+        'enabled': true,
+      })),
+      ('allow it, encoded path', c('PUT /settings/vpn/allow%5Ftailscale_ssh', {
+        'enabled': true,
+      })),
     ]) {
       test('вход на телефон или программа ($name): вопрос и при Bypass', () async {
         await activated();
@@ -405,6 +411,16 @@ void main() {
             AiCardState.waiting);
       });
     }
+
+    test('снять разрешение SSH-сервера при Bypass — без вопроса', () async {
+      await activated();
+      replies = [
+        runs([c('PUT /settings/vpn/allow_tailscale_ssh', {'enabled': false})]),
+        says('ok'),
+      ];
+      await chat.send('go');
+      expect(calls, ['PUT /settings/vpn/allow_tailscale_ssh']);
+    });
 
     test('обычный сервер при Bypass добавляется без вопроса', () async {
       await activated();

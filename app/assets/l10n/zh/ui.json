@@ -844,6 +844,9 @@
   "Get free WARP servers": {
     "value": "获取免费 WARP 服务器"
   },
+  "Lets people in your tailnet log in to this device over SSH, if a Tailscale server has it turned on. Applies after the VPN restarts.": {
+    "value": "如果某个 Tailscale 服务器启用了此功能，您 tailnet 中的人可以通过 SSH 登录本设备。重启 VPN 后生效。"
+  },
   "Let Android assistants control the VPN, run network checks and read your routing setup (Android 16+)": {
     "value": "允许 Android 助手控制 VPN、运行网络检查并读取路由设置（Android 16+）"
   },
@@ -1144,6 +1147,9 @@
   },
   "Allow": {
     "value": "允许"
+  },
+  "Allow Tailscale SSH server": {
+    "value": "允许 Tailscale SSH 服务器"
   },
   "Allow VPN bypass": {
     "value": "允许绕过 VPN"

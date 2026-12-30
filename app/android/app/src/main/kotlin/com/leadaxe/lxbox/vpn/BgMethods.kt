@@ -157,6 +157,9 @@ object BgMethods {
                 true
             }
             "getCoreLogsVerbose" -> BootReceiver.isCoreLogsVerbose(ctx)
+            "setAllowTailscaleSsh" ->
+                SecurityFeatures.setTailscaleSshAllowed(ctx, a.bool("enabled", false))
+            "getAllowTailscaleSsh" -> SecurityFeatures.isTailscaleSshAllowed(ctx)
             "setAllowBypass" -> { BootReceiver.setAllowBypass(ctx, a.bool("enabled", false)); true }
             "getAllowBypass" -> BootReceiver.isAllowBypass(ctx)
             "setAutoRedirect" -> { BootReceiver.setAutoRedirect(ctx, a.bool("enabled", false)); true }

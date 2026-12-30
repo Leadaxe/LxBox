@@ -1223,6 +1223,9 @@ GET|PUT /settings/app                           App settings, any subset, applie
                                                  core), theme: system|light|dark}.
 GET|PUT /settings/vpn/allow_bypass              VpnService.Builder.allowBypass(). body {"enabled":bool}.
                                                  Effect at next establish() — reload VPN.
+GET|PUT /settings/vpn/allow_tailscale_ssh       may a Tailscale server run its SSH server (ssh_server.enabled) on this
+                                                 device; off by default, applies after a VPN restart. Not in backups,
+                                                 snapshots or workspaces. body {"enabled":bool}.
 GET|PUT /settings/vpn/keep_on_exit              keep VPN running when app closed. body {"enabled":bool}.
 GET|PUT /settings/vpn/background_mode           foreground-service tunnel sleep mode.
                                                  body {"mode":"never|lazy|always"} = when the tunnel sleeps.
@@ -1599,6 +1602,8 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'PUT', 'path': '/settings/vpn/allow_bypass', 'body': '{"enabled":true|false}', 'description': 'Toggle allowBypass — apply on next establish()'},
     {'method': 'GET', 'path': '/settings/app', 'description': 'App settings: {auto_start, notification_stop, notification_restart, notification_send, memory_limit, theme}'},
     {'method': 'PUT', 'path': '/settings/app', 'body': 'Any subset: {auto_start:bool, notification_stop|notification_restart|notification_send:bool, memory_limit:"auto|200|384|512|768", theme:"system|light|dark"}', 'description': 'Applied at once'},
+    {'method': 'GET', 'path': '/settings/vpn/allow_tailscale_ssh', 'description': 'May a Tailscale server run its SSH server (ssh_server.enabled) on this device; off by default'},
+    {'method': 'PUT', 'path': '/settings/vpn/allow_tailscale_ssh', 'body': '{"enabled":true|false}', 'description': 'Allow or forbid the Tailscale SSH server — applies after a VPN restart; not in backups, snapshots or workspaces'},
     {'method': 'GET', 'path': '/settings/vpn/keep_on_exit', 'description': 'keep-VPN-on-app-exit state'},
     {'method': 'PUT', 'path': '/settings/vpn/keep_on_exit', 'body': '{"enabled":true|false}', 'description': 'Toggle keep-on-exit'},
     {'method': 'GET', 'path': '/settings/vpn/background_mode', 'description': 'tunnel sleep mode (never|lazy|always)'},

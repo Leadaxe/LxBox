@@ -217,6 +217,7 @@ void main() {
     (settingsHandler, 'PUT', '/settings/ping_options/groups/vpn-1', {'timeout_ms': 100}),
     (settingsHandler, 'PUT', '/settings/tun_apps', {'mode': 'off', 'packages': <String>[]}),
     (settingsHandler, 'PUT', '/settings/vpn/allow_bypass', {'enabled': true}),
+    (settingsHandler, 'PUT', '/settings/vpn/allow_tailscale_ssh', {'enabled': true}),
     (settingsHandler, 'PUT', '/settings/vpn/keep_on_exit', {'enabled': true}),
     (settingsHandler, 'PUT', '/settings/vpn/background_mode', {'mode': 'lazy'}),
     (backupHandler, 'POST', '/backup/import', {

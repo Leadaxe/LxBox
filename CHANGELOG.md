@@ -49,6 +49,13 @@
 - **Usage statistics: the app's region** from the same setting, a separate line in “See what is sent”. (RU:
   Статистика использования: регион приложения из той же настройки, отдельной строкой в «See what is sent».)
 
+### Changed
+
+- **The Tailscale SSH server is now off until you allow it:** VPN Settings → Mode → “Allow Tailscale SSH
+  server”. The server itself keeps working. A backup does not carry the setting. (RU: SSH-сервер Tailscale
+  теперь выключен, пока вы его не разрешите: настройки VPN → «Режим» → «Разрешить SSH-сервер Tailscale». Сам
+  сервер продолжает работать. Резервная копия эту настройку не переносит.)
+
 ### Fixed
 
 - **The screen of the VPN mode says when the local proxy open to the network has no password:** an orange

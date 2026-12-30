@@ -572,6 +572,29 @@ class BoxVpnClient {
     return ok ?? false;
   }
 
+  /// Разрешён ли ядру SSH-сервер Tailscale. Решение человека на этом
+  /// устройстве: хранит Kotlin (`SecurityFeatures`), в настройки, копию и
+  /// снимки не входит. Действует со следующего старта VPN. `false` — не
+  /// сохранилось.
+  Future<bool> setAllowTailscaleSsh(bool enabled) async {
+    final ok = await _invoke<bool>(
+      _Methods.setAllowTailscaleSsh,
+      args: {'enabled': enabled},
+      timeout: _Timeouts.settings,
+      onTimeoutValue: false,
+    );
+    return ok ?? false;
+  }
+
+  Future<bool> getAllowTailscaleSsh() async {
+    final ok = await _invoke<bool>(
+      _Methods.getAllowTailscaleSsh,
+      timeout: _Timeouts.settings,
+      onTimeoutValue: false,
+    );
+    return ok ?? false;
+  }
+
   /// §189/§124 — auto_redirect: root-only tproxy (nftables/iptables в sing-tun).
   /// Default false. UI-тоггла нет (root-only), но участвует в зеркале
   /// native_prefs и бэкапе. На не-root устройстве ядро вернёт ошибку при старте.

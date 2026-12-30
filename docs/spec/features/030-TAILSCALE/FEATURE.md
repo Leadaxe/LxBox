@@ -335,9 +335,17 @@ Delete node / Workspace delete → index record removed → directory removed wh
   from LxBox: any SSH client (Termux, JuiceSSH) reaches a peer's tailnet
   address through the node, and the peer's Tailscale SSH server authorises by
   the tailnet identity of this device (not verified on a device with a live
-  tailnet). The SSH server on the phone is not built (`ts_omit_ssh`): Android
-  has no shell for incoming sessions, and logging in as other users needs root
-  (owner decision 2026-11-01).
+  tailnet).
+- The SSH server on the phone (`ssh_server` in the JSON of the user's own node)
+  is off until the user turns on VPN Settings → Mode → **Allow Tailscale SSH
+  server** (core v1.15.0-lx.1-rc.18 and later, owner decision 2026-12-30).
+  Without it the node works and there is no SSH login. A session runs as
+  L×Box itself; other accounts need root (read from the core's code, not
+  verified on a device). Only a person turns the switch on: the screen, the
+  Debug API, or the assistant after a card, which it shows with Bypass
+  permissions too. The value belongs to the device: no backup, export,
+  snapshot, workspace or Android system backup carries it, and no import sets
+  it.
 - Taildrop is feature [032-TAILDROP](../032-TAILDROP/FEATURE.md).
   `*.ts.net` certificates, IPv6-only tailnets under `prefer_ipv6` and
   per-device traffic are out of scope. The Android system

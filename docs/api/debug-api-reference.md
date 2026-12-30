@@ -1768,6 +1768,8 @@ Scoped writes на `SettingsStorage`. Generic `PUT /state/storage?key=X` **на�
 | `/settings/vpn/allow_bypass` | GET | →`{"enabled": bool}` |
 | `/settings/vpn/allow_bypass` | PUT | `{"enabled": true\|false}` — Native (`VpnService.Builder.allowBypass()`). Применяется при следующем `establish()` (start или reload VPN). Default false (strict tunnel). |
 | `/settings/app` | GET, PUT | `{auto_start, notification_stop, notification_restart, notification_send, memory_limit, theme}` — любое подмножество, действует сразу. `memory_limit`: `auto`, `200`, `384`, `512`, `768`; `theme`: `system`, `light`, `dark`. |
+| `/settings/vpn/allow_tailscale_ssh` | GET | →`{"enabled": bool}` — разрешён ли ядру SSH-сервер Tailscale (`ssh_server` узла). |
+| `/settings/vpn/allow_tailscale_ssh` | PUT | `{"enabled": true\|false}` — Default false. Действует после перезапуска VPN; при работающем VPN главный экран показывает плашку. Значение хранится на устройстве: в `/backup/export`, снимки и рабочие пространства не входит, `/backup/import` его не ставит. Не записалось → 409. |
 | `/settings/vpn/keep_on_exit` | GET | →`{"enabled": bool}` — VPN остаётся активным когда app закрывается. |
 | `/settings/vpn/keep_on_exit` | PUT | `{"enabled": true\|false}` — Effect at app exit; live-reload не нужен. |
 | `/settings/vpn/background_mode` | GET | →`{"mode": "never"\|"lazy"\|"always"}` — Foreground-service режим. |

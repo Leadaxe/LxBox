@@ -77,6 +77,9 @@ class _Methods {
   // §049 F15 — VPN bypass opt-in
   static const setAllowBypass = 'setAllowBypass';
   static const getAllowBypass = 'getAllowBypass';
+  // Разрешение SSH-сервера Tailscale; хранит Kotlin (SecurityFeatures).
+  static const setAllowTailscaleSsh = 'setAllowTailscaleSsh';
+  static const getAllowTailscaleSsh = 'getAllowTailscaleSsh';
   // §189 — auto_redirect (§124 root-only tproxy); зеркало native_prefs.
   static const setAutoRedirect = 'setAutoRedirect';
   static const getAutoRedirect = 'getAutoRedirect';

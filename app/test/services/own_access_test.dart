@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/services/ai_chat/batch_runner.dart';
+import 'package:lxbox/services/ai_chat/risky_calls.dart';
 import 'package:lxbox/services/own_access.dart';
 
 import '../parser/engine_test_setup.dart';
@@ -45,4 +47,12 @@ void main() {
   ]) {
     test(name, () => expect(findOwnAccess(text), want));
   }
+
+  test('помощник: разрешить SSH-сервер — удалённый вход, снять — нет', () {
+    AiCall put(Object? body) => AiCall(
+        method: 'PUT', api: '/settings/vpn/allow_tailscale_ssh', body: body);
+    expect(aiOwnAccess(put({'enabled': true})), {login});
+    expect(aiOwnAccess(put(null)), {login});
+    expect(aiOwnAccess(put({'enabled': false})), isEmpty);
+  });
 }

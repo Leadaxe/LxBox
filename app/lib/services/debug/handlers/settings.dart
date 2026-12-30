@@ -37,6 +37,7 @@ import 'mtu.dart';
 /// - `GET|PUT /settings/app`                     автозапуск, кнопки уведомления,
 ///                                              лимит памяти, тема
 /// - `GET|PUT /settings/vpn/allow_bypass`        body `{"enabled":bool}`
+/// - `GET|PUT /settings/vpn/allow_tailscale_ssh` body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/keep_on_exit`        body `{"enabled":bool}`
 /// - `GET|PUT /settings/vpn/background_mode`     body `{"mode":"never|lazy|always"}`
 /// - `GET|PUT /settings/node_budget`             body `{"value":int|null}`
@@ -115,6 +116,11 @@ Future<DebugResponse> settingsHandler(DebugRequest req, DebugContext ctx) async 
     case '/settings/vpn/allow_bypass':
       if (req.method == 'GET') return _getAllowBypass();
       if (req.method == 'PUT') return _putAllowBypass(req);
+      throw _methodNotAllowed(req.method, path);
+
+    case '/settings/vpn/allow_tailscale_ssh':
+      if (req.method == 'GET') return _getAllowTailscaleSsh();
+      if (req.method == 'PUT') return _putAllowTailscaleSsh(req, ctx);
       throw _methodNotAllowed(req.method, path);
 
     case '/settings/vpn/keep_on_exit':
@@ -871,6 +877,28 @@ Future<DebugResponse> _putAllowBypass(DebugRequest req) async {
     'action': 'settings-vpn-allow-bypass',
     'enabled': value,
     'note': 'reload VPN to apply (allowBypass set at next establish())',
+  });
+}
+
+Future<DebugResponse> _getAllowTailscaleSsh() async =>
+    JsonResponse({'enabled': await BoxVpnClient().getAllowTailscaleSsh()});
+
+Future<DebugResponse> _putAllowTailscaleSsh(
+    DebugRequest req, DebugContext ctx) async {
+  final body = strictBody(req, const {'enabled'});
+  final value = body['enabled'];
+  if (value is! bool) {
+    throw const BadRequest('body must be {"enabled": true|false}');
+  }
+  if (!await BoxVpnClient().setAllowTailscaleSsh(value)) {
+    throw const Conflict('the setting was not saved');
+  }
+  ctx.home?.markConfigChangedNeedRestart();
+  return JsonResponse({
+    'ok': true,
+    'action': 'settings-vpn-allow-tailscale-ssh',
+    'enabled': value,
+    'note': 'applies after the VPN restarts',
   });
 }
 
