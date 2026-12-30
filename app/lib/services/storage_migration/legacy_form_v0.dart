@@ -80,7 +80,8 @@ SubscriptionServers _readSubscription(Map<String, dynamic> j) =>
       lastNodeCount: (j['last_node_count'] as num?)?.toInt() ?? 0,
       consecutiveFails: (j['consecutive_fails'] as num?)?.toInt() ?? 0,
       disabledHashes: _readDisabledHashes(j['disabled_hashes']),
-      networkNodes: null,
+      // Как у записи 1.0 без ключа: имеющиеся узлы ещё не учтены.
+      networkNodes: j['last_updated'] == null ? const {} : null,
       identity: j['identity'] == null
           ? null
           : _readIdentity((j['identity'] as Map).cast<String, dynamic>()),

@@ -479,6 +479,7 @@ void main() {
       'last_node_count',
       'total_node_count',
       'consecutive_fails',
+      'network_nodes',
     };
     // Поле записи → вызов, если это не одноимённое поле PATCH.
     const elsewhere = {
