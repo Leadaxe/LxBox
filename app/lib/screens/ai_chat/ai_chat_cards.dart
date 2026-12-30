@@ -8,6 +8,7 @@ import '../../services/ai_chat/batch_runner.dart';
 import '../../services/ai_chat/chat_controller.dart';
 import '../../services/ai_chat/data_kinds.dart';
 import '../../services/ai_chat/own_model.dart';
+import '../../services/ai_chat/risky_calls.dart';
 import '../../services/ai_chat/secret_labels.dart';
 import '../../services/ai_chat/step_guard.dart' show AiGuardPhase;
 import '../../services/format_utils.dart' show formatTimeHm;
@@ -756,6 +757,8 @@ class _CallRowState extends State<_CallRow> {
         u.host.isEmpty
             ? getLocalText.s("uses key: %s", aiSecretName(u.secret))
             : getLocalText.s("uses key: %1\$s → %2\$s", aiSecretName(u.secret), u.host),
+      if (aiAsksRemoteAccess(c))
+        getLocalText.s("adds remote access to this phone or a program to run"),
     };
     final errors = <String>[
       if (r != null && !r.skipped)
