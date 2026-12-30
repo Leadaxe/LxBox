@@ -127,8 +127,8 @@ allowlist tun по образцу остальных ключей tun, без р
 кнопки Save; сохраняется как остальные поля `_cfg`):
 
 - title: `System HTTP proxy`
-- subtitle вкл: `Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC.`
-- subtitle выкл: `Announce a local HTTP proxy to the VPN network (Android 10+).`
+- subtitle вкл: `Apps that honor the system proxy (Chrome, Play) connect over TCP via the core; no QUIC. Any app on this device can use the proxy port, even one excluded from the VPN.`
+- subtitle выкл: `Announce a local HTTP proxy to the VPN network (Android 10+). Any app on this device can use its port, even one excluded from the VPN.`
 - icon: `Icons.http`
 - Виден только при `_cfg.mode != 'proxy'` (без TUN объявлять нечего).
 - Тексты только на английском в коде, перевод — через существующий механизм
