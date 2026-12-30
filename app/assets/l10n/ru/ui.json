@@ -2609,8 +2609,17 @@
   "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
     "value": "Соединяется так же, как приложение Cloudflare. Если WARP не подключается, выключите."
   },
-  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
-    "value": "WARP сначала соединяется по прямой линии. Не вышло — сам пробует без прогрева. Выключайте, только если прогрев вам не нужен совсем."
+  "Always": {
+    "value": "Всегда"
+  },
+  "Tries with and without the warm-up in turn.": {
+    "value": "Пробует с прогревом и без него по очереди."
+  },
+  "Warms up on every connect. Try it if the tunnel opens and then goes silent.": {
+    "value": "Прогревает при каждом подключении. Попробуйте, если туннель открывается, а потом замолкает."
+  },
+  "Connects without the warm-up.": {
+    "value": "Подключается без прогрева."
   },
   "Empty: the core uses %s.": {
     "value": "Пусто: ядро возьмёт %s."

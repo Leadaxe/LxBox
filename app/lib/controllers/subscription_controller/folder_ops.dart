@@ -1811,14 +1811,15 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// Прогрев прямой линии узла WARP: включён по умолчанию, поэтому пишется
   /// только выключенным. Ключ живёт в теле узла, и запись, хранившая ссылку,
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
-  Future<UiMsg?> setHandshakeWarmup(int index, int? memberIndex, bool on) =>
+  Future<UiMsg?> setHandshakeWarmup(
+          int index, int? memberIndex, HandshakeWarmup to) =>
       _editNodeText(index, memberIndex, (raw, node) {
-        if (handshakeWarmupOf(node) == on) return null;
+        if (handshakeWarmupOf(node) == to) return null;
         return withBodyFields(
             sourceKindOf(raw) == SourceKind.singboxOutbound
                 ? raw
                 : jsonEncode(node.emit(TemplateVars.empty).map),
-            {kHandshakeWarmupKey: on ? null : false});
+            {kHandshakeWarmupKey: to.body});
       });
 
   /// Имя SNI узла WARP по MASQUE; пустое снимает ключ. Возвращает null при

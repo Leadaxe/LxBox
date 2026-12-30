@@ -2369,8 +2369,17 @@
   "Connects the way the Cloudflare app does. If WARP does not connect, turn this off.": {
     "value": "连接方式与 Cloudflare 应用相同。如果 WARP 无法连接，请关闭此项。"
   },
-  "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.": {
-    "value": "WARP 会先在直连线路上建立连接。如果失败，它会自动尝试不预热。只有完全不需要预热时才关闭。"
+  "Always": {
+    "value": "始终"
+  },
+  "Tries with and without the warm-up in turn.": {
+    "value": "轮流尝试预热和不预热。"
+  },
+  "Warms up on every connect. Try it if the tunnel opens and then goes silent.": {
+    "value": "每次连接时都预热。如果隧道打开后没有响应，请尝试此项。"
+  },
+  "Connects without the warm-up.": {
+    "value": "不预热直接连接。"
   },
   "Empty: the core uses %s.": {
     "value": "留空：核心使用 %s。"

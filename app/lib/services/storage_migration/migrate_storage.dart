@@ -29,6 +29,7 @@ import '../parser/body_decoder.dart';
 import '../parser/parse_all.dart';
 import '../settings_storage_keys.dart';
 import 'ip_version_not_forced.dart';
+import 'warmup_true_to_auto.dart';
 import 'legacy_autogroup.dart';
 import 'legacy_form_v0.dart';
 import 'migrate_node_links.dart';
@@ -188,15 +189,18 @@ StorageMigrationResult migrateStorageDoc(
   // ставила галка IPv6, — только документу формы до 3 (решается версией
   // входа: перевод формы 2.23.2 ставит текущую версию сам).
   final version = base.foundVersion;
-  if (version != null && version >= kIpVersionNotForcedStorageVersion) {
+  if (version != null && version >= kWarmupThreeStatesStorageVersion) {
     return base;
   }
   final out = base.migrated
       ? base.doc
       : deepCloneJson(base.doc) as Map<String, dynamic>;
   final info = [...base.info];
-  migrateIpVersionNotForced(out, info);
-  out[kStorageVersionKey] = kIpVersionNotForcedStorageVersion;
+  if (version == null || version < kIpVersionNotForcedStorageVersion) {
+    migrateIpVersionNotForced(out, info);
+  }
+  migrateWarmupTrue(out, info);
+  out[kStorageVersionKey] = kWarmupThreeStatesStorageVersion;
   return StorageMigrationResult(
     doc: out,
     migrated: true,

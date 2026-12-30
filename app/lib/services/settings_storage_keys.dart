@@ -15,7 +15,9 @@ const String kStorageVersionKey = 'storage_version';
 /// 3 — версия IP не навязывается: стратегии, которые ставила галка IPv6,
 /// переведены в «не задано», стратегия общего `resolve` — в записи пресета
 /// traffic-processing (`storage_migration/ip_version_not_forced.dart`).
-const int kStorageVersion = 3;
+/// 4 — `handshake_detour_warmup: true` в тексте узла значит «при каждом
+/// открытии»; прежнее `true` снято (`storage_migration/warmup_true_to_auto.dart`).
+const int kStorageVersion = 4;
 
 /// §612 — маркер one-shot миграции режима автовыбора от `passive_check`
 /// (`least_test` → `failover`). Guard, как `directions_migrated`.

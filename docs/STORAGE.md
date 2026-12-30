@@ -15,7 +15,7 @@ User state lives in `lxbox_settings.json`; the catalog of presets, vars and sect
 ```
 lxbox_settings.json                          # SettingsStorage (Dart), the main state file
 │
-├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773), 3 = the IP version is not forced (strategies set by the old IPv6 switch read as «not set», the resolve strategy in the `traffic-processing` record).
+├─ storage_version               int           §439 — the form of the document; 1 = contract 1.0 records, 2 = auto-group modes under the core names (§773), 3 = the IP version is not forced (strategies set by the old IPv6 switch read as «not set», the resolve strategy in the `traffic-processing` record), 4 = `handshake_detour_warmup: true` in a server's JSON means «always» (removed once from older documents, where it meant «in turn»).
 │                                                No key = the 2.23.2 form, migrated on the next _load()
 │
 ├─ vars                          object          template-vars override + app feature flags
@@ -297,7 +297,7 @@ Downloads/ (MediaStore, Android 10+)        # a backup or rules export saved to 
 
 ```jsonc
 {
-  "storage_version":    3,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
+  "storage_version":    4,         // §439/§773 — the form of the document (no key = the 2.23.2 form)
   "vars":               { … },     // Map<String,String>
   "sources":            [ … ],     // §439 — subscription / server / folder records, then chain records
   "rules":              [ … ],     // §439 — route rule records: inline / srs / preset
@@ -411,10 +411,12 @@ start, a workspace load (`clearCache` → `_load`) and tests all pass through it
    `ipv4_only` with `ipv6_enabled` false or absent, become «not set» for
    `dns_strategy` and the root `resolve_strategy`; `ipv6_enabled` false is
    removed; a surviving root `resolve_strategy` moves into the `vars` of the
-   `traffic-processing` record); `storage_version: 3`. The step is decided by the
+   `traffic-processing` record); the warm-up step of form 4 (`warmup_true_to_auto.dart`:
+   `handshake_detour_warmup: true` leaves the JSON of every server and folder member,
+   `false` stays); `storage_version: 4`. The steps are decided by the
    document's version, so a form-2 document (also a Workspaces slot, the
    `storage` block of the internal backup, the body of Debug `POST
-   /backup/import`) gets only this step.
+   /backup/import`) gets only the steps after its form.
 3. A copy of the original bytes goes to `lxbox_settings.json.v0.bak` — only when there
    is no copy yet (tmp + rename; the first original is never overwritten).
 4. The new document is written by `_atomicSave` (§072); `.bak` then holds the old file.

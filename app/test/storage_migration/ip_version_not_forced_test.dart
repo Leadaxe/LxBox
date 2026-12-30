@@ -141,7 +141,7 @@ void main() {
     expect(off.dnsRules, isEmpty);
     // Хранение переведено и снова не переводится.
     final doc = jsonDecode(box.settingsFile.readAsStringSync()) as Map;
-    expect(doc['storage_version'], 3);
+    expect(doc['storage_version'], 4);
     expect((doc['vars'] as Map).containsKey('dns_strategy'), isFalse);
     expect((doc['vars'] as Map).containsKey('resolve_strategy'), isFalse);
     expect((doc['vars'] as Map).containsKey('ipv6_enabled'), isFalse);
@@ -223,7 +223,7 @@ void main() {
           'resolve_strategy': dns,
           'ipv6_enabled': ?ipv6,
         }));
-        expect(r.doc['storage_version'], 3);
+        expect(r.doc['storage_version'], 4);
         expect(varsOf(r)['dns_strategy'], kept ? dns : isNull);
         expect(varsOf(r).containsKey('resolve_strategy'), isFalse);
         expect(tpVar(r), kept ? dns : isNull);
@@ -247,9 +247,9 @@ void main() {
       expect(none.info.join(), contains('dropped'));
     });
 
-    test('документ формы 3 не трогается', () {
+    test('документ текущей формы не трогается', () {
       final d = {
-        'storage_version': 3,
+        'storage_version': 4,
         'vars': {'dns_strategy': 'ipv4_only'},
       };
       final r = migrateStorageDoc(d);
@@ -272,7 +272,7 @@ void main() {
       expect(tp.varsValues['resolve_strategy'], 'ipv6_only');
       final onDisk =
           jsonDecode(File(box.settingsFile.path).readAsStringSync()) as Map;
-      expect(onDisk['storage_version'], 3);
+      expect(onDisk['storage_version'], 4);
     });
   });
 

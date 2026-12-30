@@ -26,7 +26,7 @@ import '../l10n/locale_controller.dart';
 
 const String kHandshakeDetourKey = 'handshake_detour';
 
-/// Соединение по прямой линии до перехода на неё; в записи только `false`.
+/// Соединение по прямой линии до перехода на неё ([HandshakeWarmup]).
 const String kHandshakeWarmupKey = 'handshake_detour_warmup';
 
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
@@ -57,9 +57,35 @@ bool isMasqueBody(Map<String, dynamic> body) =>
 bool takesHandshakeDetour(NodeSpec node) =>
     node is MasqueSpec || (node is UnknownTypeSpec && node.type == _newType);
 
-/// Включён ли прогрев прямой линии: ключа нет — включён.
-bool handshakeWarmupOf(NodeSpec node) =>
-    node.emit(TemplateVars.empty).map[kHandshakeWarmupKey] != false;
+/// Прогрев прямой линии (ядро с rc.18): через раз, при каждом открытии,
+/// никогда.
+enum HandshakeWarmup {
+  auto('auto', null),
+  always(true, true),
+  never(false, false);
+
+  const HandshakeWarmup(this.api, this.body);
+
+  /// Значение в Debug API.
+  final Object api;
+
+  /// Значение ключа в теле узла; `null` — ключа нет.
+  final bool? body;
+
+  /// По значению тела или Debug API; `null` — такого нет.
+  static HandshakeWarmup? of(Object? v) => switch (v) {
+        null || 'auto' => auto,
+        true => always,
+        false => never,
+        _ => null,
+      };
+}
+
+/// Прогрев узла: ключа нет — [HandshakeWarmup.auto].
+HandshakeWarmup handshakeWarmupOf(NodeSpec node) =>
+    HandshakeWarmup.of(
+        node.emit(TemplateVars.empty).map[kHandshakeWarmupKey]) ??
+    HandshakeWarmup.auto;
 
 /// Значение ключа в записи конфига; `null` — не задан.
 String? handshakeDetourOf(Map<String, dynamic> body) {

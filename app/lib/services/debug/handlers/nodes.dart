@@ -11,7 +11,7 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../builder/handshake_detour.dart'
-    show kHandshakeWarmupKey;
+    show HandshakeWarmup, kHandshakeWarmupKey;
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
 import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
@@ -44,7 +44,7 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
 ///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
-///   `handshake_detour_warmup`: true | false, или `sni`: имя | null, или
+///   `handshake_detour_warmup`: "auto" | true | false, или `sni`: имя | null, или
 ///   `warp_profile`: true | false | null (WARP по WireGuard), или `server` и
 ///   `port` (вместе или по одному): адрес сервера WARP.
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
@@ -239,18 +239,20 @@ Future<DebugResponse> _setDetour(
   }
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
-        '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" (true or '
-        'false), "sni" (name or null), "$kWarpProfileRecordKey" (true, false '
+        '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" ("auto", true '
+        'or false), "sni" (name or null), "$kWarpProfileRecordKey" (true, false '
         'or null) required; "server" and "port" may go together');
   }
   if (body.containsKey(kHandshakeWarmupKey)) {
-    final on = fieldBool(body, kHandshakeWarmupKey);
-    if (on == null) {
+    final v = body[kHandshakeWarmupKey];
+    final to = v == null ? null : HandshakeWarmup.of(v);
+    if (to == null) {
       throw const BadRequest(
-          'field "$kHandshakeWarmupKey" must be true or false');
+          'field "$kHandshakeWarmupKey" must be "auto" (with and without '
+          'the warm-up in turn), true (on every connect) or false (never)');
     }
-    return _editWarp(tag, kHandshakeWarmupKey, on, req, ctx,
-        (sub, i, member, _) => sub.setHandshakeWarmup(i, member, on));
+    return _editWarp(tag, kHandshakeWarmupKey, to.api, req, ctx,
+        (sub, i, member, _) => sub.setHandshakeWarmup(i, member, to));
   }
   if (body.containsKey(kWarpProfileRecordKey)) {
     final on = body[kWarpProfileRecordKey] == null
@@ -391,7 +393,7 @@ Future<DebugResponse> _copy(
   throw NotFound('node by tag: $tag');
 }
 
-/// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`true`
+/// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`auto`
 /// ключ снимает) или `sni` (`null` снимает).
 Future<DebugResponse> _editWarp(
     String tag,

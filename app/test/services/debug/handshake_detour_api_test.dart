@@ -332,25 +332,31 @@ void main() {
     Future<Map<String, dynamic>> set(String tag, Object? on) =>
         patch(tag, {'handshake_detour_warmup': on});
 
-    test('сервер и член папки: false хранится, true снимает ключ', () async {
+    test('сервер и член папки: true и false хранятся, auto снимает ключ',
+        () async {
       for (final tag in ['warp', 'm-warp']) {
         NodeSpec node() => [for (final e in sub.entries) ...e.list.nodes]
             .firstWhere((n) => n.tag == tag);
         Object? key() =>
             node().emit(TemplateVars.empty).map['handshake_detour_warmup'];
         expect(key(), isNull);
-        await set(tag, false);
-        expect(key(), false, reason: tag);
-        sub = await boot(); // прочитано с диска
-        expect(key(), false, reason: tag);
-        await set(tag, true);
+        for (final v in [false, true]) {
+          final r = await set(tag, v);
+          expect(r['handshake_detour_warmup'], v);
+          expect(key(), v, reason: tag);
+          sub = await boot(); // прочитано с диска
+          expect(key(), v, reason: tag);
+        }
+        final r = await set(tag, 'auto');
+        expect(r['handshake_detour_warmup'], 'auto');
         expect(key(), isNull, reason: tag);
       }
     });
 
-    test('не WARP, не логическое и нет узла — отказ', () async {
+    test('не WARP, чужое значение и нет узла — отказ', () async {
       await expectLater(set('de', false), throwsA(isA<BadRequest>()));
       await expectLater(set('warp', 'no'), throwsA(isA<BadRequest>()));
+      await expectLater(set('warp', null), throwsA(isA<BadRequest>()));
       await expectLater(set('none', false), throwsA(isA<NotFound>()));
     });
   });

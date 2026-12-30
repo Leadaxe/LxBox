@@ -61,7 +61,7 @@ An example: you are in one country, the jump server is in Germany.
    that is, over TCP.
 2. Inside the temporary tunnel L×Box opens the main one, over HTTP/3. Cloudflare sees it
    opened from Germany and gives a German exit.
-3. If **Warm up the direct path** is on, L×Box makes one more full handshake with the same
+3. If this attempt goes with the warm-up, L×Box makes one more full handshake with the same
    WARP server, now directly from your address, and drops it. No traffic goes through it,
    and it does not affect the country.
 4. L×Box starts to send the packets of the main tunnel directly, from your address.
@@ -74,11 +74,14 @@ the main tunnel comes to your line already open. The warm-up shows the network a
 beginning of a connection. It takes about 0.1 s and never more than 0.4 s; if it fails,
 the main tunnel moves anyway.
 
-Other networks, on the contrary, do not let such a beginning through. So L×Box takes
-turns: if an attempt with the warm-up gave no working tunnel, the next one goes without it,
-then with it again. After a tunnel that has worked for 30 seconds, the next opening starts
-the same way. This is remembered until the VPN restarts. With the switch off there is no
-warm-up at all.
+Other networks, on the contrary, do not let such a beginning through. So the
+**Warm up the direct path** line has three choices:
+
+| Choice | What L×Box does |
+|---|---|
+| **Auto**, the default | Takes turns. If an attempt with the warm-up gave no working tunnel, the next one goes without it, then with it again. After a tunnel that has worked for 30 seconds, the next opening starts the same way. This is remembered until the VPN restarts. |
+| **Always** | Warms up at every opening, whatever the previous attempts gave. |
+| **Never** | Opens without the warm-up. |
 
 **Cloudflare Zero Trust** needs another order, and L×Box finds it out by itself: the main
 connection moves to your line first and asks for the tunnel from there. The first opening
@@ -216,10 +219,10 @@ WARP opened through the jump server, but nothing comes over the direct path. Go 
 step and check a website after each step. Every change needs a VPN restart, because the
 tunnel has to open again.
 
-1. **Switch “Warm up the direct path”.** The switch is on the screen of the WARP server,
-   right under Handshake detour. When it is on, WARP first makes a connection over the
-   direct path and only then moves to it. If that fails, the next attempts go without it
-   and with it in turn, by themselves. Turn it off only if you do not need it at all.
+1. **Set “Warm up the direct path” to Always.** The line is on the screen of the WARP
+   server, right under Handshake detour. It helps when the tunnel opens and then goes
+   silent. If nothing changes, set **Auto** back: it tries with the warm-up and without
+   it in turn.
 2. **Change the name in the SNI line** on the same screen: pick one from the list or type
    your own. Take a name WARP opens with for you without
    Handshake detour, for example `2gis.com`. To find one, set Handshake detour to
@@ -227,8 +230,8 @@ tunnel has to open again.
 3. **Send a report to support:** Debug → **Share dump**. Say which of the steps
    you tried.
 
-The switch and the SNI line are in L×Box 2.27.3 and newer; the switch needs the core
-1.15.0-lx.1-rc.14 or newer. The AI chat and the Debug API can change both.
+The SNI line is in L×Box 2.27.3 and newer. The three choices of the warm-up are in 2.27.6
+and newer; before, it was a switch, where on meant Auto and off meant Never. The AI chat and the Debug API can change both.
 
 ## Questions and answers
 

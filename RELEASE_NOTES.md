@@ -23,6 +23,7 @@
 - **Servers with their own certificate connect by its fingerprint**, without turning the certificate check off. The fingerprint is read from Xray configs (`pinnedPeerCertSha256`), VLESS, VMess and Trojan links (`pcs`) and Hysteria 2 links (`pinSHA256`). Only the fingerprint of the server certificate itself works, not of the authority that issued it.
 - **Servers with HTTP camouflage (`headerType=http`) without TLS work:** VLESS, VMess and Trojan. With TLS or REALITY such servers are left out with the reason, unless they use Vision; before, VMess ones were added but did not connect.
 - **On a new install the preset for Russian sites is on only in Russia, and the one for Chinese sites only in China.** The country is taken from Usage region in the settings. Nothing changes for an app already installed.
+- **“Warm up the direct path” under Handshake detour has three choices:** Auto tries with and without the warm-up in turn, Always warms up on every connect, Never connects without it. If the tunnel opens and then goes silent, try Always. After the update a switch that was on becomes Auto, one that was off becomes Never.
 - Usage statistics now include the region of the app and how much processor time L×Box uses.
 
 ### Safety
@@ -79,6 +80,7 @@
 - **Серверы со своим сертификатом подключаются по его отпечатку**, проверку сертификата отключать не нужно. Отпечаток читается из конфигов Xray (`pinnedPeerCertSha256`), ссылок VLESS, VMess и Trojan (`pcs`) и ссылок Hysteria 2 (`pinSHA256`). Работает только отпечаток сертификата самого сервера, а не центра, который его выпустил.
 - **Серверы с маскировкой под HTTP (`headerType=http`) без TLS работают:** VLESS, VMess и Trojan. С TLS или REALITY такие серверы отбрасываются с причиной, если у них нет Vision; раньше VMess добавлялись, но не подключались.
 - **При первой установке набор для российских сайтов включён только в России, а для китайских — только в Китае.** Страна берётся из настройки «Usage region». У тех, у кого приложение уже стоит, ничего не меняется.
+- **У «Прогрева прямой линии» под «Detour рукопожатия» три варианта:** «Авто» пробует с прогревом и без него по очереди, «Всегда» прогревает при каждом подключении, «Никогда» подключается без него. Если туннель открывается, а потом замолкает, попробуйте «Всегда». После обновления включённый переключатель станет «Авто», выключенный — «Никогда».
 - В статистике использования теперь есть регион приложения и сколько процессорного времени тратит L×Box.
 
 ### Безопасность

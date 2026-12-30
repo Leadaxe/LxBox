@@ -52,7 +52,11 @@ import '../services/tailscale_state/state_keys.dart';
 import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
 import '../services/builder/handshake_detour.dart'
-    show handshakeWarmupOf, kHandshakeWarmupKey, takesHandshakeDetour;
+    show
+        HandshakeWarmup,
+        handshakeWarmupOf,
+        kHandshakeWarmupKey,
+        takesHandshakeDetour;
 import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/warp/warp_server.dart' show warpServerOf, withWarpServer;

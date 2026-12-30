@@ -728,9 +728,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     setState(() => _handshakeMissing = missing);
   }
 
-  Future<void> _setHandshakeWarmup(bool on) => _editNode(() => widget
+  Future<void> _setHandshakeWarmup(HandshakeWarmup to) => _editNode(() => widget
       .subController
-      .setHandshakeWarmup(_record.index, _record.memberIndex, on));
+      .setHandshakeWarmup(_record.index, _record.memberIndex, to));
 
   /// Поле записи: пишется сразу, несохранённый текст узла не трогает.
   Future<void> _setWarpProfile(bool on) async {

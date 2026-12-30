@@ -51,6 +51,14 @@
 
 ### Changed
 
+- **“Warm up the direct path” under Handshake detour has three choices instead of a switch:** Auto, the default,
+  tries with and without the warm-up in turn; Always warms up on every connect; Never connects without it. A
+  switch that was on becomes Auto, one that was off becomes Never. Debug API: `handshake_detour_warmup` takes
+  `"auto"`, `true` and `false`; `true` used to mean “in turn”. Core rc.18. (RU: у строки «Прогрев прямой линии»
+  под Detour рукопожатия три варианта вместо переключателя: «Авто», по умолчанию, пробует с прогревом и без него
+  по очереди; «Всегда» прогревает при каждом подключении; «Никогда» подключается без него. Включённый
+  переключатель станет «Авто», выключенный — «Никогда». Debug API: `handshake_detour_warmup` принимает `"auto"`,
+  `true` и `false`; раньше `true` значило «по очереди». Ядро rc.18.)
 - **The Tailscale SSH server is now off until you allow it:** VPN Settings → Mode → “Allow Tailscale SSH
   server”. The server itself keeps working. A backup does not carry the setting. (RU: SSH-сервер Tailscale
   теперь выключен, пока вы его не разрешите: настройки VPN → «Режим» → «Разрешить SSH-сервер Tailscale». Сам

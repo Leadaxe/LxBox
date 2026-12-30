@@ -9,6 +9,7 @@ import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/parser_config.dart';
 import 'package:lxbox/models/server_list.dart';
 import 'package:lxbox/models/source_chain.dart';
+import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/models/validation.dart';
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/builder/core_chain_capability.dart'
@@ -166,6 +167,33 @@ void main() {
         expect(_tag(r, 'de'), isNotNull);
         expect(r.validation.issues, isEmpty);
         expect(r.buildCodes, isEmpty);
+      }
+    });
+
+    test('прогрев в конфиге: Auto без ключа, Always true, Never false',
+        () async {
+      for (final to in HandshakeWarmup.values) {
+        // Так запись хранит приложение: JSON узла вместо ссылки.
+        final body = {
+          ...parseAll(decode(_warpUri('warp')), own: true)
+              .single
+              .emit(TemplateVars.empty)
+              .map,
+          'handshake_detour_warmup': ?to.body,
+        };
+        for (final own in [
+          _server(jsonEncode(body), helper: _de),
+          _folder([FolderMember(raw: jsonEncode(body), handshakeDetour: _de)]),
+        ]) {
+          final r =
+              await _build([helperServer, own], core: '1.15.0-lx.1-rc.18');
+          final warp = _tag(r, 'warp')!;
+          expect(warp['handshake_detour'], 'de');
+          expect(warp['handshake_detour_warmup'], to.body, reason: to.name);
+          expect(warp.containsKey('handshake_detour_warmup'),
+              to != HandshakeWarmup.auto);
+          expect(r.buildCodes, isEmpty);
+        }
       }
     });
 

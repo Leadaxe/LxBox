@@ -1,8 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/builder/handshake_detour.dart';
 import '../services/l10n/locale_controller.dart';
-
+import 'dpad_radio_group.dart';
 
 /// Почему помощника у этого узла нет. [folder] — detour узлу даёт папка.
 String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
@@ -30,7 +32,7 @@ class HandshakeDetourSection extends StatelessWidget {
     this.missing = false,
     this.group = false,
     this.directNow = false,
-    this.warmup = true,
+    this.warmup = HandshakeWarmup.auto,
     this.onWarmup,
   });
 
@@ -54,10 +56,10 @@ class HandshakeDetourSection extends StatelessWidget {
   final VoidCallback onPick;
 
   /// Прогрев прямой линии. Строка видна, только когда помощник выбран.
-  final bool warmup;
+  final HandshakeWarmup warmup;
 
   /// `null` — строки нет: в такую запись ключ не пишется.
-  final ValueChanged<bool>? onWarmup;
+  final ValueChanged<HandshakeWarmup>? onWarmup;
 
   @override
   Widget build(BuildContext context) {
@@ -128,17 +130,61 @@ class HandshakeDetourSection extends StatelessWidget {
           ),
         ),
         if (chosen && onWarmup != null)
-          SwitchListTile(
+          ListTile(
             key: const ValueKey('handshake-warmup'),
-            secondary: const Icon(Icons.whatshot_outlined, size: 20),
+            leading: const Icon(Icons.whatshot_outlined, size: 20),
             title: Text(getLocalText.s("Warm up the direct path")),
-            subtitle: Text(getLocalText.s(
-                "WARP first connects over the direct path. If that fails, it tries without the warm-up by itself. Turn off only if you do not need it at all.")),
-            value: warmup,
-            onChanged: onWarmup,
+            subtitle: Text(
+                '${warmupLabel(warmup)} — ${warmupNote(warmup)}'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(_pickWarmup(context)),
           ),
       ],
     );
+  }
+
+  static String warmupLabel(HandshakeWarmup w) => switch (w) {
+        HandshakeWarmup.auto => getLocalText.s("Auto"),
+        HandshakeWarmup.always => getLocalText.s("Always"),
+        HandshakeWarmup.never => getLocalText.s("Never"),
+      };
+
+  static String warmupNote(HandshakeWarmup w) => switch (w) {
+        HandshakeWarmup.auto =>
+          getLocalText.s("Tries with and without the warm-up in turn."),
+        HandshakeWarmup.always => getLocalText.s(
+            "Warms up on every connect. Try it if the tunnel opens and then goes silent."),
+        HandshakeWarmup.never =>
+          getLocalText.s("Connects without the warm-up."),
+      };
+
+  /// Диалог того же вида, что у строк TLS этого экрана.
+  Future<void> _pickWarmup(BuildContext context) async {
+    final picked = await showDialog<HandshakeWarmup>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text(getLocalText.s("Warm up the direct path")),
+        children: [
+          DpadRadioGroup<HandshakeWarmup>(
+            groupValue: warmup,
+            onChanged: (v) => Navigator.pop(ctx, v),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final w in HandshakeWarmup.values)
+                  RadioListTile<HandshakeWarmup>(
+                    key: ValueKey('handshake-warmup-${w.name}'),
+                    value: w,
+                    title: Text(warmupLabel(w)),
+                    subtitle: Text(warmupNote(w)),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked != null && picked != warmup) onWarmup?.call(picked);
   }
 
   Widget _note({

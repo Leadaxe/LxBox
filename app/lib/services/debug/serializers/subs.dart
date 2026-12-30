@@ -448,7 +448,7 @@ Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
           'port': node.port,
         },
       _ when isWarpMasque(node) => {
-          kHandshakeWarmupKey: handshakeWarmupOf(node),
+          kHandshakeWarmupKey: handshakeWarmupOf(node).api,
           'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
           'server': node.server,
           'port': node.port,
