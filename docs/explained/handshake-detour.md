@@ -95,7 +95,7 @@ not tied to an address: the phone moves from Wi-Fi to mobile data, the address c
 and the connection goes on. When the server sees a new address, it sends a check there.
 Until the answer comes, it sends only a small amount of data to that address.
 
-To Cloudflare, step 3 looks like such a change of address. WARP checks the new address and
+To Cloudflare, step 4 looks like such a change of address. WARP checks the new address and
 goes on with the connection, and it does not reconsider the exit country.
 
 The QUIC standard describes only the check of the address. Keeping the country is the

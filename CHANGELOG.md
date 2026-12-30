@@ -58,6 +58,12 @@
 
 ### Fixed
 
+- **WARP over MASQUE comes back after the phone sleeps without a VPN restart:** the first connection starts a new
+  attempt, at most once in 5 seconds; before, the server waited up to a minute. Core rc.18. (RU: WARP по MASQUE
+  поднимается после сна телефона без перезапуска VPN: первое же соединение начинает новую попытку, не чаще раза в
+  5 секунд; раньше сервер ждал до минуты. Ядро rc.18.)
+- **Handshake detour works with Cloudflare Zero Trust.** Core rc.18. (RU: Detour рукопожатия работает с
+  Cloudflare Zero Trust. Ядро rc.18.)
 - **`ssh_server` of Tailscale and `udp_over_tcp` of SOCKS, Shadowsocks and NaiveProxy written as `true` are read:**
   the core takes them in this form too. The app said “wrong type”, and a server of a subscription lost
   `udp_over_tcp`. Contract 1.1.303. (RU: `ssh_server` у Tailscale и `udp_over_tcp` у SOCKS, Shadowsocks и

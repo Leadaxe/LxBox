@@ -43,6 +43,8 @@
 - **SOCKS, Shadowsocks and NaiveProxy servers of a subscription keep UDP over TCP** when it is written as `"udp_over_tcp": true`. Before, the app dropped the setting.
 - **VMess with TLS works with Xray 26.7.11 and newer. XHTTP works with servers that check the padding.** If a site refuses a large upload, its answer comes whole instead of a break.
 - **WARP through WARP no longer stops opening sites** when the upper server also has an IPv6 address.
+- **WARP over MASQUE comes back after the phone sleeps** without a VPN restart: the first connection starts a new attempt instead of waiting up to a minute.
+- **Handshake detour works with Cloudflare Zero Trust.** Before, the tunnel did not open.
 - **Checking servers with the VPN off waits for the tunnel of WARP and MASQUE,** and the wait is not part of the delay.
 - **The Tailscale sign-in notification goes away** after the sign-in. Two servers show two notifications, each with its own link.
 - **Rule sets that did not download without a network are downloaded when it comes back.**
@@ -97,6 +99,8 @@
 - **У серверов SOCKS, Shadowsocks и NaiveProxy из подписки сохраняется UDP over TCP,** если он записан как `"udp_over_tcp": true`. Раньше приложение теряло эту настройку.
 - **VMess с TLS работает с Xray 26.7.11 и новее. XHTTP работает с серверами, которые проверяют набивку.** Если сайт отказался принять большой файл, его ответ приходит целиком, а не обрывом.
 - **WARP через WARP больше не перестаёт открывать сайты,** если у верхнего сервера есть и адрес IPv6.
+- **WARP по MASQUE поднимается после сна телефона** без перезапуска VPN: первое же соединение начинает новую попытку, а не ждёт до минуты.
+- **Detour рукопожатия работает с Cloudflare Zero Trust.** Раньше туннель не открывался.
 - **Проверка серверов при выключенном VPN ждёт туннель WARP и MASQUE,** и ожидание не входит в задержку.
 - **Уведомление о входе в Tailscale исчезает** после входа. Два сервера показывают два уведомления, у каждого своя ссылка.
 - **Наборы правил, которые не скачались без сети, скачиваются, когда она вернулась.**
