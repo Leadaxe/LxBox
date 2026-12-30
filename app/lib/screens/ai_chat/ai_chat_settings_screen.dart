@@ -137,13 +137,14 @@ class AiChatSettingsScreen extends StatelessWidget {
         builder: (context, _) {
           final p = chat.permissions;
           Widget row(IconData icon, String title, String text, bool value,
-                  AiPermissions Function(bool) set) =>
+                  AiPermissions Function(bool) set, {bool own = false}) =>
               SwitchListTile(
                 secondary: Icon(icon),
                 title: Text(title),
                 subtitle: Text(text),
-                value: p.bypass || value,
-                onChanged: p.bypass
+                // [own] — Bypass этот переключатель не включает.
+                value: p.bypass && !own || value,
+                onChanged: p.bypass && !own
                     ? null
                     : (v) => chat.setPermissions(set(v)),
               );
@@ -158,7 +159,7 @@ class AiChatSettingsScreen extends StatelessWidget {
                 secondary: Icon(aiPermissionsIcon(bypass: p.bypass)),
                 title: Text(getLocalText.s("Bypass permissions")),
                 subtitle: Text(p.bypass
-                    ? getLocalText.s("The assistant does everything below without asking. It still asks before deleting data.")
+                    ? getLocalText.s("The assistant does what is below without asking, except sending keys to new addresses. It always asks before deleting data, adding remote access or a program to run.")
                     : getLocalText.s("The assistant does what is on below without asking. It asks in the chat about the rest.")),
                 value: p.bypass,
                 onChanged: (v) => chat.setPermissions(p.copyWith(bypass: v)),
@@ -191,6 +192,7 @@ class AiChatSettingsScreen extends StatelessWidget {
                 getLocalText.s("The key of a server or a subscription, where it is not used yet."),
                 p.keys,
                 (v) => p.copyWith(keys: v),
+                own: true,
               ),
               row(
                 Icons.link,

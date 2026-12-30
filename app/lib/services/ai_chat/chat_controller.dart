@@ -26,6 +26,7 @@ import 'link_secrets.dart';
 import 'model_path.dart';
 import 'model_usage.dart';
 import 'own_model.dart';
+import 'risky_calls.dart';
 import 'secret_labels.dart';
 import 'secret_sources.dart';
 import 'step_answer.dart';
@@ -2368,7 +2369,7 @@ class AiTalk {
         'config': permissions.config,
         'change': permissions.change,
         'api': permissions.api,
-        'keys': permissions.bypass || permissions.keys,
+        'keys': permissions.keys,
       },
       'events': [
         for (final e in events)
@@ -2929,7 +2930,9 @@ class AiTalk {
         ? (p.bypass || p.change) &&
             !e.dangerous &&
             !e.noRollback &&
-            (p.bypass || p.keys || !await _sendsKeyAway(e.calls))
+            // Об этих двух спрашивают и при Bypass.
+            !e.calls.any(aiAsksRemoteAccess) &&
+            (p.keys || !await _sendsKeyAway(e.calls, newFree: p.bypass))
         : p.bypass || p.api;
   }
 
@@ -2937,7 +2940,10 @@ class AiTalk {
   /// адресом, которого нет в записи его сервера. Без права
   /// на это — вопрос.
   /// Правка самого сервера (MTU, SNI, порт) вопроса не требует.
-  Future<bool> _sendsKeyAway(List<AiCall> calls) async {
+  ///
+  /// [newFree] — ключ, только что созданный самим приложением и нигде ещё не
+  /// стоящий, уносить нечего (так при Bypass собирают новый сервер).
+  Future<bool> _sendsKeyAway(List<AiCall> calls, {bool newFree = false}) async {
     for (final c in calls) {
       final uses = _labels.usesOf(c.api, c.body);
       if (uses.isEmpty) continue;
@@ -2964,6 +2970,7 @@ class AiTalk {
                 },
               }
             : await aiHomeAddresses(u.secret);
+        if (home == null && newFree && u.secret.created) continue;
         if (home == null || !home.containsAll(target)) return true;
         // Хост без точки или в другом виде среди адресов не заметен.
         for (final h in u.host.split(', ')) {

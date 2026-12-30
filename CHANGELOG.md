@@ -56,6 +56,12 @@
   Быстрые действия выполняются только по команде самого L×Box и системы: плитка, ярлыки и команды
   автоматизации работают как раньше; другое приложение больше не может включить или выключить VPN, открыв
   окно приложения.)
+- **Tunnel ingress covers a tunnel that stands as a hop of another server's chain.** (RU: Tunnel ingress
+  действует и на туннель, стоящий звеном цепочки другого сервера.)
+- **AI chat: with Bypass permissions on, the assistant still asks** before it sends a key to a new address and
+  before it adds a server that opens remote access to the phone or runs a program. (RU: AI-чат: и с включённым
+  Bypass permissions помощник спрашивает, прежде чем отправить ключ на новый адрес и прежде чем добавить сервер
+  с удалённым доступом к телефону или запуском программы.)
 - **Address check: a step you opened does not close by itself** when the result comes. (RU: Проверка адреса:
   раскрытый вами этап не сворачивается сам, когда приходит итог.)
 - **Usage region on Auto recognises China by the language of a phone without a SIM card.** The app did not

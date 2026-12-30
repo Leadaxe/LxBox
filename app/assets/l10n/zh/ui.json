@@ -9337,8 +9337,11 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "助手没有回答。您的消息没有丢失。"
   },
-  "The assistant does everything below without asking. It still asks before deleting data.": {
-    "value": "助手无需询问即可执行以下所有操作。删除数据前仍会询问。"
+  "adds remote access to this phone or a program to run": {
+    "value": "会添加对此手机的远程访问或要运行的程序"
+  },
+  "The assistant does what is below without asking, except sending keys to new addresses. It always asks before deleting data, adding remote access or a program to run.": {
+    "value": "AI 助手会直接执行下面的操作，向新地址发送密钥除外。删除数据、添加远程访问或要运行的程序之前，它总会询问。"
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "助手会直接执行下方已开启的操作，其余操作会在聊天中询问。"

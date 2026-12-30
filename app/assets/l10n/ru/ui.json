@@ -9685,8 +9685,11 @@
   "The assistant did not answer. Your message is not lost.": {
     "value": "AI-помощь не ответила. Сообщение не потеряно."
   },
-  "The assistant does everything below without asking. It still asks before deleting data.": {
-    "value": "AI-помощь делает всё перечисленное ниже без вопросов. Перед удалением данных она всё же спросит."
+  "adds remote access to this phone or a program to run": {
+    "value": "добавляет удалённый доступ к этому телефону или запускаемую программу"
+  },
+  "The assistant does what is below without asking, except sending keys to new addresses. It always asks before deleting data, adding remote access or a program to run.": {
+    "value": "AI-помощь делает всё ниже без вопросов, кроме отправки ключей на новые адреса. Перед удалением данных, удалённым доступом и запуском программ спросит всегда."
   },
   "The assistant does what is on below without asking. It asks in the chat about the rest.": {
     "value": "Включённое ниже AI-помощь делает без вопросов. Об остальном спрашивает в чате."

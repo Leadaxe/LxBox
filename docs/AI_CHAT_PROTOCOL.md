@@ -59,7 +59,7 @@ after two cuts in a row. A new conversation starts with the direct way.
 
 The person agrees to sending when the code is activated. The chat settings have a switch for each group of actions:
 *Read logs*, *Read configs*, *Change configuration*, *Use the app API* (checks, apps, device, network), *Send keys to
-new addresses* (off at first), and *Bypass permissions*, which turns all five on. A switch that is off makes the app ask with a card; a kind agreed to on a card
+new addresses* (off at first), and *Bypass permissions*, which turns on the first four. Even with it, the app asks before it sends a key to a new address (that switch stays on its own) and before it adds a server that opens remote access to the phone or runs a program. A switch that is off makes the app ask with a card; a kind agreed to on a card
 stays agreed until the end of the conversation.
 
 | Kind | What it contains |
@@ -341,7 +341,7 @@ The app, not the model. Every call in a `run` is a call to the app's own local A
 | Class | Examples | Runs |
 |---|---|---|
 | Read | every `GET`; checks that store nothing | at once if *Use the app API* is on, otherwise after **Allow** |
-| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; also after a card if it sends a stored key to an address its server does not have yet and neither *Send keys to new addresses* nor *Bypass permissions* is on. The card and the finished step name the address |
+| Change | everything that writes | at once if *Change configuration* is on, otherwise after **Apply all**; also after a card if it sends a stored key to an address its server does not have yet and *Send keys to new addresses* is off (*Bypass permissions* does not turn it on; under it a key the app has just created and that stands nowhere yet needs no card), and always, also under *Bypass permissions*, if it adds a server that opens remote access to the phone or runs a program. The card and the finished step name the address |
 | Dangerous change | deletions, whole-state writes, anything that sends data off the phone | always after a red card that says what will be lost |
 
 `start-vpn` and `start-vpn-headless` always answer `already_running`: `true` — the VPN was on before the call, nothing was
