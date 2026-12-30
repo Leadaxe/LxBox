@@ -10,6 +10,7 @@ import '../app_log.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
 import '../builder/post_steps.dart' show applyMixedCaseSni, applyTlsFragment, healTlsFragmentPair;
 import '../builder/handshake_detour.dart';
+import '../builder/nat64_mtu.dart';
 import '../builder/node_successor.dart' show promoteNodes;
 import '../builder/line_tags_gate.dart' show removeUnreadableLines;
 import '../builder/omit_defaults.dart' show omitDefaults;
@@ -63,7 +64,9 @@ class ProbeConfig {
 /// §606 — переменные шаблона для [buildProbeConfig]/[buildProbeBatches]:
 /// из них probe берёт anti-DPI-настройки туннеля. Сбой чтения хранилища
 /// пробу не валит: без переменных она идёт без фрагментации и mixed-case SNI.
+/// Заодно читается список шлюзов NAT64: от него зависит MTU узла WARP.
 Future<Map<String, String>> loadProbeVars() async {
+  await loadNat64Gateways();
   try {
     return await SettingsStorage.getAllVars();
   } catch (e) {
@@ -390,6 +393,10 @@ Object _buildOne(NodeSpec? node, String coreVersion, [ProbeDetourRoute? route]) 
       return kProbeNeedsVpn; // реестр ключа не знает и снял его
     }
     if (gate.dropped.isNotEmpty) return 'invalid: ${_dropReason(gate)}';
+    for (final e in entries) {
+      fitNat64Mtu(e.map, nat64Gateways,
+          detour: identical(e, raw.main) && targetRaw != null && !helper);
+    }
     var naive = 0;
     var wireguard = 0;
     for (final e in entries) {

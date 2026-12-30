@@ -72,7 +72,9 @@ Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`,
 `ports` — the ports checked through gateways). The order of `gateways` is the
 order of the search.
 
-MTU of a server inside another WARP server: 1200 at WireGuard, 1150 at MASQUE.
+MTU of a server inside another WARP server: 1200 at WireGuard, 1150 at MASQUE. A server
+moved to a gateway by hand and given a Detour gets the same limit in the built config and in
+Test, unless its own MTU is lower; the server itself keeps its MTU.
 
 Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 `nat64` in the answer of `POST /warp/quick`.

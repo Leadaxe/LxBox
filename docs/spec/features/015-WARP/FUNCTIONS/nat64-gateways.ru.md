@@ -68,7 +68,9 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 `wireguard` и `masque` (`server` — IPv4 за шлюзом, `ports` — порты, проверенные
 через шлюзы). Порядок `gateways` — порядок поиска.
 
-MTU сервера внутри другого сервера WARP: 1200 у WireGuard, 1150 у MASQUE.
+MTU сервера внутри другого сервера WARP: 1200 у WireGuard, 1150 у MASQUE. Сервер, который
+перевели за шлюз вручную и дали ему Detour, получает тот же предел в собранном конфиге и в
+Test, если его собственный MTU не меньше; в записи сервера MTU остаётся прежним.
 
 Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 `nat64` в ответе `POST /warp/quick`.

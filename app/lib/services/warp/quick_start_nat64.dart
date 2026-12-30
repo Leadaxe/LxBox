@@ -6,6 +6,8 @@
 
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
+import '../builder/nat64_mtu.dart'
+    show kWarpNat64MasqueMtu, kWarpNat64WireguardMtu;
 import '../probe/probe_trace.dart';
 import 'masque_account.dart';
 import 'nat64_gateway.dart';
@@ -137,11 +139,6 @@ class QuickBuilt {
   final QuickServer? handshake;
   final ProbeTrace? trace;
 }
-
-/// MTU of a server inside another WARP server, and of the one that opens
-/// through it: a full packet must fit into the outer tunnel.
-const kWarpNat64WireguardMtu = 1200;
-const kWarpNat64MasqueMtu = 1150;
 
 String _tagged(String uri, String tag) {
   final hash = uri.lastIndexOf('#');

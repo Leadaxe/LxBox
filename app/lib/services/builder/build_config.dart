@@ -46,6 +46,7 @@ import 'post_steps.dart';
 import '../chains/chain_takeover.dart'
     show ChainTakeoverFault, applyChainTakeover;
 import 'preset_expand.dart' show PresetNode;
+import 'nat64_mtu.dart';
 import 'node_successor.dart';
 import 'line_tags_gate.dart';
 import 'omit_defaults.dart';
@@ -880,6 +881,16 @@ Future<BuildResult?> _buildConfig({
   // `disable_taildrop: false` (контракт 1.1.150); на ядре ниже `min_core`
   // поля нет совсем. Хранимое тело не трогается.
   applyTaildropDefault(ctx.endpoints, coreVersion: settings.coreVersion);
+
+  final nodeBodies = [
+    for (final e in <SingboxEntry>[...ctx.outbounds, ...ctx.endpoints]) e.map,
+  ];
+  if (needsNat64Gateways(nodeBodies)) {
+    final gateways = await loadNat64Gateways();
+    for (final b in nodeBodies) {
+      fitNat64Mtu(b, gateways);
+    }
+  }
 
   if (ctx.endpoints.isNotEmpty) {
     final baseEndpoints = config['endpoints'] as List<dynamic>? ?? const [];
