@@ -197,6 +197,26 @@ void main() {
       }
     });
 
+    test('прогрев: ядру младше rc.18 и неизвестному true не пишется, auto — '
+        'никакому', () async {
+      final text = parseAll(decode(_warpUri('warp')), own: true)
+          .single
+          .emit(TemplateVars.empty)
+          .map;
+      for (final (value, core, want) in [
+        (true, '1.15.0-lx.1-rc.17', null),
+        (true, '', null),
+        (false, '1.15.0-lx.1-rc.17', false),
+        ('auto', '1.15.0-lx.1-rc.17', null),
+        ('auto', '1.15.0-lx.1-rc.18', null),
+      ]) {
+        final body = jsonEncode({...text, 'handshake_detour_warmup': value});
+        final r = await _build([_server(body)], core: core);
+        final warp = _tag(r, 'warp')!;
+        expect(warp['handshake_detour_warmup'], want, reason: '$value $core');
+      }
+    });
+
     test('член папки: помощник — сосед, член другой папки, Направление',
         () async {
       final warp = FolderMember(

@@ -341,6 +341,15 @@ final class FieldSchema {
   /// Минимальная версия ядра; ниже неё ключ снимается на сборке (24.1.6).
   late final String? minCore = raw['min_core'] as String?;
 
+  /// Контракт 1.1.304 — порог отдельного ЗНАЧЕНИЯ, выше порога поля
+  /// ([minCore]). Сравнение точное, с типом; `null` — своего порога нет.
+  String? valueMinCore(Object? value) {
+    for (final e in (raw['value_min_core'] as List?) ?? const []) {
+      if (e is Map && e['value'] == value) return e['min_core'] as String?;
+    }
+    return null;
+  }
+
   /// ОС, на которой поле работает; на прочих ключ снимается на сборке.
   late final String? platform = raw['platform'] as String?;
 

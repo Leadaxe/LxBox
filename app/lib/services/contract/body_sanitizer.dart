@@ -1013,6 +1013,13 @@ final class _Ctx {
       hardPaths.add(path);
       return true;
     }
+    // Контракт 1.1.304 — у значения порог свой. Неизвестная версия ему не
+    // отвечает: прежнее ядро понимает то же значение иначе.
+    final valueCore = f.valueMinCore(value);
+    if (valueCore != null && !coreKnownAtLeast(coreVersion, valueCore)) {
+      hardPaths.add(path);
+      return true;
+    }
     // `platform` — то же самое: kTLS вне Linux валит весь конфиг.
     final plat = f.platform;
     if (plat != null && plat != platform) return true;
@@ -1299,6 +1306,16 @@ final class _Ctx {
     // Нормализация написания обязана идти раньше судьи — здесь это видно
     // буквально.
     var value0 = value;
+    // Контракт 1.1.304 — выключатель другого типа, чем поле (`"auto"` у
+    // логического): приведение сочло бы его негодным, поэтому сверка до него.
+    // На сборке снимается и у дословного тела: слово знает не каждое ядро.
+    if (f.type != 'string' &&
+        value is String &&
+        (f.absentValues?.contains(value) ?? false)) {
+      switchedOff.add(path);
+      if (applyCoreGates) hardPaths.add(path);
+      return const _Value.drop();
+    }
     if (f.normalize == 'range_order' && value0 is String) {
       value0 = _normalizeString(value0, 'range_order');
     }

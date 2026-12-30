@@ -451,7 +451,7 @@ void main() {
     });
 
     // §477 — линтер атрибута `absent_values`.
-    test('absent_values: непустой список строк у строкового поля', () {
+    test('absent_values: непустой список строк', () {
       var checked = 0;
       for (final file in registryDir
           .listSync(recursive: true)
