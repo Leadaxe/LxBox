@@ -939,9 +939,19 @@ void main() {
     expect(copied.last, contains('item-8999'));
 
     // Перезапуск: ответы читаются с диска.
+    // Файл появляется раньше, чем дописан: считаются только читаемые.
+    bool whole(File f) {
+      try {
+        return gzip.decode(f.readAsBytesSync()).isNotEmpty;
+      } catch (_) {
+        return false;
+      }
+    }
+
     int files() => dir
         .listSync(recursive: true)
-        .where((f) => f.path.endsWith('.gz'))
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.gz') && whole(f))
         .length;
     for (var i = 0; i < 1000 && files() < 2; i++) {
       await act(tester,
