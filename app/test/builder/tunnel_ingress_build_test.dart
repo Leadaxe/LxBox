@@ -192,12 +192,13 @@ void main() {
     await SettingsStorage.saveCustomRules([preset('tunnel-ingress')]);
     const body = '{"outbounds":['
         '{"type":"socks","tag":"front","server":"198.51.100.7",'
-        '"server_port":1080,"detour":"wg"},'
-        '{"type":"wireguard","tag":"wg","server":"203.0.113.9",'
-        '"server_port":51820,'
+        '"server_port":1080,"detour":"wg"}],"endpoints":['
+        '{"type":"wireguard","tag":"wg",'
         '"private_key":"yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=",'
-        '"peer_public_key":"xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",'
-        '"local_address":["10.9.0.2/32"]}]}';
+        '"address":["10.9.0.2/32"],"peers":[{"address":"203.0.113.9",'
+        '"port":51820,'
+        '"public_key":"xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=",'
+        '"allowed_ips":["0.0.0.0/0"]}]}]}';
     final parsed = await parseFromSource(const InlineSource(body));
     final result = await buildConfig(
       lists: [
@@ -217,6 +218,7 @@ void main() {
         customRules: await SettingsStorage.getCustomRules(),
       ),
     );
+    expect(parsed.nodes.single.chained, isNotNull);
     final wg = [
       for (final e in (result.config['endpoints'] as List? ?? const []))
         if ((e as Map)['type'] == 'wireguard') e['tag'] as String,

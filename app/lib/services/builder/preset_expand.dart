@@ -314,7 +314,7 @@ PresetFragments expandPreset(
     return PresetFragments(warnings: [resolvedVars.error!]);
   }
   final parts = <PresetFragments>[
-    for (final node in _loopMatches(loop, nodes, resolvedVars.vars, hops: true))
+    for (final node in _loopMatches(loop, nodes, resolvedVars.vars))
       _expandPresetBody(rule, preset,
           srsPaths: srsPaths,
           globalVars: globalVars,
@@ -438,7 +438,7 @@ Iterable<PresetNode> _loopMatches(
         _ => <String>[],
       },
   };
-  for (final node in _loopMatches(loop, nodes, varsMap)) {
+  for (final node in _loopMatches(loop, nodes, varsMap, hops: true)) {
     final resolve = _loopResolver(node, varsMap);
     for (final e in loop.collect.entries) {
       final rhs = _doOperationRhs(e.value, resolve);
