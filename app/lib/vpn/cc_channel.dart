@@ -389,8 +389,9 @@ class CcChannel {
   }
 
   /// §175 — отмена масс-пинга: disconnect отдельного pingClient → ядро рвёт
-  /// per-call ctx in-flight URLTest'ов (не дожидаясь TCPTimeout), не задевая
-  /// status/screen/profiler-стримы. Следующий urlTestOutbound поднимет свежий.
+  /// per-call ctx in-flight замеров прогона (`massRun`), не дожидаясь
+  /// TCPTimeout. Одиночный замер, прочие вызовы и стримы — на других клиентах.
+  /// Следующий замер прогона поднимет свежий.
   Future<void> cancelPing() => _invoke(_CcMethods.ccCancelPing);
 
   // ─────────────────────── §654 C — OpenConnect ───────────────────────
@@ -975,10 +976,12 @@ class CcChannel {
   /// §4.6 — per-node delay. Возвращает `(delay, error)`. ИНВАРИАНТ: `error` —
   /// единственный признак провала; `delay==0 && error==''` = успех 0мс.
   /// `timeoutMs` — миллисекунды (0 → дефолт ядра).
+  /// [massRun] — замер прогона: только такие обрывает [cancelPing] (§175).
   Future<CcDelayResult> urlTestOutbound(
     String tag, {
     String link = '',
     int timeoutMs = 0,
+    bool massRun = false,
   }) async {
     // §731 — страховочный дедлайн ответа. Таймаут замера держит ЯДРО; если
     // его RPC не вернулся вовсе (жалоба 4PDA #2001: WARP-звено цепочки, строка
@@ -986,13 +989,18 @@ class CcChannel {
     // одиночный пинг не снимал индикатор, воркер mass ping навсегда занимал
     // слот. Дедлайн = таймаут замера + запас; истёк — узел получает ошибку,
     // а в лог идёт строка. Сам вызов в ядре не трогаем: `cancelPing` рвёт
-    // общий pingClient вместе с чужими замерами.
+    // разом все замеры прогона, а одиночного не касается.
     return _urlTestWithReplyDeadline(
       tag,
       timeoutMs,
       _methods.invokeMethod<Map<dynamic, dynamic>>(
         _CcMethods.ccUrlTestOutbound,
-        {'tag': tag, 'link': link, 'timeoutMs': timeoutMs},
+        {
+          'tag': tag,
+          'link': link,
+          'timeoutMs': timeoutMs,
+          'massRun': massRun,
+        },
       ),
     );
   }
@@ -1252,9 +1260,9 @@ class CcChannel {
   /// `[{slot,tag,delay}]` в фиксированном порядке слота. `delay`==0 → мёртвая/не
   /// измерена.
   ///
-  /// КОНТРАКТ (§209): `null` = CC-клиент недоступен (сервис down / pingClient не
+  /// КОНТРАКТ (§209): `null` = CC-клиент недоступен (сервис down / callClient не
   /// поднялся) — НЕ путать с пустым пулом. `[]` = пул пуст (группа не
-  /// round_robin / нет данных). Идёт через незасыпающий pingClient (native), так
+  /// round_robin / нет данных). Идёт через незасыпающий callClient (native), так
   /// что в фоне отдаёт данные, а не молчит.
   Future<List<CcPoolSlot>?> getPool(String tag) async =>
       (await getPoolState(tag))?.slots;
@@ -1322,7 +1330,7 @@ class CcChannel {
   ///
   /// КОНТРАКТ (модель §209): `null` = недоступен (сервис down / ядро без
   /// метода / attached-путь / Unimplemented) — НЕ путать с `[]` = группы в
-  /// конфиге отсутствуют. Через незасыпающий pingClient — отдаёт и в фоне.
+  /// конфиге отсутствуют. Через незасыпающий callClient — отдаёт и в фоне.
   Future<List<CcDnsGroup>?> getDnsGroups() async {
     try {
       final r = await _methods.invokeMethod<List<dynamic>>(_CcMethods.ccGetDnsGroups);

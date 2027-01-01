@@ -525,7 +525,8 @@ mixin _PingMixin on ChangeNotifier {
         if (!alive() || !_state.tunnelUp) break;
         final tag = nodes[i];
         try {
-          final r = await _cc.urlTestOutbound(tag, link: url, timeoutMs: timeoutMs);
+          final r = await _cc.urlTestOutbound(tag,
+              link: url, timeoutMs: timeoutMs, massRun: true);
           if (!alive()) break;
           // §4.6 — ok → delay (вкл. 0мс); fail (error непустой) → -1.
           onResult(tag, r.lastDelayValue);
@@ -632,10 +633,11 @@ mixin _PingMixin on ChangeNotifier {
       await runGroupUrltest(tag);
     }
     // §175 — весь пинг-прогон (ноды + urltest-группы) завершён → освобождаем
-    // pingClient (lazy lifecycle: short-lived conn на прогон). Следующий прогон
+    // pingClient (lazy lifecycle: short-lived conn на прогон; одиночный замер и
+    // прочие вызовы идут не по нему и обрыва не видят). Следующий прогон
     // поднимет свежий. При cancel — disconnect уже сделан в cancelMassPing.
     // §308: уже ЗАПУЩЕННЫЕ групповые прогоны это не отменяет — они живут в
-    // ядре (boxService.ctx), а не в per-call ctx pingClient'а; epoch-guard
+    // ядре (boxService.ctx), а не в per-call ctx клиента; epoch-guard
     // выше прерывает лишь запуск следующих групп.
     if (_massPingEpoch == epoch) unawaited(_cc.cancelPing());
   }

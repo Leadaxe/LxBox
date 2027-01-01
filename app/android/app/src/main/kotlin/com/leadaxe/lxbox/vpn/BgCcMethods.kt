@@ -240,7 +240,9 @@ internal object BgCcMethods {
         "ccUrlTestOutbound" -> {
             val cc = ensure()
             if (cc == null) mapOf("delay" to 0, "error" to "not connected")
-            else cc.urlTestOutbound(a.str("tag"), a.str("link"), a.int("timeoutMs", 0))
+            else cc.urlTestOutbound(
+                a.str("tag"), a.str("link"), a.int("timeoutMs", 0), a.bool("massRun", false),
+            )
         }
         "ccGetUrlViaOutbound" -> {
             val cc = ensure()
