@@ -17,7 +17,9 @@ import '../../direction_facts.dart' show directSelectedNow, directionHasNoServer
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../settings_storage.dart';
 import '../../builder/core_chain_capability.dart' show CoreVersionCache;
+import '../../warp/masque_http.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque;
+import '../../warp/warp_endpoint_picker.dart';
 import '../../warp/warp_profile.dart';
 import '../../warp/warp_server.dart';
 import '../../wireguard/masquerade_source.dart' show masqueradeDomainError;
@@ -44,7 +46,8 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
 ///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
-///   `handshake_detour_warmup`: "auto" | true | false, или `sni`: имя | null, или
+///   `handshake_detour_warmup`: "auto" | true | false, или `vhttp`: "auto" |
+///   "h3" | "h2", или `sni`: имя | null, или
 ///   `warp_profile`: true | false | null (WARP по WireGuard), или `server` и
 ///   `port` (вместе или по одному): адрес сервера WARP.
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
@@ -217,7 +220,7 @@ Future<DebugResponse> _setDetour(
   final body = strictBody(
       req, const {
     'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni', //
-    kWarpProfileRecordKey, 'server', 'port',
+    kWarpProfileRecordKey, 'server', 'port', kMasqueHttpKey,
   });
   if (body.isNotEmpty &&
       body.keys.every((k) => k == 'server' || k == 'port')) {
@@ -240,7 +243,8 @@ Future<DebugResponse> _setDetour(
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
         '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" ("auto", true '
-        'or false), "sni" (name or null), "$kWarpProfileRecordKey" (true, false '
+        'or false), "$kMasqueHttpKey" ("auto", "h3" or "h2"), '
+        '"sni" (name or null), "$kWarpProfileRecordKey" (true, false '
         'or null) required; "server" and "port" may go together');
   }
   if (body.containsKey(kHandshakeWarmupKey)) {
@@ -253,6 +257,30 @@ Future<DebugResponse> _setDetour(
     }
     return _editWarp(tag, kHandshakeWarmupKey, to.api, req, ctx,
         (sub, i, member, _) => sub.setHandshakeWarmup(i, member, to));
+  }
+  if (body.containsKey(kMasqueHttpKey)) {
+    final v = body[kMasqueHttpKey];
+    final to = v == null ? MasqueHttp.auto : MasqueHttp.of(v);
+    if (to == null) {
+      throw const BadRequest('field "$kMasqueHttpKey" must be "auto" (HTTP/3 '
+          'first, HTTP/2 if it does not connect; null is the same), "h3" '
+          'or "h2"');
+    }
+    return _editWarp(tag, kMasqueHttpKey, to.name, req, ctx,
+        (sub, i, member, node) {
+      final list = sub.entries[i].list;
+      final helper = switch (list) {
+        FolderServers() => list.members[member!].handshakeDetour,
+        UserServer() => list.handshakeDetour,
+        _ => NodeLink.none,
+      };
+      if (to == MasqueHttp.h2 && helper.isNotEmpty) {
+        throw BadRequest('Not saved: "${node.tag}" has a handshake detour '
+            '("${helper.tag}"), and it works only over HTTP/3. Remove it '
+            'first: PATCH /nodes/{tag} {"handshake_detour": null}.');
+      }
+      return sub.setMasqueHttp(i, member, to);
+    });
   }
   if (body.containsKey(kWarpProfileRecordKey)) {
     final on = body[kWarpProfileRecordKey] == null
@@ -394,7 +422,7 @@ Future<DebugResponse> _copy(
 }
 
 /// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`auto`
-/// ключ снимает) или `sni` (`null` снимает).
+/// ключ снимает), `vhttp` или `sni` (`null` снимает).
 Future<DebugResponse> _editWarp(
     String tag,
     String field,
@@ -446,6 +474,13 @@ Future<DebugResponse> _editWarp(
     final err = await edit(sub, idx, member, node);
     if (err is MainDirectionWithoutServers) throw Conflict(err.renderEn());
     if (err != null) throw BadRequest(err.renderEn());
+    final now = switch (sub.entries[idx].list) {
+      final FolderServers f when member != null => f.members[member].node,
+      final l => l.nodes.firstOrNull,
+    };
+    final http2 = field == 'server' || field == kMasqueHttpKey
+        ? await http2ServerFix(now)
+        : null;
     final extras = await maybeRebuild(req, ctx);
     return JsonResponse({
       'ok': true,
@@ -453,10 +488,8 @@ Future<DebugResponse> _editWarp(
       'tag': tag,
       'entry_id': e.id,
       'kind': member == null ? 'UserServer' : 'FolderServers',
-      if (field == 'server') ...switch (e.list) {
-        final FolderServers f when member != null => _serverOf(f.members[member].node),
-        final l => _serverOf(l.nodes.firstOrNull),
-      } else field: value,
+      if (field == 'server') ..._serverOf(now) else field: value,
+      'http2_hint': ?http2,
       if (field == kWarpProfileRecordKey && value == true)
         'warning': ?switch (warpProfileBlockOf(node,
             coreVersion: CoreVersionCache.known)) {
@@ -471,6 +504,23 @@ Future<DebugResponse> _editWarp(
     });
   }
   throw NotFound('node by tag: $tag');
+}
+
+/// Узел [node] на HTTP/2, а его адреса или порта нет в списке HTTP/2: чем
+/// заменить, если не подключится. `null` — предложить нечего.
+Future<Map<String, Object?>?> http2ServerFix(NodeSpec? node) async {
+  if (node == null || !isWarpMasque(node) || !warpHttp2Only(node)) return null;
+  final now = warpServerOf(node);
+  final fix = WarpServerLists((await WarpEndpointPicker.load()).scan,
+          masque: true, http2Only: true)
+      .http2Server(now);
+  return fix == null
+      ? null
+      : {
+          'text': 'If it does not connect over HTTP/2, try another '
+              '${fix.host == now.host ? 'port' : 'address'}.',
+          'use': {'server': fix.host, 'port': fix.port},
+        };
 }
 
 Map<String, Object?> _serverOf(NodeSpec? n) =>

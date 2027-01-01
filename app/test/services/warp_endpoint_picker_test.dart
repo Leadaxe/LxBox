@@ -190,14 +190,6 @@ void main() {
     expect(p.scan!.masqueH2Exclude, ['162.159.198.1', '162.159.199.1']);
   });
 
-  test('§420 masqueHostsFor: h3 — общие + h3-only; h2 и auto — только общие',
-      () async {
-    final p = await WarpEndpointPicker.load(region: '');
-    expect(p.masqueHostsFor('h3'), p.masqueH3Hosts);
-    expect(p.masqueHostsFor('h2'), ['162.159.198.2', '162.159.199.2']);
-    expect(p.masqueHostsFor('auto'), ['162.159.198.2', '162.159.199.2']);
-  });
-
   test('§305 randomMasqueIp: h3 — ТОЛЬКО 4 живых хоста, h2 — весь блок',
       () async {
     final p = await WarpEndpointPicker.load(region: '');

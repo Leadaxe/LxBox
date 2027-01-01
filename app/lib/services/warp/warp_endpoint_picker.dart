@@ -108,13 +108,8 @@ class WarpEndpointPicker {
   List<String> get masqueHostsPreset =>
       List.unmodifiable(_scan?.masqueHostsPreset ?? const <String>[]);
 
-  /// §420 — хосты combobox для транспорта (`h3` добавляет h3-only адреса,
-  /// `h2`/`auto` — только общие). Пусто, если нет пула.
-  List<String> masqueHostsFor(String network) =>
-      List.unmodifiable(_scan?.masqueHostsFor(network) ?? const <String>[]);
-
-  /// §420 — все известные пресет-хосты (общие + h3-only): по ним визард
-  /// понимает, что в поле стоит пресет, а не ручной IP.
+  /// Хосты списка MASQUE-endpoint при любом транспорте; последними — те, что
+  /// в нашей проверке по HTTP/2 не ответили.
   List<String> get masqueH3Hosts =>
       List.unmodifiable(_scan?.masqueH3Hosts ?? const <String>[]);
 

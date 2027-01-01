@@ -206,9 +206,6 @@ void main() {
       expect(pool.masqueH2Exclude, ['162.159.198.1']);
       expect(pool.masquePortsH3, [443, 4443]);
       expect(pool.masquePortsH2, [500, 8443]);
-      expect(pool.masqueHostsFor('h3'), pool.masqueH3Hosts);
-      expect(pool.masqueHostsFor('h2'), ['162.159.198.2', '162.159.199.2']);
-      expect(pool.masqueHostsFor('auto'), ['162.159.198.2', '162.159.199.2']);
       expect(pool.hasData, isTrue);
     });
 

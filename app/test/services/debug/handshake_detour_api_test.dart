@@ -413,6 +413,41 @@ void main() {
     }
   });
 
+  test('vhttp: в ссылке меняется только версия, auto возвращает; подсказка '
+      'про адрес; с помощником h2 и чужое — отказ', () async {
+    String raw() => server('warp').rawBody;
+    String rest() => raw().replaceFirst(RegExp(r'&vhttp=\w+'), '');
+    await patch('warp', {'handshake_detour': null});
+    final was = rest();
+    for (final v in ['h2', 'h3', 'auto']) {
+      final r = await patch('warp', {'vhttp': v});
+      expect(r['vhttp'], v);
+      expect((server('warp').nodes.first as MasqueSpec).vhttp, v);
+      expect(rest(), was);
+      await patch('m-warp', {'handshake_detour': null});
+      expect((await patch('m-warp', {'vhttp': v}))['vhttp'], v);
+      expect((folder().members.first.node as MasqueSpec).vhttp, v);
+    }
+    await patch('warp', {'vhttp': 'h2'});
+    final bad = await patch('warp', {'server': '162.159.198.1', 'port': 443});
+    expect(bad['server'], '162.159.198.1');
+    expect(bad['http2_hint'], {
+      'text': 'If it does not connect over HTTP/2, try another address.',
+      'use': {'server': '162.159.198.2', 'port': 443},
+    });
+    expect((await patch('warp', {'server': '162.159.198.2'}))['http2_hint'],
+        isNull);
+    await expectLater(
+        patch('warp', {'handshake_detour': 'de'}),
+        throwsA(isA<BadRequest>().having(
+            (e) => e.message, 'message', contains('"vhttp": "auto"'))));
+    expect((await patch('warp', {'vhttp': null}))['vhttp'], 'auto');
+    await patch('warp', {'handshake_detour': 'de'});
+    for (final (tag, v) in [('warp', 'h2'), ('warp', 'h1'), ('de', 'h3')]) {
+      await expectLater(patch(tag, {'vhttp': v}), throwsA(isA<BadRequest>()));
+    }
+  });
+
   test('server и port: ставятся вместе и по одному, возвращаются; '
       '/warp/servers — списки и подсказка; чужое — отказ', () async {
     String raw() => server('warp').rawBody;

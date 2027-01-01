@@ -5,8 +5,12 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lxbox/models/node_link.dart';
 import 'package:lxbox/models/server_list.dart';
+import 'package:lxbox/services/parser/parse_all.dart';
+import 'package:lxbox/services/parser/body_decoder.dart';
+import 'package:lxbox/models/node_spec.dart';
 import 'package:lxbox/models/template_vars.dart';
 import 'package:lxbox/services/warp/device_ipv6.dart';
+import 'package:lxbox/services/warp/masque_http.dart';
 import 'package:lxbox/services/warp/nat64_detour_hint.dart';
 import 'package:lxbox/services/warp/scan/scan_pool.dart';
 import 'package:lxbox/services/warp/warp_server.dart';
@@ -48,7 +52,66 @@ void main() {
     expect(_pool().nat64.of('2606:4700:d0::1'), isNull);
   });
 
-  test('lists: engage first everywhere, last in ru; HTTP/2 hides HTTP/3 only',
+  group('MASQUE: версия HTTP', () {
+    NodeSpec node(String raw) => parseAll(decode(raw), own: true).single;
+
+    test('ссылка: меняется только ключ, без ключа — HTTP/3', () {
+      final bare = _masque.replaceFirst('&vhttp=auto', '');
+      expect(masqueHttpOf(node(_masque)), MasqueHttp.auto);
+      expect(masqueHttpOf(node(bare)), MasqueHttp.h3);
+      for (final h in MasqueHttp.values) {
+        final to = withMasqueHttp(_masque, node(_masque), h);
+        expect(to, _masque.replaceFirst('vhttp=auto', 'vhttp=${h.name}'));
+        expect(masqueHttpOf(node(to)), h);
+        expect(masqueHttpOf(node(withMasqueHttp(bare, node(bare), h))), h);
+      }
+    });
+
+    test('JSON старой и новой формы', () {
+      final old = jsonEncode(node(_masque).emit(TemplateVars.empty).map);
+      final modern =
+          File('contract/corpus/body/singbox/masque_client_single.body')
+              .readAsLinesSync()
+              .where((l) => !l.startsWith('#'))
+              .join('\n');
+      for (final h in MasqueHttp.values) {
+        final a = withMasqueHttp(old, node(old), h);
+        expect((jsonDecode(a) as Map)['vhttp'], h.name);
+        expect(masqueHttpOf(node(a)), h);
+        final b = jsonDecode(withMasqueHttp(modern, node(modern), h)) as Map;
+        expect((b['version'], b['disable_version_fallback'], b['vhttp']),
+            switch (h) {
+              MasqueHttp.auto => (null, null, null),
+              MasqueHttp.h3 => (3, true, null),
+              MasqueHttp.h2 => (2, null, null),
+            });
+        expect(masqueHttpOf(node(jsonEncode(b))), h);
+      }
+    });
+
+    test('что попробовать вместо адреса и порта не из списка HTTP/2', () {
+      final l = WarpServerLists(_pool(), masque: true, http2Only: true);
+      expect(l.http2Server((host: '162.159.199.1', port: 500)),
+          (host: '162.159.198.2', port: 500));
+      for (final h in ['162.159.198.2', '162.159.198.77', 'own.example']) {
+        expect(l.http2Server((host: h, port: 12345)), isNull, reason: h);
+      }
+      final ports = WarpServerLists(
+          ScanPool.fromFullJson({
+            'masque': {
+              'hosts_preset': ['192.0.2.1'],
+              'h3': {'ports': [443, 500]},
+              'h2': {'ports': [443]},
+            },
+          }),
+          masque: true);
+      expect(ports.http2Server((host: '192.0.2.1', port: 500)),
+          (host: '192.0.2.1', port: 443));
+      expect(ports.http2Server((host: '192.0.2.1', port: 443)), isNull);
+    });
+  });
+
+  test('lists: engage first everywhere, last in ru; MASQUE is the same for any HTTP',
       () {
     List<String> hosts(String region) => [
           for (final o in WarpServerLists(_pool(region), masque: false).direct)
@@ -71,9 +134,26 @@ void main() {
 
     final all = WarpServerLists(_pool(), masque: true);
     final h2 = WarpServerLists(_pool(), masque: true, http2Only: true);
-    expect([for (final o in all.direct) if (o.http == WarpHttp.h3) o.host],
-        ['162.159.198.1', '162.159.199.1']);
-    expect(h2.direct.map((o) => o.host), ['162.159.198.2', '162.159.199.2']);
+    for (final l in [all, h2]) {
+      expect(l.direct.map((o) => o.host), [
+        '162.159.198.2',
+        '162.159.199.2',
+        '162.159.198.1',
+        '162.159.199.1',
+      ]);
+      expect([for (final o in l.direct) o.toJson()['http']], [
+        ['h3', 'h2'],
+        ['h3', 'h2'],
+        null,
+        null,
+      ]);
+      // Кубик при HTTP/2 берёт из своего блока.
+      for (var i = 0; i < 200 && l.http2Only; i++) {
+        expect(
+            l.random((host: '162.159.198.2', port: 443), Random(i))!.host,
+            isNot(anyOf('162.159.198.1', '162.159.199.1')));
+      }
+    }
     expect(all.portsFor(all.gateways.first.host), _pool().nat64.masquePorts);
   });
 

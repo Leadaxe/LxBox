@@ -3,6 +3,7 @@ import '../../../models/node_spec.dart';
 import '../../../models/server_list.dart';
 import '../../tag_resolver.dart';
 import '../../warp/device_ipv6.dart';
+import '../../warp/masque_http.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque;
 import '../../warp/nat64_detour_hint.dart';
 import '../../warp/warp_endpoint_picker.dart';
@@ -11,6 +12,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
+import 'nodes.dart' show http2ServerFix;
 
 /// `GET /warp/servers[?tag=<tag>]` — списки Server и Port настроек сервера
 /// WARP: прямые адреса, шлюзы NAT64, порты. С `tag` — списки этого сервера,
@@ -70,6 +72,8 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       'network_ipv6': ipv6,
       'server': node.server,
       'port': node.port,
+      if (l.masque) kMasqueHttpKey: masqueHttpOf(node).name,
+      'http2_hint': ?await http2ServerFix(node),
       'nat64': l.nat64.of(node.server)?.name,
       if (hint != null)
         'detour_hint': {

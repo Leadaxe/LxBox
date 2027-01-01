@@ -2645,8 +2645,32 @@
   "Not available: the folder has a detour": {
     "value": "Недоступно: у папки задан detour"
   },
-  "Works only over HTTP/3": {
-    "value": "Работает только по HTTP/3"
+  "Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version.": {
+    "value": "Работает только по HTTP/3. Выберите «Авто» или HTTP/3 в строке «Версия HTTP»."
+  },
+  "HTTP version": {
+    "value": "Версия HTTP"
+  },
+  "HTTP/3 first, HTTP/2 if it does not connect.": {
+    "value": "Сначала HTTP/3, а если не подключается — HTTP/2."
+  },
+  "Only HTTP/3, over UDP.": {
+    "value": "Только HTTP/3, поверх UDP."
+  },
+  "Only HTTP/2, over TCP. Try it if UDP is blocked.": {
+    "value": "Только HTTP/2, поверх TCP. Попробуйте, если UDP блокируется."
+  },
+  "Not available with a handshake detour: it works only over HTTP/3.": {
+    "value": "Недоступно вместе с detour рукопожатия: он работает только по HTTP/3."
+  },
+  "If it does not connect over HTTP/2, try another address.": {
+    "value": "Если по HTTP/2 не подключается, попробуйте другой адрес."
+  },
+  "If it does not connect over HTTP/2, try another port.": {
+    "value": "Если по HTTP/2 не подключается, попробуйте другой порт."
+  },
+  "Use %s": {
+    "value": "Поставить %s"
   },
   "Needs an IPv4 server address": {
     "value": "Нужен адрес сервера IPv4"
@@ -3705,8 +3729,8 @@
   "Lazy sleep": {
     "value": "Ленивый сон"
   },
-  "Leave IP empty to use the server from registration. HTTP/3 only works on a few Cloudflare addresses, HTTP/2 works across the whole block.": {
-    "value": "Оставьте IP пустым, чтобы использовать сервер из регистрации. HTTP/3 работает лишь на нескольких адресах Cloudflare, HTTP/2 — на всём блоке."
+  "Leave IP empty to use the server from registration. If it does not connect, try another address.": {
+    "value": "Оставьте IP пустым, чтобы использовать сервер из регистрации. Если не подключается, попробуйте другой адрес."
   },
   "Leave empty for the default SNI": {
     "value": "Пусто — SNI по умолчанию"
@@ -4560,9 +4584,6 @@
   },
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 и HTTP/2"
-  },
-  "HTTP/3 only": {
-    "value": "только HTTP/3"
   },
   "Enter your own address…": {
     "value": "Ввести свой адрес…"

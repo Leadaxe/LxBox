@@ -56,7 +56,9 @@ import '../services/probe/probe_detour.dart';
 import '../services/warp/device_ipv6.dart';
 import '../services/warp/nat64_detour_hint.dart';
 import '../services/warp/warp_server.dart';
+import '../widgets/warp_http_field.dart';
 import '../widgets/warp_server_fields.dart';
+import '../services/warp/masque_http.dart';
 import '../services/warp/masque_sni.dart';
 import '../services/warp/warp_profile.dart';
 import '../services/warp/warp_endpoint_picker.dart';
@@ -782,6 +784,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   Future<void> _setWarpServer(WarpServer s) => _editNode(() => widget
       .subController
       .setWarpServer(_record.index, _record.memberIndex, s.host, s.port));
+
+  Future<void> _setMasqueHttp(MasqueHttp to) => _editNode(() => widget
+      .subController
+      .setMasqueHttp(_record.index, _record.memberIndex, to));
 
   Nat64Hint? _nat64Hint() {
     final lists = _warpLists;
@@ -1519,7 +1525,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
           // §130 — для AWG subtitle = «AmneziaWG (wireguard)» (см. _scheme в _load).
           subtitle: Text(_scheme, style: theme.textTheme.bodyMedium),
         ),
-        if (_warpLists case final lists?)
+        if (_warpLists case final lists?) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
             child: WarpServerFields(
@@ -1527,8 +1533,20 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
               lists: lists,
               onChanged: (s) => unawaited(_setWarpServer(s)),
             ),
-          )
-        else ListTile(
+          ),
+          if (lists.masque)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: WarpHttpField(
+                http: masqueHttpOf(_node!),
+                server: warpServerOf(_node!),
+                lists: lists,
+                handshake: _handshake.isNotEmpty,
+                onChanged: (h) => unawaited(_setMasqueHttp(h)),
+                onServer: (s) => unawaited(_setWarpServer(s)),
+              ),
+            ),
+        ] else ListTile(
           leading: const Icon(Icons.dns, size: 20),
           title: Text(getLocalText.s("Server")),
           subtitle: Text(_serverInfo, style: theme.textTheme.bodyMedium),
