@@ -30,6 +30,8 @@ Direction lists.
 | Body from JSON | as is, minus `type`, `tag`, `detour`; unknown keys kept with the `json_field_unknown` code |
 | Registry checks | `exit_node` conflicts with `advertise_exit_node`; `exit_node_allow_lan_access` requires `exit_node`; a default route in `advertise_routes` is dropped with `tailscale_default_route_advertised` |
 | Core gate | build tag `with_tailscale`; missing → the node is dropped with `tailscale_core_unsupported` |
+| Direct connections via detour | record field `direct_via_detour`, off by default; emitted as `wireguard_dialer.detour` equal to the node's `detour` |
+| Checks of the dialers | `wireguard_dialer.detour` next to `listen_port` / `relay_server_port` is removed with `tailscale_direct_detour_listen_conflict`; `derp_dialer.detour` without `derp_region` / `derp_servers` — with `tailscale_derp_detour_region_missing`; a server that is not in the config — with `detour_unavailable` |
 | Direction candidate | `exit_capable_when: any_set [exit_node]` |
 
 ## Inputs / Outputs
@@ -72,6 +74,20 @@ Direction to route the internet through it).
   checked — a second device of the same model gets a `-1` suffix from
   Tailscale. The hostname of a device that already signed in does not change
   by editing the body: the identity lives in the state directory.
+- **A node has three paths, and a detour carries two of them**: the control
+  server and the relay. The direct UDP between devices bypasses it, and the
+  other devices see the real address. The switch **Direct connections via
+  detour** under the detour server sends the direct path there too; the server
+  must carry UDP, otherwise devices talk through the relay. The switch is
+  shown only while the node has a detour, its own or of the folder. It follows
+  the detour: another server is taken by the next build, no detour — nothing
+  is written and the choice is kept.
+- The switch is disabled with a reason: **Not available with a listening
+  port** (`listen_port` or `relay_server_port` in the JSON) and **Set in JSON**
+  (the body has its own `wireguard_dialer.detour`, which is what acts).
+- **A separate server for the relay is set only in JSON**: `derp_dialer` with
+  `derp_region` or `derp_servers`. Without it the relay goes through the
+  detour. Neither dialer is taken from a subscription.
 - Node rows and pickers show the type only, without `:0`; the node screen says
   "No address (Tailscale)"; the node is not probed and the row shows "—".
 - With the VPN on, the row of a node with an exit node reads
@@ -109,3 +125,4 @@ Direction to route the internet through it).
 | 6 | [585](../../../tasks/585-unknown-node-type-accepted.md) | Implemented | Unknown node types accepted; endpoint list in code |
 | 7 | [586](../../../tasks/586-endpoint-types-from-registry.md) | Implemented | The endpoint section comes from the registry's `kind`, not from code |
 | 8 | [608](../../../tasks/608-tailscale-exit-node-in-node-row.md) | Implemented | Node row: exit node name, `exit offline`, key expiry |
+| 9 | [828](../../../tasks/828-tailscale-direct-path-via-detour.md) | Implemented, not checked on two devices | Direct connections via the detour server |

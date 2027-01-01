@@ -2268,15 +2268,12 @@ final class _Ctx {
         // Контракт 1.1.64 — сосед без точки, которого нет в своём объекте,
         // — поле корня (`tls.fragment` ↔ `vhttp` у masque); у схемы без
         // такого поля связь не срабатывает.
-        final rootRival = !with0.contains('.') &&
-            prefix.isNotEmpty &&
-            !fields.containsKey(with0);
-        if (rootRival
+        if (_rootPath(with0, prefix, fields)
             ? !_presentInSource(with0, const {}, '')
             : !_presentInSource(with0, kept, prefix)) {
           continue;
         }
-        if (_unlessHolds(rel, kept, prefix)) continue;
+        if (_unlessHolds(rel, kept, prefix, fields)) continue;
         final declared = kept.remove(key);
         // §597 — предикат «задано» ([_meaningful]) судит ОБЕ стороны связи,
         // не только соседа. Декларант в нулевой форме (`max_concurrency:
@@ -2313,9 +2310,11 @@ final class _Ctx {
         if (!_conditionHolds(rel['when'], kept)) continue;
         final ok = rel.containsKey('equals')
             ? _valueAt(need, kept, prefix) == rel['equals']
-            : _present(need, kept, prefix);
+            : _rootPath(need, prefix, fields)
+                ? _presentInSource(need, const {}, '')
+                : _present(need, kept, prefix);
         if (ok) continue;
-        if (_unlessHolds(rel, kept, prefix)) continue;
+        if (_unlessHolds(rel, kept, prefix, fields)) continue;
         // Контракт 1.1.61 — `requires[].set`: недостающий путь не снимает
         // поле, а материализуется значением `set` по готовому телу. Путь,
         // который схема не допускает, — обычное снятие ниже.
@@ -2616,15 +2615,27 @@ final class _Ctx {
   /// схемой и не выключатель ([switchedOff]). Пример реестра —
   /// `vless.flow ↔ transport`: с VLESS Encryption Vision идёт поверх слоя
   /// шифрования, и транспорт ему не помеха.
-  bool _unlessHolds(
-      Map<String, dynamic> rel, Map<String, Object?> siblings, String prefix) {
+  bool _unlessHolds(Map<String, dynamic> rel, Map<String, Object?> siblings,
+      String prefix, Map<String, FieldSchema> fields) {
     final unless = rel['unless_set'];
     if (unless is! List) return false;
     for (final p in unless) {
-      if (p is String && _presentInSource(p, siblings, prefix)) return true;
+      if (p is! String) continue;
+      if (_rootPath(p, prefix, fields)
+          ? _presentInSource(p, const {}, '')
+          : _presentInSource(p, siblings, prefix)) {
+        return true;
+      }
     }
     return false;
   }
+
+  /// Путь связи без точки, которого в своём объекте [prefix] нет, — поле
+  /// корня: `tls.fragment` ↔ `vhttp` у masque, `derp_dialer.detour` →
+  /// `derp_region` у tailscale (контракт 1.1.306).
+  static bool _rootPath(
+          String path, String prefix, Map<String, FieldSchema> fields) =>
+      !path.contains('.') && prefix.isNotEmpty && !fields.containsKey(path);
 
   /// §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — снимает ли
   /// `required_unless` обязательность отсутствующего поля [key] объекта

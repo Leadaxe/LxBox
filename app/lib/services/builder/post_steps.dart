@@ -38,6 +38,7 @@ import 'rule_tree_emit.dart';
 import 'rule_tree_tags.dart';
 import '../tun_route_exclude.dart';
 import 'server_list_build.dart' show groupDefaultDropped;
+import 'tailscale_direct_detour.dart' show innerDetoursOf, removeInnerDetour;
 
 // Barrel stitching the post-step part files into one library via `part`/`part of`.
 // Каждый part = один шаг sing-box config post-processing'а.

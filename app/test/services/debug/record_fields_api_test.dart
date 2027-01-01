@@ -491,6 +491,7 @@ void main() {
       'disable_taildrop_autosave': 'PUT /taildrop/settings',
       'handshake_detour': 'PATCH /nodes/{tag}',
       'warp_profile': 'PATCH /nodes/{tag}',
+      'direct_via_detour': 'PATCH /nodes/{tag}',
       'nodes': '/folders/{id}/members',
       // На экране папки своих значений проверки нет: диалог правит общие.
       'ping_url': 'PUT /settings/ping_options',

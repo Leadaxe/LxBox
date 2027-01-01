@@ -468,6 +468,7 @@ Map<String, dynamic> _entryBody(DebugRequest req, SubscriptionEntry entry) {
               'PATCH /folders/${entry.id}/members/{idx}',
       'title': 'field "title" is read-only; use "name"',
       'handshake_detour': kHandshakeFieldNote,
+      kDirectViaDetourKey: kDirectViaDetourFieldNote,
       'detour_policy': 'field "detour_policy" is read-only; send its fields '
           'at the top level, e.g. "use_detour_servers": true',
       'members': 'field "members" is read-only; use '

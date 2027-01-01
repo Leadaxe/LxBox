@@ -316,6 +316,7 @@ Future<DebugResponse> _updateMember(
       shown: shown,
       notes: const {
         'handshake_detour': kHandshakeFieldNote,
+        kDirectViaDetourKey: kDirectViaDetourFieldNote,
         'group': 'field "group" applies only to an auto node',
       });
   dropShownRaw(body, shown);

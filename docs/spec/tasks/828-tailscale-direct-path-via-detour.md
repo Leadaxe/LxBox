@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Spec ready, not started |
+| Status | Implemented in the branch `claude/tailscale-direct-detour`, contract 1.1.306; item 8 not checked |
 | Date | 2027-01-02 |
 | Related tasks | 435 (Tailscale node), 807 (Accept routes switch), 762 (node detour in the API) |
 | Related specs | [030-TAILSCALE](../features/030-TAILSCALE/FEATURE.md) |
@@ -60,10 +60,9 @@ New strings (en, with ru and zh translations): the title, the subtitle,
 
 ### What is stored
 
-A client flag in the node record: `direct_via_detour: true`. Only `true` is
-written; off removes the key. It is stored and saved by the same path as
-`handshake_detour_warmup` (a client key of the record that the core never
-sees). The name is a proposal to the contract — see «Contract requests».
+A field of the node record: `direct_via_detour: true`, next to `warp_profile`
+and `skip_tailscale_presets`, not a key of the body (contract 1.1.306). Only
+`true` is written; off removes the key. The core never sees it.
 
 The flag does not hold a tag: the node's detour lives outside the body (own
 detour of the server, detour of the folder member, detour of the folder) and
@@ -90,7 +89,12 @@ is added to it.
 | Flag on, the detour server changed or renamed | the new tag is written on the next build, no user action |
 | Flag on (set through the API or a backup), body has `listen_port` / `relay_server_port` | `wireguard_dialer.detour` is not written; coded warning on the node `tailscale_direct_detour_listen_conflict` |
 | Body has its own `wireguard_dialer.detour` | emitted as is, the flag is ignored |
-| Body has its own `wireguard_dialer.detour` together with `listen_port` / `relay_server_port` | the core refuses such a config; handled by the contract rule below |
+| Body has its own `wireguard_dialer.detour` together with `listen_port` / `relay_server_port` | the core refuses such a config: `wireguard_dialer.detour` is removed with the same code |
+| `derp_dialer.detour` without `derp_region` and `derp_servers` | removed with `tailscale_derp_detour_region_missing` |
+| The server named in the body's own `wireguard_dialer.detour` or `derp_dialer.detour` is not in the config | the core would not start: only that key is removed, `detour_unavailable`; the node's own detour stays |
+| The same key leads back to the node | only that key is removed; a group the node belongs to loses the node instead, as with `detour` |
+| The core is older than `1.15.0-lx.1-rc.12` | the key is not written |
+| A node of a subscription | both dialers are removed, `field_own_server_only` |
 | Flag in the stored record | never reaches the core config |
 | Folder detour | the flag is per node; it uses whatever detour the node effectively gets, the folder has no switch of its own |
 
@@ -110,7 +114,8 @@ to it.
 the existing `detour`, `handshake_detour`, `handshake_detour_warmup`; node
 reads show the value; the API help and the assistant's call description list
 it. Setting `true` on a node where the switch would be disabled returns the
-same reason as the screen shows. Setting and clearing both work — reading
+same reason as the screen shows; on a node without a detour it is saved with
+a warning. Setting and clearing both work — reading
 alone is not enough.
 
 ### Launcher
@@ -120,6 +125,8 @@ the launcher's own. The owner's decision for L×Box applies to the launcher
 as is.
 
 ## Contract requests (to the launcher session, through the PM)
+
+Done in contract 1.1.306; `min_core` is `1.15.0-lx.1-rc.12`.
 
 1. Registry, `protocols/tailscale.json`: declare `wireguard_dialer` and
    `derp_dialer` (objects of dialer fields), `min_core` 1.15. Today both are
@@ -140,8 +147,13 @@ notes for the 1.15 line, not from this file.
 ## Files (L×Box)
 
 - `app/lib/screens/node_settings_screen.dart` — the switch under Detour.
-- `app/lib/models/node_spec_emit.dart` / the server-list build — the flag is
-  stripped, `wireguard_dialer.detour` is written with the resolved tag.
+- `app/lib/services/builder/tailscale_direct_detour.dart` — the rule; called
+  from `build_config.dart` after the graph sanitizer, which drops the dialer
+  tags that are not in the config.
+- `app/lib/models/server_list.dart`, `codec/source_record.dart`, `lx_backup/`
+  — the record field.
+- `app/lib/services/contract/body_sanitizer.dart` — a relation of a nested
+  field sees the fields of the root (`derp_dialer.detour` → `derp_region`).
 - `app/lib/services/debug/handlers/nodes.dart`, `serializers/` — API field,
   help.
 - Localisation: four new strings, en / ru / zh.
@@ -183,6 +195,10 @@ notes for the 1.15 line, not from this file.
 
 ## Verification
 
-Not started. Item 8 has never been run by anyone, the core author included:
-the behaviour of the direct path through a proxy is known from the core code
+Items 1–7 are covered by tests: `test/builder/tailscale_direct_detour_test.dart`,
+`test/screens/node_settings_direct_detour_test.dart`,
+`test/services/debug/direct_via_detour_api_test.dart`, and the contract corpus
+(`node_build/tailscale_direct_*`, `own_only`, `authored`).
+
+Item 8 has never been run by anyone, the core author included: the behaviour of the direct path through a proxy is known from the core code
 and its notes only.

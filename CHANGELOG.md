@@ -10,6 +10,15 @@
 
 ### Added
 
+- **Tailscale: a switch “Direct connections via detour”** under the detour server of a Tailscale node. A detour
+  carried only the sign-in and the relay; devices still connected to each other directly and saw the real address.
+  With the switch on, these connections go through the same server too; it must carry UDP. Off by default. The
+  switch is not available while the JSON of the server has a listening port. Debug API: `PATCH /nodes/{tag}`
+  `{"direct_via_detour": true|false}`. Contract 1.1.306. (RU: у узла Tailscale под detour-сервером переключатель
+  «Прямые соединения через detour». Раньше через detour шли только вход и ретранслятор, а устройства соединялись
+  напрямую и видели настоящий адрес. Теперь и эти соединения можно вести через тот же сервер; он должен передавать
+  UDP. По умолчанию выключено. Недоступно, пока в JSON сервера задан порт для входящих. Debug API:
+  `PATCH /nodes/{tag}` `{"direct_via_detour": true|false}`. Контракт 1.1.306.)
 - **The HTTP version of a WARP MASQUE server is chosen in its settings:** Auto, HTTP/3 or HTTP/2, under Server and
   Port. Before, it was chosen only when the server was created. HTTP/2 is not available with a handshake detour,
   and the other way round; both fields say why. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.
@@ -30,6 +39,11 @@
 
 ### Fixed
 
+- **Tailscale: `derp_dialer` and `wireguard_dialer` in the JSON of a server no longer stop the VPN from starting**
+  when the server they name is gone or the core does not accept them next to the other fields. Only that `detour` is
+  removed, with a warning. (RU: `derp_dialer` и `wireguard_dialer` в JSON узла Tailscale больше не мешают VPN
+  запуститься, если названного в них сервера нет или ядро не принимает их рядом с другими полями: снимается только
+  этот `detour`, с предупреждением.)
 - **View details that stays open follows the server.** After a change of the HTTP version or the address and a
   restart of the VPN it kept the old Type, Server and JSON until it was opened again. (RU: Открытый экран View
   details обновляется вместе с сервером. Раньше после смены версии HTTP или адреса и перезапуска VPN в нём
