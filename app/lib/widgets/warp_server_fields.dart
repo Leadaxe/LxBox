@@ -199,8 +199,10 @@ class WarpServerFields extends StatelessWidget {
         final reliable = lists.reliablePortsFor(server.host);
         Widget row(int p) => _option(context,
             title: Text('$p'),
-            subtitle: reliable.contains(p)
+            subtitle: p == reliable.firstOrNull
                 ? getLocalText.s("most reliable")
+                : reliable.contains(p)
+                ? getLocalText.s("reliable")
                 : null,
             selected: p == server.port,
             onTap: () => pick(p));

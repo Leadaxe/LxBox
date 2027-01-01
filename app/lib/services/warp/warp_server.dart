@@ -121,7 +121,7 @@ class WarpServerOption {
 
 /// Списки Server и Port узла WARP одного протокола.
 class WarpServerLists {
-  WarpServerLists(this._pool, {required this.masque, this.http = MasqueHttp.auto});
+  WarpServerLists(this._pool, {required this.masque, this.http = MasqueHttp.auto, this.handshake = false});
 
   final ScanPool? _pool;
   final bool masque;
@@ -129,6 +129,9 @@ class WarpServerLists {
   /// Версия HTTP узла MASQUE: адреса, которые её не принимают, в списки не
   /// попадают; при Auto видны все.
   final MasqueHttp http;
+
+  /// У узла выбран Handshake detour: кубик берёт адрес с обеими версиями HTTP.
+  final bool handshake;
 
   static const _both = [MasqueHttp.h3, MasqueHttp.h2];
 
@@ -260,7 +263,9 @@ class WarpServerLists {
     if (p == null) return null;
     String? host;
     try {
-      host = masque
+      host = masque && handshake && p.masqueHostsPreset.isNotEmpty
+          ? p.masqueHostsPreset[rng.nextInt(p.masqueHostsPreset.length)]
+          : masque
           ? p.randomMasqueIp(http == MasqueHttp.h2 ? 'h2' : 'h3', rng)
           : p.wgV4Cidr.isEmpty
               ? null

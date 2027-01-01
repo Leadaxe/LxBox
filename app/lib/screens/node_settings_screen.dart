@@ -778,7 +778,9 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       return null;
     }
     return WarpServerLists(_picker?.scan,
-        masque: isWarpMasque(node), http: masqueHttpOf(node));
+        masque: isWarpMasque(node),
+        http: masqueHttpOf(node),
+        handshake: _handshake.isNotEmpty);
   }
 
   Future<void> _setWarpServer(WarpServer s) => _editNode(() => widget

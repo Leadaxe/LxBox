@@ -181,6 +181,12 @@ void main() {
             l.fits(l.random((host: both.first, port: 443), Random(i))!.host),
             isTrue);
       }
+      final shake = WarpServerLists(_pool(),
+          masque: true, http: http, handshake: true);
+      for (var i = 0; i < 50; i++) {
+        expect(both,
+            contains(shake.random((host: both.first, port: 443), Random(i))!.host));
+      }
       expect(l.portsFor(both.first),
           [443, 8443, 500, 1701, 4500, 4443, 8095]);
       expect(l.reliablePortsFor(both.first), [443, 8443]);

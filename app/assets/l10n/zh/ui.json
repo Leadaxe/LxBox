@@ -2441,11 +2441,14 @@
   "random address": {
     "value": "随机地址"
   },
+  "reliable": {
+    "value": "可靠"
+  },
   "most reliable": {
     "value": "最可靠"
   },
-  "Most reliable ports: %s.": {
-    "value": "最可靠的端口：%s。"
+  "Port %s is the most reliable, %s is reliable.": {
+    "value": "端口 %s 最可靠，%s 可靠。"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"

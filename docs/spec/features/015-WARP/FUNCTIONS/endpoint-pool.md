@@ -33,7 +33,7 @@ Pool file sections:
 | | `keepalive` | Keepalive of experiment nodes, s; 0/absent — not written |
 | | `sni_pool` | AWG masquerade domains (without Cloudflare domains) |
 | `masque` | `hosts_preset`, `recommended_host` | Hosts where both h3 and h2 live |
-| | `reliable_ports` | Ports marked as the most reliable |
+| | `reliable_ports` | Marked ports: the first is the most reliable, the rest are reliable |
 | | `h3.hosts_extra`, `h3.ports` | h3-only hosts, h3 ports |
 | | `h2.v4_cidr`, `h2.exclude`, `h2.ports` | The h2 block and addresses excluded from it |
 | | `sni_pool`, `recommended_sni` | MASQUE SNI (Cloudflare domains allowed); recommended — `www.cloudflare.com`, the core default |
@@ -77,7 +77,7 @@ the experiment's JSON window (same format).
   [§651](../../../tasks/651-warp-8x-blocks-return.md). MASQUE, checked on
   2027-01-01 from three countries with the same result: `.198.2`, `.199.2` — both transports;
   `.198.1`, `.199.1` — h3 only; the rest of `162.159.198/199.0/24` — h2 only; ports for
-  both — 443/8443/500/1701/4500/4443/8095, the most reliable are 443 and 8443. The `ru` region adds Russian
+  both — 443/8443/500/1701/4500/4443/8095, 443 is the most reliable, 8443 is reliable. The `ru` region adds Russian
   domains to both SNI pools and puts `engage.cloudflareclient.com` last in the
   address lists, `162.159.192.1` first and recommended.
 

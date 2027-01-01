@@ -839,11 +839,13 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                       ],
                       if (_lists(masque: true)
                               .reliablePortsFor(_masqueIp.text.trim())
-                          case final ports when ports.isNotEmpty) ...[
+                          case final ports when ports.length > 1) ...[
                         const SizedBox(height: 6),
                         Text(
                             getLocalText.s(
-                                "Most reliable ports: %s.", ports.join(', ')),
+                                "Port %s is the most reliable, %s is reliable.",
+                                ports.first,
+                                ports.skip(1).join(', ')),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall

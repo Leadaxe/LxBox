@@ -154,7 +154,12 @@ void main() {
       await show(MasqueHttp.auto);
       await tester.tap(find.byKey(const ValueKey('warp-port')));
       await tester.pumpAndSettle();
-      expect(find.text(getLocalText.s("most reliable")), findsNWidgets(2));
+      for (final t in [
+        getLocalText.s("most reliable"),
+        getLocalText.s("reliable"),
+      ]) {
+        expect(find.text(t), findsOneWidget);
+      }
       await shot('6-port');
     });
   }

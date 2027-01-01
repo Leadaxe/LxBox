@@ -989,12 +989,7 @@ class WarpQuickStart extends ChangeNotifier {
         masque: _masque,
         have: have,
         trace: _host.trace,
-        // An HTTP/2-only address would be dead after the switch to HTTP/3.
-        masqueHost: masque != null && pool.masqueH3Hosts.contains(masque.host)
-            ? masque.host
-            : pool.masqueQuickHost.isEmpty
-                ? QuickDefaults.masqueHost
-                : pool.masqueQuickHost,
+        masqueHost: handshakeHost(pool, masque?.host),
         masqueSni: masque?.domain ??
             pool.masqueQuickSnis.firstOrNull ??
             QuickDefaults.masqueSni,

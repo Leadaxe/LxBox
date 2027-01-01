@@ -47,7 +47,8 @@ instead of the read-only address:
 - **Port** — the ports of the pool, 443 and 8443 marked at MASQUE, `Fallback` ones at WireGuard, then
   `Enter your own port…`; behind a gateway only the ports checked through
   gateways;
-- the dice — a new address and port; behind a gateway only a port.
+- the dice — a new address and port; behind a gateway only a port, with a handshake detour only an
+  address that takes both HTTP versions.
 
 The `Manual` tab of Get WARP offers the same gateways at the end of its address
 lists.
