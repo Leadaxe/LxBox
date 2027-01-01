@@ -188,12 +188,17 @@ void main() {
     for (final body in [
       {'listen_port': 41641},
       {'relay_server_port': 40000},
+      {'relay_server_port': 0},
     ]) {
       await open(tester, [_ts(body: body, detour: _jump, on: true), _vless]);
       expect(row(tester).onChanged, isNull);
       expect(row(tester).value, isFalse);
       expect(inRow('Not available with a listening port'), findsOneWidget);
     }
+    await open(
+        tester, [_ts(body: {'listen_port': 0}, detour: _jump, on: true), _vless]);
+    expect(row(tester).onChanged, isNotNull);
+    expect(row(tester).value, isTrue);
     await open(tester, [
       _ts(body: {
         'wireguard_dialer': {'detour': 'jump'},

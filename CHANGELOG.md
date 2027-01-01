@@ -14,11 +14,11 @@
   carried only the sign-in and the relay; devices still connected to each other directly and saw the real address.
   With the switch on, these connections go through the same server too; it must carry UDP. Off by default. The
   switch is not available while the JSON of the server has a listening port. Debug API: `PATCH /nodes/{tag}`
-  `{"direct_via_detour": true|false}`. Contract 1.1.306. (RU: у узла Tailscale под detour-сервером переключатель
+  `{"direct_via_detour": true|false}`. Contract 1.1.307. (RU: у узла Tailscale под detour-сервером переключатель
   «Прямые соединения через detour». Раньше через detour шли только вход и ретранслятор, а устройства соединялись
   напрямую и видели настоящий адрес. Теперь и эти соединения можно вести через тот же сервер; он должен передавать
   UDP. По умолчанию выключено. Недоступно, пока в JSON сервера задан порт для входящих. Debug API:
-  `PATCH /nodes/{tag}` `{"direct_via_detour": true|false}`. Контракт 1.1.306.)
+  `PATCH /nodes/{tag}` `{"direct_via_detour": true|false}`. Контракт 1.1.307.)
 - **The HTTP version of a WARP MASQUE server is chosen in its settings:** Auto, HTTP/3 or HTTP/2, under Server and
   Port. Before, it was chosen only when the server was created. HTTP/2 is not available with a handshake detour,
   and the other way round; both fields say why. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.

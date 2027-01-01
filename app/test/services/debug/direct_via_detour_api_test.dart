@@ -56,6 +56,8 @@ void main() {
         _ts('ts'),
         _ts('ts-port', body: {'listen_port': 41641}),
         _ts('ts-relay', body: {'relay_server_port': 40000}),
+        _ts('ts-relay-zero', body: {'relay_server_port': 0}),
+        _ts('ts-port-zero', body: {'listen_port': 0}),
         _ts('ts-json', body: {
           'wireguard_dialer': {'detour': 'jump'},
         }),
@@ -153,11 +155,12 @@ void main() {
   }
 
   test('отказ — с причиной экрана; снять можно и тогда', () async {
-    for (final tag in ['ts-port', 'ts-relay']) {
+    for (final tag in ['ts-port', 'ts-relay', 'ts-relay-zero']) {
       expect(await refused(tag, true),
           allOf(startsWith('400'), contains('Not available with a listening port')));
       expect((await patch(tag, false))[kDirectViaDetourKey], isFalse);
     }
+    expect((await patch('ts-port-zero', true))[kDirectViaDetourKey], isTrue);
     expect(await refused('ts-json', true),
         allOf(startsWith('400'), contains('Set in JSON')));
     expect(await refused('jump', true),

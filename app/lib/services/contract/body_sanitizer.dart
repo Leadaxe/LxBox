@@ -225,21 +225,28 @@ bool fieldAllowedOn(Map<String, dynamic> body, String path) {
         _Ctx.finalAt(body, p);
   }
 
+  bool isSet(String p) => _Ctx.setForRelations(type, p, at(p));
+
   for (final c in f!.conflicts) {
     final withPath = c['with'];
     if (withPath is! String) continue;
     final when = c['when'];
     if (when != null && !_Ctx.conditionOnFinalBody(when, body)) continue;
-    if (!_Ctx._meaningful(at(withPath))) continue;
+    if (!isSet(withPath)) continue;
     final unless = c['unless_set'];
     if (unless is List &&
-        unless.any((u) => u is String && _Ctx._meaningful(at(u)))) {
+        unless.any((u) => u is String && isSet(u))) {
       continue;
     }
     return false;
   }
   return true;
 }
+
+/// Задано ли для связей поле [path] (от корня) готового тела [body].
+bool setOnFinalBody(Map<String, dynamic> body, String path) =>
+    _Ctx.setForRelations(
+        '${body['type'] ?? ''}', path, _Ctx.finalAt(body, path));
 
 /// Контракт 1.1.65 (`YieldsTo`) — поля, которые УСТУПАЮТ managed-полю
 /// [managed] (сборка дописала его после санитайзера, у ядра это `detour`):
@@ -272,7 +279,7 @@ List<RegistryWarning> yieldToManaged(
         final unless = c['unless_set'];
         if (unless is List &&
             unless.any((u) =>
-                u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+                u is String && setOnFinalBody(body, u))) {
           continue;
         }
         obj.remove(e.key);
@@ -313,7 +320,7 @@ Map<String, dynamic>? managedConflictOf(
     final maxCore = c['max_core'];
     if (maxCore is String && coreKnownAtLeast(coreVersion, maxCore)) continue;
     final with0 = c['with'];
-    if (with0 is! String || !_Ctx._meaningful(_Ctx.finalAt(body, with0))) {
+    if (with0 is! String || !setOnFinalBody(body, with0)) {
       continue;
     }
     if (c['when'] != null && !_Ctx.conditionOnFinalBody(c['when'], body)) {
@@ -322,7 +329,7 @@ Map<String, dynamic>? managedConflictOf(
     final unless = c['unless_set'];
     if (unless is List &&
         unless.any((u) =>
-            u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+            u is String && setOnFinalBody(body, u))) {
       continue;
     }
     return c;
@@ -2591,11 +2598,11 @@ final class _Ctx {
   /// одного объекта так и написаны.
   bool _present(String path, Map<String, Object?> siblings, String prefix) {
     if (!path.contains('.')) {
-      return siblings.containsKey(path) && _meaningful(siblings[path]);
+      return siblings.containsKey(path) && _setAt(_join(prefix, path), siblings[path]);
     }
     // Абсолютный путь: сперва снимок санитайзера, и только если ветка ещё не
     // обработана (связь смотрит вперёд) — исходное тело.
-    if (sanitized.containsKey(path)) return _meaningful(sanitized[path]);
+    if (sanitized.containsKey(path)) return _setAt(path, sanitized[path]);
     final parent = path.substring(0, path.lastIndexOf('.'));
     // Родитель уже разобран, а ключа в снимке нет — значит поле снято.
     if (sanitized.containsKey(parent) || _branchDone(parent)) return false;
@@ -2606,7 +2613,7 @@ final class _Ctx {
       if (!cur.containsKey(seg)) return false;
       cur = cur[seg];
     }
-    return _meaningful(cur);
+    return _setAt(path, cur);
   }
 
   /// §544 (контракт 1.1.55) — `relation.unless_set`: связь НЕ действует, если
@@ -2736,29 +2743,33 @@ final class _Ctx {
       if (_managedAt(abs)) return false;
       // Сосед по тому же объекту: обход идёт по `order`, и поле, стоящее
       // позже, в `siblings` ещё не лежит — читаем исходную карту объекта.
-      if (siblings.containsKey(path)) return _meaningful(siblings[path]);
+      if (siblings.containsKey(path)) return _setAt(abs, siblings[path]);
       if (explainedDrops.contains(abs)) return false;
       if (_switchedOff(abs)) return false;
-      if (sanitized.containsKey(abs)) return _meaningful(sanitized[abs]);
-      return _meaningful(_rawAt(abs));
+      if (sanitized.containsKey(abs)) return _setAt(abs, sanitized[abs]);
+      return _setAt(abs, _rawAt(abs));
     }
     if (_managedAt(path)) return false;
     if (explainedDrops.contains(path)) return false;
     if (_switchedOff(path)) return false;
-    if (sanitized.containsKey(path)) return _meaningful(sanitized[path]);
+    if (sanitized.containsKey(path)) return _setAt(path, sanitized[path]);
     final parent = path.substring(0, path.lastIndexOf('.'));
     // Ветку уже разобрали, а ключа в снимке нет — поле снято проверкой
     // значения, и для конфликта его нет.
     if (sanitized.containsKey(parent) || _branchDone(parent)) return false;
-    return _meaningful(_rawAt(path));
+    return _setAt(path, _rawAt(path));
   }
+
+  bool _setAt(String path, Object? v) => setForRelations(scheme, path, v);
 
   /// Объявлено ли поле по абсолютному пути [path] схемой [scheme] как
   /// `managed` (его пишет сборка).
   bool _managedAt(String path) => _fieldAt(path)?.managed ?? false;
 
   /// Поле схемы [scheme] по абсолютному пути [path]; `null` — не объявлено.
-  FieldSchema? _fieldAt(String path) {
+  FieldSchema? _fieldAt(String path) => _schemaFieldAt(scheme, path);
+
+  static FieldSchema? _schemaFieldAt(String scheme, String path) {
     Map<String, FieldSchema>? fields =
         ContractRegistry.I.schemaFor(scheme)?.fields;
     FieldSchema? f;
@@ -2783,6 +2794,12 @@ final class _Ctx {
   /// Разобрана ли уже ветка [prefix] — есть ли в снимке хоть один её ключ.
   bool _branchDone(String prefix) =>
       sanitized.keys.any((k) => k.startsWith('$prefix.'));
+
+  /// Задан ли для связей сосед [path] схемы [scheme] со значением [v]:
+  /// [_meaningful], а у поля `tristate` — любое значение, кроме `null`.
+  static bool setForRelations(String scheme, String path, Object? v) =>
+      (v != null && (_schemaFieldAt(scheme, path)?.tristate ?? false)) ||
+      _meaningful(v);
 
   /// Предикат «задано» — ОДИН на весь слой связей (`conflicts`, `requires`,
   /// `forbidden_when`); §467, контракт §24.9.

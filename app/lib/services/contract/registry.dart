@@ -163,6 +163,10 @@ final class FieldSchema {
   /// переносит и не снимает.
   bool get managed => raw['managed'] == true;
 
+  /// Контракт 1.1.307 — указатель в ядре: для связей соседей поле задано при
+  /// любом значении, кроме `null`, — и при 0, и при `false`.
+  bool get tristate => raw['tristate'] == true;
+
   late final bool required = raw['required'] == true;
 
   /// §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — когда снимается

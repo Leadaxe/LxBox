@@ -250,6 +250,7 @@ void main() {
       ]));
       expect(_node(r).containsKey('wireguard_dialer'), isFalse,
           reason: '$port');
+      expect(_codes(r), isNot(contains('type_invalid')));
       expect(_codes(r).where((c) => c == _conflict), hasLength(1));
     }
   });

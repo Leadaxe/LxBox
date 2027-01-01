@@ -126,7 +126,9 @@ as is.
 
 ## Contract requests (to the launcher session, through the PM)
 
-Done in contract 1.1.306; `min_core` is `1.15.0-lx.1-rc.12`.
+Done in contract 1.1.306; `min_core` is `1.15.0-lx.1-rc.12`. Contract 1.1.307:
+`relay_server_port` counts as set with any value, `0` is a random free port;
+`listen_port: 0` is not set.
 
 1. Registry, `protocols/tailscale.json`: declare `wireguard_dialer` and
    `derp_dialer` (objects of dialer fields), `min_core` 1.15. Today both are

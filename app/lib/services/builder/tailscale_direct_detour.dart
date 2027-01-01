@@ -10,7 +10,7 @@ library;
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
 import '../../models/server_list.dart';
-import '../contract/body_sanitizer.dart' show coreKnownAtLeast;
+import '../contract/body_sanitizer.dart' show coreKnownAtLeast, setOnFinalBody;
 import '../contract/registry.dart';
 import '../l10n/locale_controller.dart';
 import 'server_list_build.dart' show FolderDetourPlan;
@@ -59,15 +59,15 @@ DirectViaDetourBlock? directViaDetourBlockOf(Map<String, dynamic> body) =>
             ? DirectViaDetourBlock.inJson
             : null;
 
-/// Поле тела, рядом с которым ядро не принимает `wireguard_dialer.detour`
-/// (связи — данные реестра). Ноль у `listen_port` ядро читает как «не задан»,
-/// у `relay_server_port` — как порт.
+/// Поле тела, рядом с которым ядро не принимает `wireguard_dialer.detour`.
+/// Связи и «задано» — данные реестра: `listen_port: 0` не задан,
+/// `relay_server_port: 0` — случайный порт.
 String? _blockingPort(Map<String, dynamic> body) {
+  final ts = {...body, 'type': 'tailscale'};
   for (final c in _dialerSchema?.fields?['detour']?.conflicts ??
       const <Map<String, dynamic>>[]) {
     final key = '${c['with']}';
-    final v = body[key];
-    if (v != null && !(key == 'listen_port' && v == 0)) return key;
+    if (setOnFinalBody(ts, key)) return key;
   }
   return null;
 }
@@ -105,8 +105,7 @@ bool hasEffectiveDetour(ServerList list, NodeSpec node) {
 /// старше порога реестра ключ не пишется.
 ///
 /// Вторая линия гарда реестра: пары, с которыми ядро отвергает весь конфиг,
-/// он не видит у неописанных и снятых им полей (`derp_region`, ноль в
-/// `relay_server_port`). Здесь тело окончательное, такой `detour` снимается.
+/// он не видит, когда сосед не описан и снят (`derp_region`). Здесь тело окончательное, такой `detour` снимается.
 List<RegistryWarning> applyDirectViaDetour(
     Map<String, dynamic> config, Set<String> tags,
     {required String coreVersion}) {
