@@ -30,6 +30,12 @@
 
 ### Fixed
 
+- **View details that stays open follows the server.** After a change of the HTTP version or the address and a
+  restart of the VPN it kept the old Type, Server and JSON until it was opened again. (RU: Открытый экран View
+  details обновляется вместе с сервером. Раньше после смены версии HTTP или адреса и перезапуска VPN в нём
+  оставались прежние Type, Server и JSON, пока его не открывали заново.)
+- **Get WARP → Manual: the whole address is visible in Endpoint IP** on a narrow screen too. (RU: Get WARP →
+  Manual: адрес в поле Endpoint IP виден целиком и на узком экране.)
 - **Pinging one server right after a ping of the whole list no longer shows “Canceled”.** The end or the stop of
   the list ping also cut off whatever else was being asked of the core at that moment: the ping of one server,
   switching the server, closing connections. Now it stops only its own checks. (RU: Пинг одного сервера сразу

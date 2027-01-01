@@ -62,6 +62,50 @@ void main() {
         items: const [],
       );
 
+  testWidgets('открытый экран берёт новый конфиг: версия HTTP и адрес WARP',
+      (tester) async {
+    final home = HomeController();
+    addTearDown(home.dispose);
+    String config(String tag, Map<String, Object?> version, String server) =>
+        jsonEncode({
+          'endpoints': [
+            {
+              'type': 'masque-client',
+              'tag': tag,
+              'server': server,
+              'server_port': 443,
+              ...version,
+            },
+          ],
+        });
+    final h3 = config('W', {'version': 3}, '162.159.198.1');
+    home.debugSetConfigRaw(h3);
+    await tester.pumpWidget(MaterialApp(
+      home: OutboundViewScreen(
+        tag: 'W',
+        kind: 'masque-client',
+        json: '{}',
+        detourCount: 0,
+        onCopy: (_) {},
+        config: ParsedConfig.parse(h3),
+        subController: SubscriptionController(),
+        homeController: home,
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('masque-client · endpoint · h3'), findsOneWidget);
+
+    home.debugSetConfigRaw(config('W', {'version': 2}, '162.159.198.2'));
+    await tester.pumpAndSettle();
+    expect(find.text('masque-client · endpoint · h2'), findsOneWidget);
+    expect(find.text('162.159.198.2:443'), findsOneWidget);
+
+    // Узла в новом конфиге нет — экран остаётся с прежними данными.
+    home.debugSetConfigRaw(config('other', {}, '192.0.2.1'));
+    await tester.pumpAndSettle();
+    expect(find.text('masque-client · endpoint · h2'), findsOneWidget);
+  });
+
   testWidgets('смена выбора в detour-селекторе перерисовывает Route',
       (tester) async {
     final home = HomeController();

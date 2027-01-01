@@ -702,41 +702,63 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                         children: [
                           // §386 — combobox: device-verified h3-хосты + свободный
                           // ввод; кубик рядом (рандом IP из блока + порт).
+                          // Порт узкий, стрелка у адреса без лишних полей:
+                          // IPv4 из 15 знаков виден целиком на экране 360 dp.
                           Expanded(
-                            flex: 3,
                             child: LayoutBuilder(
-                              builder: (ctx, c) => DropdownMenu<String>(
-                                controller: _masqueIp,
-                                enabled: !_busy,
-                                width: c.maxWidth,
-                                requestFocusOnTap: true,
-                                menuHeight: 280,
-                                label: Text(getLocalText.s("Endpoint IP")),
-                                hintText: _masqueRegServer,
-                                dropdownMenuEntries: [
-                                  for (final h in _picker?.masqueH3Hosts ??
-                                      const <String>[])
-                                    _presetEntry(h,
-                                        _picker?.recommendedMasqueHost ?? ''),
-                                  ..._gatewayEntries(
-                                      masque: true, value: (h) => h),
-                                ],
-                                // Порты у шлюза свои.
-                                onSelected: (_) =>
-                                    setState(_syncDefaultMasquePort),
+                              builder: (ctx, c) => IconButtonTheme(
+                                data: IconButtonThemeData(
+                                  style: IconButton.styleFrom(
+                                    minimumSize: const Size(28, 48),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                ),
+                                child: DropdownMenu<String>(
+                                  controller: _masqueIp,
+                                  enabled: !_busy,
+                                  width: c.maxWidth,
+                                  requestFocusOnTap: true,
+                                  menuHeight: 280,
+                                  label: Text(getLocalText.s("Endpoint IP")),
+                                  inputDecorationTheme:
+                                      const InputDecorationTheme(
+                                    border: OutlineInputBorder(),
+                                    isCollapsed: true,
+                                    contentPadding: EdgeInsets.only(left: 10),
+                                    suffixIconConstraints: BoxConstraints(
+                                        minWidth: 28, minHeight: 48),
+                                  ),
+                                  hintText: _masqueRegServer,
+                                  dropdownMenuEntries: [
+                                    for (final h in _picker?.masqueH3Hosts ??
+                                        const <String>[])
+                                      _presetEntry(h,
+                                          _picker?.recommendedMasqueHost ?? ''),
+                                    ..._gatewayEntries(
+                                        masque: true, value: (h) => h),
+                                  ],
+                                  // Порты у шлюза свои.
+                                  onSelected: (_) =>
+                                      setState(_syncDefaultMasquePort),
+                                ),
                               ),
                             ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.casino_outlined),
+                            style: IconButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(30, 48),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
                             tooltip: getLocalText.s("Pick another random IP:port"),
                             onPressed: _busy ? null : _fillRandomMasqueIp,
                           ),
-                          const SizedBox(width: 8),
                           // Порт — editable-combo той же высоты, что IP-поле
                           // (DropdownButtonFormField isDense = высота TextField).
-                          Expanded(
-                            flex: 2,
+                          SizedBox(
+                            width: 91,
                             child: DropdownButtonFormField<String>(
                               key: ValueKey(
                                   'port-$_masqueGateway-${_masquePort.text}'),
@@ -748,6 +770,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                               isExpanded: true,
                               decoration: _input('443').copyWith(
                                 labelText: getLocalText.s("Port"),
+                                contentPadding: const EdgeInsets.fromLTRB(
+                                    10, 10, 6, 10),
                               ),
                               items: [
                                 for (final p in {

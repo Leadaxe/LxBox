@@ -71,7 +71,8 @@ void viewOutboundJson(
       openDependents: openDependents, // §355
       openNetwork: openNetwork,
       // §099 — copy-варианты JSON перенесены из контекстного меню сюда.
-      onCopy: (mode) => copyNodeJson(context, tag, state, mode),
+      onCopy: (mode) =>
+          copyNodeJson(context, tag, homeController.state, mode),
     ),
   ));
 }
