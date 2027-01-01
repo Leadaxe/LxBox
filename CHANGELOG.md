@@ -28,17 +28,27 @@
 
 ### Changed
 
-- **WARP MASQUE: the app no longer says which addresses work only over HTTP/3.** That depends on the network. The
-  mark is gone from the Server list, and Get WARP → Manual says instead: if it does not connect, try another
-  address. `162.159.198.1` and `162.159.199.1` are now in both lists with any HTTP version, as the last direct
-  ones; before, they were hidden with HTTP/2. Changing the HTTP version in Get WARP no longer clears them. (RU:
-  приложение больше не говорит, какие адреса WARP MASQUE работают только по HTTP/3: это зависит от сети. Пометки в
-  списке Server нет, а в Get WARP → Manual вместо этого совет: не подключается — попробуйте другой адрес.
-  `162.159.198.1` и `162.159.199.1` теперь видны в обоих списках при любой версии HTTP, последними среди прямых;
-  раньше при HTTP/2 их не было. Смена версии HTTP в Get WARP их больше не стирает.)
+- **WARP MASQUE: every address in the Server list says which HTTP versions it works over.** `162.159.198.2` and
+  `162.159.199.2` take both, `162.159.198.1` and `162.159.199.1` only HTTP/3. New in the list are the blocks
+  `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. Only the
+  first two work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
+  address of a server does not take the chosen version, the app says so and offers another one. The port 443 is
+  marked as the most reliable, 8443 as reliable. The same is in Get WARP → Manual and in the Debug API: `GET /warp/servers`,
+  and `PATCH /nodes/{tag}` takes a block as `server`. (RU: у каждого адреса WARP MASQUE в списке Server видно, по
+  каким версиям HTTP он работает. `162.159.198.2` и `162.159.199.2` принимают обе, `162.159.198.1` и
+  `162.159.199.1` — только HTTP/3. Добавлены блоки `162.159.198.0/24` и `162.159.199.0/24`: только HTTP/2,
+  приложение берёт случайный адрес блока. С Detour рукопожатия работают только первые два адреса. Когда выбран
+  HTTP/3 или HTTP/2, в списке остаётся только подходящее. Если адрес сервера не принимает выбранную версию,
+  приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный. То же самое в Get
+  WARP → Manual и в Debug API: `GET /warp/servers`, а `PATCH /nodes/{tag}` принимает блок в поле `server`.)
 
 ### Fixed
 
+- **Get WARP → Auto: the server that opens through another one always gets an address that can do it.** It could get
+  `162.159.198.1` or `162.159.199.1`, which do not work with a handshake detour. The dice in the settings of such a
+  server picks only a suitable address too. (RU: Get WARP → Auto: сервер, который открывается через другой, всегда
+  получает подходящий для этого адрес. Раньше ему могли достаться `162.159.198.1` или `162.159.199.1`, а с Detour
+  рукопожатия они не работают. Кубик в настройках такого сервера тоже берёт только подходящий адрес.)
 - **Tailscale: `derp_dialer` and `wireguard_dialer` in the JSON of a server no longer stop the VPN from starting**
   when the server they name is gone or the core does not accept them next to the other fields. Only that `detour` is
   removed, with a warning. (RU: `derp_dialer` и `wireguard_dialer` в JSON узла Tailscale больше не мешают VPN

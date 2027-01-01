@@ -9,7 +9,9 @@ import '../widgets/masque_sni_field.dart';
 import '../widgets/ui_helpers.dart';
 import '../widgets/warp_server_fields.dart';
 import '../services/warp/nat64_gateway.dart';
-import '../services/warp/warp_server.dart' show WarpServerLists, hostPort;
+import '../services/warp/masque_http.dart' show MasqueHttp;
+import '../services/warp/warp_server.dart'
+    show WarpServerLists, WarpServerOption, hostPort;
 import '../services/warp/masquerade_params.dart';
 import '../services/warp/warp_account.dart';
 import '../services/warp/masque_account.dart';
@@ -189,7 +191,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
 
   WarpServerLists _lists({required bool masque}) =>
       WarpServerLists(_picker?.scan,
-          masque: masque, http2Only: masque && _masqueNetwork == 'h2');
+          masque: masque, http: MasqueHttp.values.byName(_masqueNetwork));
 
   bool get _masqueGateway => _nat64.of(_masqueIp.text.trim()) != null;
 
@@ -286,6 +288,29 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// recommended_host) — на любой позиции. Пустой [recommended] → без пометок.
   DropdownMenuEntry<String> _presetEntry(String value, String recommended) =>
       warpPresetEntry(value, recommended, getLocalText.s("(recommended)"));
+
+  /// Адрес или блок MASQUE с пометками под ним; выбор блока ставит случайный
+  /// адрес из него.
+  DropdownMenuEntry<String> _serverEntry(
+          BuildContext context, WarpServerOption o) =>
+      DropdownMenuEntry(
+        value: o.host,
+        label: o.host,
+        labelWidget: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(o.host),
+              if (warpServerNote(o) case final note?)
+                Text(note,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            ],
+          ),
+        ),
+      );
 
   /// true если в поле endpoint — пусто/наше авто-значение (не выбран и не
   /// вписан юзером → можно перезаписать). §386 (01.11) — сравнение с дефолтом
@@ -677,6 +702,13 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                         // §305 — порт h3≠h2: пересинхронизируем
                                         // под новый транспорт.
                                         _syncDefaultMasquePort();
+                                        // Адрес, который новую версию не
+                                        // принимает, уступает место серверу
+                                        // из регистрации.
+                                        if (!_lists(masque: true)
+                                            .fits(_masqueIp.text.trim())) {
+                                          _masqueIp.clear();
+                                        }
                                       }),
                             ),
                           ),
@@ -731,16 +763,24 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                   ),
                                   hintText: _masqueRegServer,
                                   dropdownMenuEntries: [
-                                    for (final h in _picker?.masqueH3Hosts ??
-                                        const <String>[])
-                                      _presetEntry(h,
-                                          _picker?.recommendedMasqueHost ?? ''),
+                                    for (final o in [
+                                      ..._lists(masque: true).direct,
+                                      ..._lists(masque: true).blocks,
+                                    ])
+                                      _serverEntry(context, o),
                                     ..._gatewayEntries(
                                         masque: true, value: (h) => h),
                                   ],
                                   // Порты у шлюза свои.
-                                  onSelected: (_) =>
-                                      setState(_syncDefaultMasquePort),
+                                  onSelected: (v) => setState(() {
+                                    final lists = _lists(masque: true);
+                                    if (v != null && lists.isBlock(v)) {
+                                      _masqueIp.text =
+                                          lists.randomIn(v, Random.secure()) ??
+                                              '';
+                                    }
+                                    _syncDefaultMasquePort();
+                                  }),
                                 ),
                               ),
                             ),
@@ -792,6 +832,20 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                       if (_masqueGateway) ...[
                         const SizedBox(height: 6),
                         Text(nat64Note(),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant)),
+                      ],
+                      if (_lists(masque: true)
+                              .reliablePortsFor(_masqueIp.text.trim())
+                          case final ports when ports.length > 1) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                            getLocalText.s(
+                                "Port %s is the most reliable, %s is reliable.",
+                                ports.first,
+                                ports.skip(1).join(', ')),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall

@@ -35,6 +35,7 @@ class ScanPool {
     this.wgKeepalive = 0,
     this.masqueHostsPreset = const [],
     this.masqueRecommendedHost = '',
+    this.masqueReliablePorts = const [],
     required this.masqueV4Cidr,
     this.masqueH3HostsExtra = const [],
     this.masqueH2Exclude = const [],
@@ -111,6 +112,10 @@ class ScanPool {
   /// регистрация). Семантика пометки как у [wgRecommendedEndpoint].
   final String masqueRecommendedHost;
 
+  /// Порты, которые в проверке открывались во всех сетях (`reliable_ports`):
+  /// в списке Port помечены.
+  final List<int> masqueReliablePorts;
+
   /// §305/§420 — CIDR-блоки h2 (`h2.v4_cidr`): h2 живёт по всему блоку, кроме
   /// [masqueH2Exclude]. h3 их НЕ использует.
   final List<String> masqueV4Cidr;
@@ -184,6 +189,22 @@ class ScanPool {
         final cidr = masqueV4Cidr[rng.nextInt(masqueV4Cidr.length)];
         final ip = randomIpInCidr(cidr, rng);
         if (!masqueH2Exclude.contains(ip)) return ip;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  /// Случайный адрес блока [cidr] из [masqueV4Cidr]: только HTTP/2, без
+  /// адресов, у которых в списке свой пункт. `null` — выбирать не из чего.
+  String? randomInMasqueBlock(String cidr, Random rng) {
+    try {
+      for (var i = 0; i < 16; i++) {
+        final ip = randomIpInCidr(cidr, rng);
+        if (!masqueH2Exclude.contains(ip) && !masqueH3Hosts.contains(ip)) {
+          return ip;
+        }
       }
     } catch (_) {
       return null;
@@ -272,6 +293,7 @@ class ScanPool {
       wgKeepalive: intOr0(wg, 'keepalive'),
       masqueHostsPreset: hostsPreset,
       masqueRecommendedHost: (mq['recommended_host'] as String?) ?? '',
+      masqueReliablePorts: ints(mq, 'reliable_ports'),
       masqueV4Cidr: h2Cidr,
       masqueH3HostsExtra: h3Extra,
       masqueH2Exclude: strs(h2, 'exclude'),

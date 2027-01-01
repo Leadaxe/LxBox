@@ -42,12 +42,13 @@ WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
 instead of the read-only address:
 
 - **Server** — `Direct` (addresses of the pool, the recommended one marked, at
-  MASQUE the HTTP versions of each) and `Through a NAT64 gateway` (city, flag,
+  MASQUE the HTTP versions of each and the blocks of addresses) and `Through a NAT64 gateway` (city, flag,
   the `IPv6` mark, address), then `Enter your own address…`;
-- **Port** — the ports of the pool, `Fallback` ones at WireGuard, then
+- **Port** — the ports of the pool, 443 and 8443 marked at MASQUE, `Fallback` ones at WireGuard, then
   `Enter your own port…`; behind a gateway only the ports checked through
   gateways;
-- the dice — a new address and port; behind a gateway only a port.
+- the dice — a new address and port; behind a gateway only a port, with a handshake detour only an
+  address that takes both HTTP versions.
 
 The `Manual` tab of Get WARP offers the same gateways at the end of its address
 lists.
@@ -99,9 +100,12 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P29. Address and port are saved together,** one edit of the source; the
   rest of the source stays. Changing the server does not change the port.
   **Witness:** units of the group "address and port in the source".
-- **P30. The Server list of a MASQUE node is the same for any HTTP version,**
-  `162.159.198.1` and `162.159.199.1` are the last direct ones. **Witness:** unit
-  "lists: engage first everywhere, last in ru; MASQUE is the same for any HTTP".
+- **P30. The Server list of a MASQUE node has only what its HTTP version can
+  open.** Auto: all. HTTP/3: no blocks. HTTP/2: no `162.159.198.1` and
+  `162.159.199.1`. Every item names its HTTP versions; all but the addresses with
+  both say "no handshake detour": it opens over HTTP/2 and moves to HTTP/3. A block
+  puts a random address of it into the node, never one that has an item of its own.
+  **Witness:** unit "lists: MASQUE addresses and blocks by the HTTP version".
 - A gateway is asked twice before the next one.
 - The Test button measures 5 with the VPN off too, through its whole chain.
   The Test of a folder with such servers waits 12 s: WireGuard repeats a lost

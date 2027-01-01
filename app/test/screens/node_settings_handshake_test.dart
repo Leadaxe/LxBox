@@ -445,7 +445,7 @@ void main() {
         expect(node().server, '162.159.198.1');
         expect(find.byKey(fix).evaluate().isNotEmpty, h == MasqueHttp.h2);
       }
-      expect(find.text('If it does not connect over HTTP/2, try another address.'),
+      expect(find.text('This address works only over HTTP/3.'),
           findsOneWidget);
       expect(find.text('Use 162.159.198.2'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const ValueKey('masque-http-use')));

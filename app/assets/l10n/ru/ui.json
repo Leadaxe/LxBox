@@ -2663,8 +2663,32 @@
   "Not available with a handshake detour: it works only over HTTP/3.": {
     "value": "Недоступно вместе с detour рукопожатия: он работает только по HTTP/3."
   },
-  "If it does not connect over HTTP/2, try another address.": {
-    "value": "Если по HTTP/2 не подключается, попробуйте другой адрес."
+  "This address works only over HTTP/3.": {
+    "value": "Этот адрес работает только по HTTP/3."
+  },
+  "This address works only over HTTP/2.": {
+    "value": "Этот адрес работает только по HTTP/2."
+  },
+  "HTTP/3 only": {
+    "value": "только HTTP/3"
+  },
+  "HTTP/2 only": {
+    "value": "только HTTP/2"
+  },
+  "no handshake detour": {
+    "value": "без detour рукопожатия"
+  },
+  "random address": {
+    "value": "случайный адрес"
+  },
+  "reliable": {
+    "value": "надёжный"
+  },
+  "most reliable": {
+    "value": "самый надёжный"
+  },
+  "Port %s is the most reliable, %s is reliable.": {
+    "value": "Порт %s самый надёжный, %s — надёжный."
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "Если по HTTP/2 не подключается, попробуйте другой порт."

@@ -12,7 +12,7 @@ import '../context.dart';
 import '../contract/errors.dart';
 import '../transport/request.dart';
 import '../transport/response.dart';
-import 'nodes.dart' show http2ServerFix;
+import 'nodes.dart' show warpServerFix;
 
 /// `GET /warp/servers[?tag=<tag>]` — списки Server и Port настроек сервера
 /// WARP: прямые адреса, шлюзы NAT64, порты. С `tag` — списки этого сервера,
@@ -30,8 +30,11 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
   final ipv6 = await DeviceIpv6.onCurrentNetwork();
   Map<String, Object?> lists(WarpServerLists l) => {
         'direct': [for (final o in l.direct) o.toJson()],
+        if (l.blocks.isNotEmpty) 'blocks': [for (final o in l.blocks) o.toJson()],
         'nat64_list': [for (final o in l.gateways) o.toJson()],
         'ports': l.portsFor(''),
+        if (l.reliablePortsFor('').isNotEmpty)
+          'reliable_ports': l.reliablePortsFor(''),
         if (l.extraPortsFor('').isNotEmpty) 'fallback_ports': l.extraPortsFor(''),
         'nat64_ports': l.nat64.portsFor(masque: l.masque),
       };
@@ -53,7 +56,7 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       throw BadRequest('node "$tag" is not a Cloudflare WARP server');
     }
     final l = WarpServerLists(pool,
-        masque: isWarpMasque(node), http2Only: warpHttp2Only(node));
+        masque: isWarpMasque(node), http: masqueHttpOf(node));
     final policy = list.detourPolicy;
     final detour = list is FolderServers && own.isEmpty && policy.useDetourServers
         ? policy.overrideDetour
@@ -73,7 +76,7 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       'server': node.server,
       'port': node.port,
       if (l.masque) kMasqueHttpKey: masqueHttpOf(node).name,
-      'http2_hint': ?await http2ServerFix(node),
+      'http_hint': ?await warpServerFix(node),
       'nat64': l.nat64.of(node.server)?.name,
       if (hint != null)
         'detour_hint': {

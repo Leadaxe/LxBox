@@ -155,6 +155,20 @@ void main() {
     expect(net.chains, ['3>1', '4>1', '5>3>1']);
   });
 
+  test('5 gets an address that takes both HTTP versions', () {
+    final pool = ScanPool.fromFullJson(
+        jsonDecode(File('assets/warp_endpoints.json').readAsStringSync())
+            as Map<String, dynamic>)!;
+    for (final (found, host) in [
+      ('162.159.199.2', '162.159.199.2'),
+      ('162.159.199.1', '162.159.198.2'),
+      ('162.159.199.77', '162.159.198.2'),
+      (null, '162.159.198.2'),
+    ]) {
+      expect(handshakeHost(pool, found), host, reason: '$found');
+    }
+  });
+
   test('3 is silent: 5 opens through 4; 3 is named with its reason', () async {
     final net = _Net(
         gateway: (_, masque) => masque ? _nl : _down, helper: (_) => _nl);

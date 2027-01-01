@@ -182,6 +182,15 @@ const kNat64Attempts = 2;
 typedef QuickTraceFn = Future<ProbeTraceReply> Function(
     List<ProbeTraceNode> nodes, List<int> targets);
 
+/// The address of server 5: [found], the one that answered, if it takes both
+/// HTTP versions. A handshake detour opens over HTTP/2 and moves to HTTP/3.
+String handshakeHost(ScanPool pool, String? found) =>
+    found != null && pool.masqueHostsPreset.contains(found)
+        ? found
+        : pool.masqueQuickHost.isEmpty
+            ? QuickDefaults.masqueHost
+            : pool.masqueQuickHost;
+
 /// Finds the servers of [QuickServer.nat64] missing in [have] and returns them
 /// with the reasons of the rest. [have] — working servers of the run; must
 /// hold at least one direct server to get anything.

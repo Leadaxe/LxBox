@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart' show PlatformException;
 
 import '../../../controllers/subscription_controller.dart';
@@ -231,17 +233,28 @@ Future<DebugResponse> _setDetour(
         ?.trim()
         .replaceAll(RegExp(r'^\[|\]$'), '');
     final port = fieldInt(body, 'port');
+    final masque =
+        WarpServerLists((await WarpEndpointPicker.load()).scan, masque: true);
     if (body.containsKey('server') &&
-        (host == null || !isValidWarpHost(host))) {
-      throw const BadRequest('field "server" must be an IP address or a host '
-          'name without a port; the known ones: GET /warp/servers');
+        (host == null || !isValidWarpHost(host) && !masque.isBlock(host))) {
+      throw const BadRequest('field "server" must be an IP address, a host '
+          'name without a port or a block of GET /warp/servers');
     }
     if (body.containsKey('port') && !isValidPort(port)) {
       throw const BadRequest('field "port" must be from 1 to 65535');
     }
     return _editWarp(tag, 'server', host, req, ctx,
-        (sub, i, member, node) => sub.setWarpServer(
-            i, member, host ?? node.server, port ?? node.port));
+        (sub, i, member, node) {
+      var to = host ?? node.server;
+      if (masque.isBlock(to)) {
+        if (!isWarpMasque(node)) {
+          throw const BadRequest(
+              'a block of addresses works only for Cloudflare WARP over MASQUE');
+        }
+        to = masque.randomIn(to, Random.secure()) ?? node.server;
+      }
+      return sub.setWarpServer(i, member, to, port ?? node.port);
+    });
   }
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
@@ -512,8 +525,8 @@ Future<DebugResponse> _editWarp(
       final FolderServers f when member != null => f.members[member].node,
       final l => l.nodes.firstOrNull,
     };
-    final http2 = field == 'server' || field == kMasqueHttpKey
-        ? await http2ServerFix(now)
+    final hint = field == 'server' || field == kMasqueHttpKey
+        ? await warpServerFix(now)
         : null;
     final extras = await maybeRebuild(req, ctx);
     return JsonResponse({
@@ -523,7 +536,7 @@ Future<DebugResponse> _editWarp(
       'entry_id': e.id,
       'kind': member == null ? 'UserServer' : 'FolderServers',
       if (field == 'server') ..._serverOf(now) else field: value,
-      'http2_hint': ?http2,
+      'http_hint': ?hint,
       if (field == kDirectViaDetourKey &&
           value == true &&
           !hasEffectiveDetour(list, node))
@@ -544,19 +557,22 @@ Future<DebugResponse> _editWarp(
   throw NotFound('node by tag: $tag');
 }
 
-/// Узел [node] на HTTP/2, а его адреса или порта нет в списке HTTP/2: чем
-/// заменить, если не подключится. `null` — предложить нечего.
-Future<Map<String, Object?>?> http2ServerFix(NodeSpec? node) async {
-  if (node == null || !isWarpMasque(node) || !warpHttp2Only(node)) return null;
+/// Адрес узла [node] не принимает его версию HTTP, или порта нет в списке
+/// HTTP/2: чем заменить. `null` — менять нечего.
+Future<Map<String, Object?>?> warpServerFix(NodeSpec? node) async {
+  if (node == null || !isWarpMasque(node)) return null;
   final now = warpServerOf(node);
+  final http = masqueHttpOf(node);
   final fix = WarpServerLists((await WarpEndpointPicker.load()).scan,
-          masque: true, http2Only: true)
-      .http2Server(now);
+          masque: true, http: http)
+      .serverFix(now);
   return fix == null
       ? null
       : {
-          'text': 'If it does not connect over HTTP/2, try another '
-              '${fix.host == now.host ? 'port' : 'address'}.',
+          'text': fix.host == now.host
+              ? 'If it does not connect over HTTP/2, try another port.'
+              : 'This address works only over '
+                  '${http == MasqueHttp.h2 ? 'HTTP/3' : 'HTTP/2'}.',
           'use': {'server': fix.host, 'port': fix.port},
         };
 }
