@@ -1,6 +1,6 @@
 {
   "note": "эталон §525; обновлять только с объявленной причиной, см. docs/testing/PUBLIC_SUBSCRIPTIONS_CORPUS.md",
-  "contract_version": "1.1.293",
+  "contract_version": "1.1.305",
   "subscriptions": {
     "01-github-vless-universal": {
       "nodes_total": 95,
@@ -360,10 +360,8 @@
       }
     },
     "34-github-antinet": {
-      "nodes_total": 652,
-      "dropped": {
-        "xhttp_session_id_space": 1
-      },
+      "nodes_total": 653,
+      "dropped": {},
       "warnings": {
         "awg_mtu_high": 1,
         "duplicates_collapsed": 232,
@@ -373,7 +371,8 @@
         "ss_method_legacy": 2,
         "tls_insecure": 14,
         "wgconf_dns_ignored": 1,
-        "ws_early_data_converted": 46
+        "ws_early_data_converted": 46,
+        "xhttp_session_length_raised": 1
       }
     },
     "35-github-premium": {

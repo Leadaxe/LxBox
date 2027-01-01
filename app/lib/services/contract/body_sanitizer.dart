@@ -614,11 +614,19 @@ final class _Ctx {
 
   /// Код связи поля [order]`[i]` — на место поля в обходе, а не в хвост.
   void _relWarn(List<String> order, int i, String prefix, String code,
-      {String? path, Map<String, String> params = const {}}) {
+      {String? path,
+      Object? value,
+      Map<String, String> params = const {}}) {
     final me = _join(prefix, order[i]);
     final pos = _fieldEnd[me] ?? warnings.length;
     warnings.insert(
-        pos, RegistryWarning(code: code, path: path, params: params));
+        pos,
+        RegistryWarning(
+            code: code,
+            path: path,
+            value:
+                value == null ? null : RegistrySanitizer.renderWarningValue(value),
+            params: params));
     final later = {for (final k in order.skip(i)) _join(prefix, k)};
     for (final e in _fieldEnd.entries.toList()) {
       if (e.value > pos || (e.value == pos && later.contains(e.key))) {
@@ -2342,6 +2350,10 @@ final class _Ctx {
     // Контракт 1.1.248 — `id_space`: пара алфавит/длина, которую ядро xhttp
     // (`resolveSessionID`) отвергает вместе со ВСЕМ конфигом. Судится только
     // когда заданы оба поля — одно без другого уже разобрал `requires`.
+    // Контракт 1.1.305 — `raised_code`: нижней границы мало, но внутри
+    // диапазона есть длина, которой ядру хватает, — граница поднимается до
+    // неё, узел остаётся. Идентификатор сочиняет клиент, сервер Xray длину не
+    // сверяет.
     // Зеркало `nodeflow.applyIDSpace` лаунчера.
     for (final key in order) {
       if (!kept.containsKey(key)) continue;
@@ -2359,7 +2371,23 @@ final class _Ctx {
       final l = '$length'.trim(), t = table.trim();
       if (l.isEmpty || t.isEmpty) continue;
       final named = (rule['named'] as Map?)?.cast<String, dynamic>() ?? {};
-      if (idSpaceSufficient(t, l, named, floor)) continue;
+      final need = idSpaceMinLength(t, named, floor);
+      final range = idSpaceRange(l);
+      if (need != null && range != null && range.$1 > 0) {
+        final (lo, hi) = range;
+        if (lo >= need) continue;
+        final raisedCode = rule['raised_code'] as String?;
+        if (hi >= need && raisedCode != null) {
+          final used = hi > need ? '$need-$hi' : '$need';
+          final raisedPath = _join(prefix, key);
+          _relWarn(order, order.indexOf(key), prefix, raisedCode,
+              path: raisedPath,
+              value: length,
+              params: {'path': raisedPath, 'value': l, 'used': used});
+          kept[key] = used;
+          continue;
+        }
+      }
       final path = _join(prefix, key);
       final shown = '${alphabetPath.split('.').last}=$t $key=$l';
       final code = rule['code'] as String?;
@@ -3383,31 +3411,31 @@ final class _Repair {
   }
 }
 
-/// Контракт 1.1.248 — зеркало `resolveSessionID` ядра
-/// (`transport/v2rayxhttp/meta.go`) и `nodeflow.IDSpaceSufficient` лаунчера:
-/// имя алфавита разворачивается по [named] (регистр значим), алфавит обязан
-/// быть ASCII, длина — «N» или «N-M» (перевёрнутая пара допустима), нижняя
-/// граница выше нуля, len(alphabet)^min ≥ [minSpace].
-bool idSpaceSufficient(
-    String table, String length, Map<String, dynamic> named, num minSpace) {
+/// Контракт 1.1.305 — наименьшая длина, при которой ядро принимает алфавит
+/// (`resolveSessionID`, `transport/v2rayxhttp/meta.go`); зеркало
+/// `nodeflow.IDSpaceMinLength` лаунчера: имя разворачивается по [named]
+/// (регистр значим), len(alphabet)^length ≥ [minSpace]. `null` — такой длины
+/// нет: алфавит не ASCII или короче двух символов.
+int? idSpaceMinLength(String table, Map<String, dynamic> named, num minSpace) {
   final chars = named[table];
   if (chars is String) table = chars;
-  if (table.codeUnits.any((c) => c > 127)) return false;
-  int? lo;
-  if (!length.contains('-')) {
-    lo = int.tryParse(length);
-  } else {
-    final i = length.indexOf('-');
-    final a = int.tryParse(length.substring(0, i).trim());
-    final b = int.tryParse(length.substring(i + 1).trim());
-    if (a != null && b != null) lo = b < a ? b : a;
+  if (table.codeUnits.any((c) => c > 127)) return null;
+  if (table.length <= 1) return null;
+  var length = 1;
+  for (var space = table.length.toDouble();
+      space < minSpace;
+      space *= table.length) {
+    length++;
   }
-  if (lo == null || lo <= 0) return false;
-  if (table.length <= 1) return false;
-  var space = 1.0;
-  for (var i = 0; i < lo; i++) {
-    space *= table.length;
-    if (space >= minSpace) return true;
-  }
-  return space >= minSpace;
+  return length;
+}
+
+/// Границы диапазона так, как их читает `parseRange` ядра: «N» или «N-M»,
+/// перевёрнутая пара допустима. `null` — длина не разбирается.
+(int, int)? idSpaceRange(String text) {
+  final i = text.indexOf('-');
+  final a = int.tryParse((i < 0 ? text : text.substring(0, i)).trim());
+  final b = i < 0 ? a : int.tryParse(text.substring(i + 1).trim());
+  if (a == null || b == null) return null;
+  return b < a ? (b, a) : (a, b);
 }

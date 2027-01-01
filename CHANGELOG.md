@@ -12,22 +12,32 @@
 
 - **The HTTP version of a WARP MASQUE server is chosen in its settings:** Auto, HTTP/3 or HTTP/2, under Server and
   Port. Before, it was chosen only when the server was created. HTTP/2 is not available with a handshake detour,
-  and the other way round; both fields say why. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`. (RU: версия HTTP
-  у сервера WARP MASQUE выбирается в его настройках: «Авто», HTTP/3 или HTTP/2, под Server и Port. Раньше её
-  выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна рядом.
-  Debug API:
-  `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
+  and the other way round; both fields say why. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.
+  (RU: версия HTTP у сервера WARP MASQUE выбирается в его настройках: Auto, HTTP/3 или HTTP/2, под Server и Port.
+  Раньше её выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна
+  рядом. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
 
 ### Changed
 
 - **WARP MASQUE: the app no longer says which addresses work only over HTTP/3.** That depends on the network. The
   mark is gone from the Server list, and Get WARP → Manual says instead: if it does not connect, try another
   address. `162.159.198.1` and `162.159.199.1` are now in both lists with any HTTP version, as the last direct
-  ones; before, they were hidden with HTTP/2. Changing the HTTP version in Get WARP no longer clears them. (RU: приложение больше не говорит, какие адреса WARP MASQUE
-  работают только по HTTP/3: это зависит от сети. Пометки в списке Server нет, а в Get WARP → Manual вместо этого
-  совет: не подключается — попробуйте другой адрес. `162.159.198.1` и `162.159.199.1` теперь видны в обоих
-  списках при любой версии HTTP, последними среди прямых; раньше при HTTP/2 их не было. Смена версии HTTP в Get
-  WARP их больше не стирает.)
+  ones; before, they were hidden with HTTP/2. Changing the HTTP version in Get WARP no longer clears them. (RU:
+  приложение больше не говорит, какие адреса WARP MASQUE работают только по HTTP/3: это зависит от сети. Пометки в
+  списке Server нет, а в Get WARP → Manual вместо этого совет: не подключается — попробуйте другой адрес.
+  `162.159.198.1` и `162.159.199.1` теперь видны в обоих списках при любой версии HTTP, последними среди прямых;
+  раньше при HTTP/2 их не было. Смена версии HTTP в Get WARP их больше не стирает.)
+
+### Fixed
+
+- **XHTTP servers with a session id length such as `4-8` are added instead of being left out.** The core needs
+  longer ids than Xray, so the app takes the part of the provider's range that suits it: for Base62 `4-8` becomes
+  `6-8`, and the server has a note about it. A server whose whole range is too short is still left out, now also
+  when it is your own server: with it the VPN did not start at all. (RU: Серверы XHTTP с длиной идентификатора
+  сессии вроде `4-8` добавляются, а не отбрасываются. Ядру нужны идентификаторы длиннее, чем Xray, поэтому
+  приложение берёт подходящую часть диапазона провайдера: для Base62 `4-8` становится `6-8`, у сервера есть
+  заметка об этом. Сервер, у которого мал весь диапазон, по-прежнему отбрасывается, теперь и свой: с ним VPN не
+  запускался вовсе.)
 
 ---
 
