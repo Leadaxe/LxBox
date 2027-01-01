@@ -6,10 +6,16 @@ import 'banner_palette.dart';
 
 /// §752 — предупреждение последней сборки «detour снят» (`detour_unavailable`,
 /// §739) среди [warnings] узла; `null` — detour сборка не снимала (или сборки
-/// ещё не было).
-RegistryWarning? detourRemovedWarning(Iterable<NodeWarning> warnings) {
+/// ещё не было). [inner] — серверы из `derp_dialer` и `wireguard_dialer` тела:
+/// снятый такой detour путь самого узла не меняет.
+RegistryWarning? detourRemovedWarning(Iterable<NodeWarning> warnings,
+    {Set<String> inner = const {}}) {
   for (final w in warnings) {
-    if (w is RegistryWarning && w.code == kDetourUnavailableCode) return w;
+    if (w is RegistryWarning &&
+        w.code == kDetourUnavailableCode &&
+        !inner.contains(w.params['target'])) {
+      return w;
+    }
   }
   return null;
 }

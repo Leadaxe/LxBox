@@ -460,6 +460,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
         allowLan: m.allowLan,
         allowGateway: m.allowGateway,
         ownRoutes: m.ownRoutes,
+        directViaDetour: m.directViaDetour,
         disableTaildropCommands: m.disableTaildropCommands, // §707 итер. 9
         disableTaildropAutosave: m.disableTaildropAutosave,
         stateDirId: m.stateDirId, // §707 1.1.160 — тот же узел, имя то же
@@ -1036,6 +1037,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
               allowLan: m.allowLan,
               allowGateway: m.allowGateway,
               ownRoutes: m.ownRoutes,
+              directViaDetour: m.directViaDetour,
               disableTaildropCommands: m.disableTaildropCommands,
               disableTaildropAutosave: m.disableTaildropAutosave,
               tls: m.tls,
@@ -2130,6 +2132,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                 allowLan: server.allowLan,
                 allowGateway: server.allowGateway,
                 ownRoutes: server.ownRoutes,
+                directViaDetour: server.directViaDetour,
                 // §707 итер. 9
                 disableTaildropCommands: server.disableTaildropCommands,
                 disableTaildropAutosave: server.disableTaildropAutosave,
@@ -2151,6 +2154,7 @@ mixin _FolderOpsMixin on ChangeNotifier {
                   allowLan: server.allowLan,
                   allowGateway: server.allowGateway,
                   ownRoutes: server.ownRoutes,
+                  directViaDetour: server.directViaDetour,
                   // §707 итер. 9
                   disableTaildropCommands: server.disableTaildropCommands,
                   disableTaildropAutosave: server.disableTaildropAutosave,

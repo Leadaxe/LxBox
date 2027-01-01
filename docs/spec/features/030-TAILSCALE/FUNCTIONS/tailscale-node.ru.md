@@ -30,6 +30,8 @@ sing-box JSON, хранит его как тело с `tag` (ссылки шар
 | Тело из JSON | как есть, минус `type`, `tag`, `detour`; незнакомые ключи сохраняются с кодом `json_field_unknown` |
 | Проверки реестра | `exit_node` конфликтует с `advertise_exit_node`; `exit_node_allow_lan_access` требует `exit_node`; маршрут по умолчанию в `advertise_routes` снимается с кодом `tailscale_default_route_advertised` |
 | Гейт ядра | тег сборки `with_tailscale`; его нет → узел снят с кодом `tailscale_core_unsupported` |
+| Прямые соединения через detour | поле записи `direct_via_detour`, по умолчанию выключено; в конфиге — `wireguard_dialer.detour`, равный `detour` узла |
+| Проверки dialer'ов | `wireguard_dialer.detour` рядом с `listen_port` / `relay_server_port` снимается с кодом `tailscale_direct_detour_listen_conflict`; `derp_dialer.detour` без `derp_region` / `derp_servers` — с `tailscale_derp_detour_region_missing`; сервер, которого нет в конфиге, — с `detour_unavailable` |
 | Кандидат Направлений | `exit_capable_when: any_set [exit_node]` |
 
 ## Входы / Выходы
@@ -71,6 +73,19 @@ outbound'ов; тело подписки; теги сборки ядра.
   проверяется — второе устройство той же модели получит от Tailscale суффикс
   `-1`. У уже вошедшего устройства имя правкой тела не меняется: личность
   лежит в каталоге состояния.
+- **У узла три пути, detour ведёт два из них**: сервер управления и
+  ретранслятор. Прямой UDP между устройствами идёт мимо, и другие устройства
+  видят настоящий адрес. Переключатель «Прямые соединения через detour» под
+  detour-сервером ведёт туда и прямой путь; сервер должен передавать UDP, иначе
+  устройства общаются через ретранслятор. Переключатель виден, только пока у
+  узла есть detour, свой или папки. Он следует за detour: другой сервер
+  подхватит следующая сборка, detour сняли — не пишется ничего, выбор остаётся.
+- Переключатель приглушён с причиной: «Недоступно с портом прослушивания»
+  (`listen_port` или `relay_server_port` в JSON) и «Задано в JSON» (в теле свой
+  `wireguard_dialer.detour`, действует он).
+- **Отдельный сервер для ретранслятора задаётся только в JSON**: `derp_dialer`
+  вместе с `derp_region` или `derp_servers`. Без него ретранслятор идёт через
+  detour. Из подписки ни тот, ни другой dialer не берётся.
 - Строки узлов и пикеры показывают только тип, без `:0`; экран узла пишет
   «No address (Tailscale)»; узел не пробуется, в строке «—».
 - При включённом VPN строка узла с exit node пишет `tailscale·via <устройство>`.
@@ -107,3 +122,4 @@ outbound'ов; тело подписки; теги сборки ядра.
 | 6 | [585](../../../tasks/585-unknown-node-type-accepted.md) | Implemented | Незнакомые типы узлов принимаются; перечень endpoint'ов в коде |
 | 7 | [586](../../../tasks/586-endpoint-types-from-registry.md) | Implemented | Раздел endpoint задаёт `kind` реестра, а не код |
 | 8 | [608](../../../tasks/608-tailscale-exit-node-in-node-row.md) | Implemented | Строка узла: имя exit node, `exit offline`, срок ключа |
+| 9 | [828](../../../tasks/828-tailscale-direct-path-via-detour.md) | Реализовано, на двух устройствах не проверено | Прямые соединения через detour-сервер |

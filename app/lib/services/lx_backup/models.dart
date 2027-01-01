@@ -133,6 +133,7 @@ class LxServer {
     this.allowLan = false,
     this.allowGateway = false,
     this.ownRoutes = false,
+    this.directViaDetour = false,
     this.disableTaildropCommands = false,
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
@@ -205,6 +206,9 @@ class LxServer {
   /// `own_routes` (пресет `tunnel-routes`), те же правила.
   final bool ownRoutes;
 
+  /// Прямые соединения Tailscale через detour, те же правила.
+  final bool directViaDetour;
+
   /// §707 итер. 9 (контракт 1.1.159) — `disable_taildrop_commands` /
   /// `disable_taildrop_autosave`, те же правила, что у полей выше.
   final bool disableTaildropCommands;
@@ -223,6 +227,7 @@ class LxServer {
     bool lan,
     bool gateway,
     bool ownRoutes,
+    bool directViaDetour,
     bool commandsOff,
     bool autosaveOff
   })? flagsOver({
@@ -231,6 +236,7 @@ class LxServer {
     required bool lan,
     required bool gateway,
     required bool ownRoutes,
+    required bool directViaDetour,
     required bool commandsOff,
     required bool autosaveOff,
   }) {
@@ -240,6 +246,7 @@ class LxServer {
       lan: lan || allowLan,
       gateway: gateway || allowGateway,
       ownRoutes: ownRoutes || this.ownRoutes,
+      directViaDetour: directViaDetour || this.directViaDetour,
       commandsOff: commandsOff || disableTaildropCommands,
       autosaveOff: autosaveOff || disableTaildropAutosave,
     );
@@ -250,6 +257,7 @@ class LxServer {
               lan: lan,
               gateway: gateway,
               ownRoutes: ownRoutes,
+              directViaDetour: directViaDetour,
               commandsOff: commandsOff,
               autosaveOff: autosaveOff
             )

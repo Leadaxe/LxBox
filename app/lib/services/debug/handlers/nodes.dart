@@ -19,6 +19,7 @@ import '../../direction_facts.dart' show directSelectedNow, directionHasNoServer
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
 import '../../settings_storage.dart';
 import '../../builder/core_chain_capability.dart' show CoreVersionCache;
+import '../../builder/tailscale_direct_detour.dart';
 import '../../warp/masque_http.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque;
 import '../../warp/warp_endpoint_picker.dart';
@@ -51,7 +52,8 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   `handshake_detour_warmup`: "auto" | true | false, или `vhttp`: "auto" |
 ///   "h3" | "h2", или `sni`: имя | null, или
 ///   `warp_profile`: true | false | null (WARP по WireGuard), или `server` и
-///   `port` (вместе или по одному): адрес сервера WARP.
+///   `port` (вместе или по одному): адрес сервера WARP, или
+///   `direct_via_detour`: true | false (Tailscale).
 /// - `POST /nodes/{tag}/copy[?rebuild=true]` → копия сервера, как Duplicate
 /// - `POST /nodes/test?…` → замер серверов таблицей ([nodesTest])
 Future<DebugResponse> nodesHandler(DebugRequest req, DebugContext ctx) async {
@@ -223,6 +225,7 @@ Future<DebugResponse> _setDetour(
       req, const {
     'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni', //
     kWarpProfileRecordKey, 'server', 'port', kMasqueHttpKey,
+    kDirectViaDetourKey,
   });
   if (body.isNotEmpty &&
       body.keys.every((k) => k == 'server' || k == 'port')) {
@@ -258,7 +261,32 @@ Future<DebugResponse> _setDetour(
         '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" ("auto", true '
         'or false), "$kMasqueHttpKey" ("auto", "h3" or "h2"), '
         '"sni" (name or null), "$kWarpProfileRecordKey" (true, false '
-        'or null) required; "server" and "port" may go together');
+        'or null), "$kDirectViaDetourKey" (true or false) required; "server" '
+        'and "port" may go together');
+  }
+  if (body.containsKey(kDirectViaDetourKey)) {
+    final on = fieldBool(body, kDirectViaDetourKey);
+    if (on == null) {
+      throw const BadRequest(
+          'field "$kDirectViaDetourKey" must be true or false');
+    }
+    return _editWarp(tag, kDirectViaDetourKey, on, req, ctx,
+        (sub, i, member, node) {
+      final block = on && node is TailscaleSpec
+          ? directViaDetourBlockOf(node.body)
+          : null;
+      if (block != null) {
+        throw BadRequest('Not saved: ${switch (block) {
+          DirectViaDetourBlock.listenPort =>
+            'Not available with a listening port ("listen_port" or '
+                '"relay_server_port" in the server JSON)',
+          DirectViaDetourBlock.inJson =>
+            'Set in JSON ("wireguard_dialer.detour" in the server JSON)',
+        }}');
+      }
+      return sub.setNodeRecordFlag(
+          i, member, NodeRecordFlag.directViaDetour, on);
+    });
   }
   if (body.containsKey(kHandshakeWarmupKey)) {
     final v = body[kHandshakeWarmupKey];
@@ -435,7 +463,8 @@ Future<DebugResponse> _copy(
 }
 
 /// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`auto`
-/// ключ снимает), `vhttp` или `sni` (`null` снимает).
+/// ключ снимает), `vhttp` или `sni` (`null` снимает). Тем же путём — поля
+/// записи: `warp_profile` и `direct_via_detour` (Tailscale).
 Future<DebugResponse> _editWarp(
     String tag,
     String field,
@@ -464,7 +493,11 @@ Future<DebugResponse> _editWarp(
       throw Conflict('node "$tag" belongs to a subscription; copy it first '
           '(POST /nodes/{tag}/copy) and change the copy');
     }
-    if (field == kWarpProfileRecordKey) {
+    if (field == kDirectViaDetourKey) {
+      if (node is! TailscaleSpec) {
+        throw BadRequest('"$field" works only for Tailscale');
+      }
+    } else if (field == kWarpProfileRecordKey) {
       if (!isWarpWireguard(node)) {
         throw BadRequest('"$field" works only for Cloudflare WARP over '
             'WireGuard');
@@ -479,6 +512,7 @@ Future<DebugResponse> _editWarp(
     }
     // Поле записи, а не текста: число узлов в тексте не важно.
     if (field != kWarpProfileRecordKey &&
+        field != kDirectViaDetourKey &&
         (node.chained != null ||
             list is UserServer && list.nodes.length > 1)) {
       throw Conflict('the source of "$tag" holds several nodes: change the '
@@ -503,6 +537,10 @@ Future<DebugResponse> _editWarp(
       'kind': member == null ? 'UserServer' : 'FolderServers',
       if (field == 'server') ..._serverOf(now) else field: value,
       'http_hint': ?hint,
+      if (field == kDirectViaDetourKey &&
+          value == true &&
+          !hasEffectiveDetour(list, node))
+        'warning': 'saved, but has no effect: the server has no detour',
       if (field == kWarpProfileRecordKey && value == true)
         'warning': ?switch (warpProfileBlockOf(node,
             coreVersion: CoreVersionCache.known)) {

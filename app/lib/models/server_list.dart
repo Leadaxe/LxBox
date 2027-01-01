@@ -501,6 +501,10 @@ final class UserServer extends ServerList {
   /// (пресет `tunnel-routes`, `preferred_by`). Хранится только `true`.
   final bool ownRoutes;
 
+  /// Поле записи [kDirectViaDetourKey] (узел Tailscale): прямые соединения
+  /// между устройствами — тоже через detour узла. Хранится только `true`.
+  final bool directViaDetour;
+
   /// §707 итер. 9 (контракт 1.1.159) — поля записи
   /// `disable_taildrop_commands` (НЕ принимать буфер и ссылки от своих
   /// устройств) и `disable_taildrop_autosave` (НЕ класть принятое в Downloads
@@ -545,6 +549,7 @@ final class UserServer extends ServerList {
     this.allowLan = false,
     this.allowGateway = false,
     this.ownRoutes = false,
+    this.directViaDetour = false,
     this.disableTaildropCommands = false,
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
@@ -574,6 +579,7 @@ final class UserServer extends ServerList {
     bool? allowLan,
     bool? allowGateway,
     bool? ownRoutes,
+    bool? directViaDetour,
     bool? disableTaildropCommands,
     bool? disableTaildropAutosave,
     String? stateDirId,
@@ -597,6 +603,7 @@ final class UserServer extends ServerList {
         allowLan: allowLan ?? this.allowLan,
         allowGateway: allowGateway ?? this.allowGateway,
         ownRoutes: ownRoutes ?? this.ownRoutes,
+        directViaDetour: directViaDetour ?? this.directViaDetour,
         disableTaildropCommands:
             disableTaildropCommands ?? this.disableTaildropCommands,
         disableTaildropAutosave:
@@ -627,6 +634,7 @@ final class UserServer extends ServerList {
           allowLan == other.allowLan &&
           allowGateway == other.allowGateway &&
           ownRoutes == other.ownRoutes &&
+          directViaDetour == other.directViaDetour &&
           disableTaildropCommands == other.disableTaildropCommands &&
           disableTaildropAutosave == other.disableTaildropAutosave &&
           stateDirId == other.stateDirId &&
@@ -636,7 +644,7 @@ final class UserServer extends ServerList {
   @override
   int get hashCode => Object.hash(id, enabled, tagPrefix, detourPolicy, tls,
       rawBody, dialect, _eq.hash(warnings), skipTailscalePresets, allowLocal,
-      allowLan, allowGateway, ownRoutes, disableTaildropCommands,
+      allowLan, allowGateway, ownRoutes, directViaDetour, disableTaildropCommands,
       disableTaildropAutosave, stateDirId, handshakeDetour, warpProfile);
 }
 
@@ -709,6 +717,10 @@ final class FolderMember {
   /// (пресет `tunnel-routes`, `preferred_by`). Хранится только `true`.
   final bool ownRoutes;
 
+  /// Поле записи [kDirectViaDetourKey] (узел Tailscale): прямые соединения
+  /// между устройствами — тоже через detour узла. Хранится только `true`.
+  final bool directViaDetour;
+
   /// §707 итер. 9 — `disable_taildrop_commands` /
   /// `disable_taildrop_autosave`, как у
   /// `UserServer`.
@@ -743,6 +755,7 @@ final class FolderMember {
     this.allowLan = false,
     this.allowGateway = false,
     this.ownRoutes = false,
+    this.directViaDetour = false,
     this.disableTaildropCommands = false,
     this.disableTaildropAutosave = false,
     this.stateDirId = '',
@@ -787,6 +800,7 @@ final class FolderMember {
     bool? allowLan,
     bool? allowGateway,
     bool? ownRoutes,
+    bool? directViaDetour,
     bool? disableTaildropCommands,
     bool? disableTaildropAutosave,
     String? stateDirId,
@@ -806,6 +820,7 @@ final class FolderMember {
         allowLan: allowLan ?? this.allowLan,
         allowGateway: allowGateway ?? this.allowGateway,
         ownRoutes: ownRoutes ?? this.ownRoutes,
+        directViaDetour: directViaDetour ?? this.directViaDetour,
         disableTaildropCommands:
             disableTaildropCommands ?? this.disableTaildropCommands,
         disableTaildropAutosave:
@@ -835,6 +850,7 @@ final class FolderMember {
           allowLan == other.allowLan &&
           allowGateway == other.allowGateway &&
           ownRoutes == other.ownRoutes &&
+          directViaDetour == other.directViaDetour &&
           disableTaildropCommands == other.disableTaildropCommands &&
           disableTaildropAutosave == other.disableTaildropAutosave &&
           stateDirId == other.stateDirId &&
@@ -866,6 +882,7 @@ final class FolderMember {
       allowLan,
       allowGateway,
       ownRoutes,
+      directViaDetour,
       disableTaildropCommands,
       disableTaildropAutosave,
       stateDirId,
@@ -1200,6 +1217,10 @@ class DetourPolicy {
       useDetourServers, overrideDetour, chainMode);
 }
 
+/// Ключ поля записи узла Tailscale: прямые соединения через detour. Имя ждёт
+/// контракта, поэтому живёт только здесь; им же поле зовётся в Debug API.
+const String kDirectViaDetourKey = 'direct_via_detour';
+
 /// §578/§656 — поле записи узла (свой сервер и член папки, TEMPLATE_LANG
 /// §6.6): bool, хранится только `true`. У узла подписки записи нет.
 enum NodeRecordFlag {
@@ -1208,6 +1229,9 @@ enum NodeRecordFlag {
   allowLan,
   allowGateway,
   ownRoutes,
+
+  /// Узел Tailscale: прямые соединения через его detour.
+  directViaDetour,
 
   /// §707 итер. 9 — Taildrop, знак «выключено» (`true` = функция снята):
   /// в конфиг не идут (правка не поднимает `configDirty`), итоговые теги
@@ -1225,6 +1249,7 @@ enum NodeRecordFlag {
         allowLan => u.allowLan,
         allowGateway => u.allowGateway,
         ownRoutes => u.ownRoutes,
+        directViaDetour => u.directViaDetour,
         disableTaildropCommands => u.disableTaildropCommands,
         disableTaildropAutosave => u.disableTaildropAutosave,
       };
@@ -1235,6 +1260,7 @@ enum NodeRecordFlag {
         allowLan => m.allowLan,
         allowGateway => m.allowGateway,
         ownRoutes => m.ownRoutes,
+        directViaDetour => m.directViaDetour,
         disableTaildropCommands => m.disableTaildropCommands,
         disableTaildropAutosave => m.disableTaildropAutosave,
       };
@@ -1245,6 +1271,7 @@ enum NodeRecordFlag {
         allowLan => u.copyWith(allowLan: v),
         allowGateway => u.copyWith(allowGateway: v),
         ownRoutes => u.copyWith(ownRoutes: v),
+        directViaDetour => u.copyWith(directViaDetour: v),
         disableTaildropCommands => u.copyWith(disableTaildropCommands: v),
         disableTaildropAutosave => u.copyWith(disableTaildropAutosave: v),
       };
@@ -1255,6 +1282,7 @@ enum NodeRecordFlag {
         allowLan => m.copyWith(allowLan: v),
         allowGateway => m.copyWith(allowGateway: v),
         ownRoutes => m.copyWith(ownRoutes: v),
+        directViaDetour => m.copyWith(directViaDetour: v),
         disableTaildropCommands => m.copyWith(disableTaildropCommands: v),
         disableTaildropAutosave => m.copyWith(disableTaildropAutosave: v),
       };

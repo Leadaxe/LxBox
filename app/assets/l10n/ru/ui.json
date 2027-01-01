@@ -5278,6 +5278,18 @@
   "Skip Tailscale presets": {
     "value": "Пропускать пресеты Tailscale"
   },
+  "Direct connections via detour": {
+    "value": "Прямые соединения через detour"
+  },
+  "Off: devices connect to each other directly, bypassing the detour server. On: all Tailscale traffic goes through it.": {
+    "value": "Выключено: устройства соединяются друг с другом напрямую, мимо detour-сервера. Включено: весь трафик Tailscale идёт через него."
+  },
+  "Not available with a listening port": {
+    "value": "Недоступно с портом прослушивания"
+  },
+  "Set in JSON": {
+    "value": "Задано в JSON"
+  },
   "Presets will not add routing or DNS rules for this node.": {
     "value": "Пресеты не будут добавлять правила маршрутизации и DNS для этого узла."
   },

@@ -370,6 +370,9 @@ const kHandshakeKeyInText =
     'PATCH /nodes/{tag} {"handshake_detour": ...}';
 
 /// Поле видно в ответах сервера и члена папки, меняется другим вызовом.
+const kDirectViaDetourFieldNote = 'field "$kDirectViaDetourKey" is not changed '
+    'here; use PATCH /nodes/{tag} {"$kDirectViaDetourKey": true}';
+
 const kHandshakeFieldNote = 'field "handshake_detour" is not changed here; use '
     'PATCH /nodes/{tag} {"handshake_detour": ...}';
 

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/builder/core_chain_capability.dart' show CoreVersionCache;
 import '../services/builder/handshake_detour.dart';
+import '../services/builder/tailscale_direct_detour.dart';
 import '../services/node_link_address.dart';
 import '../models/source_chain.dart';
 import '../models/link_group.dart';
@@ -664,6 +665,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (target == null || !mounted) return;
     setState(() => _detour = target.link);
     await _persistDetour(target.link);
+    // Запись сменилась только теперь: от неё зависит строка Tailscale.
+    if (mounted) setState(() {});
   }
 
   NodeLink _storedHandshake() {
@@ -1630,10 +1633,16 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                         _detourPath(), _originalTag),
                     directText: getLocalText.s(
                         "Not applied: the detour is unavailable, traffic goes directly to this server."),
-                    removed: detourRemovedWarning(_lastBuildWarnings()),
+                    removed: detourRemovedWarning(_lastBuildWarnings(), inner: {
+                      if (_node case final TailscaleSpec ts)
+                        for (final (_, tag) in innerDetoursOf(
+                            {...ts.body, 'type': 'tailscale'}))
+                          if (tag != _detour.tag) tag,
+                    }),
                   ),
                 ),
         ),
+        ..._buildDirectViaDetour(),
         if (_nat64Hint() case final hint?)
           Nat64DetourHint(hint: hint, onUse: (b) => unawaited(_useBridge(b))),
         // У узла, который перестал быть WARP, строка остаётся, пока помощник
@@ -1701,6 +1710,42 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   /// detour — нет, строка detour приглушена.
   bool get _detourBlocked =>
       _handshake.isNotEmpty && _detour.isEmpty;
+
+  /// Узел Tailscale с detour: прямые соединения тоже через него.
+  List<Widget> _buildDirectViaDetour() {
+    final node = _node;
+    if (node is! TailscaleSpec) return const [];
+    // Свой detour пишется после показа выбора, папочный меняют мимо экрана:
+    // строка следит за записью.
+    return [
+      ListenableBuilder(
+        listenable: widget.subController,
+        builder: (_, _) {
+          if (_record.state == null) return const SizedBox.shrink();
+          if (!hasEffectiveDetour(
+              _record.entry.list, _member?.node ?? node)) {
+            return const SizedBox.shrink();
+          }
+          final block = directViaDetourBlockOf(node.body);
+          return SwitchListTile(
+            key: const ValueKey('node-direct-via-detour'),
+            secondary: const Icon(Icons.swap_horiz, size: 20),
+            title: Text(getLocalText.s("Direct connections via detour")),
+            subtitle: Text(block?.text ??
+                getLocalText.s(
+                    "Off: devices connect to each other directly, bypassing the detour server. On: all Tailscale traffic goes through it.")),
+            value: block == null
+                ? _recordFlag(NodeRecordFlag.directViaDetour)
+                : block == DirectViaDetourBlock.inJson,
+            onChanged: block != null
+                ? null
+                : (v) => unawaited(
+                    _setRecordFlag(NodeRecordFlag.directViaDetour, v)),
+          );
+        },
+      ),
+    ];
+  }
 
   Widget _buildHandshake(NodeSpec node) {
     // Выбор в Направлении меняют и мимо этого экрана: подпись следит за ним.
