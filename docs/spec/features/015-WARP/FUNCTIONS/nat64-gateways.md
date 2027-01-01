@@ -99,9 +99,9 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P29. Address and port are saved together,** one edit of the source; the
   rest of the source stays. Changing the server does not change the port.
   **Witness:** units of the group "address and port in the source".
-- **P30. HTTP/3-only addresses are not offered to a node set to HTTP/2.**
-  **Witness:** unit "lists: engage first everywhere, last in ru; HTTP/2 hides
-  HTTP/3 only".
+- **P30. A node set to HTTP/2 gets the HTTP/2 list of addresses.**
+  **Witness:** unit "lists: engage first everywhere, last in ru; HTTP/2 has its
+  own list".
 - A gateway is asked twice before the next one.
 - The Test button measures 5 with the VPN off too, through its whole chain.
   The Test of a folder with such servers waits 12 s: WireGuard repeats a lost

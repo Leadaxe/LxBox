@@ -1535,13 +1535,16 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             ),
           ),
           if (lists.masque)
-            WarpHttpField(
-              http: masqueHttpOf(_node!),
-              server: warpServerOf(_node!),
-              lists: lists,
-              handshake: _handshake.isNotEmpty,
-              onChanged: (h) => unawaited(_setMasqueHttp(h)),
-              onServer: (s) => unawaited(_setWarpServer(s)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: WarpHttpField(
+                http: masqueHttpOf(_node!),
+                server: warpServerOf(_node!),
+                lists: lists,
+                handshake: _handshake.isNotEmpty,
+                onChanged: (h) => unawaited(_setMasqueHttp(h)),
+                onServer: (s) => unawaited(_setWarpServer(s)),
+              ),
             ),
         ] else ListTile(
           leading: const Icon(Icons.dns, size: 20),

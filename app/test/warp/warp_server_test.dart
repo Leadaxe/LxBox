@@ -89,7 +89,7 @@ void main() {
       }
     });
 
-    test('чем заменить адрес и порт, которые отвечают только по HTTP/3', () {
+    test('что попробовать вместо адреса и порта не из списка HTTP/2', () {
       final l = WarpServerLists(_pool(), masque: true, http2Only: true);
       expect(l.http2Server((host: '162.159.199.1', port: 500)),
           (host: '162.159.198.2', port: 500));
@@ -111,7 +111,7 @@ void main() {
     });
   });
 
-  test('lists: engage first everywhere, last in ru; HTTP/2 hides HTTP/3 only',
+  test('lists: engage first everywhere, last in ru; HTTP/2 has its own list',
       () {
     List<String> hosts(String region) => [
           for (final o in WarpServerLists(_pool(region), masque: false).direct)

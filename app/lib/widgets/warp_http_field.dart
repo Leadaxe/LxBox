@@ -1,14 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
 import '../services/warp/masque_http.dart';
 import '../services/warp/warp_server.dart';
-import 'dpad_radio_group.dart';
 
-/// Строка HTTP version сервера WARP по MASQUE и подсказка, когда выбран
-/// HTTP/2, а адрес или порт отвечает только по HTTP/3.
+/// Поле HTTP version сервера WARP по MASQUE и совет, когда выбран HTTP/2, а
+/// адреса или порта нет в списке HTTP/2.
 class WarpHttpField extends StatelessWidget {
   const WarpHttpField({
     super.key,
@@ -29,112 +26,127 @@ class WarpHttpField extends StatelessWidget {
   final ValueChanged<MasqueHttp> onChanged;
   final ValueChanged<WarpServer> onServer;
 
+  /// Те же слова, что в Get WARP → Transport.
   static String label(MasqueHttp h) => switch (h) {
-        MasqueHttp.auto => getLocalText.s("Auto"),
-        MasqueHttp.h3 => 'HTTP/3', // l10n-exempt: protocol name
-        MasqueHttp.h2 => 'HTTP/2', // l10n-exempt: protocol name
-      };
+    MasqueHttp.auto => 'Auto (h3 → h2)', // l10n-exempt: protocol name
+    MasqueHttp.h3 => 'HTTP/3 (QUIC)', // l10n-exempt: protocol name
+    MasqueHttp.h2 => 'HTTP/2 (TCP)', // l10n-exempt: protocol name
+  };
 
   static String note(MasqueHttp h) => switch (h) {
-        MasqueHttp.auto =>
-          getLocalText.s("HTTP/3 first, HTTP/2 if it does not connect."),
-        MasqueHttp.h3 => getLocalText.s("Only HTTP/3, over UDP."),
-        MasqueHttp.h2 => getLocalText
-            .s("Only HTTP/2, over TCP. Try it if UDP is blocked."),
-      };
+    MasqueHttp.auto => getLocalText.s(
+      "HTTP/3 first, HTTP/2 if it does not connect.",
+    ),
+    MasqueHttp.h3 => getLocalText.s("Only HTTP/3, over UDP."),
+    MasqueHttp.h2 => getLocalText.s(
+      "Only HTTP/2, over TCP. Try it if UDP is blocked.",
+    ),
+  };
 
   @override
   Widget build(BuildContext context) {
     final fix = http == MasqueHttp.h2 ? lists.http2Server(server) : null;
+    final small = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ListTile(
-          key: const ValueKey('masque-http'),
-          leading: const Icon(Icons.swap_vert, size: 20),
-          title: Text(getLocalText.s("HTTP version")),
-          subtitle: Text('${label(http)} — ${note(http)}'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => unawaited(_pick(context)),
+        InputDecorator(
+          decoration: InputDecoration(
+            labelText: getLocalText.s("HTTP version"),
+            border: const OutlineInputBorder(),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<MasqueHttp>(
+              key: const ValueKey('masque-http'),
+              value: http,
+              isDense: true,
+              isExpanded: true,
+              // Пункт с причиной выше обычного.
+              itemHeight: null,
+              selectedItemBuilder: (_) => [
+                for (final h in MasqueHttp.values)
+                  Text(label(h), maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+              items: [
+                for (final h in MasqueHttp.values)
+                  _item(context, h, blocked: handshake && h == MasqueHttp.h2),
+              ],
+              onChanged: (v) {
+                if (v != null && v != http) onChanged(v);
+              },
+            ),
+          ),
         ),
-        if (fix != null) _fixHint(context, fix),
-      ],
-    );
-  }
-
-  Widget _fixHint(BuildContext context, WarpServer fix) {
-    final theme = Theme.of(context);
-    final color = theme.brightness == Brightness.dark
-        ? Colors.orange.shade300
-        : Colors.orange.shade900;
-    final samePort = fix.port == server.port;
-    return Padding(
-      key: const ValueKey('masque-http-fix'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.warning_amber, size: 16, color: color),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  fix.host == server.host
-                      ? getLocalText.s(
-                          "Port %s answers only over HTTP/3.", '${server.port}')
-                      : getLocalText.s(
-                          "%s answers only over HTTP/3.", server.host),
-                  style: theme.textTheme.bodySmall?.copyWith(color: color),
-                ),
-              ),
-            ],
+        const SizedBox(height: 4),
+        Text(note(http), key: const ValueKey('masque-http-note'), style: small),
+        if (fix != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            fix.host == server.host
+                ? getLocalText.s(
+                    "If it does not connect over HTTP/2, try another port.",
+                  )
+                : getLocalText.s(
+                    "If it does not connect over HTTP/2, try another address.",
+                  ),
+            key: const ValueKey('masque-http-fix'),
+            style: small,
           ),
           TextButton(
             key: const ValueKey('masque-http-use'),
             style: TextButton.styleFrom(padding: EdgeInsets.zero),
             onPressed: () => onServer(fix),
-            child: Text(getLocalText.s("Use %s",
-                samePort ? fix.host : hostPort(fix.host, fix.port))),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _pick(BuildContext context) async {
-    final picked = await showDialog<MasqueHttp>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        title: Text(getLocalText.s("HTTP version")),
-        children: [
-          DpadRadioGroup<MasqueHttp>(
-            groupValue: http,
-            onChanged: (v) => Navigator.pop(ctx, v),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final h in MasqueHttp.values)
-                  _option(h, blocked: handshake && h == MasqueHttp.h2),
-              ],
+            child: Text(
+              getLocalText.s(
+                "Use %s",
+                fix.port == server.port
+                    ? fix.host
+                    : hostPort(fix.host, fix.port),
+              ),
             ),
           ),
         ],
-      ),
+      ],
     );
-    if (picked != null && picked != http) onChanged(picked);
   }
 
-  Widget _option(MasqueHttp h, {required bool blocked}) =>
-      RadioListTile<MasqueHttp>(
-        key: ValueKey('masque-http-${h.name}'),
-        value: h,
-        enabled: !blocked,
-        title: Text(label(h)),
-        subtitle: Text(blocked
-            ? getLocalText.s(
-                "Not available with a handshake detour: it works only over HTTP/3.")
-            : note(h)),
-      );
+  DropdownMenuItem<MasqueHttp> _item(
+    BuildContext context,
+    MasqueHttp h, {
+    required bool blocked,
+  }) {
+    final theme = Theme.of(context);
+    return DropdownMenuItem(
+      key: ValueKey('masque-http-${h.name}'),
+      value: h,
+      enabled: !blocked,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: !blocked
+            ? Text(label(h))
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label(h), style: TextStyle(color: theme.disabledColor)),
+                  Text(
+                    getLocalText.s(
+                      "Not available with a handshake detour: it works only over HTTP/3.",
+                    ),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
 }

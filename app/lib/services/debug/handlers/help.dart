@@ -555,10 +555,10 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  HTTP version. "auto" = HTTP/3 first, HTTP/2 if it does not
                                                  connect; "h3" = only HTTP/3, over UDP; "h2" = only HTTP/2, over
                                                  TCP, try it if UDP is blocked. "h2" → 400 with a handshake
-                                                 detour. http2_hint {text, use:{server,port}} in the answer: the
-                                                 server or port answers only over HTTP/3, and what to send
-                                                 instead; the address is not changed by itself. /subs and
-                                                 /folders show the version.
+                                                 detour; null = "auto". http2_hint {text, use:{server,port}} in
+                                                 the answer: what to try if the server does not connect over
+                                                 HTTP/2; the address is not changed by itself. /subs and /folders
+                                                 show the version.
                                                  Or {"server": "<address>", "port": N}, together or one of them:
                                                  the WARP server this node connects to, both transports; the
                                                  known ones and the NAT64 gateways: GET /warp/servers. The rest

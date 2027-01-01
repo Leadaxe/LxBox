@@ -2423,11 +2423,11 @@
   "Not available with a handshake detour: it works only over HTTP/3.": {
     "value": "使用握手 Detour 时不可用：它仅支持 HTTP/3。"
   },
-  "%s answers only over HTTP/3.": {
-    "value": "%s 仅响应 HTTP/3。"
+  "If it does not connect over HTTP/2, try another address.": {
+    "value": "如果通过 HTTP/2 无法连接，请尝试其他地址。"
   },
-  "Port %s answers only over HTTP/3.": {
-    "value": "端口 %s 仅响应 HTTP/3。"
+  "If it does not connect over HTTP/2, try another port.": {
+    "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"
   },
   "Use %s": {
     "value": "改用 %s"
@@ -3465,8 +3465,8 @@
   "Lazy sleep": {
     "value": "惰性休眠"
   },
-  "Leave IP empty to use the server from registration. HTTP/3 only works on a few Cloudflare addresses, HTTP/2 works across the whole block.": {
-    "value": "IP 留空则使用注册时返回的服务器。HTTP/3 只在少数 Cloudflare 地址上可用，HTTP/2 在整个网段都可用。"
+  "Leave IP empty to use the server from registration. If it does not connect, try another address.": {
+    "value": "IP 留空则使用注册时返回的服务器。如果无法连接，请尝试其他地址。"
   },
   "Leave empty for the default SNI": {
     "value": "留空则使用默认 SNI"
@@ -4308,9 +4308,6 @@
   },
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 和 HTTP/2"
-  },
-  "HTTP/3 only": {
-    "value": "仅 HTTP/3"
   },
   "Enter your own address…": {
     "value": "输入自己的地址…"

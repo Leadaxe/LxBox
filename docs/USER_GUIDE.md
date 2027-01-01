@@ -3475,7 +3475,7 @@ Detour says where IPv6 comes from and offers a server.
 A WARP server over MASQUE also has the line **HTTP version**. **Auto** tries HTTP/3 and
 moves to HTTP/2 if it does not connect; **HTTP/3** goes only over UDP, **HTTP/2** only over
 TCP: try it where UDP is blocked. HTTP/2 does not work together with a handshake detour. If
-the chosen address answers only over HTTP/3, the app offers another one.
+the server does not connect over HTTP/2, try another address.
 
 ---
 

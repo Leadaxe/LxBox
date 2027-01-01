@@ -285,9 +285,9 @@ transports → N random candidates → links → the "WARP GENERATOR" folder.
   (TCP connects, TLS gets no answer; measured on T2 LTE 2026-11-29). That is why
   `api.devices.cloudflare.com` comes first; the built-in fallback list must
   match the pool's `api.hosts`.
-- **h3 lives on a handful of addresses.** In `162.159.198.0/24` and
-  `.199.0/24`: `.1` — h3 only, `.2` — both, the rest — h2 only. h3
-  randomisation over the block yields ~1% live ones.
+- **In our check h3 answered on a handful of addresses;** another network may
+  differ. In `162.159.198.0/24` and `.199.0/24`: `.1` — h3, `.2` — both, the
+  rest — h2. h3 randomisation over the block gave ~1% live ones.
 - **A naive probe lies about QUIC.** Measure MASQUE liveness through the
   production core (reconnect + URLTest), not with a probe while the VPN is
   off.

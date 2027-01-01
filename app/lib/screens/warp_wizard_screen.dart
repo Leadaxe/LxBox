@@ -793,7 +793,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                       ],
                       const SizedBox(height: 6),
                       Text(
-                        getLocalText.s("Leave IP empty to use the server from registration. HTTP/3 only works on a few Cloudflare addresses, HTTP/2 works across the whole block."),
+                        getLocalText.s("Leave IP empty to use the server from registration. If it does not connect, try another address."),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: cs.onSurfaceVariant,
                             ),

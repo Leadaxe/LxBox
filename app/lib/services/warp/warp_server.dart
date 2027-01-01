@@ -167,8 +167,9 @@ class WarpServerLists {
   List<int> extraPortsFor(String host) =>
       masque || nat64.of(host) != null ? const [] : _pool?.wgPortsExtra ?? const [];
 
-  /// Чем заменить адрес и порт [now], чтобы сервер отвечал по HTTP/2; `null` —
-  /// менять не нужно или про них ничего не известно (свой адрес).
+  /// Что попробовать вместо адреса и порта [now], если по HTTP/2 не
+  /// подключится: они из списка HTTP/3, а в списке HTTP/2 их нет. `null` —
+  /// предложить нечего.
   WarpServer? http2Server(WarpServer now) {
     final p = _pool;
     if (!masque || p == null) return null;

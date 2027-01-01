@@ -12,12 +12,19 @@
 
 - **The HTTP version of a WARP MASQUE server is chosen in its settings:** Auto, HTTP/3 or HTTP/2, under Server and
   Port. Before, it was chosen only when the server was created. HTTP/2 is not available with a handshake detour,
-  and the other way round; both lines say why. If the address answers only over HTTP/3, the app offers another one
-  and does not change it by itself. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`. (RU: версия HTTP
+  and the other way round; both fields say why. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`. (RU: версия HTTP
   у сервера WARP MASQUE выбирается в его настройках: «Авто», HTTP/3 или HTTP/2, под Server и Port. Раньше её
-  выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна в обеих
-  строках. Если адрес отвечает только по HTTP/3, приложение предлагает другой и само его не меняет. Debug API:
+  выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна рядом.
+  Debug API:
   `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
+
+### Changed
+
+- **WARP MASQUE: the app no longer says which addresses work only over HTTP/3.** That depends on the network. The
+  mark is gone from the Server list, and Get WARP → Manual says instead: if it does not connect, try another
+  address. The lists of addresses are the same. (RU: приложение больше не говорит, какие адреса WARP MASQUE
+  работают только по HTTP/3: это зависит от сети. Пометки в списке Server нет, а в Get WARP → Manual вместо этого
+  совет: не подключается — попробуйте другой адрес. Списки адресов прежние.)
 
 ---
 
@@ -1583,12 +1590,12 @@
 
 - **The Handshake detour hint names the right addresses and Directions.** The
   hint with Fix now also covers the WARP addresses `162.159.199.1` and
-  `162.159.192.1`, where a handshake detour never opens. A server left out
+  `162.159.192.1`, where it did not open in our check; it depends on the network. A server left out
   because of its handshake detour is explained with the name of the Direction,
   not with its internal tag. (RU: Подсказка про Handshake detour знает все
   неподходящие адреса и называет Направление по имени. Подсказка с Fix есть и
-  для адресов WARP `162.159.199.1` и `162.159.192.1`, где он не открывается
-  никогда. В причине, почему сервер исключён, стоит имя Направления, а не
+  для адресов WARP `162.159.199.1` и `162.159.192.1`, где в нашей проверке он не
+  открылся; это зависит от сети. В причине, почему сервер исключён, стоит имя Направления, а не
   внутренний тег.)
 
 - **Deleting a folder through the AI chat or the Debug API keeps its servers when

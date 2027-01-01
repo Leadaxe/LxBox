@@ -2663,11 +2663,11 @@
   "Not available with a handshake detour: it works only over HTTP/3.": {
     "value": "Недоступно вместе с detour рукопожатия: он работает только по HTTP/3."
   },
-  "%s answers only over HTTP/3.": {
-    "value": "%s отвечает только по HTTP/3."
+  "If it does not connect over HTTP/2, try another address.": {
+    "value": "Если по HTTP/2 не подключается, попробуйте другой адрес."
   },
-  "Port %s answers only over HTTP/3.": {
-    "value": "Порт %s отвечает только по HTTP/3."
+  "If it does not connect over HTTP/2, try another port.": {
+    "value": "Если по HTTP/2 не подключается, попробуйте другой порт."
   },
   "Use %s": {
     "value": "Поставить %s"
@@ -3729,8 +3729,8 @@
   "Lazy sleep": {
     "value": "Ленивый сон"
   },
-  "Leave IP empty to use the server from registration. HTTP/3 only works on a few Cloudflare addresses, HTTP/2 works across the whole block.": {
-    "value": "Оставьте IP пустым, чтобы использовать сервер из регистрации. HTTP/3 работает лишь на нескольких адресах Cloudflare, HTTP/2 — на всём блоке."
+  "Leave IP empty to use the server from registration. If it does not connect, try another address.": {
+    "value": "Оставьте IP пустым, чтобы использовать сервер из регистрации. Если не подключается, попробуйте другой адрес."
   },
   "Leave empty for the default SNI": {
     "value": "Пусто — SNI по умолчанию"
@@ -4584,9 +4584,6 @@
   },
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 и HTTP/2"
-  },
-  "HTTP/3 only": {
-    "value": "только HTTP/3"
   },
   "Enter your own address…": {
     "value": "Ввести свой адрес…"

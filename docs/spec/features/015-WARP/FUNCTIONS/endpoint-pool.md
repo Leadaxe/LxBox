@@ -73,8 +73,9 @@ the experiment's JSON window (same format).
 - **Live data (as of 2026-10).** WG: `162.159.192/193/195.0/24`,
   `188.114.96.0/22`, `8.6.112`, `8.34.70`, `8.34.146`, `8.35.211`, `8.39.125`,
   `8.39.204`, `8.39.214`, `8.47.69` (`/24`); per-block measurements —
-  [§651](../../../tasks/651-warp-8x-blocks-return.md). MASQUE: `.198.2`, `.199.2` — both transports; `.198.1`,
-  `.199.1` — h3 only; the rest of `162.159.198/199.0/24` — h2 only; ports for
+  [§651](../../../tasks/651-warp-8x-blocks-return.md). MASQUE, in our check (another network may
+  differ): `.198.2`, `.199.2` — both transports; `.198.1`,
+  `.199.1` — h3; the rest of `162.159.198/199.0/24` — h2; ports for
   both — 443/500/1701/4500/4443/8443/8095. The `ru` region adds Russian
   domains to both SNI pools and puts `engage.cloudflareclient.com` last in the
   address lists, `162.159.192.1` first and recommended.

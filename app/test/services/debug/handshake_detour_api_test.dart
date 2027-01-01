@@ -432,7 +432,7 @@ void main() {
     final bad = await patch('warp', {'server': '162.159.198.1', 'port': 443});
     expect(bad['server'], '162.159.198.1');
     expect(bad['http2_hint'], {
-      'text': '162.159.198.1 answers only over HTTP/3.',
+      'text': 'If it does not connect over HTTP/2, try another address.',
       'use': {'server': '162.159.198.2', 'port': 443},
     });
     expect((await patch('warp', {'server': '162.159.198.2'}))['http2_hint'],
@@ -441,7 +441,7 @@ void main() {
         patch('warp', {'handshake_detour': 'de'}),
         throwsA(isA<BadRequest>().having(
             (e) => e.message, 'message', contains('"vhttp": "auto"'))));
-    await patch('warp', {'vhttp': 'auto'});
+    expect((await patch('warp', {'vhttp': null}))['vhttp'], 'auto');
     await patch('warp', {'handshake_detour': 'de'});
     for (final (tag, v) in [('warp', 'h2'), ('warp', 'h1'), ('de', 'h3')]) {
       await expectLater(patch(tag, {'vhttp': v}), throwsA(isA<BadRequest>()));

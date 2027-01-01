@@ -259,10 +259,12 @@ Future<DebugResponse> _setDetour(
         (sub, i, member, _) => sub.setHandshakeWarmup(i, member, to));
   }
   if (body.containsKey(kMasqueHttpKey)) {
-    final to = MasqueHttp.of(body[kMasqueHttpKey]);
+    final v = body[kMasqueHttpKey];
+    final to = v == null ? MasqueHttp.auto : MasqueHttp.of(v);
     if (to == null) {
       throw const BadRequest('field "$kMasqueHttpKey" must be "auto" (HTTP/3 '
-          'first, HTTP/2 if it does not connect), "h3" or "h2"');
+          'first, HTTP/2 if it does not connect; null is the same), "h3" '
+          'or "h2"');
     }
     return _editWarp(tag, kMasqueHttpKey, to.name, req, ctx,
         (sub, i, member, node) {
@@ -504,8 +506,8 @@ Future<DebugResponse> _editWarp(
   throw NotFound('node by tag: $tag');
 }
 
-/// Узел [node] на HTTP/2, а его адрес или порт отвечает только по HTTP/3: чем
-/// заменить. `null` — менять не нужно.
+/// Узел [node] на HTTP/2, а его адреса или порта нет в списке HTTP/2: чем
+/// заменить, если не подключится. `null` — предложить нечего.
 Future<Map<String, Object?>?> http2ServerFix(NodeSpec? node) async {
   if (node == null || !isWarpMasque(node) || !warpHttp2Only(node)) return null;
   final now = warpServerOf(node);
@@ -515,8 +517,8 @@ Future<Map<String, Object?>?> http2ServerFix(NodeSpec? node) async {
   return fix == null
       ? null
       : {
-          'text': '${fix.host == now.host ? 'Port ${now.port}' : now.host} '
-              'answers only over HTTP/3.',
+          'text': 'If it does not connect over HTTP/2, try another '
+              '${fix.host == now.host ? 'port' : 'address'}.',
           'use': {'server': fix.host, 'port': fix.port},
         };
 }
