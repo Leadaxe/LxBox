@@ -8,6 +8,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **XHTTP servers with a session id length such as `4-8` are added instead of being left out.** The core needs
+  longer ids than Xray, so the app takes the part of the provider's range that suits it: for Base62 `4-8` becomes
+  `6-8`, and the server has a note about it. A server whose whole range is too short is still left out, now also
+  when it is your own server: with it the VPN did not start at all. (RU: Серверы XHTTP с длиной идентификатора
+  сессии вроде `4-8` добавляются, а не отбрасываются. Ядру нужны идентификаторы длиннее, чем Xray, поэтому
+  приложение берёт подходящую часть диапазона провайдера: для Base62 `4-8` становится `6-8`, у сервера есть
+  заметка об этом. Сервер, у которого мал весь диапазон, по-прежнему отбрасывается, теперь и свой: с ним VPN не
+  запускался вовсе.)
+
 ---
 
 ## [2.27.6] — 2026-12-30

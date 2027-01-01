@@ -238,7 +238,9 @@ final class FieldSchema {
 
   /// Контракт 1.1.248 — `id_space`: ёмкость пространства идентификаторов.
   /// Поле — диапазон длины, сосед `alphabet` — алфавит; ядро xhttp отвергает
-  /// весь конфиг, если len(alphabet)^min < `min` (см. [idSpaceSufficient]).
+  /// весь конфиг, если len(alphabet)^min < `min` (см. [idSpaceMinLength]).
+  /// `raised_code` (контракт 1.1.305) — нижняя граница поднимается внутри
+  /// диапазона, узел остаётся с этим кодом; без атрибута — сразу `action`.
   late final Map<String, dynamic>? idSpace =
       (raw['id_space'] as Map?)?.cast<String, dynamic>();
 
