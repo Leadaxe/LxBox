@@ -2127,7 +2127,7 @@ Since §127 the **full client-side set** of Xray splithttp is supported (SPEC 00
 | `session_placement` | `sessionPlacement` (Xray proto: `sessionIDPlacement`) | `path` |
 | `session_key` | `sessionKey` (Xray proto: `sessionIDKey`) | placement-dependent |
 | `session_table` | `sessionTable` (Xray proto: `sessionIDTable`) | empty — the session id is a dashed UUID. A predefined name (`hex`, `HEX`, `number`, `alphabet`, `Alphabet`, `ALPHABET`, `base36`, `BASE36`, `Base62`) or a literal ASCII alphabet. Needs `session_length`: one without the other is dropped with `field_requires` (§726) |
-| `session_length` | `sessionLength` (Xray proto: `sessionIDLength`) | empty. `N` or `min-max`; a JSON number becomes a string; `0` means not set. Needs `session_table` (§726) |
+| `session_length` | `sessionLength` (Xray proto: `sessionIDLength`) | empty. `N` or `min-max`; a JSON number becomes a string; `0` means not set. Needs `session_table` (§726). A lower bound too short for the core is raised inside the range: Base62 `4-8` → `6-8`, `4-6` → `6`, hex `4-8` → `8`, number `4-12` → `10-12` (`xhttp_session_length_raised`); if even the upper bound is too short, the node is dropped |
 | `seq_placement` | `seqPlacement` | `path` |
 | `seq_key` | `seqKey` | placement-dependent |
 | `uplink_data_placement` | `uplinkDataPlacement` | `auto` |
