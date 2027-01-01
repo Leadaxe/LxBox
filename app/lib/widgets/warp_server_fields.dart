@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/l10n/locale_controller.dart';
+import '../services/warp/masque_http.dart';
 import '../services/warp/nat64_detour_hint.dart';
 import '../services/warp/nat64_gateway.dart';
 import '../services/warp/warp_server.dart';
@@ -147,9 +148,17 @@ class WarpServerFields extends StatelessWidget {
           for (final o in lists.direct)
             _option(context,
                 title: Text(o.host),
-                subtitle: _directNote(o),
+                subtitle: warpServerNote(o),
                 selected: o.host == server.host,
                 onTap: () => pick(o.host)),
+          for (final b in lists.blocks)
+            _option(context,
+                title: Text(b.host),
+                subtitle: warpServerNote(b),
+                selected: lists.blockOf(server.host) == b.host,
+                onTap: () => pick(
+                    lists.randomIn(b.host, random ?? Random.secure()) ??
+                        server.host)),
           if (gateways.isNotEmpty) ...[
             _group(context, getLocalText.s("Through a NAT64 gateway")),
             for (final o in gateways)
@@ -182,21 +191,17 @@ class WarpServerFields extends StatelessWidget {
     onChanged((host: host, port: server.port));
   }
 
-  static String? _directNote(WarpServerOption o) {
-    final parts = [
-      if (o.recommended) getLocalText.s("recommended"),
-      if (o.bothHttp) getLocalText.s("HTTP/3 and HTTP/2"),
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
-  }
-
   Future<void> _pickPort(BuildContext context) async {
     final port = await _sheet<int>(
       context,
       title: getLocalText.s("Port"),
       build: (context, pick) {
+        final reliable = lists.reliablePortsFor(server.host);
         Widget row(int p) => _option(context,
             title: Text('$p'),
+            subtitle: reliable.contains(p)
+                ? getLocalText.s("most reliable")
+                : null,
             selected: p == server.port,
             onTap: () => pick(p));
         final extra = lists.extraPortsFor(server.host);
@@ -297,6 +302,24 @@ class WarpServerFields extends StatelessWidget {
         context: context,
         builder: (_) => _AskDialog(title, value, error, digits),
       );
+}
+
+/// Пометки адреса или блока в списке: рекомендуемый, версии HTTP, Handshake
+/// detour. `null` — сказать нечего.
+String? warpServerNote(WarpServerOption o) {
+  final parts = [
+    if (o.recommended) getLocalText.s("recommended"),
+    if (o.http.length > 1)
+      getLocalText.s("HTTP/3 and HTTP/2")
+    else if (o.http.isNotEmpty) ...[
+      o.http.single == MasqueHttp.h3
+          ? getLocalText.s("HTTP/3 only")
+          : getLocalText.s("HTTP/2 only"),
+      getLocalText.s("no handshake detour"),
+    ],
+    if (o.block) getLocalText.s("random address"),
+  ];
+  return parts.isEmpty ? null : parts.join(' · ');
 }
 
 /// Что надо знать о шлюзах: одна строка в списке Server и в мастере.

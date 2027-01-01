@@ -10,6 +10,7 @@ import '../../models/codec/source_record.dart' show sourceKindOf;
 import '../../models/node_spec.dart';
 import '../../models/template_vars.dart';
 import '../parser/body_decoder.dart' show SourceKind;
+import '../diagnostics/net_target.dart' show ipInCidr;
 import '../parser/json_comments.dart';
 import '../tailscale_network.dart' show withBodyFields;
 import '../wireguard/masquerade_source.dart' show splitLink;
@@ -25,9 +26,6 @@ typedef WarpServer = ({String host, int port});
 bool isWarpNode(NodeSpec node) => isWarpWireguard(node) || isWarpMasque(node);
 
 WarpServer warpServerOf(NodeSpec node) => (host: node.server, port: node.port);
-
-/// Только HTTP/2 у узла MASQUE: порты и случайный адрес ему подбирают свои.
-bool warpHttp2Only(NodeSpec node) => masqueHttpOf(node) == MasqueHttp.h2;
 
 /// Имя сервера или IP-адрес без порта и скобок.
 bool isValidWarpHost(String s) =>
@@ -84,9 +82,9 @@ String withWarpServer(String raw, NodeSpec node, String host, int port) {
 /// Строка списка Server.
 class WarpServerOption {
   const WarpServerOption(this.host,
-      {this.recommended = false, this.gateway, this.shown = '', this.bothHttp = false});
+      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false});
 
-  /// Что пишется в узел.
+  /// Что пишется в узел; у [block] — блок адресов, пишется случайный из него.
   final String host;
   final bool recommended;
 
@@ -96,14 +94,22 @@ class WarpServerOption {
   /// Адрес для человека; пусто — [host].
   final String shown;
 
-  /// MASQUE: в нашей проверке адрес ответил и по HTTP/3, и по HTTP/2. Не
-  /// ограничение: в другой сети ответить может и адрес без пометки.
-  final bool bothHttp;
+  /// MASQUE: версии HTTP, по которым адрес открывает туннель. От сети и страны
+  /// это не зависит.
+  final List<MasqueHttp> http;
+  final bool block;
+
+  /// Handshake detour открывает туннель по HTTP/2 и переходит на HTTP/3: адрес
+  /// должен принимать обе версии.
+  bool get handshakeDetour => http.length > 1;
 
   Map<String, Object?> toJson() => {
-        'server': host,
+        block ? 'block' : 'server': host,
         if (recommended) 'recommended': true,
-        if (bothHttp) 'http': const ['h3', 'h2'],
+        if (http.isNotEmpty) ...{
+          'http': [for (final h in http) h.name],
+          'handshake_detour': handshakeDetour,
+        },
         if (gateway case final g?) ...{
           'nat64': g.name,
           'country': g.country,
@@ -115,11 +121,16 @@ class WarpServerOption {
 
 /// Списки Server и Port узла WARP одного протокола.
 class WarpServerLists {
-  WarpServerLists(this._pool, {required this.masque, this.http2Only = false});
+  WarpServerLists(this._pool, {required this.masque, this.http = MasqueHttp.auto});
 
   final ScanPool? _pool;
   final bool masque;
-  final bool http2Only;
+
+  /// Версия HTTP узла MASQUE: адреса, которые её не принимают, в списки не
+  /// попадают; при Auto видны все.
+  final MasqueHttp http;
+
+  static const _both = [MasqueHttp.h3, MasqueHttp.h2];
 
   Nat64Pool get nat64 => _pool?.nat64 ?? const Nat64Pool();
 
@@ -134,13 +145,49 @@ class WarpServerLists {
     }
     return [
       for (final h in p.masqueH3Hosts)
-        WarpServerOption(
-          h,
-          recommended: h == p.masqueRecommendedHost,
-          bothHttp: p.masqueHostsPreset.contains(h),
-        ),
+        if (httpOf(h) case final v when _fits(v))
+          WarpServerOption(h,
+              recommended: h == p.masqueRecommendedHost, http: v),
     ];
   }
+
+  /// Блоки MASQUE: выбирают блок, в узел идёт [randomIn].
+  List<WarpServerOption> get blocks => [
+        if (masque && _fits(const [MasqueHttp.h2]))
+          for (final b in _pool?.masqueV4Cidr ?? const <String>[])
+            WarpServerOption(b, http: const [MasqueHttp.h2], block: true),
+      ];
+
+  bool isBlock(String s) =>
+      masque && (_pool?.masqueV4Cidr.contains(s) ?? false);
+
+  String? randomIn(String block, Random rng) =>
+      _pool?.randomInMasqueBlock(block, rng);
+
+  /// Блок, к которому относится адрес без своего пункта в списке.
+  String? blockOf(String host) {
+    final p = _pool;
+    final ip = InternetAddress.tryParse(host);
+    if (!masque || p == null || ip == null || p.masqueH3Hosts.contains(host)) {
+      return null;
+    }
+    return p.masqueV4Cidr.where((b) => ipInCidr(ip, b)).firstOrNull;
+  }
+
+  /// Версии HTTP адреса MASQUE; пусто — адрес нам не знаком.
+  List<MasqueHttp> httpOf(String host) {
+    final p = _pool;
+    if (!masque || p == null) return const [];
+    if (p.masqueHostsPreset.contains(host)) return _both;
+    if (p.masqueH3HostsExtra.contains(host)) return const [MasqueHttp.h3];
+    return blockOf(host) == null ? const [] : const [MasqueHttp.h2];
+  }
+
+  bool _fits(List<MasqueHttp> v) =>
+      http == MasqueHttp.auto || v.isEmpty || v.contains(http);
+
+  /// Принимает ли адрес выбранную версию HTTP; незнакомый — да.
+  bool fits(String host) => _fits(httpOf(host));
 
   List<WarpServerOption> get gateways {
     final v4 = nat64.serverFor(masque: masque);
@@ -158,31 +205,35 @@ class WarpServerLists {
     final p = _pool;
     if (p == null) return const [];
     if (!masque) return p.wgPorts;
-    return http2Only ? p.masquePortsH2 : p.masquePortsH3;
+    return http == MasqueHttp.h2 ? p.masquePortsH2 : p.masquePortsH3;
   }
+
+  /// Самые надёжные порты MASQUE. Через шлюзы их не сравнивали.
+  List<int> reliablePortsFor(String host) => !masque || nat64.of(host) != null
+      ? const []
+      : _pool?.masqueReliablePorts ?? const [];
 
   /// Запасные порты WireGuard, прямые адреса.
   List<int> extraPortsFor(String host) =>
       masque || nat64.of(host) != null ? const [] : _pool?.wgPortsExtra ?? const [];
 
-  /// Что попробовать вместо адреса и порта [now], если по HTTP/2 не
-  /// подключится: они из списка HTTP/3, а в списке HTTP/2 их нет. `null` —
-  /// предложить нечего.
-  WarpServer? http2Server(WarpServer now) {
+  /// Чем заменить адрес, который не принимает выбранную версию HTTP, и порт,
+  /// которого нет в списке HTTP/2. `null` — замена не нужна или её нет.
+  WarpServer? serverFix(WarpServer now) {
     final p = _pool;
     if (!masque || p == null) return null;
-    final h3Host = p.masqueH3Hosts.contains(now.host) &&
-        !p.masqueHostsPreset.contains(now.host);
-    final h3Port = nat64.of(now.host) == null &&
+    final badHost = !fits(now.host);
+    final h3Port = http == MasqueHttp.h2 &&
+        nat64.of(now.host) == null &&
         p.masquePortsH3.contains(now.port) &&
         !p.masquePortsH2.contains(now.port);
-    if (h3Host && p.masqueHostsPreset.isEmpty ||
+    if (badHost && p.masqueHostsPreset.isEmpty ||
         h3Port && p.masquePortsH2.isEmpty ||
-        !h3Host && !h3Port) {
+        !badHost && !h3Port) {
       return null;
     }
     return (
-      host: !h3Host
+      host: !badHost
           ? now.host
           : p.masqueHostsPreset.contains(p.masqueRecommendedHost)
               ? p.masqueRecommendedHost
@@ -210,7 +261,7 @@ class WarpServerLists {
     String? host;
     try {
       host = masque
-          ? p.randomMasqueIp(http2Only ? 'h2' : 'h3', rng)
+          ? p.randomMasqueIp(http == MasqueHttp.h2 ? 'h2' : 'h3', rng)
           : p.wgV4Cidr.isEmpty
               ? null
               : randomIpInCidr(p.wgV4Cidr[rng.nextInt(p.wgV4Cidr.length)], rng);

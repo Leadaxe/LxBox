@@ -45,7 +45,7 @@ void main() {
             .load();
       });
       addTearDown(LocaleController.I.resetForTesting);
-      tester.view.physicalSize = const Size(1080, 1080);
+      tester.view.physicalSize = const Size(1080, 2100);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       final boundary = GlobalKey();
@@ -54,7 +54,7 @@ void main() {
       Future<void> show(MasqueHttp http,
           {String host = '162.159.198.2', bool handshake = false}) async {
         final lists = WarpServerLists(_pool,
-            masque: true, http2Only: http == MasqueHttp.h2);
+            masque: true, http: http);
         final WarpServer server = (host: host, port: 443);
         await tester.pumpWidget(RepaintBoundary(
           key: boundary,
@@ -123,8 +123,39 @@ void main() {
       await show(MasqueHttp.h2, host: '162.159.198.1');
       expect(find.byKey(const ValueKey('masque-http-fix')), findsOneWidget);
       await shot('4-advice');
+      await show(MasqueHttp.h3, host: '162.159.198.77');
+      expect(
+          find.text(
+              getLocalText.s("This address works only over HTTP/2.")),
+          findsOneWidget);
       await show(MasqueHttp.h2);
       expect(find.byKey(const ValueKey('masque-http-fix')), findsNothing);
+
+      // Списки Server и Port: пометки, блоки по версии HTTP.
+      for (final (http, h3Only, blocks) in [
+        (MasqueHttp.auto, 2, 2),
+        (MasqueHttp.h3, 2, 0),
+        (MasqueHttp.h2, 0, 2),
+      ]) {
+        await show(http, host: '162.159.198.77');
+        await tester.tap(find.byKey(const ValueKey('warp-server')));
+        await tester.pumpAndSettle();
+        final no = getLocalText.s("no handshake detour");
+        expect(find.text('${getLocalText.s("HTTP/3 only")} · $no'),
+            findsNWidgets(h3Only));
+        expect(
+            find.text('${getLocalText.s("HTTP/2 only")} · $no · '
+                '${getLocalText.s("random address")}'),
+            findsNWidgets(blocks));
+        expect(find.byIcon(Icons.check).evaluate().length, blocks ~/ 2);
+        await shot('5-server-${http.name}');
+        await tester.pumpWidget(const SizedBox());
+      }
+      await show(MasqueHttp.auto);
+      await tester.tap(find.byKey(const ValueKey('warp-port')));
+      await tester.pumpAndSettle();
+      expect(find.text(getLocalText.s("most reliable")), findsNWidgets(2));
+      await shot('6-port');
     });
   }
 }

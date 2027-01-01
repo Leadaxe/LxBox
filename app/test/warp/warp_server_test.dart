@@ -89,30 +89,43 @@ void main() {
       }
     });
 
-    test('что попробовать вместо адреса и порта не из списка HTTP/2', () {
-      final l = WarpServerLists(_pool(), masque: true, http2Only: true);
-      expect(l.http2Server((host: '162.159.199.1', port: 500)),
-          (host: '162.159.198.2', port: 500));
-      for (final h in ['162.159.198.2', '162.159.198.77', 'own.example']) {
-        expect(l.http2Server((host: h, port: 12345)), isNull, reason: h);
+    test('чем заменить адрес, который версию не принимает, и порт не из '
+        'списка HTTP/2', () {
+      WarpServerLists l(MasqueHttp h) =>
+          WarpServerLists(_pool(), masque: true, http: h);
+      const good = (host: '162.159.198.2', port: 12345);
+      for (final (host, bad) in [
+        ('162.159.198.2', null),
+        ('162.159.199.1', MasqueHttp.h2),
+        ('162.159.198.77', MasqueHttp.h3),
+        ('own.example', null),
+        ('162.159.192.1', null),
+      ]) {
+        for (final h in MasqueHttp.values) {
+          expect(l(h).serverFix((host: host, port: 12345)),
+              h == bad ? good : null,
+              reason: '$host $h');
+        }
       }
-      final ports = WarpServerLists(
-          ScanPool.fromFullJson({
-            'masque': {
-              'hosts_preset': ['192.0.2.1'],
-              'h3': {'ports': [443, 500]},
-              'h2': {'ports': [443]},
-            },
-          }),
-          masque: true);
-      expect(ports.http2Server((host: '192.0.2.1', port: 500)),
-          (host: '192.0.2.1', port: 443));
-      expect(ports.http2Server((host: '192.0.2.1', port: 443)), isNull);
+      final pool = ScanPool.fromFullJson({
+        'masque': {
+          'hosts_preset': ['192.0.2.1'],
+          'h3': {'ports': [443, 500]},
+          'h2': {'ports': [443]},
+        },
+      });
+      for (final (h, fix) in [
+        (MasqueHttp.h2, (host: '192.0.2.1', port: 443)),
+        (MasqueHttp.h3, null),
+      ]) {
+        final ports = WarpServerLists(pool, masque: true, http: h);
+        expect(ports.serverFix((host: '192.0.2.1', port: 500)), fix);
+        expect(ports.serverFix((host: '192.0.2.1', port: 443)), isNull);
+      }
     });
   });
 
-  test('lists: engage first everywhere, last in ru; MASQUE is the same for any HTTP',
-      () {
+  test('lists: engage first everywhere, last in ru', () {
     List<String> hosts(String region) => [
           for (final o in WarpServerLists(_pool(region), masque: false).direct)
             '${o.host}${o.recommended ? ' *' : ''}'
@@ -132,29 +145,50 @@ void main() {
     expect(_pool('ru').wgEndpointsPreset.toSet(),
         _pool().wgEndpointsPreset.toSet());
 
-    final all = WarpServerLists(_pool(), masque: true);
-    final h2 = WarpServerLists(_pool(), masque: true, http2Only: true);
-    for (final l in [all, h2]) {
-      expect(l.direct.map((o) => o.host), [
-        '162.159.198.2',
-        '162.159.199.2',
-        '162.159.198.1',
-        '162.159.199.1',
-      ]);
-      expect([for (final o in l.direct) o.toJson()['http']], [
-        ['h3', 'h2'],
-        ['h3', 'h2'],
-        null,
-        null,
-      ]);
-      // Кубик при HTTP/2 берёт из своего блока.
-      for (var i = 0; i < 200 && l.http2Only; i++) {
+  });
+
+  test('lists: MASQUE addresses and blocks by the HTTP version', () {
+    const both = ['162.159.198.2', '162.159.199.2'];
+    const h3Only = ['162.159.198.1', '162.159.199.1'];
+    const nets = ['162.159.198.0/24', '162.159.199.0/24'];
+    for (final (http, hosts, blocks) in [
+      (MasqueHttp.auto, [...both, ...h3Only], nets),
+      (MasqueHttp.h3, [...both, ...h3Only], <String>[]),
+      (MasqueHttp.h2, both, nets),
+    ]) {
+      final l = WarpServerLists(_pool(), masque: true, http: http);
+      expect(l.direct.map((o) => o.host), hosts, reason: '$http');
+      expect(l.blocks.map((o) => o.host), blocks, reason: '$http');
+      for (final o in [...l.direct, ...l.blocks]) {
+        final j = o.toJson();
         expect(
-            l.random((host: '162.159.198.2', port: 443), Random(i))!.host,
-            isNot(anyOf('162.159.198.1', '162.159.199.1')));
+            (j['http'], j['handshake_detour']).toString(),
+            (
+              both.contains(o.host)
+                  ? ['h3', 'h2']
+                  : [o.block ? 'h2' : 'h3'],
+              both.contains(o.host)
+            ).toString());
       }
+      for (var i = 0; i < 2000; i++) {
+        final ip = l.randomIn(nets[i % 2], Random(i))!;
+        expect([...both, ...h3Only], isNot(contains(ip)));
+        expect(l.blockOf(ip), nets[i % 2]);
+      }
+      // Кубик даёт адрес, который выбранная версия открывает.
+      for (var i = 0; i < 200; i++) {
+        expect(
+            l.fits(l.random((host: both.first, port: 443), Random(i))!.host),
+            isTrue);
+      }
+      expect(l.portsFor(both.first),
+          [443, 8443, 500, 1701, 4500, 4443, 8095]);
+      expect(l.reliablePortsFor(both.first), [443, 8443]);
+      final gateway = l.gateways.first.host;
+      expect(l.portsFor(gateway), _pool().nat64.masquePorts);
+      expect(l.reliablePortsFor(gateway), isEmpty);
     }
-    expect(all.portsFor(all.gateways.first.host), _pool().nat64.masquePorts);
+    expect(WarpServerLists(_pool(), masque: false).blocks, isEmpty);
   });
 
   test('dice: a direct server gets a new address, a gateway only a port', () {

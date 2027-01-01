@@ -4,8 +4,8 @@ import '../services/l10n/locale_controller.dart';
 import '../services/warp/masque_http.dart';
 import '../services/warp/warp_server.dart';
 
-/// Поле HTTP version сервера WARP по MASQUE и совет, когда выбран HTTP/2, а
-/// адреса или порта нет в списке HTTP/2.
+/// Поле HTTP version сервера WARP по MASQUE и совет, когда адрес не
+/// принимает выбранную версию или порта нет в списке HTTP/2.
 class WarpHttpField extends StatelessWidget {
   const WarpHttpField({
     super.key,
@@ -45,7 +45,7 @@ class WarpHttpField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fix = http == MasqueHttp.h2 ? lists.http2Server(server) : null;
+    final fix = lists.serverFix(server);
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
@@ -93,9 +93,9 @@ class WarpHttpField extends StatelessWidget {
                 ? getLocalText.s(
                     "If it does not connect over HTTP/2, try another port.",
                   )
-                : getLocalText.s(
-                    "If it does not connect over HTTP/2, try another address.",
-                  ),
+                : http == MasqueHttp.h2
+                ? getLocalText.s("This address works only over HTTP/3.")
+                : getLocalText.s("This address works only over HTTP/2."),
             key: const ValueKey('masque-http-fix'),
             style: small,
           ),

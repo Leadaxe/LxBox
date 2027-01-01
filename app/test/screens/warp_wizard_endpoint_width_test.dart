@@ -112,6 +112,43 @@ void main() {
         tester.getSize(address.first).width,
         greaterThanOrEqualTo(painter.width),
       );
+
+      // Блок ставит случайный адрес; версия, которую адрес не принимает, его
+      // убирает.
+      String ip() =>
+          tester.widget<EditableText>(address.first).controller.text;
+      Future<void> tap(Finder f) async {
+        await tester.ensureVisible(f);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(f);
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      Future<void> version(String label) async {
+        await tap(find.byType(DropdownButtonFormField<String>).first);
+        await tap(find.text(label).last);
+      }
+
+      await tap(address.first);
+      if (shots != null) {
+        await tester.runAsync(() async {
+          final img =
+              await (boundary.currentContext!.findRenderObject()!
+                      as RenderRepaintBoundary)
+                  .toImage(pixelRatio: 3);
+          final png = await img.toByteData(format: ui.ImageByteFormat.png);
+          File(
+            '$shots/wizard-menu-$lang.png',
+          ).writeAsBytesSync(png!.buffer.asUint8List());
+        });
+      }
+      await tap(find.text('162.159.199.0/24').last);
+      expect(ip(), matches(r'^162\.159\.199\.\d+$'));
+      final picked = ip();
+      await version('HTTP/2 (TCP)');
+      expect(ip(), picked);
+      await version('HTTP/3 (QUIC)');
+      expect(ip(), isEmpty);
     });
   }
 }

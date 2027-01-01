@@ -64,14 +64,16 @@ snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".
   Server and Port: Auto, HTTP/3, HTTP/2. It shows what the server has and writes at
   once; a server nobody touched stays as it is. HTTP/2 is off while a handshake
   detour is chosen, a handshake detour is off with HTTP/2, each with the reason.
-  HTTP/2 with an address or a port that is not in the HTTP/2 list: advice to try another
-  one if it does not connect and a button with it, nothing changes by itself.
+  An address that does not take the chosen version: the field says so and has a button
+  with one that does, nothing changes by itself.
   Debug API: `vhttp` in `PATCH /nodes/{tag}`.
 - **IP:port.** A set IP or port goes only into the node, the cache keeps the
   registration server. On a transport change, a port outside the new
-  transport's set is reset to the first one; the address is not touched.
-- **One list of hosts for any transport.** The last ones are those that did not
-  answer over h2 in our check; another network may differ. 🎲: h3 — from the h3 hosts, h2/Auto — a random address of the block
+  transport's set is reset to the first one; an address that
+  does not take the new version is cleared, others stay.
+- **The list of hosts depends on the transport.** Auto — all addresses and blocks,
+  h3 — no blocks, h2 — no `.198.1` and `.199.1`; the marks are those of the
+  [server settings](nat64-gateways.md). A block puts in a random address of it. 🎲: h3 — from the h3 hosts, h2/Auto — a random address of the block
   except exclusions; port — random from the transport's set.
 - **SNI, timeouts** are applied to the cache without a new registration.
 - **TLS fragmentation** (a global setting) reaches the node with `h2` and

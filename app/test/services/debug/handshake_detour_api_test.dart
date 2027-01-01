@@ -431,12 +431,22 @@ void main() {
     await patch('warp', {'vhttp': 'h2'});
     final bad = await patch('warp', {'server': '162.159.198.1', 'port': 443});
     expect(bad['server'], '162.159.198.1');
-    expect(bad['http2_hint'], {
-      'text': 'If it does not connect over HTTP/2, try another address.',
+    expect(bad['http_hint'], {
+      'text': 'This address works only over HTTP/3.',
       'use': {'server': '162.159.198.2', 'port': 443},
     });
-    expect((await patch('warp', {'server': '162.159.198.2'}))['http2_hint'],
+    expect((await patch('warp', {'server': '162.159.198.2'}))['http_hint'],
         isNull);
+    // Блок вместо адреса: в узел идёт случайный адрес из него.
+    final block = await patch('warp', {'server': '162.159.198.0/24'});
+    expect(block['server'], startsWith('162.159.198.'));
+    expect(block['server'], isNot(contains('/')));
+    expect(server('warp').nodes.first.server, block['server']);
+    expect(block['http_hint'], isNull);
+    expect(((await patch('warp', {'vhttp': 'h3'}))['http_hint'] as Map)['text'],
+        'This address works only over HTTP/2.');
+    await patch('warp', {'server': '162.159.198.2', 'port': 443});
+    await patch('warp', {'vhttp': 'h2'});
     await expectLater(
         patch('warp', {'handshake_detour': 'de'}),
         throwsA(isA<BadRequest>().having(
@@ -473,6 +483,7 @@ void main() {
     for (final (tag, body) in <(String, Map<String, Object?>)>[
       ('de', {'port': 500}),
       ('warp', {'server': '1.2.3.4:500'}),
+      ('warp', {'server': '162.159.192.0/24'}),
       ('warp', {'server': null}),
       ('warp', {'port': 0}),
       ('warp', {'port': 500, 'sni': 'max.ru'}),

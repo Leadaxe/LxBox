@@ -2423,8 +2423,29 @@
   "Not available with a handshake detour: it works only over HTTP/3.": {
     "value": "使用握手 Detour 时不可用：它仅支持 HTTP/3。"
   },
-  "If it does not connect over HTTP/2, try another address.": {
-    "value": "如果通过 HTTP/2 无法连接，请尝试其他地址。"
+  "This address works only over HTTP/3.": {
+    "value": "此地址仅支持 HTTP/3。"
+  },
+  "This address works only over HTTP/2.": {
+    "value": "此地址仅支持 HTTP/2。"
+  },
+  "HTTP/3 only": {
+    "value": "仅 HTTP/3"
+  },
+  "HTTP/2 only": {
+    "value": "仅 HTTP/2"
+  },
+  "no handshake detour": {
+    "value": "不支持握手 Detour"
+  },
+  "random address": {
+    "value": "随机地址"
+  },
+  "most reliable": {
+    "value": "最可靠"
+  },
+  "Most reliable ports: %s.": {
+    "value": "最可靠的端口：%s。"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"

@@ -113,10 +113,10 @@ The feature protects five principles:
   (`test/warp/masque_manual_override_test.dart`). **Mutation:** the override is written to the cache
   and goes into all future nodes.
 - **P12. A random address is taken from the list of its transport.** `h3` — the
-  pool's h3 hosts; `h2`/`auto` — the block minus exclusions. The list of hosts to
-  choose by hand is the same for any transport. **Witness:** units "§420
+  pool's h3 hosts; `h2`/`auto` — the block minus exclusions. The list to choose
+  from by hand has only what the transport can open; `auto` shows all. **Witness:** units "§420
   randomMasqueIp: h3 — only from h3 hosts; h2 — the block minus exclude", "lists:
-  … MASQUE is the same for any HTTP". **Mutation:** h3
+  MASQUE addresses and blocks by the HTTP version". **Mutation:** h3
   randomisation over the whole block.
 - **P13. The region edits the pool, not the logic.** The pool's
   `loc.<country>` section is overlaid on the root: objects are merged, lists

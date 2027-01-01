@@ -247,14 +247,16 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
 GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in the settings of a WARP server:
                                                   {network_ipv6, wireguard:{direct:[{server,recommended?,http?}],
                                                   nat64_list:[{server,nat64,country,needs_ipv6,slower?}], ports,
-                                                  fallback_ports?, nat64_ports}, masque:{…}}. http in direct = the
-                                                  versions of HTTP that answered there in our checks; not a
-                                                  limit, an address without it may answer too. NAT64 = the same
+                                                  fallback_ports?, nat64_ports}, masque:{…, blocks:[{block,
+                                                  http,handshake_detour}], reliable_ports}}. http = the HTTP
+                                                  versions the address works over; handshake_detour = it can
+                                                  be used with one. block = send it as "server" and a random
+                                                  address of it is set. NAT64 = the same
                                                   WARP server through a public NAT64 gateway: the exit country becomes the
                                                   country of the gateway, all traffic goes through the gateway, and it
                                                   is reached only over IPv6: from the network (network_ipv6) or from
                                                   another WARP server set as "detour". With tag: the lists of this
-                                                  server, its server, port, vhttp and http2_hint (MASQUE, see PATCH
+                                                  server, its server, port, vhttp and http_hint (MASQUE, see PATCH
                                                   /nodes/{tag}), nat64 (gateway or null) and detour_hint
                                                   {kind: network|noIpv6|detour|detourNoIpv6, text, warning,
                                                   use_as_detour?}. Set: PATCH /nodes/{tag} {"server","port"}, then
@@ -557,11 +559,13 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  HTTP version. "auto" = HTTP/3 first, HTTP/2 if it does not
                                                  connect; "h3" = only HTTP/3, over UDP; "h2" = only HTTP/2, over
                                                  TCP, try it if UDP is blocked. "h2" → 400 with a handshake
-                                                 detour; null = "auto". http2_hint {text, use:{server,port}} in
-                                                 the answer: what to try if the server does not connect over
-                                                 HTTP/2; the address is not changed by itself. /subs and /folders
+                                                 detour; null = "auto". http_hint {text, use:{server,port}} in
+                                                 the answer: the address does not take this version, or the
+                                                 port may not; the address is not changed by itself. A block
+                                                 of GET /warp/servers as "server" sets a random address of
+                                                 it. /subs and /folders
                                                  show the version.
-                                                 Or {"server": "<address>", "port": N}, together or one of them:
+                                                 Or {"server": "<address or block>", "port": N}, or one of them:
                                                  the WARP server this node connects to, both transports; the
                                                  known ones and the NAT64 gateways: GET /warp/servers. The rest
                                                  of its text stays; back = the old address.
@@ -1407,7 +1411,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)', 'limit': '576..9000: search ceiling, sizes above the interface MTU are probed too (default: the interface MTU)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU or limit). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
-    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. http in direct = the versions of HTTP that answered there in our checks; not a limit, an address without it may answer too. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
+    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. masque also has blocks:[{block,http,handshake_detour}] and reliable_ports; http = the HTTP versions the address works over. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
     {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~7 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
@@ -1436,7 +1440,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": "auto"|true|false} or {"vhttp": "auto"|"h3"|"h2"} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": "auto"|true|false} or {"vhttp": "auto"|"h3"|"h2"} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address or block>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},
