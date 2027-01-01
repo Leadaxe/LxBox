@@ -101,6 +101,26 @@ class OutboundViewScreen extends StatefulWidget {
 }
 
 class _OutboundViewScreenState extends State<OutboundViewScreen> {
+  /// Конфиг экрана: при открытии — переданный, дальше — рабочий конфиг
+  /// приложения, пока узел в нём есть. Иначе после правки узла и перезапуска
+  /// VPN открытый экран показывал бы прежний тип и адрес.
+  late ParsedConfig _config = widget.config;
+  late ParsedConfig _seenModel;
+
+  void _followConfig() {
+    final model = widget.homeController.state.activeModel;
+    if (identical(model, _seenModel)) return;
+    _seenModel = model;
+    if (!mounted || model[widget.tag] == null) return;
+    setState(() {
+      _config = model;
+      _detourOverrides = _readDetourOverrides();
+      _effectiveConfig = null;
+    });
+    unawaited(_loadCoreJson());
+    unawaited(_loadEffectiveConfig());
+  }
+
   /// §761 — узел от ядра (`GetOutboundConfig`): вкладка JSON показывает его,
   /// а не тело из конфига приложения. `null` после загрузки — нет данных.
   CcOutboundConfig? _coreJson;
@@ -115,7 +135,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// выбор группы на пути меняется и не с этого экрана (главная, Debug API,
   /// reselect urltest), Route слушает контроллер и читает свежий выбор ядра.
   List<RuntimeHop> get _hops => runtimeChainOf(
-      widget.tag, _effectiveConfig ?? widget.config,
+      widget.tag, _effectiveConfig ?? _config,
       directions: _directions);
 
   /// §761 (доработка 29.11) — конфиг работающего ядра после перезаписи
@@ -128,14 +148,16 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// §761 (доработка 29.11) — цепочки, заменившие собственный `detour` этого
   /// узла или прописавшие его, когда своего нет (решения 30.11), по
   /// собранному конфигу приложения (от туннеля не зависит).
-  late final List<ChainDetourOverride> _detourOverrides = () {
-    final bodies = chainBodiesOfParsed(widget.config);
+  late List<ChainDetourOverride> _detourOverrides = _readDetourOverrides();
+
+  List<ChainDetourOverride> _readDetourOverrides() {
+    final bodies = chainBodiesOfParsed(_config);
     return [
       for (final o in chainDetourOverrides(bodies, chainTagsOf(bodies),
           includeSet: true))
         if (o.node == widget.tag) o,
     ];
-  }();
+  }
 
   /// §344 — живой пул round_robin-группы (§208 `getPool`). `null` = ещё не
   /// спросили / клиент недоступен (туннель down, §209) — НЕ пустой пул.
@@ -151,13 +173,13 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
       _isGroupNode && widget.homeController.isRoundRobinAuto(widget.tag);
 
   bool get _isGroupNode {
-    final t = widget.config[widget.tag]?.type;
+    final t = _config[widget.tag]?.type;
     return t != null && GroupGenus.isKnown(t);
   }
 
   /// §565 — группа ручного рода: член выбирается вручную (`default`).
   bool get _isManualGroup =>
-      widget.config[widget.tag]?.type == GroupGenus.manual;
+      _config[widget.tag]?.type == GroupGenus.manual;
 
   /// §565 — выбранный член ручной группы: живой выбор ядра, без туннеля —
   /// выбор из настроек (`default` следующей сборки: выбор вживую до
@@ -171,7 +193,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
     if (live != null && live.isNotEmpty) return live;
     final stored = widget.subController.storedGroupMember(widget.tag);
     if (stored != null) return stored;
-    final def = widget.config[widget.tag]?.raw['default'];
+    final def = _config[widget.tag]?.raw['default'];
     return def is String && def.isNotEmpty ? def : null;
   }
 
@@ -179,10 +201,10 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   /// Оттуда, а не из списка источников: ядро запустило именно собранное, и
   /// послойная проба обязана мерить работающий маршрут.
   List<String>? get _chainHops =>
-      chainHopsFromConfig(widget.config[widget.tag]?.raw);
+      chainHopsFromConfig(_config[widget.tag]?.raw);
 
   /// Задача 581 — узел Tailscale: у экрана вкладка Network.
-  bool get _isTailscale => widget.config[widget.tag]?.type == 'tailscale';
+  bool get _isTailscale => _config[widget.tag]?.type == 'tailscale';
 
   /// Задача 581 — тело узла для вкладки Network после записи с этого экрана.
   Map<String, dynamic>? _tailscaleBody;
@@ -200,7 +222,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   Map<String, dynamic> get _networkBody =>
       _tailscaleBody ??
       _exitNodeTarget?.node.body ??
-      widget.config[widget.tag]?.raw ??
+      _config[widget.tag]?.raw ??
       const {};
 
   /// Задача 581 — Save choice: только когда по тегу нашлась запись своего
@@ -317,8 +339,10 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   @override
   void initState() {
     super.initState();
+    _seenModel = widget.homeController.state.activeModel;
+    widget.homeController.addListener(_followConfig);
     // §795 — авто-группа: живое состояние из getGroup, пока экран открыт.
-    if (widget.config[widget.tag]?.type == kGenusFallbackAuto) {
+    if (_config[widget.tag]?.type == kGenusFallbackAuto) {
       _statusPoller = GroupStatusPoller(
         tag: widget.tag,
         tunnelUp: () => widget.homeController.state.tunnelUp,
@@ -334,6 +358,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
 
   @override
   void dispose() {
+    widget.homeController.removeListener(_followConfig);
     _statusPoller?.dispose();
     _membersChanged.dispose();
     super.dispose();
@@ -521,7 +546,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
                         chainTag: widget.tag, hops: _chainHops!),
                 // §725 — у direct под островом Check остров Path MTU: пробы
                 // мимо туннеля, через прокси ICMP не ходит.
-                footer: widget.config[widget.tag]?.type == 'direct'
+                footer: _config[widget.tag]?.type == 'direct'
                     ? const PathMtuIsland()
                     : null,
               ),
@@ -628,7 +653,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
   // ─── Overview ──────────────────────────────────────────────────────────
 
   Widget _buildOverviewTab(BuildContext context) {
-    final node = widget.config[widget.tag];
+    final node = _config[widget.tag];
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), // bottom-inset: handled — body в SafeArea
       children: [
@@ -763,7 +788,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
             _isManualGroup
                 ? getLocalText.s("Manual")
                 : urltestModeLabel(
-                    UrltestMode.ofBody(widget.config[widget.tag]?.raw))),
+                    UrltestMode.ofBody(_config[widget.tag]?.raw))),
       if (_isBalancer && pool != null) _kvRow(context, getLocalText.s("Pool"), '$pool'),
       if (_isBalancer && poolTolerance is int && poolTolerance > 0)
         _kvRow(context, getLocalText.s("Pool tolerance"),
@@ -838,7 +863,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
         WgPeersSection(
           tag: widget.tag,
           tunnelUp: hs.tunnelUp,
-          body: widget.config[widget.tag]?.raw,
+          body: _config[widget.tag]?.raw,
         ),
       ],
     );
