@@ -30,6 +30,7 @@ mixin _PingMixin on ChangeNotifier {
     // §718 — узел без маршрута в интернет: URL-тест всегда ERR, строка «no route».
     if (_state.activeModel.hasNoInternetRoute(nodeTag)) return;
     _autoPingRetryTags.remove(nodeTag); // замер человека главнее повтора
+    _singlePings[nodeTag] = (_singlePings[nodeTag] ?? 0) + 1;
     final pingBusy = Map<String, String>.from(_state.pingBusy)..[nodeTag] = '…';
     _emit(_state.copyWith(pingBusy: pingBusy));
     final group = _state.selectedGroup;
@@ -43,7 +44,7 @@ mixin _PingMixin on ChangeNotifier {
       final r = await _cc.urlTestOutbound(nodeTag, link: url, timeoutMs: timeoutMs);
       final ms = r.lastDelayValue; // ok → delay (вкл. 0мс); fail → -1
       final nextDelay = _delaysWith({nodeTag: ms}, direction: directionKey);
-      final nextBusy = Map<String, String>.from(_state.pingBusy)..[nodeTag] = '';
+      final nextBusy = _singlePingDone(nodeTag);
       if (r.ok) {
         _emit(_state.copyWith(delayByDirection: nextDelay, pingBusy: nextBusy));
         _addDebug(DebugSource.app, 'URLTest $nodeTag → $url: ${ms}ms');
@@ -56,7 +57,7 @@ mixin _PingMixin on ChangeNotifier {
       }
     } catch (e) {
       final nextDelay = _delaysWith({nodeTag: -1}, direction: directionKey);
-      final nextBusy = Map<String, String>.from(_state.pingBusy)..[nodeTag] = '';
+      final nextBusy = _singlePingDone(nodeTag);
       final msg = _formatProbeError(nodeTag, url, e);
       _emit(_state.copyWith(
           delayByDirection: nextDelay, pingBusy: nextBusy, lastError: msg));
@@ -65,6 +66,24 @@ mixin _PingMixin on ChangeNotifier {
     }
     // §355 — одиночный замер мог убить/оживить корень беды.
     _recomputeDependencyHealth();
+  }
+
+  /// Одиночные пинги в полёте: узел → сколько. Прогон списка их «PING…» не
+  /// снимает, даже если узел входит и в него: надпись держится до ответа.
+  final _singlePings = <String, int>{};
+
+  Map<String, String> get _singlePingBusy =>
+      {for (final tag in _singlePings.keys) tag: '…'};
+
+  /// Одиночный пинг [tag] ответил: индикаторы без него, если он был последним.
+  Map<String, String> _singlePingDone(String tag) {
+    final left = (_singlePings[tag] ?? 1) - 1;
+    if (left > 0) {
+      _singlePings[tag] = left;
+    } else {
+      _singlePings.remove(tag);
+    }
+    return {..._state.pingBusy, tag: left > 0 ? '…' : ''};
   }
 
   /// §325 — записать замеры в карту одного Направления, не трогая остальные.
@@ -425,7 +444,7 @@ mixin _PingMixin on ChangeNotifier {
     // #1289/#1290/#1376/#1381/#1382). Замеры пингуемых нод убираем, потому что
     // на время прогона их место занимает индикатор `pingBusy: '…'`; результат
     // ляжет точечно во flush ниже.
-    final busyMap = {for (final tag in nodes) tag: '…'};
+    final busyMap = {..._singlePingBusy, for (final tag in nodes) tag: '…'};
     final clearedDelay = _delaysWith(
       {for (final tag in nodes) tag: null},
       direction: massPingDirection,
@@ -446,7 +465,8 @@ mixin _PingMixin on ChangeNotifier {
       if (pendingDelay.isEmpty && pendingBusy.isEmpty) return;
       final nextDelay = _delaysWith(pendingDelay, direction: massPingDirection);
       final nextBusy = Map<String, String>.from(_state.pingBusy)
-        ..addAll(pendingBusy);
+        ..addAll(pendingBusy)
+        ..addAll(_singlePingBusy);
       pendingDelay.clear();
       pendingBusy.clear();
       _emit(_state.copyWith(delayByDirection: nextDelay, pingBusy: nextBusy));
@@ -559,6 +579,7 @@ mixin _PingMixin on ChangeNotifier {
     final out = <String, int>{};
     final clock = Stopwatch()..start();
     _emit(_state.copyWith(pingBusy: {
+      ..._singlePingBusy,
       for (final tag in nodes)
         if (shown.contains(tag)) tag: '…',
     }));
@@ -582,7 +603,7 @@ mixin _PingMixin on ChangeNotifier {
         _massPingEpoch++; // опоздавшие ответы уже никому не нужны
         if (out.length < nodes.length) unawaited(_cc.cancelPing());
         _emit(_state.copyWith(
-          pingBusy: const {},
+          pingBusy: _singlePingBusy,
           delayByDirection: _delaysWith({
             for (final e in out.entries)
               if (shown.contains(e.key)) e.key: e.value,
@@ -685,9 +706,9 @@ mixin _PingMixin on ChangeNotifier {
     // Epoch-bump (ниже) остаётся: мгновенно гасит ПРИМЕНЕНИЕ результатов в UI;
     // disconnect гасит сами dial'ы в ядре. Не трогает status/screen/profiler.
     unawaited(_cc.cancelPing());
-    // Очищаем все pingBusy — иначе у нод, не успевших ответить, остаётся "…"
-    // indicator до следующего ping'а.
-    _emit(_state.copyWith(pingBusy: const {}));
+    // Индикаторы прогона снимаем — иначе у нод, не успевших ответить, остаётся
+    // "…" до следующего ping'а. Одиночные пинги идут дальше и свои сохраняют.
+    _emit(_state.copyWith(pingBusy: _singlePingBusy));
     _addDebug(DebugSource.app, 'Mass ping cancelled');
   }
 }
