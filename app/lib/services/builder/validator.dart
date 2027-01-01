@@ -1,6 +1,7 @@
 import '../../models/validation.dart';
 import 'domain_resolver_ref.dart';
 import 'handshake_detour.dart' show handshakeDetourOf;
+import 'tailscale_direct_detour.dart' show innerDetoursOf;
 
 /// §254 — сколько detour-виновников показывать максимум. Юзер чинит первые,
 /// пересобирает, видит следующие. Кап рубит квадратичную окраску на
@@ -72,6 +73,9 @@ ValidationResult validateConfig(Map<String, dynamic> config) {
     final own = o['detour'];
     final owner = o['tag'] as String? ?? '';
     final helper = handshakeDetourOf(o);
+    for (final (_, inner) in innerDetoursOf(o)) {
+      if (!allTags.contains(inner)) issues.add(DanglingDetourRef(owner, inner));
+    }
     if (helper != null && !allTags.contains(helper)) {
       issues.add(DanglingDetourRef(owner, helper));
     }

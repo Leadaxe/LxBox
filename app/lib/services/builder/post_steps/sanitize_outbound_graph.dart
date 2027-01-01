@@ -31,6 +31,9 @@ part of '../post_steps.dart';
 ///     `handshake_detour` (помощник WARP) — наоборот: цели нет или она ведёт
 ///     только в `direct`/`block` → УЗЕЛ удаляется, ключ не снимается: без
 ///     него узел вышел бы со своей страной ([onHandshakeUnavailable]);
+///     `detour` внутри `derp_dialer` и `wireguard_dialer` узла Tailscale
+///     (контракт 1.1.306) — то же правило: снимается только он. Ведёт обратно
+///     к узлу — снимается он же, остальное кольцо не трогается;
 ///  2. группа (`selector`/`urltest`): участники-призраки исключаются из
 ///     состава; пустеющая группа — Направление уходит в block-fallback
 ///     (как `emptyFallback` в `_buildDirectionGroups`), прочая группа
@@ -327,6 +330,27 @@ List<String> sanitizeOutboundGraph(
 
 String _tagOf(Map<String, dynamic> e) => e['tag'] as String? ?? '';
 
+/// Ведёт ли [from] к [node] по любым рёбрам графа. Группы, в которых узел
+/// состоит, сюда не доходят: их состав правит правило 4.
+bool _leadsBack(String from, String node, Map<String, Map<String, dynamic>> byTag,
+    bool Function(String) alive) {
+  final seen = <String>{};
+  final queue = [from];
+  while (queue.isNotEmpty) {
+    final tag = queue.removeLast();
+    if (tag == node) return true;
+    if (!seen.add(tag) || !alive(tag)) continue;
+    final e = byTag[tag]!;
+    if (e['detour'] case final String d when d.isNotEmpty) queue.add(d);
+    if (handshakeDetourOf(e) case final h?) queue.add(h);
+    for (final (_, d) in innerDetoursOf(e)) {
+      queue.add(d);
+    }
+    if (_isGroup(e) || _isChain(e)) queue.addAll(_membersOf(e));
+  }
+  return false;
+}
+
 /// Группа с ПЕРЕСМАТРИВАЕМЫМ составом. `type: chain` сюда НЕ входит намеренно
 /// (см. «ключевая ловушка цепочек» в шапке): её `outbounds[]` — позиции
 /// маршрута, а не взаимозаменяемые опции, и «исключить призрака из состава»
@@ -408,6 +432,22 @@ bool _sanitizeEntryRefs(
         droppedTags.contains(detour) ? sanitizedDetourOwners : danglingDetourOwners;
     (bucket[detour] ??= []).add(tag);
     changed = true;
+  }
+  for (final (key, target) in innerDetoursOf(e)) {
+    if (!alive(target)) {
+      removeInnerDetour(e, key);
+      final bucket = droppedTags.contains(target)
+          ? sanitizedDetourOwners
+          : danglingDetourOwners;
+      final owners = bucket[target] ??= [];
+      if (!owners.contains(tag)) owners.add(tag);
+      changed = true;
+    } else if (_leadsBack(target, tag, byTag, alive)) {
+      removeInnerDetour(e, key);
+      warnings.add('Dependency cycle through $key.detour "$tag" → "$target" — '
+          '$key.detour removed.');
+      changed = true;
+    }
   }
 
   // §393 C4 правило 6 — цепочка. Проверяется ДО группового ветвления и по
@@ -607,9 +647,11 @@ bool _detourReaches(
   final d = own is String && own.isNotEmpty
       ? own
       : _throughHelper(node, byTag, alive);
-  if (d == null) return false;
   final seen = <String>{};
-  final queue = <String>[d];
+  final queue = <String>[
+    ?d,
+    for (final (_, inner) in innerDetoursOf(node)) inner,
+  ];
   while (queue.isNotEmpty) {
     final tag = queue.removeLast();
     if (tag == target) return true;

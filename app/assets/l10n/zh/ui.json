@@ -4969,6 +4969,18 @@
   "Skip Tailscale presets": {
     "value": "跳过 Tailscale 预设"
   },
+  "Direct connections via detour": {
+    "value": "直连也经过 Detour"
+  },
+  "Off: devices connect to each other directly, bypassing the detour server. On: all Tailscale traffic goes through it.": {
+    "value": "关闭：设备之间直接连接，绕过 Detour 服务器。开启：所有 Tailscale 流量都经过它。"
+  },
+  "Not available with a listening port": {
+    "value": "设置了监听端口时不可用"
+  },
+  "Set in JSON": {
+    "value": "已在 JSON 中设置"
+  },
   "Presets will not add routing or DNS rules for this node.": {
     "value": "预设不会为此节点添加路由或 DNS 规则。"
   },

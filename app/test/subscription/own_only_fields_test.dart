@@ -374,7 +374,7 @@ void main() {
       stripOwnOnlyFields(e);
       expect(e.map, isNot(contains(name)));
     }
-    expect(ContractRegistry.I.ownOnlyFieldNames, hasLength(6));
+    expect(ContractRegistry.I.ownOnlyFieldNames, hasLength(8));
   });
 
   // Случаи корпуса `own_only/own_only.json` контракта 1.1.296.

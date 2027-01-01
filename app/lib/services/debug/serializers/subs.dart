@@ -183,6 +183,8 @@ Map<String, Object?> serializeSubEntry(
       'allow_lan': list.allowLan,
       'allow_gateway': list.allowGateway,
       'own_routes': list.ownRoutes,
+      if (list.nodes.any((n) => n is TailscaleSpec))
+        kDirectViaDetourKey: list.directViaDetour,
     },
     // §636 — TLS-политика: у подписки и папки — уровень источника, у
     // одиночного сервера — узловой.
@@ -426,6 +428,7 @@ Map<String, Object?> serializeFolderMember(
       'allow_lan': m.allowLan,
       'allow_gateway': m.allowGateway,
       'own_routes': m.ownRoutes,
+      if (m.node is TailscaleSpec) kDirectViaDetourKey: m.directViaDetour,
       'tls': serializeTlsPolicy(m.tls), // §636 — узловая политика члена
     };
 

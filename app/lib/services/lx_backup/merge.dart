@@ -564,6 +564,7 @@ BackupServerMerge mergeBackupServers(
           lan: local.allowLan,
           gateway: local.allowGateway,
           ownRoutes: local.ownRoutes,
+          directViaDetour: local.directViaDetour,
           commandsOff: local.disableTaildropCommands,
           autosaveOff: local.disableTaildropAutosave,
         );
@@ -577,6 +578,7 @@ BackupServerMerge mergeBackupServers(
             allowLan: rec?.lan,
             allowGateway: rec?.gateway,
             ownRoutes: rec?.ownRoutes,
+            directViaDetour: rec?.directViaDetour,
             disableTaildropCommands: rec?.commandsOff,
             disableTaildropAutosave: rec?.autosaveOff,
           );
@@ -605,6 +607,7 @@ BackupServerMerge mergeBackupServers(
         allowLan: srv.allowLan,
         allowGateway: srv.allowGateway,
         ownRoutes: srv.ownRoutes,
+        directViaDetour: srv.directViaDetour,
         disableTaildropCommands: srv.disableTaildropCommands,
         disableTaildropAutosave: srv.disableTaildropAutosave,
         stateDirId: stateDirs.adopt(srv.stateDirId),
@@ -1125,6 +1128,7 @@ int _mergeFolderMember(
       lan: own.allowLan,
       gateway: own.allowGateway,
       ownRoutes: own.ownRoutes,
+      directViaDetour: own.directViaDetour,
       commandsOff: own.disableTaildropCommands,
       autosaveOff: own.disableTaildropAutosave,
     );
@@ -1137,6 +1141,7 @@ int _mergeFolderMember(
       allowLan: rec?.lan,
       allowGateway: rec?.gateway,
       ownRoutes: rec?.ownRoutes,
+      directViaDetour: rec?.directViaDetour,
       disableTaildropCommands: rec?.commandsOff,
       disableTaildropAutosave: rec?.autosaveOff,
       warpProfile: () => profile,
@@ -1158,6 +1163,7 @@ int _mergeFolderMember(
     allowLan: srv.allowLan,
     allowGateway: srv.allowGateway,
     ownRoutes: srv.ownRoutes,
+    directViaDetour: srv.directViaDetour,
     disableTaildropCommands: srv.disableTaildropCommands,
     disableTaildropAutosave: srv.disableTaildropAutosave,
     stateDirId: stateDirs?.adopt(srv.stateDirId) ?? srv.stateDirId,
