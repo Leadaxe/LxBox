@@ -31,26 +31,33 @@ String masqueSniOf(NodeSpec node) {
   return v is String ? v : '';
 }
 
+/// Ссылка [link] с параметром [name]; пустое [value] его убирает. Прочее в
+/// ссылке дословно.
+String withLinkParam(String link, String name, String value) {
+  final p = splitLink(link);
+  var pair =
+      value.isEmpty ? null : '$name=${Uri.encodeQueryComponent(value)}';
+  final out = <String>[];
+  for (final q in (p.query ?? '').split('&')) {
+    if (q.isEmpty) continue;
+    if (q.split('=').first.toLowerCase() != name) {
+      out.add(q);
+    } else if (pair != null) {
+      out.add(pair);
+      pair = null;
+    }
+  }
+  if (pair != null) out.add(pair);
+  return '${p.head}${out.isEmpty ? '' : '?${out.join('&')}'}${p.fragment}';
+}
+
 /// Источник [raw] узла [node] с именем [sni]; пустое — ключ убран. Прочее в
 /// ссылке дословно, у JSON — отступ 2, как у Save. Другой вид источника
 /// становится телом узла.
 String withMasqueSni(String raw, NodeSpec node, String sni) {
   final t = raw.trim();
   if (!t.contains('\n') && t.toLowerCase().startsWith('masque://')) {
-    final p = splitLink(t);
-    var pair = sni.isEmpty ? null : 'sni=${Uri.encodeQueryComponent(sni)}';
-    final out = <String>[];
-    for (final q in (p.query ?? '').split('&')) {
-      if (q.isEmpty) continue;
-      if (q.split('=').first.toLowerCase() != 'sni') {
-        out.add(q);
-      } else if (pair != null) {
-        out.add(pair);
-        pair = null;
-      }
-    }
-    if (pair != null) out.add(pair);
-    return '${p.head}${out.isEmpty ? '' : '?${out.join('&')}'}${p.fragment}';
+    return withLinkParam(t, 'sni', sni);
   }
   final text = sourceKindOf(t) == SourceKind.singboxOutbound
       ? t

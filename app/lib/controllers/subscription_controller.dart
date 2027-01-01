@@ -58,6 +58,7 @@ import '../services/builder/handshake_detour.dart'
         kHandshakeWarmupKey,
         takesHandshakeDetour;
 import '../services/tailscale_network.dart' show withBodyFields;
+import '../services/warp/masque_http.dart';
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;
 import '../services/warp/warp_server.dart' show warpServerOf, withWarpServer;
 import '../services/builder/build_config.dart';

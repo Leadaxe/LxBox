@@ -252,12 +252,13 @@ GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in t
                                                   country of the gateway, all traffic goes through the gateway, and it
                                                   is reached only over IPv6: from the network (network_ipv6) or from
                                                   another WARP server set as "detour". With tag: the lists of this
-                                                  server, its server, port, nat64 (gateway or null) and detour_hint
+                                                  server, its server, port, vhttp and http2_hint (MASQUE, see PATCH
+                                                  /nodes/{tag}), nat64 (gateway or null) and detour_hint
                                                   {kind: network|noIpv6|detour|detourNoIpv6, text, warning,
                                                   use_as_detour?}. Set: PATCH /nodes/{tag} {"server","port"}, then
                                                   {"detour": use_as_detour}.
-POST /warp/quick                               (transport of a WARP over MASQUE server: PATCH its raw, see
-                                                 /folders/{id}/members/{idx}; address, port, SNI: PATCH /nodes/{tag})
+POST /warp/quick                               (HTTP version, address, port and SNI of the server: PATCH
+                                                 /nodes/{tag})
                                                  WARP quick start headless (the Auto tab of Get WARP): registrations
                                                   (saved accounts reused), 15 candidates per transport tested one after
                                                   another (transports side by side), first that answers is kept, kept
@@ -550,6 +551,14 @@ PATCH  /nodes/{tag}[?rebuild=true]              Detour of one node by tag (as in
                                                  name WARP opens with without the detour. Without a handshake
                                                  detour the key does nothing. /subs and /folders show it next
                                                  to handshake_detour.
+                                                 Or {"vhttp": "auto"|"h3"|"h2"}, only for WARP over MASQUE: the
+                                                 HTTP version. "auto" = HTTP/3 first, HTTP/2 if it does not
+                                                 connect; "h3" = only HTTP/3, over UDP; "h2" = only HTTP/2, over
+                                                 TCP, try it if UDP is blocked. "h2" → 400 with a handshake
+                                                 detour. http2_hint {text, use:{server,port}} in the answer: the
+                                                 server or port answers only over HTTP/3, and what to send
+                                                 instead; the address is not changed by itself. /subs and
+                                                 /folders show the version.
                                                  Or {"server": "<address>", "port": N}, together or one of them:
                                                  the WARP server this node connects to, both transports; the
                                                  known ones and the NAT64 gateways: GET /warp/servers. The rest
@@ -1425,7 +1434,7 @@ const Map<String, dynamic> _capabilityJson = {
     // Nodes (the emitter's side)
     {'method': 'GET', 'path': '/nodes/link', 'params': {'tag': '<tag> (required)', 'reveal': 'true|false (default false)'}, 'description': 'Export the node as a link — exactly what Copy link puts on the clipboard (NodeSpec.toUri()). tag is taken either as it stands in the config (with the subscription prefix) or bare; chain hops are searched too. uri carries credentials → only with reveal=true → {tag, protocol, uri, private_key}. Without reveal → {tag, protocol, private_key, error:"reveal required"}. Found but not expressible as a link (app-built nodes, groups) → {tag, protocol, error:"node has no link form"}, not a 404. No such node → 404.'},
     {'method': 'POST', 'path': '/nodes/{tag}/copy', 'params': {'rebuild': 'true|false'}, 'body': 'optional {"name":"..."}', 'description': 'Copy a server, as Duplicate in the app: the next row, disabled, name "X #2" or the given one (taken → 409). A subscription node → a single server → 201 {tag, entry_id, member?, kind, enabled:false}'},
-    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": "auto"|true|false} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
+    {'method': 'PATCH', 'path': '/nodes/{tag}', 'params': {'rebuild': 'true|false'}, 'body': '{"detour": "<tag>" | {folder_id?, tag} | null} or {"handshake_detour": same} or {"handshake_detour_warmup": "auto"|true|false} or {"vhttp": "auto"|"h3"|"h2"} or {"warp_profile": true|false|null} or {"sni": "<domain>"|null} or {"server": "<address>", "port": N} (one or both, only WARP; GET /warp/servers)', 'description': 'Detour of one node by tag: single server → override_detour, folder member → its detour; subscription node → 409 (use PATCH /subs/{id}); no node → 404 → {ok, tag, entry_id, kind, detour}. handshake_detour = the server, Direction or group that Cloudflare WARP over MASQUE opens through. warp_profile (only WARP over WireGuard, core 1.15.0-lx.1-rc.15): true = the official WARP format, open connections survive a network change; false = off, also when the server JSON has the key; null = the default of the app, off now. If WARP does not connect, set false'},
     // Assistant (§750)
     {'method': 'GET', 'path': '/assistant/overview', 'description': '{vpn_status, default_route, directions:[{tag,name,exit_count,current_exit}], connections:[{id,name,type,enabled,state}], sources:[{kind: folder|subscription, title, enabled, rule_target, make_group?}]}; rule_target = the name to put in "outbound" of a rule, null = send make_group {method,path,body} first'},
     {'method': 'GET', 'path': '/assistant/exits', 'params': {'direction': 'direction tag', 'q': 'case-insensitive substring (optional)'}, 'description': 'Exit names of a direction as written → {direction, exits (≤200), total, truncated}'},

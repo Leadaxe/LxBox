@@ -2405,8 +2405,32 @@
   "Not available: the folder has a detour": {
     "value": "不可用：文件夹已设置 Detour"
   },
-  "Works only over HTTP/3": {
-    "value": "仅支持 HTTP/3"
+  "Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version.": {
+    "value": "仅支持 HTTP/3。请在“HTTP 版本”中选择“自动”或 HTTP/3。"
+  },
+  "HTTP version": {
+    "value": "HTTP 版本"
+  },
+  "HTTP/3 first, HTTP/2 if it does not connect.": {
+    "value": "先用 HTTP/3，无法连接时改用 HTTP/2。"
+  },
+  "Only HTTP/3, over UDP.": {
+    "value": "仅 HTTP/3，基于 UDP。"
+  },
+  "Only HTTP/2, over TCP. Try it if UDP is blocked.": {
+    "value": "仅 HTTP/2，基于 TCP。UDP 被阻断时可以尝试。"
+  },
+  "Not available with a handshake detour: it works only over HTTP/3.": {
+    "value": "使用握手 Detour 时不可用：它仅支持 HTTP/3。"
+  },
+  "%s answers only over HTTP/3.": {
+    "value": "%s 仅响应 HTTP/3。"
+  },
+  "Port %s answers only over HTTP/3.": {
+    "value": "端口 %s 仅响应 HTTP/3。"
+  },
+  "Use %s": {
+    "value": "改用 %s"
   },
   "Needs an IPv4 server address": {
     "value": "需要 IPv4 服务器地址"

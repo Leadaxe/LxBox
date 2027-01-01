@@ -13,7 +13,8 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
         getLocalText.s("Not available: the folder has a detour"),
       HandshakeConflict.detour =>
         getLocalText.s("Not available with a detour server"),
-      HandshakeConflict.http2 => getLocalText.s("Works only over HTTP/3"),
+      HandshakeConflict.http2 => getLocalText.s(
+          "Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version."),
       HandshakeConflict.ipv6 =>
         getLocalText.s("Needs an IPv4 server address"),
       HandshakeConflict.ownIpv6 => getLocalText.s(

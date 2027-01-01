@@ -1831,6 +1831,15 @@ mixin _FolderOpsMixin on ChangeNotifier {
           (raw, node) =>
               masqueSniOf(node) == sni ? null : withMasqueSni(raw, node, sni));
 
+  /// Версия HTTP узла WARP по MASQUE. Возвращает null при успехе.
+  Future<UiMsg?> setMasqueHttp(int index, int? memberIndex, MasqueHttp to) =>
+      _editNodeText(
+          index,
+          memberIndex,
+          (raw, node) => masqueHttpOf(node) == to
+              ? null
+              : withMasqueHttp(raw, node, to));
+
   /// Адрес и порт сервера WARP одной правкой. Возвращает null при успехе.
   Future<UiMsg?> setWarpServer(
           int index, int? memberIndex, String host, int port) =>

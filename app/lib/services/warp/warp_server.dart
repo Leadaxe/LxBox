@@ -13,6 +13,7 @@ import '../parser/body_decoder.dart' show SourceKind;
 import '../parser/json_comments.dart';
 import '../tailscale_network.dart' show withBodyFields;
 import '../wireguard/masquerade_source.dart' show splitLink;
+import 'masque_http.dart';
 import 'masque_sni.dart' show isWarpMasque;
 import 'nat64_gateway.dart';
 import 'scan/scan_pool.dart';
@@ -26,10 +27,7 @@ bool isWarpNode(NodeSpec node) => isWarpWireguard(node) || isWarpMasque(node);
 WarpServer warpServerOf(NodeSpec node) => (host: node.server, port: node.port);
 
 /// Только HTTP/2 у узла MASQUE: адреса, где живёт один HTTP/3, ему не годятся.
-bool warpHttp2Only(NodeSpec node) {
-  final body = node.emit(TemplateVars.empty).map;
-  return body['vhttp'] == 'h2' || '${body['version']}' == '2';
-}
+bool warpHttp2Only(NodeSpec node) => masqueHttpOf(node) == MasqueHttp.h2;
 
 /// Имя сервера или IP-адрес без порта и скобок.
 bool isValidWarpHost(String s) =>
@@ -168,6 +166,31 @@ class WarpServerLists {
   /// Запасные порты WireGuard, прямые адреса.
   List<int> extraPortsFor(String host) =>
       masque || nat64.of(host) != null ? const [] : _pool?.wgPortsExtra ?? const [];
+
+  /// Чем заменить адрес и порт [now], чтобы сервер отвечал по HTTP/2; `null` —
+  /// менять не нужно или про них ничего не известно (свой адрес).
+  WarpServer? http2Server(WarpServer now) {
+    final p = _pool;
+    if (!masque || p == null) return null;
+    final h3Host = p.masqueH3Hosts.contains(now.host) &&
+        !p.masqueHostsPreset.contains(now.host);
+    final h3Port = nat64.of(now.host) == null &&
+        p.masquePortsH3.contains(now.port) &&
+        !p.masquePortsH2.contains(now.port);
+    if (h3Host && p.masqueHostsPreset.isEmpty ||
+        h3Port && p.masquePortsH2.isEmpty ||
+        !h3Host && !h3Port) {
+      return null;
+    }
+    return (
+      host: !h3Host
+          ? now.host
+          : p.masqueHostsPreset.contains(p.masqueRecommendedHost)
+              ? p.masqueRecommendedHost
+              : p.masqueHostsPreset.first,
+      port: h3Port ? p.masquePortsH2.first : now.port,
+    );
+  }
 
   /// Кубик: у прямого сервера — адрес и порт, у шлюза — только порт. `null` —
   /// выбирать не из чего.

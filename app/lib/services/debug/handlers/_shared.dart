@@ -27,6 +27,7 @@ import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
 import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
+import '../../warp/warp_server.dart' show warpHttp2Only;
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart' show serializeParseDrop;
@@ -435,7 +436,9 @@ Future<void> refuseHandshakeDetour(SubscriptionController sub, ServerList list,
   );
   if (refusal != null) {
     throw BadRequest('Not saved: "${node.tag}" cannot take a handshake '
-        'detour: ${refusal.reason}.');
+        'detour: ${refusal.reason}.'
+        '${warpHttp2Only(node) ? ' Choose another HTTP version: PATCH '
+            '/nodes/{tag} {"vhttp": "auto"}.' : ''}');
   }
   final holder = [?nodeAddressIn(list, node)];
   final lists = [for (final e in sub.entries) e.list];

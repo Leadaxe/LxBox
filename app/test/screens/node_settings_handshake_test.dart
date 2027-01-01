@@ -235,7 +235,7 @@ void main() {
       ),
       'HTTP/2': (
         (h) => _server('w', _warp(extra: '&vhttp=h2'), helper: h),
-        'Works only over HTTP/3'
+        'Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version.'
       ),
       'IPv6 без своего IPv6': (
         (h) => _server('w', _warp(host: '[2606:4700:103::2]'), helper: h),
@@ -406,6 +406,72 @@ void main() {
     });
   }
 
+  for (final folder in [false, true]) {
+    testWidgets(
+        'версия HTTP: три положения, пишется сразу; '
+        '${folder ? 'член папки' : 'сервер'}', (tester) async {
+      const row = ValueKey('masque-http');
+      const fix = ValueKey('masque-http-fix');
+      final c = await open(tester, [
+        folder
+            ? _folder(_warp(host: '162.159.198.1'))
+            : _server('w', _warp(host: '162.159.198.1')),
+      ]);
+      NodeSpec node() => c.entries.first.list.nodes.first;
+      bool shows(String label) => find
+          .descendant(
+              of: find.byKey(row), matching: find.textContaining('$label — '))
+          .evaluate()
+          .isNotEmpty;
+      // Ссылка без ключа — HTTP/3, пока человек не выбрал иное.
+      expect(shows('HTTP/3'), isTrue);
+      for (final (name, label) in [
+        ('h2', 'HTTP/2'),
+        ('h3', 'HTTP/3'),
+        ('auto', 'Auto'),
+        ('h2', 'HTTP/2'),
+      ]) {
+        await tester.ensureVisible(find.byKey(row));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(row));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('masque-http-$name')));
+        await settle(tester, () => shows(label));
+        expect((node() as MasqueSpec).vhttp, name);
+        // Адрес сам не меняется, у HTTP/2 предложен подходящий.
+        expect(node().server, '162.159.198.1');
+        expect(find.byKey(fix).evaluate().isNotEmpty, name == 'h2');
+      }
+      expect(find.text('162.159.198.1 answers only over HTTP/3.'),
+          findsOneWidget);
+      expect(find.text('Use 162.159.198.2'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('masque-http-use')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('masque-http-use')));
+      await settle(tester, () => find.byKey(fix).evaluate().isEmpty);
+      expect((node().server, node().port, (node() as MasqueSpec).vhttp),
+          ('162.159.198.2', 443, 'h2'));
+    });
+  }
+
+  testWidgets('версия HTTP: с помощником HTTP/2 недоступен, причина рядом',
+      (tester) async {
+    final c = await open(tester,
+        [_server('w', _warp(), helper: _de), _server('d', _vless(_de.tag))]);
+    await tester.ensureVisible(find.byKey(const ValueKey('masque-http')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('masque-http')));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Not available with a handshake detour: '
+            'it works only over HTTP/3.'),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('masque-http-h2')));
+    await tester.pumpAndSettle();
+    expect(find.byType(SimpleDialog), findsOneWidget);
+    expect((c.entries.first.list.nodes.first as MasqueSpec).vhttp, 'h3');
+  });
+
   testWidgets('формат WARP: строка у WARP по WireGuard, пишется сразу',
       (tester) async {
     const row = ValueKey('warp-profile');
@@ -470,6 +536,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await tester.scrollUntilVisible(find.byKey(row), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first);
     expect(inRow('Empty: the core uses www.cloudflare.com.'), findsOneWidget);
     final field = find.descendant(
         of: find.byType(AlertDialog), matching: find.byType(TextField));

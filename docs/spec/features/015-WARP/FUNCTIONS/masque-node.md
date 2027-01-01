@@ -60,6 +60,12 @@ snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".
 - **The HTTP version belongs to the node.** It is not written to the
   registration cache; one registration spawns nodes of any version, the WARP
   node's identity does not depend on the version.
+- **Changing it later.** The settings of the server have the line HTTP version under
+  Server and Port: Auto, HTTP/3, HTTP/2. It shows what the server has and writes at
+  once; a server nobody touched stays as it is. HTTP/2 is off while a handshake
+  detour is chosen, a handshake detour is off with HTTP/2, each with the reason.
+  HTTP/2 with an address or a port known as HTTP/3 only: a hint and a button with a
+  fitting one, nothing changes by itself. Debug API: `vhttp` in `PATCH /nodes/{tag}`.
 - **IP:port.** A set IP or port goes only into the node, the cache keeps the
   registration server. On a transport change, a port outside the new
   transport's set is reset to the first one; a preset host the new transport

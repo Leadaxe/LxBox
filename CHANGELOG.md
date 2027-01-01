@@ -8,6 +8,17 @@
 
 ## [Unreleased]
 
+### Added
+
+- **The HTTP version of a WARP MASQUE server is chosen in its settings:** Auto, HTTP/3 or HTTP/2, under Server and
+  Port. Before, it was chosen only when the server was created. HTTP/2 is not available with a handshake detour,
+  and the other way round; both lines say why. If the address answers only over HTTP/3, the app offers another one
+  and does not change it by itself. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`. (RU: версия HTTP
+  у сервера WARP MASQUE выбирается в его настройках: «Авто», HTTP/3 или HTTP/2, под Server и Port. Раньше её
+  выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна в обеих
+  строках. Если адрес отвечает только по HTTP/3, приложение предлагает другой и само его не меняет. Debug API:
+  `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
+
 ---
 
 ## [2.27.6] — 2026-12-30
