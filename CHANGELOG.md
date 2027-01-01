@@ -30,6 +30,12 @@
 
 ### Fixed
 
+- **Pinging one server right after a ping of the whole list no longer shows “Canceled”.** The end or the stop of
+  the list ping also cut off whatever else was being asked of the core at that moment: the ping of one server,
+  switching the server, closing connections. Now it stops only its own checks. (RU: Пинг одного сервера сразу
+  после пинга всего списка больше не показывает «Canceled». Конец или остановка пинга списка обрывали и всё
+  остальное, о чём в этот момент спрашивали ядро: пинг одного сервера, смену сервера, закрытие соединений. Теперь
+  останавливаются только его собственные проверки.)
 - **XHTTP servers with a session id length such as `4-8` are added instead of being left out.** The core needs
   longer ids than Xray, so the app takes the part of the provider's range that suits it: for Base62 `4-8` becomes
   `6-8`, and the server has a note about it. A server whose whole range is too short is still left out, now also

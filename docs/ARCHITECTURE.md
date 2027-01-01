@@ -2379,7 +2379,7 @@ The core emits changes and the UI subscribes. The old flow of three pollers is g
 `ScreenCoreSession`, and the window gets its data as frames — see “Process boundary”. The service-role client is `ServiceCommandClient` (openconnect, the
 notification node label, Taildrop from notifications), with a unary client of its own.
 
-Six independent `CommandClient`s decouple the update rates and the lifecycles.
+Seven independent `CommandClient`s decouple the update rates and the lifecycles.
 
 | Client | Commands | Lifecycle |
 |---|---|---|
@@ -2387,7 +2387,8 @@ Six independent `CommandClient`s decouple the update rates and the lifecycles.
 | `screenClient` | `CommandOutbounds` + `CommandGroup` + `CommandConnections` | Raised by `connectScreen`, paused in the background |
 | `profilerClient` | `CommandConnections` + `subscribeDNSQueries` (SPEC 018, §180) | Raised for recording and kept alive in the background |
 | `screenDnsClient` | `CommandDNS` | While the DNS chip on the Conns tab is on; sleeps in the background |
-| `pingClient` | A bare `PingHandler` with no subscriptions — unary RPC only | §175/§209 — lifecycle-independent |
+| `callClient` | A bare `CcPingHandler` with no subscriptions — every unary RPC except the delay tests of a mass run | §209/§786 — lifecycle-independent; closed only by `resyncForReopen` and `shutdownAll` |
+| `pingClient` | The same bare handler — only the delay tests of a mass run (mass ping, the auto-ping retry, `POST /nodes/test`) | §175 — raised for a run, closed by `cancelPing` when the run ends or is cancelled |
 | `tailscaleClient` | A bare client plus `subscribeTailscaleStatus` (task 579) | Raised by `ccStartTailscaleStatus` while the VPN is on and the config has a NETWORKS node; closed by `ccStopTailscaleStatus` and `shutdownAll` |
 
 A reload replaces the core instance without a status change, and the connection and DNS streams end with the old instance. `BoxService.serviceReload` then calls `BoxCommandClient.resubscribeAfterReload()`, which reconnects `screenClient` and `profilerClient` if they are up.
@@ -2416,7 +2417,7 @@ Push streams over the `lxbox/cc/*` EventChannel (`status` · `outbounds` · `gro
 | `selectOutbound(group, tag)` | unary-RPC | selector switch |
 | `closeConnection(id)` / `closeConnections()` | a unary RPC | close one connection or all of them |
 
-**§209 — every unary method above goes through `pingClient`** (which is lifecycle-independent).
+**§209 — every unary method above goes through `callClient`** (which is lifecycle-independent). The one exception is `urlTestOutbound(massRun: true)`: it goes through `pingClient`, the only client `cancelPing()` closes, so the end of a mass ping never aborts a single ping or any other call.
 
 The lifecycle signals (`connectScreen`/`disconnectScreen`, `connectProfiler`/`disconnectProfiler`, `pauseClients`).
 

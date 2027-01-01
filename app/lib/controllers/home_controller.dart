@@ -428,7 +428,7 @@ class HomeController extends ChangeNotifier
 
   /// §208/§209 — снапшот пула round_robin-группы [autoTag] (ядро SPEC 019 V2).
   /// `null` = CC-клиент недоступен (сервис down) — НЕ пустой пул. `[]` = пул
-  /// пуст (не round_robin / нет данных). Идёт через незасыпающий pingClient →
+  /// пуст (не round_robin / нет данных). Идёт через незасыпающий callClient →
   /// работает и в фоне (§209).
   Future<List<CcPoolSlot>?> getPool(String autoTag) => _cc.getPool(autoTag);
 
