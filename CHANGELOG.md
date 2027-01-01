@@ -22,9 +22,12 @@
 
 - **WARP MASQUE: the app no longer says which addresses work only over HTTP/3.** That depends on the network. The
   mark is gone from the Server list, and Get WARP → Manual says instead: if it does not connect, try another
-  address. The lists of addresses are the same. (RU: приложение больше не говорит, какие адреса WARP MASQUE
+  address. `162.159.198.1` and `162.159.199.1` are now in both lists with any HTTP version, as the last direct
+  ones; before, they were hidden with HTTP/2. Changing the HTTP version in Get WARP no longer clears them. (RU: приложение больше не говорит, какие адреса WARP MASQUE
   работают только по HTTP/3: это зависит от сети. Пометки в списке Server нет, а в Get WARP → Manual вместо этого
-  совет: не подключается — попробуйте другой адрес. Списки адресов прежние.)
+  совет: не подключается — попробуйте другой адрес. `162.159.198.1` и `162.159.199.1` теперь видны в обоих
+  списках при любой версии HTTP, последними среди прямых; раньше при HTTP/2 их не было. Смена версии HTTP в Get
+  WARP их больше не стирает.)
 
 ---
 

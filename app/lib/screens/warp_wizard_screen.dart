@@ -260,24 +260,6 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     }
   }
 
-  /// §420 — хосты combobox MASQUE-endpoint под текущий транспорт: h3 —
-  /// общие + h3-only (`.198.1`/`.199.1`), h2/auto — только общие.
-  List<String> get _masqueHostsForNetwork =>
-      _picker?.masqueHostsFor(_masqueNetwork) ?? const <String>[];
-
-  /// §420 — при смене транспорта пресет-хост, которого нет в списке нового
-  /// транспорта (выбрали h3 + `.198.1`, переключились на h2), сбрасываем:
-  /// пустое поле = endpoint регистрации (placeholder), он живёт на обоих.
-  /// Ручной IP (не из пресетов) не трогаем — это выбор юзера.
-  void _syncMasqueHostForNetwork() {
-    final cur = _masqueIp.text.trim();
-    if (cur.isEmpty) return;
-    final known = _picker?.masqueH3Hosts ?? const <String>[];
-    if (known.contains(cur) && !_masqueHostsForNetwork.contains(cur)) {
-      _masqueIp.clear();
-    }
-  }
-
   /// §305 — 🎲 у endpoint IP: случайный MASQUE-IP из блока + случайный порт из
   /// набора текущего транспорта.
   void _fillRandomMasqueIp() {
@@ -695,7 +677,6 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                         // §305 — порт h3≠h2: пересинхронизируем
                                         // под новый транспорт.
                                         _syncDefaultMasquePort();
-                                        _syncMasqueHostForNetwork(); // §420
                                       }),
                             ),
                           ),
@@ -733,7 +714,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                 label: Text(getLocalText.s("Endpoint IP")),
                                 hintText: _masqueRegServer,
                                 dropdownMenuEntries: [
-                                  for (final h in _masqueHostsForNetwork)
+                                  for (final h in _picker?.masqueH3Hosts ??
+                                      const <String>[])
                                     _presetEntry(h,
                                         _picker?.recommendedMasqueHost ?? ''),
                                   ..._gatewayEntries(

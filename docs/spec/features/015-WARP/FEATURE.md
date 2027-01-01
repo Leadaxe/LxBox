@@ -112,11 +112,11 @@ The feature protects five principles:
   **Witness:** unit "manual IP:port override не попадает в кеш аккаунта"
   (`test/warp/masque_manual_override_test.dart`). **Mutation:** the override is written to the cache
   and goes into all future nodes.
-- **P12. h3 is not offered where it is dead.** Randomisation and the host list
-  for `h3` — only the pool's h3 hosts; for `h2`/`auto` — the common hosts and
-  the block minus exclusions. **Witness:** units "§420 randomMasqueIp: h3 —
-  only from h3 hosts; h2 — the block minus exclude", "§420 masqueHostsFor: h3
-  — common + h3-only; h2 and auto — common only". **Mutation:** h3
+- **P12. A random address is taken from the list of its transport.** `h3` — the
+  pool's h3 hosts; `h2`/`auto` — the block minus exclusions. The list of hosts to
+  choose by hand is the same for any transport. **Witness:** units "§420
+  randomMasqueIp: h3 — only from h3 hosts; h2 — the block minus exclude", "lists:
+  … MASQUE is the same for any HTTP". **Mutation:** h3
   randomisation over the whole block.
 - **P13. The region edits the pool, not the logic.** The pool's
   `loc.<country>` section is overlaid on the root: objects are merged, lists

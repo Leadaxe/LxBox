@@ -111,7 +111,7 @@ void main() {
     });
   });
 
-  test('lists: engage first everywhere, last in ru; HTTP/2 has its own list',
+  test('lists: engage first everywhere, last in ru; MASQUE is the same for any HTTP',
       () {
     List<String> hosts(String region) => [
           for (final o in WarpServerLists(_pool(region), masque: false).direct)
@@ -134,9 +134,26 @@ void main() {
 
     final all = WarpServerLists(_pool(), masque: true);
     final h2 = WarpServerLists(_pool(), masque: true, http2Only: true);
-    expect([for (final o in all.direct) if (o.http == WarpHttp.h3) o.host],
-        ['162.159.198.1', '162.159.199.1']);
-    expect(h2.direct.map((o) => o.host), ['162.159.198.2', '162.159.199.2']);
+    for (final l in [all, h2]) {
+      expect(l.direct.map((o) => o.host), [
+        '162.159.198.2',
+        '162.159.199.2',
+        '162.159.198.1',
+        '162.159.199.1',
+      ]);
+      expect([for (final o in l.direct) o.toJson()['http']], [
+        ['h3', 'h2'],
+        ['h3', 'h2'],
+        null,
+        null,
+      ]);
+      // Кубик при HTTP/2 берёт из своего блока.
+      for (var i = 0; i < 200 && l.http2Only; i++) {
+        expect(
+            l.random((host: '162.159.198.2', port: 443), Random(i))!.host,
+            isNot(anyOf('162.159.198.1', '162.159.199.1')));
+      }
+    }
     expect(all.portsFor(all.gateways.first.host), _pool().nat64.masquePorts);
   });
 

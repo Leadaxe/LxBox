@@ -185,7 +185,7 @@ class WarpServerFields extends StatelessWidget {
   static String? _directNote(WarpServerOption o) {
     final parts = [
       if (o.recommended) getLocalText.s("recommended"),
-      if (o.http == WarpHttp.both) getLocalText.s("HTTP/3 and HTTP/2"),
+      if (o.bothHttp) getLocalText.s("HTTP/3 and HTTP/2"),
     ];
     return parts.isEmpty ? null : parts.join(' · ');
   }

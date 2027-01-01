@@ -26,7 +26,7 @@ bool isWarpNode(NodeSpec node) => isWarpWireguard(node) || isWarpMasque(node);
 
 WarpServer warpServerOf(NodeSpec node) => (host: node.server, port: node.port);
 
-/// Только HTTP/2 у узла MASQUE: адреса, где живёт один HTTP/3, ему не годятся.
+/// Только HTTP/2 у узла MASQUE: порты и случайный адрес ему подбирают свои.
 bool warpHttp2Only(NodeSpec node) => masqueHttpOf(node) == MasqueHttp.h2;
 
 /// Имя сервера или IP-адрес без порта и скобок.
@@ -84,7 +84,7 @@ String withWarpServer(String raw, NodeSpec node, String host, int port) {
 /// Строка списка Server.
 class WarpServerOption {
   const WarpServerOption(this.host,
-      {this.recommended = false, this.gateway, this.shown = '', this.http});
+      {this.recommended = false, this.gateway, this.shown = '', this.bothHttp = false});
 
   /// Что пишется в узел.
   final String host;
@@ -96,14 +96,14 @@ class WarpServerOption {
   /// Адрес для человека; пусто — [host].
   final String shown;
 
-  /// MASQUE: какие версии HTTP отвечают на адресе; `null` — WireGuard.
-  final WarpHttp? http;
+  /// MASQUE: в нашей проверке адрес ответил и по HTTP/3, и по HTTP/2. Не
+  /// ограничение: в другой сети ответить может и адрес без пометки.
+  final bool bothHttp;
 
   Map<String, Object?> toJson() => {
         'server': host,
         if (recommended) 'recommended': true,
-        if (http != null)
-          'http': http == WarpHttp.h3 ? const ['h3'] : const ['h3', 'h2'],
+        if (bothHttp) 'http': const ['h3', 'h2'],
         if (gateway case final g?) ...{
           'nat64': g.name,
           'country': g.country,
@@ -112,8 +112,6 @@ class WarpServerOption {
         },
       };
 }
-
-enum WarpHttp { h3, both }
 
 /// Списки Server и Port узла WARP одного протокола.
 class WarpServerLists {
@@ -135,11 +133,11 @@ class WarpServerLists {
       ];
     }
     return [
-      for (final h in http2Only ? p.masqueHostsPreset : p.masqueH3Hosts)
+      for (final h in p.masqueH3Hosts)
         WarpServerOption(
           h,
           recommended: h == p.masqueRecommendedHost,
-          http: p.masqueHostsPreset.contains(h) ? WarpHttp.both : WarpHttp.h3,
+          bothHttp: p.masqueHostsPreset.contains(h),
         ),
     ];
   }

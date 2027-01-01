@@ -168,11 +168,6 @@ class ScanPool {
     ];
   }
 
-  /// §420 — хосты combobox для транспорта: `h3` → [masqueH3Hosts]; `h2` и
-  /// `auto` → только общие [masqueHostsPreset].
-  List<String> masqueHostsFor(String network) =>
-      network == 'h3' ? masqueH3Hosts : masqueHostsPreset;
-
   /// §420 — случайный MASQUE-IP для транспорта. `h3` → из [masqueH3Hosts];
   /// `h2`/`auto` → случайный адрес блока [masqueV4Cidr], не из
   /// [masqueH2Exclude] (несколько попыток; блок из одних исключений → null).
