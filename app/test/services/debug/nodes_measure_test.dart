@@ -46,6 +46,8 @@ void main() {
       if (call.method == 'ccUrlTestOutbound') {
         final tag = (call.arguments as Map)['tag'] as String;
         tested.add(tag);
+        // Отмена (`ccCancelPing`) рвёт только помеченные замеры.
+        expect((call.arguments as Map)['massRun'], isTrue);
         final ms = await delay(tag);
         return ms < 0 ? {'delay': 0, 'error': 'timeout'} : {'delay': ms};
       }

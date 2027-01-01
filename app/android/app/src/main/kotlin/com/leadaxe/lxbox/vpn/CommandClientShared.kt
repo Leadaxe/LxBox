@@ -120,7 +120,7 @@ internal fun ensureUnaryClient(ref: AtomicReference<CommandClient?>): CommandCli
         client.connect()
         if (ref.compareAndSet(null, client)) client
         else { client.runCatching { disconnect() }; ref.get() }
-    }.getOrElse { Log.w(TAG, "ensurePingClient failed: ${it.message}"); null }
+    }.getOrElse { Log.w(TAG, "ensureUnaryClient failed: ${it.message}"); null }
 }
 
 /// Новый подключённый клиент без подписок — под поток одной передачи
