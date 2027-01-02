@@ -154,16 +154,16 @@ void main() {
     const h3Only = ['162.159.198.1', '162.159.199.1'];
     const v6Both = '2606:4700:103::2', v6H3 = '2606:4700:103::1';
     const nets = ['162.159.198.0/24', '162.159.199.0/24'];
-    const zt = '162.159.197.0/24';
+    const zt = '162.159.197.2';
     for (final (http, hosts, blocks) in [
-      (MasqueHttp.auto, [...both, ...h3Only, v6Both, v6H3], nets),
-      (MasqueHttp.h3, [...both, ...h3Only, v6Both, v6H3], <String>[]),
-      (MasqueHttp.h2, [...both, v6Both], nets),
+      (MasqueHttp.auto, [...both, ...h3Only, v6Both, v6H3, zt], nets),
+      (MasqueHttp.h3, [...both, ...h3Only, v6Both, v6H3, zt], <String>[]),
+      (MasqueHttp.h2, [...both, v6Both, zt], nets),
     ]) {
       final l = WarpServerLists(_pool(), masque: true, http: http);
       expect(l.direct.map((o) => o.host), hosts, reason: '$http');
-      expect(l.blocks.map((o) => o.host), [...blocks, zt], reason: '$http');
-      expect(l.rows.last.toJson(), {'block': zt, 'zero_trust': true});
+      expect(l.blocks.map((o) => o.host), blocks, reason: '$http');
+      expect(l.rows.last.toJson(), {'server': zt, 'zero_trust': true});
       for (final o in [...l.direct, ...l.blocks]) {
         if (o.zeroTrust) continue;
         final j = o.toJson();
@@ -217,7 +217,7 @@ void main() {
           {...both, ...h3Only});
       for (final o in [...udp.direct, ...udp.blocks]) {
         final h3 = [...h3Only, v6H3].contains(o.host);
-        expect(o.handshakeDetour, !o.block, reason: o.host);
+        expect(o.handshakeDetour, !o.block && !o.zeroTrust, reason: o.host);
         expect(o.toJson()['handshake_detour_udp_only'], h3 ? true : null);
       }
       expect(l.portsFor(both.first),
@@ -232,7 +232,11 @@ void main() {
         final p = l.random((host: gateway, port: 443), Random(i))!.port;
         gatewayPorts.add(p);
       }
-      expect(gatewayPorts, _pool().nat64.masquePorts.toSet());
+      expect(
+          gatewayPorts,
+          http == MasqueHttp.h2
+              ? _pool().nat64.masquePorts.toSet()
+              : {443, 8443});
     }
   });
 

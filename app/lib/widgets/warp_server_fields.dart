@@ -251,11 +251,8 @@ class WarpServerNotes extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    gateway
-                        ? getLocalText.s(
-                            "No IPv6 on your network. Set a WARP server in Detour.")
-                        : getLocalText.s(
-                            "No IPv6 on your network. This address will not open."),
+                    getLocalText.s(
+                        "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server."),
                     style: theme.textTheme.bodySmall?.copyWith(color: color),
                   ),
                 ),
@@ -337,6 +334,8 @@ class Nat64DetourHint extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Об IPv6, которого нет в сети, уже сказано под адресом сервера.
+          if (hint.kind != Nat64HintKind.noIpv6)
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -349,8 +348,7 @@ class Nat64DetourHint extends StatelessWidget {
                   switch (hint.kind) {
                     Nat64HintKind.network =>
                       getLocalText.s("The gateway is reached over IPv6."),
-                    Nat64HintKind.noIpv6 => getLocalText.s(
-                        "Your network has no IPv6. Set a WARP server here."),
+                    Nat64HintKind.noIpv6 => '',
                     Nat64HintKind.detour =>
                       getLocalText.s("IPv6 comes from %s.", hint.server),
                     Nat64HintKind.detourNoIpv6 => getLocalText.s(

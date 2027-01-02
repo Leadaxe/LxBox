@@ -2750,11 +2750,14 @@
   "Zero Trust only": {
     "value": "только для Zero Trust"
   },
-  "No IPv6 on your network. Set a WARP server in Detour.": {
-    "value": "В вашей сети нет IPv6. Выберите другой сервер WARP в Detour."
+  "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.": {
+    "value": "В вашей сети нет IPv6. Добавьте IPv4 сервер WARP в Detour для подключения к этому серверу IPv6."
   },
-  "No IPv6 on your network. This address will not open.": {
-    "value": "В вашей сети нет IPv6. Этот адрес не откроется."
+  "direct via detour": {
+    "value": "напрямую через detour"
+  },
+  "direct via detour %s": {
+    "value": "напрямую через detour %s"
   },
   "All traffic of this server goes through the gateway, which a third party runs.": {
     "value": "Весь трафик этого сервера идёт через шлюз, его держит третья сторона."
@@ -4698,9 +4701,6 @@
   },
   "The gateway is reached over IPv6.": {
     "value": "Шлюз доступен по IPv6."
-  },
-  "Your network has no IPv6. Set a WARP server here.": {
-    "value": "В вашей сети нет IPv6. Выберите здесь сервер WARP."
   },
   "IPv6 comes from %s.": {
     "value": "IPv6 даёт %s."

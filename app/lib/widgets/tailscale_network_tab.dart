@@ -958,8 +958,9 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
 
   /// §613 — строка пути устройства: путь и возраст хендшейка (`0` — без
   /// возраста). `NONE` — пусто, строка не рисуется.
-  static String _pathLine(CcTailscalePeer p) {
-    final path = tailscalePathLabel(p);
+  String _pathLine(CcTailscalePeer p) {
+    final path = tailscalePathLabel(p,
+        viaDetour: widget.actions.directViaDetour(widget.liveTag));
     if (path.isEmpty) return '';
     if (p.lastHandshake <= 0) return path;
     final age = DateTime.now().millisecondsSinceEpoch ~/ 1000 - p.lastHandshake;
@@ -1236,7 +1237,8 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
     final expanded = tail.more > 0 && _expanded.contains(p.stableId);
     final details = tailscaleDeviceDetails(p);
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final connection = tailscaleConnectionText(p, now);
+    final connection = tailscaleConnectionText(p, now,
+        viaDetour: widget.actions.directViaDetour(widget.liveTag));
     final rowKey = p.stableId.isEmpty ? p.hostName : p.stableId;
     return ListTile(
       key: ValueKey('tailscale-device-$rowKey'),
@@ -1787,7 +1789,8 @@ class _DevicePageState extends State<_DevicePage> {
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final connection = tailscaleConnectionText(p, now);
+    final connection = tailscaleConnectionText(p, now,
+        viaDetour: widget.actions.directViaDetour(widget.tag));
     final summary = [
       p.online ? getLocalText.s("online") : getLocalText.s("offline"),
       if (tailscaleDeviceDetails(p) case final d when d.isNotEmpty) d,

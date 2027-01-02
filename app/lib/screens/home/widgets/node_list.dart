@@ -11,6 +11,8 @@ import '../../../services/pending_group_picks.dart';
 import '../../../services/settings_storage.dart';
 import '../../../services/tag_resolver.dart';
 import '../../../services/haptic_service.dart';
+import '../../../services/builder/tailscale_direct_detour.dart'
+    show tailscaleDirectViaDetour;
 import '../../../services/networks_direction.dart';
 import '../../../services/openconnect_auth.dart';
 import '../../../services/subscription/auto_updater.dart';
@@ -686,7 +688,11 @@ class HomeNodeList extends StatelessWidget {
         : null;
     final exitName = tailnetExitName(tailnet);
     // §613 — ядро lx.12 отдаёт путь до exit-пира в потоке состояния.
-    final exitPath = exitName == null ? null : tailnetExitPath(tailnet);
+    final exitPath = exitName == null
+        ? null
+        : tailnetExitPath(tailnet,
+            viaDetour: tailscaleDirectViaDetour(
+                state.runningModel?.rawOf(tag) ?? const {}));
     // §654 C — узел openconnect: ждёт входа (второй фактор / SSO) или
     // ошибка ядра. Записи ядра нет — строка как была.
     final openConnect = state.tunnelUp

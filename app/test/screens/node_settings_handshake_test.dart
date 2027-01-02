@@ -95,6 +95,16 @@ void main() {
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
     DeviceIpv6.changes = () => const Stream.empty();
+    // IPv6 в сети есть: предупреждение под адресом здесь ни при чём.
+    DeviceIpv6.networks = () async => const [
+          {
+            'type': 'wifi',
+            'internet': true,
+            'default': true,
+            'default_routes': {'ipv6': '1'},
+            'addresses': ['2a00:1450::2/64'],
+          },
+        ];
   });
 
   tearDown(() async {

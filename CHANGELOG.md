@@ -61,11 +61,11 @@
 
 - **WARP over WireGuard: blocks of addresses in the Server list.** Pick a block and the app takes a random address of
   it: `162.159.192.0/24`, `162.159.195.0/24`, `188.114.96.0/22`, eight blocks that start with `8.` and two IPv6 ones.
-  The last row is the network of the Cloudflare Zero Trust client: `162.159.193.0/24`, at MASQUE `162.159.197.0/24`;
-  the dice does not pick it. Get WARP → Manual has the same lists, and the Debug API takes these blocks too. (RU: WARP по WireGuard: в списке Server
+  The last row is for the Cloudflare Zero Trust client: `162.159.193.0/24`, at MASQUE `162.159.197.2`; the dice does
+  not pick it. Get WARP → Manual has the same lists, and the Debug API takes these blocks too. (RU: WARP по WireGuard: в списке Server
   появились блоки адресов. Выберите блок, и приложение возьмёт случайный адрес из него: `162.159.192.0/24`,
-  `162.159.195.0/24`, `188.114.96.0/22`, восемь блоков на `8.` и два IPv6. Последней строкой стоит сеть клиента
-  Cloudflare Zero Trust: `162.159.193.0/24`, у MASQUE `162.159.197.0/24`; кубик её не берёт. Те же списки в Get WARP
+  `162.159.195.0/24`, `188.114.96.0/22`, восемь блоков на `8.` и два IPv6. Последняя строка — для клиента
+  Cloudflare Zero Trust: `162.159.193.0/24`, у MASQUE `162.159.197.2`; кубик её не берёт. Те же списки в Get WARP
   → Manual, блоки принимает и Debug API.)
 - **Settings of a WARP server: type right into the field.** Server, Port, SNI and the masquerade domain are now fields
   with a list: the arrow opens the list, your own value is typed into the field and is saved when you finish. (RU:
@@ -75,8 +75,8 @@
   предупреждает, если в вашей сети нет IPv6, а выбранному адресу он нужен.)
 - **Get WARP → Manual says which Cloudflare servers register the device, and in which order.** (RU: Get WARP → Manual
   показывает, какие серверы Cloudflare регистрируют устройство и в каком порядке.)
-- **Tailscale: Ping of a device says “direct via detour”** when direct connections go through the detour server. (RU:
-  Tailscale: Ping устройства пишет «напрямую через detour», когда прямые соединения идут через detour-сервер.)
+- **Tailscale: the list of devices and Ping say “direct via detour”** when direct connections go through the detour server. (RU:
+  Tailscale: список устройств и Ping пишут «напрямую через detour», когда прямые соединения идут через detour-сервер.)
 - **NAT64 gateway Chicago is no longer called slower:** that depends on where you are. (RU: Шлюз NAT64 Chicago больше
   не подписан как медленный: скорость зависит от того, где вы сами.)
 

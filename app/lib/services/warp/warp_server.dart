@@ -180,6 +180,8 @@ class WarpServerLists {
         if (httpOf(h) case final v when _fits(v))
           WarpServerOption(h,
               recommended: h == p.masqueRecommendedHost, http: v, udp: udp),
+      for (final h in p.masqueZeroTrustHosts)
+        WarpServerOption(h, zeroTrust: true, masque: true),
     ];
   }
 
@@ -197,8 +199,9 @@ class WarpServerLists {
           for (final b in _cidrs)
             WarpServerOption(b,
                 http: masque ? const [MasqueHttp.h2] : const [], block: true),
-        for (final b in _zeroTrust)
-          WarpServerOption(b, block: true, zeroTrust: true, masque: masque),
+        if (!masque)
+          for (final b in _zeroTrust)
+            WarpServerOption(b, block: true, zeroTrust: true),
       ];
 
   /// Строки списка Server без шлюзов: IPv4, IPv6, Zero Trust.
@@ -211,7 +214,9 @@ class WarpServerLists {
     ];
   }
 
-  bool isBlock(String s) => _cidrs.contains(s) || _zeroTrust.contains(s);
+  List<String> get _blocks => [..._cidrs, if (!masque) ..._zeroTrust];
+
+  bool isBlock(String s) => _blocks.contains(s);
 
   static String? _inside(InternetAddress ip, List<String> nets) =>
       nets.where((b) => ipInCidr(ip, b)).firstOrNull;
@@ -236,7 +241,7 @@ class WarpServerLists {
     final ip = InternetAddress.tryParse(host);
     final own = masque ? p?.masqueH3Hosts : p?.wgHostsPreset;
     if (ip == null || own == null || own.contains(host)) return null;
-    return _inside(ip, [..._cidrs, ..._zeroTrust]);
+    return _inside(ip, _blocks);
   }
 
   /// Версии HTTP адреса MASQUE; пусто — адрес нам не знаком.
@@ -328,7 +333,7 @@ class WarpServerLists {
   WarpServer? random(WarpServer now, Random rng) {
     int port(String host) {
       final ports = [...portsFor(host), ...extraPortsFor(host)];
-      final all = masque && nat64.of(host) == null
+      final all = masque
           ? _pool?.masqueDicePorts(http.name, ports) ?? ports
           : ports;
       final other = [for (final p in all) if (p != now.port) p];

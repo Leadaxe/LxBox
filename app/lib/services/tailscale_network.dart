@@ -160,7 +160,14 @@ List<CcTailscalePeer> sortDevices(Iterable<CcTailscalePeer> peers) {
 /// §613 (ядро SPEC 115) — путь до устройства одной строкой по таблице §2
 /// руководства ядра: `direct 1.2.3.4:41641`, `peer relay`, `relay fra`.
 /// `NONE` (узел ни разу не слал устройству) и ядро без пути — пусто.
-String tailscalePathLabel(CcTailscalePeer p) => switch (p.path) {
+/// [viaDetour] — прямые соединения узла идут через его detour
+/// (`tailscaleDirectViaDetour` по работающему конфигу).
+String tailscalePathLabel(CcTailscalePeer p, {bool viaDetour = false}) =>
+    switch (p.path) {
+  CcTailscalePath.direct when viaDetour =>
+    p.endpoint.isEmpty
+        ? getLocalText.s("direct via detour")
+        : getLocalText.s("direct via detour %s", p.endpoint),
   CcTailscalePath.direct =>
     p.endpoint.isEmpty
         ? getLocalText.s("direct")
@@ -202,9 +209,12 @@ String tailscaleAgeLabel(int seconds) {
 ///
 /// Истёкший ключ дописывается через ` · `. Пусто — строки нет. Возраста
 /// хендшейка здесь нет (он только у пункта Exit node).
-String tailscaleConnectionText(CcTailscalePeer p, int nowUnix) {
+String tailscaleConnectionText(CcTailscalePeer p, int nowUnix,
+    {bool viaDetour = false}) {
   final parts = <String>[];
-  final path = tailscalePathKind(p) == null ? '' : tailscalePathLabel(p);
+  final path = tailscalePathKind(p) == null
+      ? ''
+      : tailscalePathLabel(p, viaDetour: viaDetour);
   if (path.isNotEmpty) {
     parts.add(path);
   } else if (!p.online && p.lastSeen > 0) {

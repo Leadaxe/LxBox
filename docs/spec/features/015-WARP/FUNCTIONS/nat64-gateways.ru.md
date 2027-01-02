@@ -56,8 +56,7 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 ### Под адресом
 
 - В сети телефона нет IPv6, адресу он нужен, а Detour пуст — строка с треугольником: `No IPv6 on
-  your network. This address will not open.`, у шлюза `No IPv6 on your network. Set a WARP server
-  in Detour.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
+  your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
 - У шлюза всегда: `All traffic of this server goes through the gateway, which a third party runs.`
 
 На вкладке `Manual` те же строки.
@@ -69,7 +68,7 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 | Случай | Текст |
 |--------|-------|
 | Detour пуст, в сети есть IPv6 | `The gateway is reached over IPv6.` |
-| Detour пуст, в сети нет IPv6 | оранжевым: `Your network has no IPv6. Set a WARP server here.` и кнопка `Use <сервер> as detour` |
+| Detour пуст, в сети нет IPv6 | только кнопка `Use <сервер> as detour` |
 | Detour задан | `IPv6 comes from <сервер>.` |
 | У сервера в Detour нет своего IPv6-адреса | оранжевым: `<сервер> has no IPv6 address, the gateway will not answer. Choose another server.` |
 
