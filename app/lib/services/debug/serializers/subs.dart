@@ -1,5 +1,9 @@
 import '../../builder/handshake_detour.dart'
-    show handshakeWarmupOf, kHandshakeWarmupKey;
+    show
+        handshakeModeOf,
+        handshakeWarmupOf,
+        kHandshakeModeKey,
+        kHandshakeWarmupKey;
 import '../../warp/masque_http.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque, masqueSniOf;
 import '../../warp/warp_profile.dart';
@@ -453,6 +457,7 @@ Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
         },
       _ when isWarpMasque(node) => {
           kHandshakeWarmupKey: handshakeWarmupOf(node).api,
+          kHandshakeModeKey: handshakeModeOf(node).name,
           kMasqueHttpKey: masqueHttpOf(node).name,
           'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
           'server': node.server,

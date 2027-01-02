@@ -94,6 +94,33 @@ CoreRefusal? nodeCoreRefusal(
   return _walk('', schema.order, schema.fields, body, scheme, core);
 }
 
+/// Заданные поля тела [body] с `on_core_unsupported: drop` (контракт 1.1.308),
+/// которые ядру [core] не пишутся: код и значение соседа `with`. Само поле
+/// снимает санитайзер, узел остаётся.
+List<({String code, String path, String target})> reportedDrops(
+  String scheme,
+  Map<String, dynamic> body,
+  CoreInfo core,
+) {
+  final schema = ContractRegistry.I.schemaFor(scheme);
+  return [
+    for (final name in schema?.order ?? const <String>[])
+      if (schema!.fields[name] case final f?
+          when f.onCoreUnsupported?.action == 'drop')
+        if (body[name] case final Object v
+            when v != '' &&
+                f.absentValues?.contains('$v') != true &&
+                core.unmet(f.buildTag, f.minCore, name) != null)
+          if (f.onCoreUnsupported!.withField case final w?)
+            if (body[w] case final String target when target.isNotEmpty)
+              (code: f.onCoreUnsupported!.code, path: name, target: target)
+            else
+              ...const []
+          else
+            (code: f.onCoreUnsupported!.code, path: name, target: ''),
+  ];
+}
+
 CoreRefusal? _walk(
   String prefix,
   List<String> order,

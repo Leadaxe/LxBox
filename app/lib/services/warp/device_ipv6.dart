@@ -10,9 +10,12 @@
 /// Ошибка определения — IPv4.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 
 import '../app_log.dart';
 import '../../vpn/box_vpn_client.dart';
@@ -85,19 +88,27 @@ abstract final class DeviceIpv6 {
   static Future<List<Map<String, Object?>>> Function() networks =
       () => BoxVpnClient().getNetworkFacts();
 
-  /// Есть ли IPv6 в текущей сети телефона, без нашего VPN.
-  static Future<bool> onCurrentNetwork() async {
+  /// Смены сети (в тестах подменяется).
+  @visibleForTesting
+  static Stream<Object?> Function() changes =
+      () => Connectivity().onConnectivityChanged;
+
+  /// Есть ли IPv6 в текущей сети телефона, без нашего VPN; `null` — узнать не
+  /// удалось.
+  static Future<bool?> onCurrentNetwork() async {
     try {
       final v = currentNetworkHasIpv6(await networks());
       if (v != null) return v;
     } catch (e) {
       AppLog.I.warning('warp: network facts unavailable: $e');
     }
-    return available();
+    return _outsideTunnel();
   }
 
   /// true — IPv6-адрес сервера WARP можно брать; ошибка — false (IPv4).
-  static Future<bool> available() async {
+  static Future<bool> available() async => await _outsideTunnel() ?? false;
+
+  static Future<bool?> _outsideTunnel() async {
     try {
       return hasGlobalIpv6OutsideTunnel(
         await lister(),
@@ -106,7 +117,38 @@ abstract final class DeviceIpv6 {
       );
     } catch (e) {
       AppLog.I.warning('warp: device IPv6 check failed, IPv4 used: $e');
-      return false;
+      return null;
     }
+  }
+}
+
+/// IPv6 в сети телефона для экрана: обновляется при смене сети и при возврате
+/// в приложение. `null` — ещё не проверено или узнать не удалось.
+class Ipv6Watch extends ValueNotifier<bool?> {
+  Ipv6Watch() : super(null);
+
+  StreamSubscription<Object?>? _sub;
+  AppLifecycleListener? _resume;
+  Future<void>? _first;
+  bool _gone = false;
+
+  /// Начать следить; повторный вызов ждёт ту же первую проверку.
+  Future<void> start() => _first ??= () {
+        _sub = DeviceIpv6.changes().listen((_) => unawaited(_check()));
+        _resume = AppLifecycleListener(onResume: () => unawaited(_check()));
+        return _check();
+      }();
+
+  Future<void> _check() async {
+    final v = await DeviceIpv6.onCurrentNetwork();
+    if (!_gone) value = v;
+  }
+
+  @override
+  void dispose() {
+    _gone = true;
+    unawaited(_sub?.cancel());
+    _resume?.dispose();
+    super.dispose();
   }
 }

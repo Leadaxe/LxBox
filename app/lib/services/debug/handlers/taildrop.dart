@@ -10,6 +10,8 @@ import '../../../models/server_list.dart' show NodeRecordFlag;
 import '../../../screens/node_settings/exit_node_store.dart';
 import '../../../vpn/cc_channel.dart';
 import '../../builder/taildrop_emit.dart' show taildropAllowedByBody;
+import '../../builder/tailscale_direct_detour.dart'
+    show tailscaleDirectViaDetour;
 import '../../tag_resolver.dart';
 import '../../taildrop_tags_sync.dart';
 import '../context.dart';
@@ -98,6 +100,13 @@ class TaildropDebugActions {
     if (s == null) return '';
     final running = s.tunnelUp ? s.runningConfigRaw : null;
     return running ?? s.configRaw;
+  }
+
+  /// Идут ли прямые соединения узла через его detour в работающем конфиге.
+  bool directViaDetour(DebugContext ctx, String tag) {
+    final s = ctx.home?.state;
+    final body = s != null && s.tunnelUp ? s.runningModel?.rawOf(tag) : null;
+    return body != null && tailscaleDirectViaDetour(body);
   }
 
   /// Хранимое тело узла [tag] (свой сервер, член папки, узел подписки);
@@ -401,7 +410,10 @@ Future<DebugResponse> tailscaleHandler(
         'health': st.health,
         'self': self == null ? null : _device(self),
         'exit_node': st.exitNode?.hostName,
-        'devices': [for (final p in st.peers) _device(p)],
+        'devices': [
+          for (final p in st.peers)
+            _device(p, viaDetour: a.directViaDetour(ctx, tag)),
+        ],
       });
     case ('POST', '/tailscale/ping'):
       final tag = _requireNode(ctx, a, req.q('tag'));
@@ -410,6 +422,7 @@ Future<DebugResponse> tailscaleHandler(
           _findPeer(await _requireStatus(a, tag), req.requiredQuery('peer'));
       if (peer.firstIp.isEmpty) throw const Conflict('device has no address');
       final seconds = (req.qInt('seconds') ?? 5).clamp(1, 20);
+      final viaDetour = a.directViaDetour(ctx, tag);
       final got = await a.ping(tag, peer.firstIp, Duration(seconds: seconds));
       return JsonResponse({
         'tag': tag,
@@ -423,6 +436,7 @@ Future<DebugResponse> tailscaleHandler(
               if (x.error.isNotEmpty) 'error': x.error else ...{
                 'latency_ms': x.latencyMs,
                 'direct': x.isDirect,
+                if (x.isDirect && viaDetour) 'via_detour': true,
                 if (x.endpoint.isNotEmpty) 'endpoint': x.endpoint,
                 if (x.derpRegionCode.isNotEmpty) 'relay': x.derpRegionCode,
               },
@@ -433,7 +447,7 @@ Future<DebugResponse> tailscaleHandler(
   throw NotFound('tailscale: ${req.method} ${req.path}');
 }
 
-Map<String, Object?> _device(CcTailscalePeer p) => {
+Map<String, Object?> _device(CcTailscalePeer p, {bool viaDetour = false}) => {
       'id': p.stableId,
       'name': p.hostName,
       'dns_name': p.dnsNameClean,
@@ -444,6 +458,7 @@ Map<String, Object?> _device(CcTailscalePeer p) => {
       'expired': p.expired,
       // Путь: прямой, через устройство или через ретранслятор DERP.
       'path': p.path,
+      if (p.path == CcTailscalePath.direct && viaDetour) 'via_detour': true,
       if (p.endpoint.isNotEmpty) 'endpoint': p.endpoint,
       if (p.peerRelay.isNotEmpty) 'peer_relay': p.peerRelay,
       if (p.derpRegionCode.isNotEmpty) 'derp_region': p.derpRegionCode,

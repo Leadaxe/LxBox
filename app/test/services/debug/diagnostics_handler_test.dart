@@ -206,6 +206,11 @@ void main() {
       'http3_error': null,
       'http3_error_s_ago': null,
       'handshake_detour': null,
+      'handshake_detour_udp': null,
+      'handshake_detour_tunnel': null,
+      'handshake_detour_moved': false,
+      'handshake_detour_failure': null,
+      'handshake_detour_stage': null,
     });
     expect(calls.map((c) => c.method), isNot(contains('ccGetWireGuardStatus')));
   });

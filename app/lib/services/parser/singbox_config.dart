@@ -15,6 +15,7 @@ import 'dart:convert';
 
 import '../../models/auto_select.dart';
 import '../../models/body_address.dart';
+import '../../models/handshake_block.dart';
 import '../../models/node_link.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart';
@@ -206,7 +207,10 @@ List<Map<String, dynamic>> _allEntries(Map<String, dynamic> config) {
   final out = <Map<String, dynamic>>[];
   for (final key in const ['outbounds', 'endpoints']) {
     final raw = config[key];
-    if (raw is List) out.addAll(raw.whereType<Map<String, dynamic>>());
+    if (raw is List) {
+      // Дальше ключи Handshake detour только плоские, и в `rawSource` тоже.
+      out.addAll(raw.whereType<Map<String, dynamic>>()..forEach(unfoldHandshake));
+    }
   }
   return out;
 }

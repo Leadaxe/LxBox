@@ -13,7 +13,13 @@ import '../../node_link_address.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/template_vars.dart';
 import '../../builder/handshake_detour.dart'
-    show HandshakeWarmup, kHandshakeWarmupKey;
+    show
+        HandshakeMode,
+        HandshakeWarmup,
+        handshakeBlockOn,
+        kHandshakeBlockMinCore,
+        kHandshakeModeKey,
+        kHandshakeWarmupKey;
 import '../../contract/body_sanitizer.dart' show carriesPrivateKeyByRegistry;
 import '../../direction_facts.dart' show directSelectedNow, directionHasNoServers;
 import '../../masque_tunnel_status.dart' show kMasqueClientType;
@@ -49,7 +55,8 @@ import 'vpn_wait.dart' show kNodesTestPath;
 ///   tag} | null>}` — §762: личный detour узла по тегу (одиночный сервер —
 ///   `override_detour` записи, член папки — `detour` члена)
 ///   Вместо `detour` — `handshake_detour`: помощник узла WARP MASQUE, или
-///   `handshake_detour_warmup`: "auto" | true | false, или `vhttp`: "auto" |
+///   `handshake_detour_warmup`: "auto" | true | false, или
+///   `handshake_detour_mode`: "auto" | "h3" | "h2", или `vhttp`: "auto" |
 ///   "h3" | "h2", или `sni`: имя | null, или
 ///   `warp_profile`: true | false | null (WARP по WireGuard), или `server` и
 ///   `port` (вместе или по одному): адрес сервера WARP, или
@@ -140,6 +147,11 @@ Future<DebugResponse> _masqueStatus(String tag) async {
     'http3_error': text(s.http3Error),
     'http3_error_s_ago': ago(s.http3ErrorUnix),
     'handshake_detour': text(s.handshakeDetour),
+    'handshake_detour_udp': text(s.handshakeUdp),
+    'handshake_detour_tunnel': text(s.handshakeTunnel),
+    'handshake_detour_moved': s.handshakeMoved,
+    'handshake_detour_failure': text(s.handshakeFailure),
+    'handshake_detour_stage': text(s.handshakeStage),
   });
 }
 
@@ -225,7 +237,7 @@ Future<DebugResponse> _setDetour(
       req, const {
     'detour', 'handshake_detour', kHandshakeWarmupKey, 'sni', //
     kWarpProfileRecordKey, 'server', 'port', kMasqueHttpKey,
-    kDirectViaDetourKey,
+    kDirectViaDetourKey, kHandshakeModeKey,
   });
   if (body.isNotEmpty &&
       body.keys.every((k) => k == 'server' || k == 'port')) {
@@ -233,10 +245,13 @@ Future<DebugResponse> _setDetour(
         ?.trim()
         .replaceAll(RegExp(r'^\[|\]$'), '');
     final port = fieldInt(body, 'port');
-    final masque =
-        WarpServerLists((await WarpEndpointPicker.load()).scan, masque: true);
+    final pool = (await WarpEndpointPicker.load()).scan;
+    final lists = [
+      for (final m in [true, false]) WarpServerLists(pool, masque: m),
+    ];
+    bool isBlock(String s) => lists.any((l) => l.isBlock(s));
     if (body.containsKey('server') &&
-        (host == null || !isValidWarpHost(host) && !masque.isBlock(host))) {
+        (host == null || !isValidWarpHost(host) && !isBlock(host))) {
       throw const BadRequest('field "server" must be an IP address, a host '
           'name without a port or a block of GET /warp/servers');
     }
@@ -246,12 +261,14 @@ Future<DebugResponse> _setDetour(
     return _editWarp(tag, 'server', host, req, ctx,
         (sub, i, member, node) {
       var to = host ?? node.server;
-      if (masque.isBlock(to)) {
-        if (!isWarpMasque(node)) {
-          throw const BadRequest(
-              'a block of addresses works only for Cloudflare WARP over MASQUE');
+      if (isBlock(to)) {
+        final own = lists.firstWhere((l) => l.masque == isWarpMasque(node));
+        if (!own.isBlock(to)) {
+          throw BadRequest('block $to is for Cloudflare WARP over '
+              '${own.masque ? 'WireGuard' : 'MASQUE'}, this server is over '
+              '${own.masque ? 'MASQUE' : 'WireGuard'}');
         }
-        to = masque.randomIn(to, Random.secure()) ?? node.server;
+        to = own.randomIn(to, Random.secure()) ?? node.server;
       }
       return sub.setWarpServer(i, member, to, port ?? node.port);
     });
@@ -259,7 +276,8 @@ Future<DebugResponse> _setDetour(
   if (body.length != 1) {
     throw const BadRequest('exactly one of "detour", "handshake_detour" '
         '(tag, {folder_id?, tag} or null), "$kHandshakeWarmupKey" ("auto", true '
-        'or false), "$kMasqueHttpKey" ("auto", "h3" or "h2"), '
+        'or false), "$kHandshakeModeKey" ("auto", "h3" or "h2"), '
+        '"$kMasqueHttpKey" ("auto", "h3" or "h2"), '
         '"sni" (name or null), "$kWarpProfileRecordKey" (true, false '
         'or null), "$kDirectViaDetourKey" (true or false) required; "server" '
         'and "port" may go together');
@@ -298,6 +316,17 @@ Future<DebugResponse> _setDetour(
     }
     return _editWarp(tag, kHandshakeWarmupKey, to.api, req, ctx,
         (sub, i, member, _) => sub.setHandshakeWarmup(i, member, to));
+  }
+  if (body.containsKey(kHandshakeModeKey)) {
+    final v = body[kHandshakeModeKey];
+    final to = v == null ? null : HandshakeMode.of(v);
+    if (to == null) {
+      throw const BadRequest('field "$kHandshakeModeKey" must be "auto" (UDP '
+          'first, then a temporary HTTP/2 tunnel), "h3" (UDP only) or "h2" '
+          '(the HTTP/2 tunnel at once)');
+    }
+    return _editWarp(tag, kHandshakeModeKey, to.name, req, ctx,
+        (sub, i, member, _) => sub.setHandshakeMode(i, member, to));
   }
   if (body.containsKey(kMasqueHttpKey)) {
     final v = body[kMasqueHttpKey];
@@ -462,8 +491,8 @@ Future<DebugResponse> _copy(
   throw NotFound('node by tag: $tag');
 }
 
-/// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` (`auto`
-/// ключ снимает), `vhttp` или `sni` (`null` снимает). Тем же путём — поля
+/// Поле [field] в тексте узла WARP MASQUE: `handshake_detour_warmup` и
+/// `handshake_detour_mode` (`auto` ключ снимает), `vhttp` или `sni` (`null` снимает). Тем же путём — поля
 /// записи: `warp_profile` и `direct_via_detour` (Tailscale).
 Future<DebugResponse> _editWarp(
     String tag,
@@ -541,6 +570,11 @@ Future<DebugResponse> _editWarp(
           value == true &&
           !hasEffectiveDetour(list, node))
         'warning': 'saved, but has no effect: the server has no detour',
+      if (field == kHandshakeModeKey &&
+          value != HandshakeMode.auto.name &&
+          handshakeBlockOn(CoreVersionCache.known) == false)
+        'warning': 'saved, but has no effect: needs VPN core '
+            '$kHandshakeBlockMinCore or newer',
       if (field == kWarpProfileRecordKey && value == true)
         'warning': ?switch (warpProfileBlockOf(node,
             coreVersion: CoreVersionCache.known)) {

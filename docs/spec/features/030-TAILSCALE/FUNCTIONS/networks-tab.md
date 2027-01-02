@@ -34,7 +34,7 @@ home screen, the Diagnostics tab and the Debug API.
 | Replace key | visible in `NeedsLogin` when the node has a source record; one hidden field, Save inactive while it is blank |
 | Node enabled, Restart node | while the VPN is up and the core reports the node's state; Restart node only while the node is on |
 | Written value | the active peer's Tailscale address, IPv4 first; without addresses — the MagicDNS name, then the host name; None removes `exit_node` |
-| Ping | up to five replies or until the sheet closes; latency, direct or relay, endpoint address or relay region |
+| Ping | up to five replies or until the sheet closes; latency, direct (`direct via detour` when direct connections go through the detour of the node) or relay, endpoint address or relay region |
 | Debug API | `GET /state` → `tailscale: {tag: {backend_state, devices}}` |
 
 ## Inputs / Outputs

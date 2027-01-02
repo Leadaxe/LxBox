@@ -1815,14 +1815,35 @@ mixin _FolderOpsMixin on ChangeNotifier {
   /// с ним хранит тело. [memberIndex] — член папки. Возвращает null при успехе.
   Future<UiMsg?> setHandshakeWarmup(
           int index, int? memberIndex, HandshakeWarmup to) =>
-      _editNodeText(index, memberIndex, (raw, node) {
-        if (handshakeWarmupOf(node) == to) return null;
-        return withBodyFields(
-            sourceKindOf(raw) == SourceKind.singboxOutbound
-                ? raw
-                : jsonEncode(node.emit(TemplateVars.empty).map),
-            {kHandshakeWarmupKey: to.body});
-      });
+      _editNodeText(
+          index,
+          memberIndex,
+          (raw, node) => handshakeWarmupOf(node) == to
+              ? null
+              : _withHandshakeKey(raw, node, kHandshakeWarmupKey, to.body));
+
+  /// Режим Handshake detour узла WARP; хранится там же, где прогрев. Возвращает
+  /// null при успехе.
+  Future<UiMsg?> setHandshakeMode(
+          int index, int? memberIndex, HandshakeMode to) =>
+      _editNodeText(
+          index,
+          memberIndex,
+          (raw, node) => handshakeModeOf(node) == to
+              ? null
+              : _withHandshakeKey(raw, node, kHandshakeModeKey, to.body));
+
+  /// Текст узла с плоским ключом [key]; блок `handshake` автора раскладывается:
+  /// рядом с ним плоский ключ не действует.
+  String _withHandshakeKey(
+      String raw, NodeSpec node, String key, Object? value) {
+    var text = sourceKindOf(raw) == SourceKind.singboxOutbound
+        ? raw
+        : jsonEncode(node.emit(TemplateVars.empty).map);
+    final body = jsonDecode(jsonSourceText(text)) as Map<String, dynamic>;
+    if (unfoldHandshake(body)) text = jsonEncode(body);
+    return withBodyFields(text, {key: value});
+  }
 
   /// Имя SNI узла WARP по MASQUE; пустое снимает ключ. Возвращает null при
   /// успехе.

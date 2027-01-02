@@ -601,15 +601,22 @@ final class BodySchema {
 /// требование к ядру (`build_tag`/`min_core` того же уровня) не выполнено.
 final class CoreUnsupported {
   const CoreUnsupported(
-      {required this.action, required this.code, this.unknownVersion = false});
+      {required this.action,
+      required this.code,
+      this.unknownVersion = false,
+      this.withField});
 
-  /// Единственное значение схемы — `drop_node`.
+  /// `drop_node` — снять узел, `drop` (контракт 1.1.308, только у поля) — снять
+  /// поле и сказать об этом ([reportedDrops]).
   final String action;
   final String code;
 
   /// Неизвестная версия ядра требованию `min_core` тоже не отвечает (контракт
   /// 1.1.278, у тела протокола).
   final bool unknownVersion;
+
+  /// Только у `drop`: о снятом поле говорится, когда рядом задано это.
+  final String? withField;
 
   bool get dropsNode => action == 'drop_node';
 
@@ -621,7 +628,8 @@ final class CoreUnsupported {
     return CoreUnsupported(
         action: action,
         code: code,
-        unknownVersion: raw['unknown_version'] == true);
+        unknownVersion: raw['unknown_version'] == true,
+        withField: raw['with'] as String?);
   }
 }
 

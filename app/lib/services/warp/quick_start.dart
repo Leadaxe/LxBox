@@ -17,6 +17,8 @@ import 'package:flutter/foundation.dart';
 import '../../models/node_spec.dart';
 import '../../models/server_list.dart';
 import '../app_log.dart';
+import '../builder/core_chain_capability.dart' show CoreVersionCache;
+import '../builder/handshake_detour.dart' show HandshakeMode, handshakeOverUdp;
 import '../parser/ini_parser.dart';
 import '../probe/probe_runner.dart';
 import '../probe/probe_trace.dart';
@@ -989,7 +991,8 @@ class WarpQuickStart extends ChangeNotifier {
         masque: _masque,
         have: have,
         trace: _host.trace,
-        masqueHost: handshakeHost(pool, masque?.host),
+        masqueHost: handshakeHost(pool, masque?.host,
+            udp: handshakeOverUdp(CoreVersionCache.known, HandshakeMode.auto)),
         masqueSni: masque?.domain ??
             pool.masqueQuickSnis.firstOrNull ??
             QuickDefaults.masqueSni,

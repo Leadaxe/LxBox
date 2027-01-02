@@ -13,6 +13,7 @@ import '../widgets/urltest_mode_picker.dart';
 import '../models/body_address.dart';
 import '../models/config_node.dart';
 import '../models/dependency_graph.dart';
+import '../models/handshake_block.dart' show handshakeDetourOf;
 import '../services/probe/chain_layer_probe.dart';
 import '../services/chains/chain_takeover.dart'
     show ChainDetourOverride, chainDetourOverrides, chainTagsOf;
@@ -778,6 +779,7 @@ class _OutboundViewScreenState extends State<OutboundViewScreen> {
           builder: (context, _) => MasqueTunnelSection(
             tag: widget.tag,
             tunnelUp: widget.homeController.state.tunnelUp,
+            jump: handshakeDetourOf(node.raw) ?? '',
           ),
         ),
       if (_isGroupNode)

@@ -1,6 +1,9 @@
 import '../../../models/node_link.dart';
 import '../../../models/node_spec.dart';
 import '../../../models/server_list.dart';
+import '../../builder/core_chain_capability.dart' show CoreVersionCache;
+import '../../builder/handshake_detour.dart'
+    show HandshakeMode, handshakeModeOf, handshakeOverUdp;
 import '../../tag_resolver.dart';
 import '../../warp/device_ipv6.dart';
 import '../../warp/masque_http.dart';
@@ -43,7 +46,9 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
     return JsonResponse({
       'network_ipv6': ipv6,
       'wireguard': lists(WarpServerLists(pool, masque: false)),
-      'masque': lists(WarpServerLists(pool, masque: true)),
+      'masque': lists(WarpServerLists(pool,
+          masque: true,
+          udp: handshakeOverUdp(CoreVersionCache.known, HandshakeMode.auto))),
     });
   }
 
@@ -56,7 +61,9 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       throw BadRequest('node "$tag" is not a Cloudflare WARP server');
     }
     final l = WarpServerLists(pool,
-        masque: isWarpMasque(node), http: masqueHttpOf(node));
+        masque: isWarpMasque(node),
+        http: masqueHttpOf(node),
+        udp: handshakeOverUdp(CoreVersionCache.known, handshakeModeOf(node)));
     final policy = list.detourPolicy;
     final detour = list is FolderServers && own.isEmpty && policy.useDetourServers
         ? policy.overrideDetour
@@ -78,6 +85,12 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       if (l.masque) kMasqueHttpKey: masqueHttpOf(node).name,
       'http_hint': ?await warpServerFix(node),
       'nat64': l.nat64.of(node.server)?.name,
+      if (WarpServerLists.needsIpv6(node.server) &&
+          ipv6 == false &&
+          detour.isEmpty)
+        'ipv6_warning':
+            'No IPv6 on your network. Add an IPv4 WARP server in Detour '
+                'to connect to this IPv6 server.',
       if (hint != null)
         'detour_hint': {
           'kind': hint.kind.name,

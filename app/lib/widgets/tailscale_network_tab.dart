@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../models/tunnel_status.dart';
 import '../screens/home/node_actions.dart' show endpointToggleErrorText;
+import '../services/builder/tailscale_direct_detour.dart' 
+    show tailscaleDirectViaDetour;
 import '../services/debug/debug_registry.dart';
 import '../services/builder/taildrop_emit.dart' show taildropAllowedByBody;
 import '../services/format_utils.dart' show formatBytes;
@@ -106,6 +108,11 @@ class TailscaleNetworkActions {
     if (hs == null || !hs.tunnelUp) return null;
     return hs.runningModel?.rawOf(tag);
   }
+
+  /// Идут ли прямые соединения узла [tag] через его detour в работающем
+  /// конфиге.
+  bool directViaDetour(String tag) =>
+      tailscaleDirectViaDetour(runningBody(tag) ?? const {});
 
   /// §706 — выключатель узла тем же путём, что Turn off / Turn on списка
   /// узлов: `null` — успех, иначе код отказа ([HomeController.setEndpointEnabled]).
@@ -951,8 +958,9 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
 
   /// §613 — строка пути устройства: путь и возраст хендшейка (`0` — без
   /// возраста). `NONE` — пусто, строка не рисуется.
-  static String _pathLine(CcTailscalePeer p) {
-    final path = tailscalePathLabel(p);
+  String _pathLine(CcTailscalePeer p) {
+    final path = tailscalePathLabel(p,
+        viaDetour: widget.actions.directViaDetour(widget.liveTag));
     if (path.isEmpty) return '';
     if (p.lastHandshake <= 0) return path;
     final age = DateTime.now().millisecondsSinceEpoch ~/ 1000 - p.lastHandshake;
@@ -1229,7 +1237,8 @@ class _TailscaleNetworkTabState extends State<TailscaleNetworkTab>
     final expanded = tail.more > 0 && _expanded.contains(p.stableId);
     final details = tailscaleDeviceDetails(p);
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final connection = tailscaleConnectionText(p, now);
+    final connection = tailscaleConnectionText(p, now,
+        viaDetour: widget.actions.directViaDetour(widget.liveTag));
     final rowKey = p.stableId.isEmpty ? p.hostName : p.stableId;
     return ListTile(
       key: ValueKey('tailscale-device-$rowKey'),
@@ -1635,9 +1644,14 @@ class _TailscalePingSheetState extends State<TailscalePingSheet> {
     );
   }
 
-  static String _line(CcTailscalePingResult r) {
+  String _line(CcTailscalePingResult r) {
     if (r.error.isNotEmpty) return getLocalText.s("No reply: %s", r.error);
     final ms = r.latencyMs.toStringAsFixed(r.latencyMs < 10 ? 1 : 0);
+    if (r.isDirect && widget.actions.directViaDetour(widget.tag)) {
+      return r.endpoint.isEmpty
+          ? getLocalText.s("%s ms, direct via detour", ms)
+          : getLocalText.s("%s ms, direct via detour, %s", ms, r.endpoint);
+    }
     if (r.isDirect) {
       return r.endpoint.isEmpty
           ? getLocalText.s("%s ms, direct", ms)
@@ -1775,7 +1789,8 @@ class _DevicePageState extends State<_DevicePage> {
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final connection = tailscaleConnectionText(p, now);
+    final connection = tailscaleConnectionText(p, now,
+        viaDetour: widget.actions.directViaDetour(widget.tag));
     final summary = [
       p.online ? getLocalText.s("online") : getLocalText.s("offline"),
       if (tailscaleDeviceDetails(p) case final d when d.isNotEmpty) d,

@@ -10,12 +10,13 @@ library;
 
 import 'dart:convert';
 
+import '../../models/handshake_block.dart';
 import '../contract/registry.dart';
 import 'body_decoder.dart';
 import 'json_comments.dart';
 
 const _kDetour = 'detour';
-const _kHandshake = 'handshake_detour';
+const _kHandshake = kHandshakeDetourKey;
 
 /// Ссылка, которой в тексте не на кого указывать.
 typedef RemovedLink = ({String tag, String field, String target});
@@ -67,7 +68,8 @@ PastedLinks resolvePastedLinks(String text) {
   final removed = <RemovedLink>[];
   if (value is Map<String, dynamic> && value['type'] is String) {
     // Одно голое тело: других серверов в тексте нет.
-    var out = text.trim();
+    final block = unfoldHandshake(value);
+    var out = block ? _indent(value) : text.trim();
     for (final key in const [_kDetour, _kHandshake]) {
       final target = value[key];
       if (target is! String || target.isEmpty) continue;
@@ -135,6 +137,7 @@ PastedLinks resolvePastedLinks(String text) {
 final class _Scope {
   _Scope(this.entries) {
     for (final e in entries) {
+      unfoldHandshake(e);
       final tag = e['tag'];
       if (tag is! String || tag.isEmpty) continue;
       if (e['type'] == 'direct') _exits.add(tag);

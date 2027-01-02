@@ -2591,6 +2591,63 @@
   "Detour only": {
     "value": "Только detour"
   },
+  "UDP only": {
+    "value": "Только UDP"
+  },
+  "Over HTTP/2": {
+    "value": "Через HTTP/2"
+  },
+  "First over UDP; if that does not work, through a temporary HTTP/2 tunnel.": {
+    "value": "Сначала по UDP, не вышло — через временный туннель HTTP/2."
+  },
+  "Without UDP through the jump server the node does not open.": {
+    "value": "Если UDP через jump-сервер не пройдёт, узел не откроется."
+  },
+  "Through a temporary HTTP/2 tunnel at once. A jump server with TCP only is enough.": {
+    "value": "Сразу через временный туннель HTTP/2. Хватит jump-сервера только с TCP."
+  },
+  "Needs VPN core %s or newer.": {
+    "value": "Нужно ядро VPN %s или новее."
+  },
+  "Opening over UDP through %s…": {
+    "value": "Открываем по UDP через %s…"
+  },
+  "Opening through a temporary HTTP/2 tunnel…": {
+    "value": "Открываем через временный туннель HTTP/2…"
+  },
+  "Moving to the direct line…": {
+    "value": "Переходим на прямую линию…"
+  },
+  "Opened through %s over UDP": {
+    "value": "Открыт через %s по UDP"
+  },
+  "Opened through %s over HTTP/2": {
+    "value": "Открыт через %s по HTTP/2"
+  },
+  "UDP through %s did not work.": {
+    "value": "По UDP через %s не получилось."
+  },
+  "Could not connect through %s. Check that this server works.": {
+    "value": "Не удалось подключиться через %s. Проверьте, работает ли этот сервер."
+  },
+  "%s carries no UDP, and the mode is UDP only. Set the mode to Auto or choose another jump server.": {
+    "value": "%s не пропускает UDP, а режим — «Только UDP». Поставьте «Авто» или выберите другой jump-сервер."
+  },
+  "This WARP address opens only through a jump server with UDP. Choose another WARP address or another jump server.": {
+    "value": "Этот адрес WARP открывается только через jump-сервер с UDP. Выберите другой адрес WARP или другой jump-сервер."
+  },
+  "This WARP address does not accept HTTP/3. Choose another WARP address.": {
+    "value": "Этот адрес WARP не принимает HTTP/3. Выберите другой адрес WARP."
+  },
+  "WARP was reached through %s but did not open the tunnel.": {
+    "value": "Через %s дошли до WARP, но туннель он не открыл."
+  },
+  "Opened through %s, but your network does not pass UDP to WARP directly.": {
+    "value": "Через %s открылся, но ваша сеть не пропускает UDP до WARP напрямую."
+  },
+  "handshake detour over UDP only": {
+    "value": "detour рукопожатия только по UDP"
+  },
   "Warm up the direct path": {
     "value": "Прогрев прямой линии"
   },
@@ -2687,8 +2744,35 @@
   "most reliable": {
     "value": "самый надёжный"
   },
-  "Port %s is the most reliable, %s is reliable.": {
-    "value": "Порт %s самый надёжный, %s — надёжный."
+  "for Zero Trust": {
+    "value": "для Zero Trust"
+  },
+  "Zero Trust only": {
+    "value": "только для Zero Trust"
+  },
+  "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.": {
+    "value": "В вашей сети нет IPv6. Добавьте IPv4 сервер WARP в Detour для подключения к этому серверу IPv6."
+  },
+  "direct via detour": {
+    "value": "напрямую через detour"
+  },
+  "direct via detour %s": {
+    "value": "напрямую через detour %s"
+  },
+  "All traffic of this server goes through the gateway, which a third party runs.": {
+    "value": "Весь трафик этого сервера идёт через шлюз, его держит третья сторона."
+  },
+  "First %s, it is often easier to reach. Then %s, it works in most countries.": {
+    "value": "Сначала %s, он часто доступнее. Затем %s, он работает в большинстве стран."
+  },
+  "%s ms, direct via detour": {
+    "value": "%s мс, напрямую через detour"
+  },
+  "%s ms, direct via detour, %s": {
+    "value": "%s мс, напрямую через detour, %s"
+  },
+  "HTTP/3 not on every network": {
+    "value": "по HTTP/3 не в каждой сети"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "Если по HTTP/2 не подключается, попробуйте другой порт."
@@ -4600,20 +4684,11 @@
   "Through a NAT64 gateway": {
     "value": "Через шлюз NAT64"
   },
-  "slower": {
-    "value": "медленнее"
-  },
   "recommended": {
     "value": "рекомендуется"
   },
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 и HTTP/2"
-  },
-  "Enter your own address…": {
-    "value": "Ввести свой адрес…"
-  },
-  "Enter your own port…": {
-    "value": "Ввести свой порт…"
   },
   "Not a valid address.": {
     "value": "Адрес записан неверно."
@@ -4624,14 +4699,8 @@
   "Fallback": {
     "value": "Запасные"
   },
-  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
-    "value": "В вашей сети нет IPv6? Выберите сервер WARP в Detour. Весь трафик этого сервера идёт через шлюз."
-  },
   "The gateway is reached over IPv6.": {
     "value": "Шлюз доступен по IPv6."
-  },
-  "Your network has no IPv6. Set a WARP server here.": {
-    "value": "В вашей сети нет IPv6. Выберите здесь сервер WARP."
   },
   "IPv6 comes from %s.": {
     "value": "IPv6 даёт %s."

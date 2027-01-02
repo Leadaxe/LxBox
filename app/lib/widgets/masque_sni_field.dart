@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/l10n/locale_controller.dart';
 import '../services/warp/masque_sni.dart' show kMasqueCoreSni;
 import '../services/wireguard/masquerade_source.dart'
     show masqueradeDomainError;
+import 'combo_field.dart';
 
 /// §424 — пункт combobox-пресетов визарда WARP. `label` ВСЕГДА равен чистому
 /// значению: [DropdownMenu] при выборе пункта пишет в контроллер именно
@@ -21,8 +24,8 @@ DropdownMenuEntry<String> warpPresetEntry(
   );
 }
 
-/// Имя SNI WARP по MASQUE: список имён страны, свой ввод и кубик. Общее у
-/// мастера Get WARP и экрана узла.
+/// Имя SNI WARP по MASQUE в мастере Get WARP: список имён страны, свой ввод
+/// и кубик.
 class MasqueSniField extends StatelessWidget {
   const MasqueSniField({
     super.key,
@@ -55,6 +58,8 @@ class MasqueSniField extends StatelessWidget {
                 enabled: enabled,
                 width: c.maxWidth,
                 requestFocusOnTap: true,
+                // Своё имя не подменяется похожим из списка.
+                enableSearch: false,
                 menuHeight: 280,
                 hintText: hint,
                 errorText: errorText,
@@ -81,87 +86,58 @@ class MasqueSniField extends StatelessWidget {
       );
 }
 
-/// Диалог имени SNI узла. `null` — отмена, пусто — имя убрать.
-Future<String?> showMasqueSniDialog(
-  BuildContext context, {
-  required String current,
-  required List<String> pool,
-  required String recommended,
-  String Function()? random,
-}) =>
-    showDialog<String>(
-      context: context,
-      builder: (_) => _SniDialog(current, pool, recommended, random),
-    );
+/// SNI на экране узла: список имён, свой ввод и кубик, запись сразу. Пусто —
+/// имя убрать.
+class MasqueSniCombo extends StatelessWidget {
+  const MasqueSniCombo({
+    super.key,
+    required this.value,
+    required this.pool,
+    required this.recommended,
+    required this.onChanged,
+    this.random,
+  });
 
-class _SniDialog extends StatefulWidget {
-  const _SniDialog(this.current, this.pool, this.recommended, this.random);
-
-  final String current;
+  final String value;
   final List<String> pool;
   final String recommended;
+  final Future<void> Function(String) onChanged;
   final String Function()? random;
 
   @override
-  State<_SniDialog> createState() => _SniDialogState();
-}
-
-class _SniDialogState extends State<_SniDialog> {
-  late final _name = TextEditingController(text: widget.current);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('SNI'), // l10n-exempt: protocol term
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListenableBuilder(
-            listenable: _name,
-            builder: (context, _) => Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                MasqueSniField(
-                  controller: _name,
-                  pool: widget.pool,
-                  recommended: widget.recommended,
-                  random: widget.random,
-                  hint: kMasqueCoreSni,
-                  errorText: _bad
-                      ? getLocalText.s("Not a valid domain name.")
-                      : null,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  getLocalText.s("Empty: the core uses %s.", kMasqueCoreSni),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ComboField(
+              label: 'SNI', // l10n-exempt: protocol term
+              value: value,
+              hint: kMasqueCoreSni,
+              helper: getLocalText.s("Empty: the core uses %s.", kMasqueCoreSni),
+              items: () => [
+                for (final s in pool)
+                  ComboItem(s,
+                      note: s == recommended
+                          ? getLocalText.s("recommended")
+                          : null,
+                      selected: s == value),
               ],
+              // Проверка та же, что у домена маскировки; пустое поле годится.
+              error: (s) => masqueradeDomainError('dns', s) == null
+                  ? null
+                  : getLocalText.s("Not a valid domain name."),
+              onChanged: onChanged,
             ),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(getLocalText.s("Cancel")),
-          ),
-          ListenableBuilder(
-            listenable: _name,
-            builder: (context, _) => FilledButton(
-              key: const ValueKey('masque-sni-ok'),
-              onPressed:
-                  _bad ? null : () => Navigator.pop(context, _name.text.trim()),
-              child: Text(getLocalText.s("OK")),
+          if (random case final random? when pool.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.casino_outlined),
+              tooltip: getLocalText.s("Pick another random domain"),
+              onPressed: () {
+                final s = random();
+                if (s.isNotEmpty) unawaited(onChanged(s));
+              },
             ),
-          ),
         ],
       );
-
-  /// Проверка та же, что у домена маскировки; пустое поле годится.
-  bool get _bad => masqueradeDomainError('dns', _name.text) != null;
 }

@@ -147,73 +147,57 @@ void main() {
     ]);
   });
 
-  testWidgets('domain field: the arrow opens the whole pool without typing, '
-      'an entry and the dice set the field', (tester) async {
+  testWidgets('domain field: the arrow opens the whole pool, an entry, the '
+      'dice and typed text are written at once; a wrong one is not', (
+    tester,
+  ) async {
     await pump(
       tester,
       value: const Masquerade(ip: 'quic', id: 'zzz.example'),
       pool: const ['a.example', 'b.example', 'c.example'],
       randomDomain: () => 'b.example',
     );
-    await tapAndSettle(tester, domainRow);
     expect(find.byType(MenuItemButton), findsNothing);
-
     // Текст не совпадает ни с одним пунктом — меню всё равно целое.
     await tapAndSettle(
       tester,
-      find.byKey(const ValueKey('masquerade-domain-arrow')),
+      find.descendant(
+        of: domainRow,
+        matching: find.byIcon(Icons.arrow_drop_down),
+      ),
     );
     expect(find.byType(MenuItemButton), findsNWidgets(3));
     await tapAndSettle(
       tester,
       find.widgetWithText(MenuItemButton, 'c.example'),
     );
-    expect(
-      tester.widget<TextField>(domainInput()).controller!.text,
-      'c.example',
-    );
-
+    expect(written, [const Masquerade(ip: 'quic', id: 'c.example')]);
     await tapAndSettle(
       tester,
       find.byKey(const ValueKey('masquerade-domain-dice')),
     );
-    expect(
-      tester.widget<TextField>(domainInput()).controller!.text,
-      'b.example',
+    expect(written.last, const Masquerade(ip: 'quic', id: 'b.example'));
+
+    written.clear();
+    final input = find.descendant(
+      of: domainRow,
+      matching: find.byType(TextField),
     );
-
-    await tapAndSettle(
-      tester,
-      find.byKey(const ValueKey('masquerade-domain-ok')),
-    );
-    expect(written, [const Masquerade(ip: 'quic', id: 'b.example')]);
-  });
-
-  testWidgets('domain dialog does not let OK through on an error', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      value: const Masquerade(ip: 'quic', id: 'a.example'),
-    );
-    await tapAndSettle(tester, domainRow);
-    final input = domainInput();
-    final ok = find.byKey(const ValueKey('masquerade-domain-ok'));
-
-    await tester.enterText(input, 'bad domain');
-    await tester.pump();
-    expect(tester.widget<FilledButton>(ok).onPressed, isNull);
-    expect(find.text('Not a valid domain name.'), findsOneWidget);
-
-    await tester.enterText(input, '');
-    await tester.pump();
-    expect(tester.widget<FilledButton>(ok).onPressed, isNull);
-    expect(find.text('Domain is required for QUIC.'), findsOneWidget);
-
-    await tester.enterText(input, 'b.example');
-    await tester.pump();
-    await tapAndSettle(tester, ok);
-    expect(written, [const Masquerade(ip: 'quic', id: 'b.example')]);
+    for (final (text, error) in [
+      ('bad domain', 'Not a valid domain name.'),
+      ('', 'Domain is required for QUIC.'),
+    ]) {
+      await tester.enterText(input, text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.text(error), findsOneWidget);
+      expect(written, isEmpty);
+    }
+    await tester.enterText(input, 'own.example');
+    expect(written, isEmpty);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(written, [const Masquerade(ip: 'quic', id: 'own.example')]);
   });
 
   testWidgets('unsaved Source edit: tap opens nothing, owner is told', (

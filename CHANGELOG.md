@@ -25,25 +25,92 @@
   (RU: версия HTTP у сервера WARP MASQUE выбирается в его настройках: Auto, HTTP/3 или HTTP/2, под Server и Port.
   Раньше её выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна
   рядом. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
+- **Handshake detour opens WARP over UDP, and its mode can be chosen.** WARP is now opened through the UDP of the jump
+  server first, and through a temporary HTTP/2 tunnel only if that does not work. The new line Mode under the
+  handshake detour: Auto, UDP only or Over HTTP/2. The WARP addresses with HTTP/3 only (`162.159.198.1`,
+  `162.159.199.1`) now work with a handshake detour too, if the jump server carries UDP. The Tunnel section shows the
+  step of the opening, the way WARP was opened, and when it fails, why and what to do. Needs core 1.15.0-lx.1-rc.19.
+  Debug API: `PATCH /nodes/{tag}` `{"handshake_detour_mode": "auto"|"h3"|"h2"}`, new fields in `GET /nodes/status`.
+  Contract 1.1.308. (RU: Handshake detour открывает WARP по UDP, а режим можно выбрать. Теперь WARP сначала
+  открывается по UDP jump-сервера, и только если не вышло — через временный туннель HTTP/2. Новая строка «Режим» под
+  Handshake detour: «Авто», «Только UDP» или «Через HTTP/2». Адреса WARP только с HTTP/3 (`162.159.198.1`,
+  `162.159.199.1`) теперь тоже работают с Handshake detour, если jump-сервер пропускает UDP. Секция Tunnel показывает
+  шаг открытия, как открыт WARP, а если не открылся — почему и что делать. Нужно ядро 1.15.0-lx.1-rc.19. Debug API:
+  `PATCH /nodes/{tag}` `{"handshake_detour_mode": "auto"|"h3"|"h2"}`, новые поля в `GET /nodes/status`. Контракт
+  1.1.308.)
 
 ### Changed
 
+- **Core: sing-box-lx `v1.15.0-lx.1-rc.19`,** upstream `v1.15.0-beta.8`. A rule for the protocol `bittorrent` now
+  catches DHT too. An error of a WARP MASQUE server names its address and the step that got no answer. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.19`, апстрим `v1.15.0-beta.8`. Правило для протокола `bittorrent` теперь ловит и DHT.
+  Ошибка сервера WARP MASQUE называет его адрес и шаг, на котором не было ответа.)
 - **WARP MASQUE: every address in the Server list says which HTTP versions it works over.** `162.159.198.2` and
   `162.159.199.2` take both, `162.159.198.1` and `162.159.199.1` only HTTP/3. New in the list are the blocks
-  `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. Only the
-  first two work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
+  `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. The
+  blocks do not work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
   address of a server does not take the chosen version, the app says so and offers another one. The port 443 is
-  marked as the most reliable, 8443 as reliable. The same is in Get WARP → Manual and in the Debug API: `GET /warp/servers`,
+  marked as the most reliable, 8443 as reliable; the other ports say that HTTP/3 does not open on them on every
+  network, and with Auto or HTTP/3 the dice no longer picks them. New IPv6 addresses: `2606:4700:103::2` for both
+  versions, `2606:4700:103::1` only for HTTP/3. The same is in Get WARP → Manual and in the Debug API: `GET /warp/servers`,
   and `PATCH /nodes/{tag}` takes a block as `server`. (RU: у каждого адреса WARP MASQUE в списке Server видно, по
   каким версиям HTTP он работает. `162.159.198.2` и `162.159.199.2` принимают обе, `162.159.198.1` и
   `162.159.199.1` — только HTTP/3. Добавлены блоки `162.159.198.0/24` и `162.159.199.0/24`: только HTTP/2,
-  приложение берёт случайный адрес блока. С Detour рукопожатия работают только первые два адреса. Когда выбран
+  приложение берёт случайный адрес блока. С Detour рукопожатия блоки не работают. Когда выбран
   HTTP/3 или HTTP/2, в списке остаётся только подходящее. Если адрес сервера не принимает выбранную версию,
-  приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный. То же самое в Get
+  приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный; у
+  остальных написано, что по HTTP/3 они открываются не в каждой сети, и при Auto и HTTP/3 кубик их больше не берёт.
+  Добавлены адреса IPv6: `2606:4700:103::2` для обеих версий, `2606:4700:103::1` только для HTTP/3. То же самое в Get
   WARP → Manual и в Debug API: `GET /warp/servers`, а `PATCH /nodes/{tag}` принимает блок в поле `server`.)
+
+- **WARP over WireGuard: blocks of addresses in the Server list.** Pick a block and the app takes a random address of
+  it: `162.159.192.0/24`, `162.159.195.0/24`, `188.114.96.0/22`, eight blocks that start with `8.` and two IPv6 ones.
+  The last row is for the Cloudflare Zero Trust client: `162.159.193.0/24`, at MASQUE `162.159.197.2`; the dice does
+  not pick it. Get WARP → Manual has the same lists, and the Debug API takes these blocks too. (RU: WARP по WireGuard: в списке Server
+  появились блоки адресов. Выберите блок, и приложение возьмёт случайный адрес из него: `162.159.192.0/24`,
+  `162.159.195.0/24`, `188.114.96.0/22`, восемь блоков на `8.` и два IPv6. Последняя строка — для клиента
+  Cloudflare Zero Trust: `162.159.193.0/24`, у MASQUE `162.159.197.2`; кубик её не берёт. Те же списки в Get WARP
+  → Manual, блоки принимает и Debug API.)
+- **Settings of a WARP server: type right into the field.** Server, Port, SNI and the masquerade domain are now fields
+  with a list: the arrow opens the list, your own value is typed into the field and is saved when you finish. (RU:
+  Настройки сервера WARP: печатать можно прямо в поле. Server, Port, SNI и домен маскировки теперь поля со списком:
+  стрелка открывает список, своё значение пишете в поле, оно сохраняется, когда вы закончили.)
+- **WARP: the app warns when your network has no IPv6 and the chosen address needs it.** (RU: WARP: приложение
+  предупреждает, если в вашей сети нет IPv6, а выбранному адресу он нужен.)
+- **Get WARP → Manual says which Cloudflare servers register the device, and in which order.** (RU: Get WARP → Manual
+  показывает, какие серверы Cloudflare регистрируют устройство и в каком порядке.)
+- **Tailscale: the list of devices and Ping say “direct via detour”** when direct connections go through the detour server. (RU:
+  Tailscale: список устройств и Ping пишут «напрямую через detour», когда прямые соединения идут через detour-сервер.)
+- **NAT64 gateway Chicago is no longer called slower:** that depends on where you are. (RU: Шлюз NAT64 Chicago больше
+  не подписан как медленный: скорость зависит от того, где вы сами.)
 
 ### Fixed
 
+- **A certificate fingerprint the new core refuses no longer keeps the VPN from starting.** Core 1.15.0-lx.1-rc.19
+  refuses the whole config if a NaïveProxy server has a fingerprint, and any server with a fingerprint next to the
+  certificate itself. The app now leaves the fingerprint out also in a server whose JSON you wrote yourself, saved
+  ones and those from a backup included. Contract 1.1.309. (RU: отпечаток сертификата, который новое ядро не принимает,
+  больше не мешает запуску VPN. Ядро 1.15.0-lx.1-rc.19 отвергает весь конфиг, если отпечаток есть у сервера NaïveProxy
+  или у любого сервера рядом с самим сертификатом. Теперь приложение не пишет такой отпечаток в конфиг и у сервера,
+  JSON которого вписан вами, в том числе у сохранённого раньше и у восстановленного из копии. Контракт 1.1.309.)
+- **Get WARP → Manual: your own address and port stay as you typed them.** The MASQUE port could only be picked from the
+  list; now any port can be typed. An address typed in part was replaced by a similar one of the list on Done. A change
+  of Transport cleared the address and the port; now they stay, and if the address does not take the chosen HTTP
+  version, the app says so and offers another one. (RU: Get WARP → Manual: свой адрес и свой порт остаются такими, как
+  вы их вписали. Порт MASQUE можно было только выбрать из списка, теперь можно вписать любой. Вписанный адрес по кнопке
+  «Готово» заменялся похожим из списка. Смена Transport стирала адрес и порт; теперь они остаются, а если адрес не
+  принимает выбранную версию HTTP, приложение говорит об этом и предлагает другой.)
+- **WARP over MASQUE answers a few seconds after the phone wakes up.** While the phone slept the server forgot the
+  connection, and the server in the app counted it as working for up to 30 seconds more. Core rc.19. (RU: WARP по
+  MASQUE отвечает через несколько секунд после пробуждения телефона. Пока телефон спал, сервер забывал соединение, а
+  приложение ещё до 30 секунд считало его рабочим. Ядро rc.19.)
+- **A change of the network can no longer hang the VPN core.** Core rc.19. (RU: Смена сети больше не может подвесить
+  ядро VPN. Ядро rc.19.)
+- **OpenVPN connects faster on a network that loses packets.** Core rc.19. (RU: OpenVPN быстрее подключается в сети с
+  потерями пакетов. Ядро rc.19.)
+- **Tailscale devices find each other through a peer relay, and a failed check of Tailnet Lock signatures no longer
+  stops the server.** Core rc.19. (RU: Устройства Tailscale находят друг друга через peer relay, а неудачная проверка
+  подписей Tailnet Lock больше не останавливает узел. Ядро rc.19.)
 - **Windows that slide up from the bottom take the whole width of the screen.** A window with short lines, such as
   Ping of a Tailscale device, shrank to its text and stood in the middle. (RU: Окна, которые выезжают снизу,
   занимают всю ширину экрана. Окно с короткими строками, например Ping устройства Tailscale, сжималось до ширины

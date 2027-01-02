@@ -328,6 +328,24 @@ void main() {
     expect(aiUndoReturns('PATCH', '/nodes/warp'), isTrue);
   });
 
+  test('handshake_detour_mode: хранится, auto снимает, чужое — отказ', () async {
+    for (final tag in ['warp', 'm-warp']) {
+      NodeSpec node() => [for (final e in sub.entries) ...e.list.nodes]
+          .firstWhere((n) => n.tag == tag);
+      for (final v in ['h3', 'h2', 'auto']) {
+        final r = await patch(tag, {'handshake_detour_mode': v});
+        expect(r['handshake_detour_mode'], v);
+        sub = await boot(); // прочитано с диска
+        expect(node().emit(TemplateVars.empty).map['handshake_detour_mode'],
+            v == 'auto' ? null : v);
+      }
+    }
+    await expectLater(patch('warp', {'handshake_detour_mode': 'h1'}),
+        throwsA(isA<BadRequest>()));
+    await expectLater(patch('de', {'handshake_detour_mode': 'h3'}),
+        throwsA(isA<BadRequest>()));
+  });
+
   group('handshake_detour_warmup', () {
     Future<Map<String, dynamic>> set(String tag, Object? on) =>
         patch(tag, {'handshake_detour_warmup': on});
@@ -480,6 +498,23 @@ void main() {
     await patch('warp', {'server': '162.159.198.2'});
     await patch('warp', {'port': 443});
     expect(raw(), was);
+    // WireGuard: блок из списка, свои адрес и порт, обратно.
+    final wg = server('wg').rawBody;
+    final lists = await servers('wg');
+    for (final b in (lists['blocks'] as List).cast<Map>()) {
+      final r = await patch('wg', {'server': b['block']});
+      expect(r['server'], isNot(contains('/')));
+      expect('${r['server']}'.contains(':'), b['needs_ipv6'] == true);
+      expect(server('wg').nodes.first.server, r['server']);
+    }
+    expect((lists['blocks'] as List).last,
+        {'block': '162.159.193.0/24', 'zero_trust': true});
+    final own = await patch('wg', {'server': '203.0.113.7', 'port': 12345});
+    expect([own['server'], own['port']], ['203.0.113.7', 12345]);
+    await patch('wg', {'server': '162.159.192.1', 'port': 2408});
+    expect(server('wg').rawBody, wg);
+    await expectLater(patch('wg', {'server': '162.159.198.0/24'}),
+        throwsA(isA<BadRequest>()));
     for (final (tag, body) in <(String, Map<String, Object?>)>[
       ('de', {'port': 500}),
       ('warp', {'server': '1.2.3.4:500'}),

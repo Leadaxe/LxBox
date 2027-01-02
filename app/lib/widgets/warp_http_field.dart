@@ -4,6 +4,59 @@ import '../services/l10n/locale_controller.dart';
 import '../services/warp/masque_http.dart';
 import '../services/warp/warp_server.dart';
 
+/// Совет, когда адрес не принимает выбранную версию HTTP или порта нет в списке
+/// HTTP/2: сам адрес не меняется. Советовать нечего — пусто.
+class WarpServerFixHint extends StatelessWidget {
+  const WarpServerFixHint({
+    super.key,
+    required this.server,
+    required this.lists,
+    required this.onServer,
+  });
+
+  final WarpServer server;
+  final WarpServerLists lists;
+  final ValueChanged<WarpServer> onServer;
+
+  @override
+  Widget build(BuildContext context) {
+    final fix = lists.serverFix(server);
+    if (fix == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 4),
+        Text(
+          fix.host == server.host
+              ? getLocalText.s(
+                  "If it does not connect over HTTP/2, try another port.",
+                )
+              : lists.http == MasqueHttp.h2
+              ? getLocalText.s("This address works only over HTTP/3.")
+              : getLocalText.s("This address works only over HTTP/2."),
+          key: const ValueKey('masque-http-fix'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        TextButton(
+          key: const ValueKey('masque-http-use'),
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => onServer(fix),
+          child: Text(
+            getLocalText.s(
+              "Use %s",
+              fix.port == server.port
+                  ? fix.host
+                  : hostPort(fix.host, fix.port),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Поле HTTP version сервера WARP по MASQUE и совет, когда адрес не
 /// принимает выбранную версию или порта нет в списке HTTP/2.
 class WarpHttpField extends StatelessWidget {
@@ -45,7 +98,6 @@ class WarpHttpField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fix = lists.serverFix(server);
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
@@ -86,33 +138,7 @@ class WarpHttpField extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(note(http), key: const ValueKey('masque-http-note'), style: small),
-        if (fix != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            fix.host == server.host
-                ? getLocalText.s(
-                    "If it does not connect over HTTP/2, try another port.",
-                  )
-                : http == MasqueHttp.h2
-                ? getLocalText.s("This address works only over HTTP/3.")
-                : getLocalText.s("This address works only over HTTP/2."),
-            key: const ValueKey('masque-http-fix'),
-            style: small,
-          ),
-          TextButton(
-            key: const ValueKey('masque-http-use'),
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => onServer(fix),
-            child: Text(
-              getLocalText.s(
-                "Use %s",
-                fix.port == server.port
-                    ? fix.host
-                    : hostPort(fix.host, fix.port),
-              ),
-            ),
-          ),
-        ],
+        WarpServerFixHint(server: server, lists: lists, onServer: onServer),
       ],
     );
   }

@@ -2351,6 +2351,63 @@
   "Detour only": {
     "value": "仅 detour"
   },
+  "UDP only": {
+    "value": "仅 UDP"
+  },
+  "Over HTTP/2": {
+    "value": "通过 HTTP/2"
+  },
+  "First over UDP; if that does not work, through a temporary HTTP/2 tunnel.": {
+    "value": "先走 UDP，不行则通过临时 HTTP/2 隧道。"
+  },
+  "Without UDP through the jump server the node does not open.": {
+    "value": "如果 UDP 无法通过跳板服务器，节点将无法打开。"
+  },
+  "Through a temporary HTTP/2 tunnel at once. A jump server with TCP only is enough.": {
+    "value": "直接通过临时 HTTP/2 隧道。只支持 TCP 的跳板服务器即可。"
+  },
+  "Needs VPN core %s or newer.": {
+    "value": "需要 VPN 核心 %s 或更新版本。"
+  },
+  "Opening over UDP through %s…": {
+    "value": "正在通过 %s 以 UDP 打开…"
+  },
+  "Opening through a temporary HTTP/2 tunnel…": {
+    "value": "正在通过临时 HTTP/2 隧道打开…"
+  },
+  "Moving to the direct line…": {
+    "value": "正在切换到直连线路…"
+  },
+  "Opened through %s over UDP": {
+    "value": "已通过 %s 以 UDP 打开"
+  },
+  "Opened through %s over HTTP/2": {
+    "value": "已通过 %s 以 HTTP/2 打开"
+  },
+  "UDP through %s did not work.": {
+    "value": "通过 %s 的 UDP 未成功。"
+  },
+  "Could not connect through %s. Check that this server works.": {
+    "value": "无法通过 %s 连接。请检查该服务器是否正常工作。"
+  },
+  "%s carries no UDP, and the mode is UDP only. Set the mode to Auto or choose another jump server.": {
+    "value": "%s 不支持 UDP，而模式为“仅 UDP”。请将模式设为“自动”或选择其他跳板服务器。"
+  },
+  "This WARP address opens only through a jump server with UDP. Choose another WARP address or another jump server.": {
+    "value": "此 WARP 地址只能通过支持 UDP 的跳板服务器打开。请选择其他 WARP 地址或其他跳板服务器。"
+  },
+  "This WARP address does not accept HTTP/3. Choose another WARP address.": {
+    "value": "此 WARP 地址不接受 HTTP/3。请选择其他 WARP 地址。"
+  },
+  "WARP was reached through %s but did not open the tunnel.": {
+    "value": "已通过 %s 连到 WARP，但 WARP 没有打开隧道。"
+  },
+  "Opened through %s, but your network does not pass UDP to WARP directly.": {
+    "value": "已通过 %s 打开，但您的网络不允许 UDP 直连 WARP。"
+  },
+  "handshake detour over UDP only": {
+    "value": "握手 Detour 仅限 UDP"
+  },
   "Warm up the direct path": {
     "value": "预热直连线路"
   },
@@ -2447,8 +2504,35 @@
   "most reliable": {
     "value": "最可靠"
   },
-  "Port %s is the most reliable, %s is reliable.": {
-    "value": "端口 %s 最可靠，%s 可靠。"
+  "for Zero Trust": {
+    "value": "用于 Zero Trust"
+  },
+  "Zero Trust only": {
+    "value": "仅限 Zero Trust"
+  },
+  "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.": {
+    "value": "您的网络没有 IPv6。请在 Detour 中添加一个 IPv4 WARP 服务器，以连接到此 IPv6 服务器。"
+  },
+  "direct via detour": {
+    "value": "经 detour 直连"
+  },
+  "direct via detour %s": {
+    "value": "经 detour 直连 %s"
+  },
+  "All traffic of this server goes through the gateway, which a third party runs.": {
+    "value": "此服务器的所有流量都经过由第三方运营的网关。"
+  },
+  "First %s, it is often easier to reach. Then %s, it works in most countries.": {
+    "value": "先使用 %s，通常更容易连接；然后使用 %s，在大多数国家可用。"
+  },
+  "%s ms, direct via detour": {
+    "value": "%s 毫秒，经 detour 直连"
+  },
+  "%s ms, direct via detour, %s": {
+    "value": "%s 毫秒，经 detour 直连，%s"
+  },
+  "HTTP/3 not on every network": {
+    "value": "HTTP/3 并非在所有网络可用"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"
@@ -4324,20 +4408,11 @@
   "Through a NAT64 gateway": {
     "value": "通过 NAT64 网关"
   },
-  "slower": {
-    "value": "较慢"
-  },
   "recommended": {
     "value": "推荐"
   },
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 和 HTTP/2"
-  },
-  "Enter your own address…": {
-    "value": "输入自己的地址…"
-  },
-  "Enter your own port…": {
-    "value": "输入自己的端口…"
   },
   "Not a valid address.": {
     "value": "地址无效。"
@@ -4348,14 +4423,8 @@
   "Fallback": {
     "value": "备用"
   },
-  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
-    "value": "您的网络没有 IPv6？请在 Detour 中选择一个 WARP 服务器。此服务器的全部流量都经过网关。"
-  },
   "The gateway is reached over IPv6.": {
     "value": "网关通过 IPv6 访问。"
-  },
-  "Your network has no IPv6. Set a WARP server here.": {
-    "value": "您的网络没有 IPv6。请在此选择一个 WARP 服务器。"
   },
   "IPv6 comes from %s.": {
     "value": "IPv6 由 %s 提供。"
