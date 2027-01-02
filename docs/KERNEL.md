@@ -34,8 +34,8 @@ milliseconds. `startTailscaleSSHSession` is not used.
 | Called from | `scripts/build-local-apk.sh` and CI (`ci.yml` → the android job → “Fetch sing-box-lx core”) |
 | The AAR in git | NO (~110 MB as of lx.25; `app/android/app/libs/` is in `.gitignore`); `build.gradle.kts` → `implementation(files("libs/libbox.aar"))` |
 
-**The pin (`develop`): `v1.15.0-lx.1-rc.19`** (stable `v2.27.6`
-ships `rc.18`; see `app/android/libbox.version`) — the 1.15 line of the fork, branch `lx-1.15`,
+**The pin (`develop`): `v1.15.0-lx.1-rc.19`** (stable `v2.27.7`
+ships it too; see `app/android/libbox.version`) — the 1.15 line of the fork, branch `lx-1.15`,
 base upstream sing-box `v1.15.0-beta.8`; it carries every core change of the
 stable line up to `v1.14.10-lx.58`. Its rows are at the top of “Version
 history” below.
