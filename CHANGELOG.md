@@ -25,7 +25,6 @@
   (RU: версия HTTP у сервера WARP MASQUE выбирается в его настройках: Auto, HTTP/3 или HTTP/2, под Server и Port.
   Раньше её выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна
   рядом. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
-
 - **Handshake detour opens WARP over UDP, and its mode can be chosen.** WARP is now opened through the UDP of the jump
   server first, and through a temporary HTTP/2 tunnel only if that does not work. The new line Mode under the
   handshake detour: Auto, UDP only or Over HTTP/2. The WARP addresses with HTTP/3 only (`162.159.198.1`,
@@ -44,8 +43,8 @@
 
 - **WARP MASQUE: every address in the Server list says which HTTP versions it works over.** `162.159.198.2` and
   `162.159.199.2` take both, `162.159.198.1` and `162.159.199.1` only HTTP/3. New in the list are the blocks
-  `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. Only the
-  first two work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
+  `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. The
+  blocks do not work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
   address of a server does not take the chosen version, the app says so and offers another one. The port 443 is
   marked as the most reliable, 8443 as reliable; the other ports say that HTTP/3 does not open on them on every
   network, and with Auto or HTTP/3 the dice no longer picks them. New IPv6 addresses: `2606:4700:103::2` for both
@@ -53,7 +52,7 @@
   and `PATCH /nodes/{tag}` takes a block as `server`. (RU: у каждого адреса WARP MASQUE в списке Server видно, по
   каким версиям HTTP он работает. `162.159.198.2` и `162.159.199.2` принимают обе, `162.159.198.1` и
   `162.159.199.1` — только HTTP/3. Добавлены блоки `162.159.198.0/24` и `162.159.199.0/24`: только HTTP/2,
-  приложение берёт случайный адрес блока. С Detour рукопожатия работают только первые два адреса. Когда выбран
+  приложение берёт случайный адрес блока. С Detour рукопожатия блоки не работают. Когда выбран
   HTTP/3 или HTTP/2, в списке остаётся только подходящее. Если адрес сервера не принимает выбранную версию,
   приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный; у
   остальных написано, что по HTTP/3 они открываются не в каждой сети, и при Auto и HTTP/3 кубик их больше не берёт.
