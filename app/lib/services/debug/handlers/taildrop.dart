@@ -410,7 +410,10 @@ Future<DebugResponse> tailscaleHandler(
         'health': st.health,
         'self': self == null ? null : _device(self),
         'exit_node': st.exitNode?.hostName,
-        'devices': [for (final p in st.peers) _device(p)],
+        'devices': [
+          for (final p in st.peers)
+            _device(p, viaDetour: a.directViaDetour(ctx, tag)),
+        ],
       });
     case ('POST', '/tailscale/ping'):
       final tag = _requireNode(ctx, a, req.q('tag'));
@@ -444,7 +447,7 @@ Future<DebugResponse> tailscaleHandler(
   throw NotFound('tailscale: ${req.method} ${req.path}');
 }
 
-Map<String, Object?> _device(CcTailscalePeer p) => {
+Map<String, Object?> _device(CcTailscalePeer p, {bool viaDetour = false}) => {
       'id': p.stableId,
       'name': p.hostName,
       'dns_name': p.dnsNameClean,
@@ -455,6 +458,7 @@ Map<String, Object?> _device(CcTailscalePeer p) => {
       'expired': p.expired,
       // Путь: прямой, через устройство или через ретранслятор DERP.
       'path': p.path,
+      if (p.path == CcTailscalePath.direct && viaDetour) 'via_detour': true,
       if (p.endpoint.isNotEmpty) 'endpoint': p.endpoint,
       if (p.peerRelay.isNotEmpty) 'peer_relay': p.peerRelay,
       if (p.derpRegionCode.isNotEmpty) 'derp_region': p.derpRegionCode,

@@ -38,6 +38,7 @@ class ScanPool {
     this.masqueRecommendedHost = '',
     this.masqueReliablePorts = const [],
     this.masqueZeroTrustCidr = const [],
+    this.masqueZeroTrustHosts = const [],
     this.masqueHostsV6 = const [],
     this.masqueH3HostsV6 = const [],
     required this.masqueV4Cidr,
@@ -76,9 +77,12 @@ class ScanPool {
   final String wgRecommendedHost;
 
   /// Сети клиента Cloudflare Zero Trust (`zero_trust_cidr`), у MASQUE —
-  /// [masqueZeroTrustCidr]: последние в списках, случайно не берутся.
+  /// [masqueZeroTrustCidr]: по ним узнаётся адрес Zero Trust, случайно они не
+  /// берутся. Последней в списке у WireGuard стоит сеть, у MASQUE —
+  /// [masqueZeroTrustHosts] (`zero_trust_hosts`): прочие адреса не проверены.
   final List<String> wgZeroTrustCidr;
   final List<String> masqueZeroTrustCidr;
+  final List<String> masqueZeroTrustHosts;
 
   /// Публичные шлюзы NAT64 (секция `nat64`).
   final Nat64Pool nat64;
@@ -311,6 +315,7 @@ class ScanPool {
       wgRecommendedHost: str(wg, 'recommended_host'),
       wgZeroTrustCidr: strs(wg, 'zero_trust_cidr'),
       masqueZeroTrustCidr: strs(mq, 'zero_trust_cidr'),
+      masqueZeroTrustHosts: strs(mq, 'zero_trust_hosts'),
       nat64: Nat64Pool.fromJson(json['nat64']),
       wgPorts: ints(wg, 'ports'),
       wgPortsExtra: ints(wg, 'ports_extra'),

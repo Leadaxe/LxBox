@@ -61,6 +61,7 @@
     "recommended_host": "162.159.198.2",
     "hosts_v6": ["2606:4700:103::2"],
     "zero_trust_cidr": ["162.159.197.0/24"],
+    "zero_trust_hosts": ["162.159.197.2"],
     "reliable_ports": [443, 8443],
     "quick_start": {
       "host": "162.159.198.2",

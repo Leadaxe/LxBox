@@ -236,7 +236,7 @@ void main() {
     ipv6 = false;
     await open(tester, _masque('2606:4700:103::2'));
     expect(
-        find.text('No IPv6 on your network. This address will not open.'),
+        find.text('No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.'),
         findsOneWidget);
     expect(note, findsNothing);
     await network6(true);
@@ -245,7 +245,7 @@ void main() {
     expect(find.byKey(warn), findsOneWidget);
 
     await open(tester, _masque(_gateway));
-    expect(find.text('No IPv6 on your network. Set a WARP server in Detour.'),
+    expect(find.text('No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.'),
         findsOneWidget);
     expect(note, findsOneWidget);
     // Город вместо адреса, пока поле не правят.

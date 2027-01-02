@@ -166,7 +166,7 @@ void main() {
                 '${getLocalText.s("random address")}'),
             findsNWidgets(blocks));
         if (blocks > 0) expect(marked('162.159.198.0/24'), isTrue);
-        expect(find.text('162.159.197.0/24'), findsOneWidget);
+        expect(find.text(getLocalText.s("Zero Trust only")), findsOneWidget);
         await shot('5-server-${http.name}');
         await tester.pumpWidget(const SizedBox());
       }

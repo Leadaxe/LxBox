@@ -265,6 +265,14 @@ void main() {
       );
       expect(line(const CcTailscalePeer(path: 'direct')),
           tailscalePathLabel(const CcTailscalePeer(path: 'direct')));
+      // Прямые через detour: слово меняется только у прямого пути.
+      String via(CcTailscalePeer p) =>
+          tailscaleConnectionText(p, now, viaDetour: true);
+      expect(via(const CcTailscalePeer(path: 'direct', endpoint: '192.0.2.7:1')),
+          'direct via detour 192.0.2.7:1');
+      expect(via(const CcTailscalePeer(path: 'direct')), 'direct via detour');
+      expect(via(const CcTailscalePeer(path: 'derp', derpRegionCode: 'ams')),
+          'relay ams');
       // 2. DERP с кодом и без.
       expect(line(const CcTailscalePeer(path: 'derp', derpRegionCode: 'ams')),
           contains('ams'));

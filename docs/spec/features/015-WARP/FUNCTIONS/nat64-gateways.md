@@ -60,8 +60,8 @@ lists.
 ### Under the address
 
 - The network of the phone has no IPv6, the address needs it and Detour is empty — a line with a
-  warning sign: `No IPv6 on your network. This address will not open.`, at a gateway
-  `No IPv6 on your network. Set a WARP server in Detour.` It follows the network; unknown — no
+  warning sign: `No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6
+  server.` It follows the network; unknown — no
   line. The choice is not forbidden.
 - At a gateway always: `All traffic of this server goes through the gateway, which a third party
   runs.`
@@ -75,7 +75,7 @@ Shown only while the server stands behind a gateway:
 | Case | Text |
 |------|------|
 | Detour is empty, the network has IPv6 | `The gateway is reached over IPv6.` |
-| Detour is empty, the network has no IPv6 | orange: `Your network has no IPv6. Set a WARP server here.` and the button `Use <server> as detour` |
+| Detour is empty, the network has no IPv6 | only the button `Use <server> as detour` |
 | Detour is set | `IPv6 comes from <server>.` |
 | The server in Detour has no IPv6 address of its own | orange: `<server> has no IPv6 address, the gateway will not answer. Choose another server.` |
 

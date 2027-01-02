@@ -123,10 +123,10 @@ String? tailnetExitName(CcTailscaleStatus? s) {
 /// §613 — путь до действующего exit node для строки узла (`direct
 /// 1.2.3.4:41641`, `peer relay`, `relay fra`). `null` — выхода нет или путь
 /// `NONE` / ядро старше lx.12: строка как в §608.
-String? tailnetExitPath(CcTailscaleStatus? s) {
+String? tailnetExitPath(CcTailscaleStatus? s, {bool viaDetour = false}) {
   final e = s?.exitNode;
   if (e == null) return null;
-  final label = tailscalePathLabel(e);
+  final label = tailscalePathLabel(e, viaDetour: viaDetour);
   return label.isEmpty ? null : label;
 }
 
