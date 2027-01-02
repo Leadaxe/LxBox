@@ -583,6 +583,7 @@ ProbeConfig _assemble(
   promoteNodes(config, coreVersion: coreVersion);
   omitDefaults(config, coreVersion: coreVersion);
   removeUnreadableLines(config, coreVersion: coreVersion);
+  foldHandshakes(config, coreVersion: coreVersion);
   return ProbeConfig(
     configJson: jsonEncode(config),
     tagByIndex: tagByIndex,

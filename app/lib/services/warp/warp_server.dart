@@ -82,7 +82,7 @@ String withWarpServer(String raw, NodeSpec node, String host, int port) {
 /// Строка списка Server.
 class WarpServerOption {
   const WarpServerOption(this.host,
-      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false, this.unreliable = false});
+      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false, this.unreliable = false, this.udp = false});
 
   /// Что пишется в узел; у [block] — блок адресов, пишется случайный из него.
   final String host;
@@ -105,9 +105,15 @@ class WarpServerOption {
   /// Адрес или блок IPv6: нужен IPv6 в сети или у detour.
   bool get ipv6 => host.contains(':');
 
-  /// Handshake detour открывает туннель по HTTP/2 и переходит на HTTP/3: адрес
-  /// должен принимать обе версии.
-  bool get handshakeDetour => http.length > 1;
+  /// Handshake detour может открыть туннель по UDP jump-сервера
+  /// (`handshakeOverUdp`).
+  final bool udp;
+
+  /// Временный туннель Handshake detour идёт по HTTP/2, сам туннель — по HTTP/3:
+  /// адрес должен принимать обе версии. По UDP хватает HTTP/3.
+  bool get handshakeDetour => http.length > 1 || handshakeUdpOnly;
+  bool get handshakeUdpOnly =>
+      udp && http.length == 1 && http.single == MasqueHttp.h3;
 
   Map<String, Object?> toJson() => {
         block ? 'block' : 'server': host,
@@ -117,6 +123,7 @@ class WarpServerOption {
         if (http.isNotEmpty) ...{
           'http': [for (final h in http) h.name],
           'handshake_detour': handshakeDetour,
+          if (handshakeUdpOnly) 'handshake_detour_udp_only': true,
         },
         if (gateway case final g?) ...{
           'nat64': g.name,
@@ -128,7 +135,7 @@ class WarpServerOption {
 
 /// Списки Server и Port узла WARP одного протокола.
 class WarpServerLists {
-  WarpServerLists(this._pool, {required this.masque, this.http = MasqueHttp.auto, this.handshake = false});
+  WarpServerLists(this._pool, {required this.masque, this.http = MasqueHttp.auto, this.handshake = false, this.udp = false});
 
   final ScanPool? _pool;
   final bool masque;
@@ -137,8 +144,12 @@ class WarpServerLists {
   /// попадают; при Auto видны все.
   final MasqueHttp http;
 
-  /// У узла выбран Handshake detour: кубик берёт адрес с обеими версиями HTTP.
+  /// У узла выбран Handshake detour: кубик берёт адрес с обеими версиями HTTP,
+  /// а с [udp] — и «только HTTP/3».
   final bool handshake;
+
+  /// [WarpServerOption.udp] строк списка.
+  final bool udp;
 
   static const _both = [MasqueHttp.h3, MasqueHttp.h2];
 
@@ -166,7 +177,7 @@ class WarpServerLists {
       ])
         if (httpOf(h) case final v when _fits(v))
           WarpServerOption(h,
-              recommended: h == p.masqueRecommendedHost, http: v),
+              recommended: h == p.masqueRecommendedHost, http: v, udp: udp),
     ];
   }
 
@@ -309,8 +320,9 @@ class WarpServerLists {
     if (p == null) return null;
     String? host;
     try {
-      host = masque && handshake && p.masqueHostsPreset.isNotEmpty
-          ? p.masqueHostsPreset[rng.nextInt(p.masqueHostsPreset.length)]
+      final jump = udp ? p.masqueH3Hosts : p.masqueHostsPreset;
+      host = masque && handshake && jump.isNotEmpty
+          ? jump[rng.nextInt(jump.length)]
           : masque
           ? p.randomMasqueIp(http == MasqueHttp.h2 ? 'h2' : 'h3', rng)
           : p.wgV4Cidr.isEmpty

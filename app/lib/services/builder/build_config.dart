@@ -1559,6 +1559,9 @@ Future<BuildResult?> _buildConfig({
     for (final w in graphCodes) (w, [w.ownerTag]),
     for (final w in membersDropped) (w, [w.ownerTag]),
     for (final w in directDetourCodes) (w, [w.ownerTag]),
+    // Узел, выпавший по другой причине, назван ею.
+    for (final w in registryReport.codes)
+      if (entriesByTag.containsKey(w.ownerTag)) (w, [w.ownerTag]),
     ...detourCodes,
   ];
   for (final (w, _) in addressed) {
@@ -1633,6 +1636,12 @@ Future<BuildResult?> _buildConfig({
   final validation = mixed.issues.isEmpty
       ? checked
       : ValidationResult([...mixed.issues, ...checked.issues]);
+  // Графу, проверкам и миксинам ключи Handshake detour нужны плоскими, ядру с
+  // rc.19 — блоком.
+  foldHandshakes(built, coreVersion: settings.coreVersion);
+  if (!identical(built, config)) {
+    foldHandshakes(config, coreVersion: settings.coreVersion);
+  }
   // §555 — записи template_degraded идут первыми (паритет с «Итогом» desktop).
   final templateItems = templateWarnings.items;
   return BuildResult(

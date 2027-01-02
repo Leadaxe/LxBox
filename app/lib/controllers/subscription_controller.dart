@@ -53,10 +53,14 @@ import '../services/tailscale_state/state_store.dart';
 import '../services/url_mask.dart';
 import '../services/builder/handshake_detour.dart'
     show
+        HandshakeMode,
         HandshakeWarmup,
+        handshakeModeOf,
         handshakeWarmupOf,
+        kHandshakeModeKey,
         kHandshakeWarmupKey,
-        takesHandshakeDetour;
+        takesHandshakeDetour,
+        unfoldHandshake;
 import '../services/tailscale_network.dart' show withBodyFields;
 import '../services/warp/masque_http.dart';
 import '../services/warp/masque_sni.dart' show masqueSniOf, withMasqueSni;

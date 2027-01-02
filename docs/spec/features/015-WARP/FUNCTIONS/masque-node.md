@@ -67,6 +67,19 @@ snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".
   An address that does not take the chosen version: the field says so and has a button
   with one that does, nothing changes by itself.
   Debug API: `vhttp` in `PATCH /nodes/{tag}`.
+- **Handshake detour: the mode.** Under the warm-up, only with a jump server chosen: Auto
+  (its UDP first, if that fails a temporary HTTP/2 tunnel), UDP only, Over HTTP/2. Core
+  from `1.15.0-lx.1-rc.19`; on an older one the line is grey and names the version. In
+  the record, the backup, the graph and the checks the keys are flat
+  (`handshake_detour`, `…_warmup`, `…_mode`; Auto is no key); the last step of the build
+  writes them as the block `handshake` for a core from rc.19, and flat without the mode,
+  with a report code, for an older one. A block in the JSON of a node is taken apart on
+  reading, a foreign tag in it has no effect. A node with a jump server never gets into
+  the config without it. The Tunnel section shows the step of the opening, the way the
+  tunnel was opened and the reason of a failure in words; while it opens, it is asked
+  once a second. Debug API: `handshake_detour_mode` in `PATCH /nodes/{tag}`. **Witness:**
+  units "rc.19: ключи блоком handshake", "rc.18: ключи плоские", "через jump-сервер:
+  шаги и причины отказа".
 - **IP:port.** A set IP or port goes only into the node, the cache keeps the
   registration server. What the person typed or picked stays on a
   transport change; if the address does not take the new version, the same advice

@@ -28,6 +28,8 @@
 /// ([applyChainTakeover]) и форма цепочки.
 library;
 
+import '../../models/handshake_block.dart';
+
 const _kGroupTypes = {'selector', 'urltest'};
 const _kNoPath = {'direct', 'block'};
 
@@ -41,10 +43,10 @@ const Map<String, List<String>> kChainHopLocalPortFields = {
 /// Через кого узел идёт сам (`detour`) и через кого открывается (помощник
 /// WARP, `handshake_detour`).
 ({String? detour, String? handshake}) _nextHops(Map<String, dynamic> body) {
-  final d = body['detour'], h = body['handshake_detour'];
+  final d = body['detour'];
   return (
     detour: d is String ? d : null,
-    handshake: h is String && h.isNotEmpty ? h : null,
+    handshake: handshakeDetourOf(body),
   );
 }
 

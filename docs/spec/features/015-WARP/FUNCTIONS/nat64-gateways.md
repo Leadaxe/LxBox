@@ -104,7 +104,9 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P30. The Server list of a MASQUE node has only what its HTTP version can
   open.** Auto: all. HTTP/3: no blocks. HTTP/2: no `162.159.198.1` and
   `162.159.199.1`. Every item names its HTTP versions; all but the addresses with
-  both say "no handshake detour": it opens over HTTP/2 and moves to HTTP/3. A block
+  both say "no handshake detour": it opens over HTTP/2 and moves to HTTP/3. With core
+  1.15.0-lx.1-rc.19 the HTTP/3-only addresses say "handshake detour over UDP only",
+  except in the mode Over HTTP/2, and the dice picks them too. A block
   puts a random address of it into the node, never one that has an item of its own.
   **Witness:** unit "lists: MASQUE addresses and blocks by the HTTP version".
 - A gateway is asked twice before the next one.

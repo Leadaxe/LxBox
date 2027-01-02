@@ -224,6 +224,33 @@ abstract final class CcMasqueState {
   static const asleep = 'asleep';
 }
 
+/// Шаги открытия через jump-сервер. Строки ядра.
+abstract final class CcHandshakeStage {
+  static const udp = 'udp';
+  static const tunnel = 'tunnel';
+
+  /// Переход на прямую линию.
+  static const moving = 'moving';
+}
+
+/// Почему открытие через jump-сервер не удалось. Строки ядра.
+abstract final class CcHandshakeFailure {
+  /// Сам jump-сервер не отвечает или не пускает дальше.
+  static const helper = 'helper';
+
+  /// Режим «только UDP», а UDP jump-сервер не несёт.
+  static const noUdp = 'no_udp';
+
+  static const serverNoHttp2 = 'server_no_http2';
+  static const serverNoHttp3 = 'server_no_http3';
+
+  /// До WARP дошли, туннель он не открыл.
+  static const handshake = 'handshake';
+
+  /// Не удался переход на прямую линию.
+  static const directLine = 'direct_line';
+}
+
 /// Ответ `GetMasqueStatus` (ядро SPEC 203). `*Unix` — Unix-секунды, 0 — не
 /// было. Успешная попытка ошибок не стирает. Незнакомое [state] хранится как
 /// пришло.
@@ -237,6 +264,11 @@ class CcMasqueStatus {
     this.http3Error = '',
     this.http3ErrorUnix = 0,
     this.handshakeDetour = '',
+    this.handshakeUdp = '',
+    this.handshakeTunnel = '',
+    this.handshakeMoved = false,
+    this.handshakeFailure = '',
+    this.handshakeStage = '',
   });
 
   final String state;
@@ -257,6 +289,26 @@ class CcMasqueStatus {
   /// ключа и если [state] не `up`.
   final String handshakeDetour;
 
+  /// Последнее открытие через jump-сервер (ядро с rc.19; на ядре младше поля
+  /// пусты). Пока [state] `connecting` — открытие, которое идёт.
+  ///
+  /// UDP jump-сервера: пусто (не пробовали), `ok`, `failed`.
+  final String handshakeUdp;
+
+  /// Временный туннель по HTTP/2: пусто, `failed` (не открылся), `open`
+  /// (открылся, основной туннель через него — нет), `ok`.
+  final String handshakeTunnel;
+
+  /// Соединение перешло на прямую линию.
+  final bool handshakeMoved;
+
+  /// Почему открытие не удалось: [CcHandshakeFailure]; пусто, пока идёт и
+  /// после удачного.
+  final String handshakeFailure;
+
+  /// Шаг идущего открытия: [CcHandshakeStage]; пусто, когда ничего не идёт.
+  final String handshakeStage;
+
   factory CcMasqueStatus.fromMap(Map<String, dynamic> m) => CcMasqueStatus(
         state: '${m['state'] ?? ''}',
         transport: '${m['transport'] ?? ''}',
@@ -266,7 +318,26 @@ class CcMasqueStatus {
         http3Error: '${m['http3_error'] ?? ''}',
         http3ErrorUnix: _int(m['http3_error_unix']),
         handshakeDetour: '${m['handshake_detour'] ?? ''}',
+        handshakeUdp: '${m['handshake_detour_udp'] ?? ''}',
+        handshakeTunnel: '${m['handshake_detour_tunnel'] ?? ''}',
+        handshakeMoved: m['handshake_detour_moved'] == true,
+        handshakeFailure: '${m['handshake_detour_failure'] ?? ''}',
+        handshakeStage: '${m['handshake_detour_stage'] ?? ''}',
       );
+
+  /// Тот же ответ с причиной [prev]: пока идёт новая попытка, ядро отдаёт текст
+  /// прошлой ошибки уже без её кода.
+  CcMasqueStatus keepFailureOf(CcMasqueStatus? prev) =>
+      prev == null ||
+              state != CcMasqueState.connecting ||
+              handshakeFailure.isNotEmpty ||
+              prev.lastError != lastError ||
+              prev.lastErrorUnix != lastErrorUnix
+          ? this
+          : CcMasqueStatus.fromMap({
+              ...toJson(),
+              'handshake_detour_failure': prev.handshakeFailure,
+            });
 
   /// Поля ответа ядра как есть, для отладочного отчёта.
   Map<String, Object?> toJson() => {
@@ -278,5 +349,10 @@ class CcMasqueStatus {
         'http3_error': http3Error,
         'http3_error_unix': http3ErrorUnix,
         'handshake_detour': handshakeDetour,
+        'handshake_detour_udp': handshakeUdp,
+        'handshake_detour_tunnel': handshakeTunnel,
+        'handshake_detour_moved': handshakeMoved,
+        'handshake_detour_failure': handshakeFailure,
+        'handshake_detour_stage': handshakeStage,
       };
 }

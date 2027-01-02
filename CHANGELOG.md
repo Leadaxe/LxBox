@@ -26,6 +26,20 @@
   Раньше её выбирали только при создании. HTTP/2 недоступен вместе с Detour рукопожатия и наоборот, причина видна
   рядом. Debug API: `PATCH /nodes/{tag}` `{"vhttp": "auto"|"h3"|"h2"}`.)
 
+- **Handshake detour opens WARP over UDP, and its mode can be chosen.** WARP is now opened through the UDP of the jump
+  server first, and through a temporary HTTP/2 tunnel only if that does not work. The new line Mode under the
+  handshake detour: Auto, UDP only or Over HTTP/2. The WARP addresses with HTTP/3 only (`162.159.198.1`,
+  `162.159.199.1`) now work with a handshake detour too, if the jump server carries UDP. The Tunnel section shows the
+  step of the opening, the way WARP was opened, and when it fails, why and what to do. Needs core 1.15.0-lx.1-rc.19.
+  Debug API: `PATCH /nodes/{tag}` `{"handshake_detour_mode": "auto"|"h3"|"h2"}`, new fields in `GET /nodes/status`.
+  Contract 1.1.308. (RU: Handshake detour открывает WARP по UDP, а режим можно выбрать. Теперь WARP сначала
+  открывается по UDP jump-сервера, и только если не вышло — через временный туннель HTTP/2. Новая строка «Режим» под
+  Handshake detour: «Авто», «Только UDP» или «Через HTTP/2». Адреса WARP только с HTTP/3 (`162.159.198.1`,
+  `162.159.199.1`) теперь тоже работают с Handshake detour, если jump-сервер пропускает UDP. Секция Tunnel показывает
+  шаг открытия, как открыт WARP, а если не открылся — почему и что делать. Нужно ядро 1.15.0-lx.1-rc.19. Debug API:
+  `PATCH /nodes/{tag}` `{"handshake_detour_mode": "auto"|"h3"|"h2"}`, новые поля в `GET /nodes/status`. Контракт
+  1.1.308.)
+
 ### Changed
 
 - **WARP MASQUE: every address in the Server list says which HTTP versions it works over.** `162.159.198.2` and

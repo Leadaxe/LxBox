@@ -737,6 +737,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       .subController
       .setHandshakeWarmup(_record.index, _record.memberIndex, to));
 
+  Future<void> _setHandshakeMode(HandshakeMode to) => _editNode(() => widget
+      .subController
+      .setHandshakeMode(_record.index, _record.memberIndex, to));
+
   /// Поле записи: пишется сразу, несохранённый текст узла не трогает.
   Future<void> _setWarpProfile(bool on) async {
     final err = await widget.subController
@@ -783,7 +787,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     return WarpServerLists(_picker?.scan,
         masque: isWarpMasque(node),
         http: masqueHttpOf(node),
-        handshake: _handshake.isNotEmpty);
+        handshake: _handshake.isNotEmpty,
+        udp: handshakeOverUdp(CoreVersionCache.known, handshakeModeOf(node)));
   }
 
   Future<void> _setWarpServer(WarpServer s) => _editNode(() => widget
@@ -1775,6 +1780,11 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         onWarmup: _recordNodes.length > 1
             ? null
             : (v) => unawaited(_setHandshakeWarmup(v)),
+        mode: handshakeModeOf(node),
+        modeSupported: handshakeBlockOn(CoreVersionCache.known) ?? true,
+        onMode: _recordNodes.length > 1
+            ? null
+            : (v) => unawaited(_setHandshakeMode(v)),
       );
 
   /// §636 — узловая TLS-политика: член папки — `FolderMember.tls`, одиночный

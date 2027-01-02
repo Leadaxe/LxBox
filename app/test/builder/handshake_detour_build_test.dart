@@ -136,7 +136,7 @@ Map<String, dynamic>? _tag(BuildResult r, String tag) =>
 void _noBareWarp(BuildResult r, String reason) {
   for (final e in _entries(r)) {
     if (!isMasqueBody(e)) continue;
-    expect(e['handshake_detour'], isA<String>(), reason: '$reason: $e');
+    expect(handshakeDetourOf(e), isNotNull, reason: '$reason: $e');
   }
 }
 
@@ -215,6 +215,80 @@ void main() {
         final warp = _tag(r, 'warp')!;
         expect(warp['handshake_detour_warmup'], want, reason: '$value $core');
       }
+    });
+
+    Map<String, dynamic> text() => parseAll(decode(_warpUri('warp')), own: true)
+        .single
+        .emit(TemplateVars.empty)
+        .map;
+    const rc19 = '1.15.0-lx.1-rc.19';
+
+    test('rc.19: ключи блоком handshake, пустого блока и auto нет', () async {
+      for (final (own, block) in [
+        ({'handshake_detour_mode': 'h3'}, {'mode': 'h3'}),
+        (
+          {'handshake_detour_mode': 'h2', 'handshake_detour_warmup': true},
+          {'warmup': true, 'mode': 'h2'}
+        ),
+        (
+          {'handshake_detour_mode': 'auto', 'handshake_detour_warmup': 'auto'},
+          <String, Object>{}
+        ),
+        (const <String, Object>{}, <String, Object>{}),
+      ]) {
+        for (final helper in [_de, NodeLink.none]) {
+          final r = await _build([
+            helperServer,
+            _server(jsonEncode({...text(), ...own}), helper: helper),
+          ], core: rc19);
+          final warp = _tag(r, 'warp')!;
+          final want = {if (helper.isNotEmpty) 'detour': 'de', ...block};
+          expect(warp['handshake'], want.isEmpty ? null : want);
+          expect(warp.keys.where((k) => k.startsWith('handshake_')), isEmpty);
+          expect(r.validation.issues, isEmpty);
+          expect(r.buildCodes, isEmpty);
+          // Собранный конфиг читают и после сборки.
+          expect(
+              DependencyGraph.fromConfig(r.configJson)
+                  .directDependents('de')
+                  .any((d) => d.handshake),
+              helper.isNotEmpty);
+        }
+      }
+    });
+
+    test('rc.18: ключи плоские, режим снят с кодом, узел остаётся', () async {
+      final own = jsonEncode({...text(), 'handshake_detour_mode': 'h3'});
+      final r = await _build([helperServer, _server(own, helper: _de)],
+          core: '1.15.0-lx.1-rc.18');
+      final warp = _tag(r, 'warp')!;
+      expect(warp['handshake_detour'], 'de');
+      expect(warp.keys, isNot(contains('handshake')));
+      expect(warp.keys, isNot(contains('handshake_detour_mode')));
+      final code = r.buildCodes.single;
+      expect(code.code, 'handshake_detour_mode_core_unsupported');
+      expect(code.params, {'tag': 'warp', 'target': 'de'});
+      expect(r.nodeBuildWarningsByEmittedTag['warp'], contains(code));
+      // Без помощника режим ничего не значил: молча.
+      final bare = await _build([_server(own)], core: '1.15.0-lx.1-rc.18');
+      expect(bare.buildCodes, isEmpty);
+      expect(_tag(bare, 'warp')!.keys, isNot(contains('handshake_detour_mode')));
+    });
+
+    test('блок в JSON узла — те же правила, что у плоских ключей', () async {
+      final own = jsonEncode({
+        ...text(),
+        'handshake_detour_mode': 'h3',
+        'handshake': {'warmup': false, 'mode': 'h2'},
+      });
+      final r = await _build([helperServer, _server(own, helper: _de)],
+          core: rc19);
+      expect(_tag(r, 'warp')!['handshake'],
+          {'detour': 'de', 'warmup': false, 'mode': 'h2'});
+      final old = await _build([helperServer, _server(own, helper: _de)],
+          core: '1.15.0-lx.1-rc.18');
+      expect(_tag(old, 'warp')!['handshake_detour_warmup'], false);
+      expect(_tag(old, 'warp')!.keys, isNot(contains('handshake')));
     });
 
     test('член папки: помощник — сосед, член другой папки, Направление',
@@ -572,7 +646,7 @@ void main() {
       for (final core in ['1.15.0-lx.1-rc.13', '1.15.0-lx.1']) {
         final r = await _build(lists, core: core);
         final warp = _tag(r, 'warp')!;
-        expect(warp['handshake_detour'], 'de', reason: core);
+        expect(handshakeDetourOf(warp), 'de', reason: core);
         expect(warp['server'], '2001:db8::2');
         expect(warp['address'], contains('2001:db8:1::2/128'));
         expect(r.buildCodes, isEmpty);
@@ -637,7 +711,7 @@ void main() {
   });
 
   group('ключ в чужом JSON', () {
-    Map<String, dynamic> body(String type) => {
+    Map<String, dynamic> body(String type, {bool block = false}) => {
           'type': type,
           'tag': 'warp',
           'server': '162.159.198.2',
@@ -649,15 +723,22 @@ void main() {
             'ip': '172.16.0.2/32',
           } else
             'address': ['172.16.0.2/32'],
-          'handshake_detour': 'de',
+          if (block)
+            'handshake': {'detour': 'de'}
+          else
+            'handshake_detour': 'de',
         };
 
     test('без ссылки в записи узел не собирается ни из какого источника',
         () async {
-      for (final type in ['masque', 'masque-client']) {
-        final text = jsonEncode(body(type));
+      for (final (type, block) in [
+        ('masque', false),
+        ('masque-client', false),
+        ('masque-client', true),
+      ]) {
+        final text = jsonEncode(body(type, block: block));
         final doc = jsonEncode({
-          'outbounds': [body(type)],
+          'outbounds': [body(type, block: block)],
         });
         for (final (where, list) in [
           ('сервер', _server(text)),

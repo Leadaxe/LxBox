@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'config_node.dart';
+import 'handshake_block.dart';
 
 /// §355 — один пострадавший от мёртвой ноды-корня: DNS-сервер или нода,
 /// зависящие от неё напрямую (detour) или через Направление/цепочку.
@@ -142,8 +143,7 @@ class DependencyGraph {
             chainPosition: byChain?.position,
           ));
         }
-        final helper = o['handshake_detour'];
-        if (helper is String && helper.isNotEmpty) {
+        if (handshakeDetourOf(o) case final helper?) {
           (dependents[helper] ??= [])
               .add(DependentRef(kind: 'node', tag: tag, handshake: true));
         }

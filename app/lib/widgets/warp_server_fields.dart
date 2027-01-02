@@ -333,7 +333,9 @@ String? warpServerNote(WarpServerOption o) {
       o.http.single == MasqueHttp.h3
           ? getLocalText.s("HTTP/3 only")
           : getLocalText.s("HTTP/2 only"),
-      getLocalText.s("no handshake detour"),
+      o.handshakeUdpOnly
+          ? getLocalText.s("handshake detour over UDP only")
+          : getLocalText.s("no handshake detour"),
     ],
     if (o.block) getLocalText.s("random address"),
   ];

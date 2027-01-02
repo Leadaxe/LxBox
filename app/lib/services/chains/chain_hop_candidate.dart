@@ -12,6 +12,7 @@
 // выбирает участника на лету, а вложенная цепочка законна только позицией 0.
 // Поэтому у каждого кандидата есть вид, и он показан в строке.
 
+import '../../models/handshake_block.dart';
 import '../../models/link_group.dart';
 import '../../models/node_link.dart';
 
@@ -106,10 +107,8 @@ class ChainHopCandidate {
 
   /// Узел WARP с помощником: позицией он бывает только первой — дальше ядро
   /// повело бы его мимо позиций перед ним (`ChainTakeoverFault.handshakeDetour`).
-  bool get hasHandshakeDetour {
-    final h = body?['handshake_detour'];
-    return h is String && h.isNotEmpty;
-  }
+  bool get hasHandshakeDetour =>
+      body != null && handshakeDetourOf(body!) != null;
 
   /// `type` outbound'а (`vless`, `wireguard`, …) — подсказка для таблицы
   /// `rewrite`, ключ которой это тип протокола, и опечатка в нём означает

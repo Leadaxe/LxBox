@@ -28,7 +28,12 @@ final class RegistryGateReport {
     this.warnings,
     this.dropped, {
     this.warningsByEmittedTag = const {},
+    this.codes = const [],
   });
+
+  /// Контракт 1.1.308 — поля, снятые под это ядро с кодом отчёта сборки; строку
+  /// и запись узла по ним пишет сборка.
+  final List<RegistryWarning> codes;
 
   /// Строки для `emitWarnings` — как у прочих warnings сборки.
   final List<String> warnings;
@@ -69,6 +74,7 @@ RegistryGateReport applyRegistryGate(
 }) {
   final warnings = <String>[];
   final dropped = <SingboxEntry>[];
+  final codes = <RegistryWarning>[];
   final warningsByEmittedTag = <String, List<NodeWarning>>{};
 
   // Д-1 (эмулятор 19.09.2026) — СТРАХОВКА ТИПА, до и помимо реестра.
@@ -137,6 +143,15 @@ RegistryGateReport applyRegistryGate(
       continue;
     }
 
+    for (final d in reportedDrops(type, entry.map, core)) {
+      codes.add(RegistryWarning(
+        code: d.code,
+        path: d.path,
+        params: {'tag': tag, 'target': d.target},
+        ownerTag: tag,
+      ));
+    }
+
     // Санитайзер переписывает и вложенные карты: авторскому телу нужен
     // нетронутый снимок, из него точка правки соберёт итог.
     final original = entry.authored
@@ -197,6 +212,7 @@ RegistryGateReport applyRegistryGate(
   return RegistryGateReport(
     warnings,
     dropped,
+    codes: codes,
     warningsByEmittedTag: warningsByEmittedTag,
   );
 }

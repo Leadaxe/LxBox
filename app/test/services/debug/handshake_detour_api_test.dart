@@ -328,6 +328,24 @@ void main() {
     expect(aiUndoReturns('PATCH', '/nodes/warp'), isTrue);
   });
 
+  test('handshake_detour_mode: хранится, auto снимает, чужое — отказ', () async {
+    for (final tag in ['warp', 'm-warp']) {
+      NodeSpec node() => [for (final e in sub.entries) ...e.list.nodes]
+          .firstWhere((n) => n.tag == tag);
+      for (final v in ['h3', 'h2', 'auto']) {
+        final r = await patch(tag, {'handshake_detour_mode': v});
+        expect(r['handshake_detour_mode'], v);
+        sub = await boot(); // прочитано с диска
+        expect(node().emit(TemplateVars.empty).map['handshake_detour_mode'],
+            v == 'auto' ? null : v);
+      }
+    }
+    await expectLater(patch('warp', {'handshake_detour_mode': 'h1'}),
+        throwsA(isA<BadRequest>()));
+    await expectLater(patch('de', {'handshake_detour_mode': 'h3'}),
+        throwsA(isA<BadRequest>()));
+  });
+
   group('handshake_detour_warmup', () {
     Future<Map<String, dynamic>> set(String tag, Object? on) =>
         patch(tag, {'handshake_detour_warmup': on});

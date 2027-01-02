@@ -204,6 +204,20 @@ void main() {
         expect(both,
             contains(shake.random((host: both.first, port: 443), Random(i))!.host));
       }
+      // Jump-сервер с UDP (ядро rc.19): годятся и адреса «только HTTP/3».
+      final udp = WarpServerLists(_pool(),
+          masque: true, http: http, handshake: true, udp: true);
+      expect(
+          {
+            for (var i = 0; i < 100; i++)
+              udp.random((host: both.first, port: 443), Random(i))!.host,
+          },
+          {...both, ...h3Only});
+      for (final o in [...udp.direct, ...udp.blocks]) {
+        final h3 = [...h3Only, v6H3].contains(o.host);
+        expect(o.handshakeDetour, !o.block, reason: o.host);
+        expect(o.toJson()['handshake_detour_udp_only'], h3 ? true : null);
+      }
       expect(l.portsFor(both.first),
           [443, 8443, 500, 1701, 4500, 4443, 8095]);
       expect(l.reliablePortsFor(both.first), [443, 8443]);

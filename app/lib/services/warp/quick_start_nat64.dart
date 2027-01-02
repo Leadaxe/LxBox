@@ -183,9 +183,11 @@ typedef QuickTraceFn = Future<ProbeTraceReply> Function(
     List<ProbeTraceNode> nodes, List<int> targets);
 
 /// The address of server 5: [found], the one that answered, if it takes both
-/// HTTP versions. A handshake detour opens over HTTP/2 and moves to HTTP/3.
-String handshakeHost(ScanPool pool, String? found) =>
-    found != null && pool.masqueHostsPreset.contains(found)
+/// HTTP versions. A handshake detour opens over HTTP/2 and moves to HTTP/3; with
+/// [udp] it opens over the UDP of the jump server, and HTTP/3 alone is enough.
+String handshakeHost(ScanPool pool, String? found, {bool udp = false}) =>
+    found != null &&
+            (udp ? pool.masqueH3Hosts : pool.masqueHostsPreset).contains(found)
         ? found
         : pool.masqueQuickHost.isEmpty
             ? QuickDefaults.masqueHost

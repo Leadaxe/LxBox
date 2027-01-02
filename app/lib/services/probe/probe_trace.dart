@@ -6,7 +6,8 @@ import '../../vpn/box_vpn_client.dart';
 import '../../vpn/cc_channel.dart';
 import '../builder/core_chain_capability.dart';
 import '../builder/detour_yields.dart' show yieldToBuildDetour;
-import '../builder/handshake_detour.dart' show kHandshakeDetourKey;
+import '../builder/handshake_detour.dart'
+    show foldHandshakes, kHandshakeDetourKey;
 import 'probe_config.dart';
 import 'probe_lifecycle.dart';
 
@@ -83,6 +84,7 @@ class ProbeTrace {
       body[kHandshakeDetourKey] = tags[h];
     }
   }
+  foldHandshakes(config, coreVersion: coreVersion);
   return (json: jsonEncode(config), tags: tags);
 }
 
