@@ -73,6 +73,13 @@
 
 ### Fixed
 
+- **A certificate fingerprint the new core refuses no longer keeps the VPN from starting.** Core 1.15.0-lx.1-rc.19
+  refuses the whole config if a NaïveProxy server has a fingerprint, and any server with a fingerprint next to the
+  certificate itself. The app now leaves the fingerprint out also in a server whose JSON you wrote yourself, saved
+  ones and those from a backup included. Contract 1.1.309. (RU: отпечаток сертификата, который новое ядро не принимает,
+  больше не мешает запуску VPN. Ядро 1.15.0-lx.1-rc.19 отвергает весь конфиг, если отпечаток есть у сервера NaïveProxy
+  или у любого сервера рядом с самим сертификатом. Теперь приложение не пишет такой отпечаток в конфиг и у сервера,
+  JSON которого вписан вами, в том числе у сохранённого раньше и у восстановленного из копии. Контракт 1.1.309.)
 - **Get WARP → Manual: your own address and port stay as you typed them.** The MASQUE port could only be picked from the
   list; now any port can be typed. An address typed in part was replaced by a similar one of the list on Done. A change
   of Transport cleared the address and the port; now they stay, and if the address does not take the chosen HTTP
