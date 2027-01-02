@@ -1594,13 +1594,19 @@ server. Such a server is called a jump server.
 
 How it works with a jump server in Germany:
 
-1. The first tunnel to Cloudflare opens through it, over HTTP/2, that is over TCP.
-   The jump server does not have to carry UDP, so a plain HTTP proxy will do.
+1. The tunnel to Cloudflare opens through it over HTTP/3, that is over UDP.
    Cloudflare sees a tunnel opened from Germany and gives a German exit.
-2. The second tunnel opens inside the first one, over HTTP/3.
-3. The core starts to send the packets of the second tunnel directly. Cloudflare
-   takes it for a change of network, as from Wi-Fi to mobile. The country stays.
-4. The first tunnel closes.
+2. The core starts to send the packets of the tunnel directly. Cloudflare takes it
+   for a change of network, as from Wi-Fi to mobile. The country stays.
+
+If UDP does not get through the jump server, the app opens a temporary tunnel over
+HTTP/2, that is over TCP, and the main tunnel inside it; the temporary one then closes.
+So a jump server without UDP, such as a plain HTTP proxy, will do too. The way that
+worked is remembered for an hour or until the network changes.
+
+The line **Mode** under Handshake detour sets the way: **Auto** is as described,
+**UDP only** has no fallback, **Over HTTP/2** opens the temporary tunnel at once.
+Versions before 2.27.7 always opened the temporary tunnel and had no such line.
 
 If the connection breaks or the network changes, the tunnel opens again through
 the jump server, so it has to stay available. When it is turned off or deleted, WARP
@@ -1612,14 +1618,15 @@ a Direction acts the next time WARP opens; to open it at once, restart the VPN.
 | Condition | What is needed |
 |---|---|
 | Server | WARP over MASQUE. WARP over WireGuard and other protocols do not have this line |
-| Server address | IPv4 or IPv6. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
+| Server address | The list in **Server** has a note for every address. The ones with HTTP/3 only work through a jump server with UDP, the ones with HTTP/2 only do not work here. With IPv6, both the phone and the jump server need it, and the first connection sometimes takes a couple of seconds longer |
 | Your network | Lets UDP through: once open, the tunnel runs over HTTP/3 |
 | Jump server | A standalone server, a server in a folder, a group of servers or a Direction without Block. Copy a subscription node first: long press → **Duplicate to servers** |
 | Detour server | Not set: the two lines do not work together |
 
 Whether the tunnel is open and through which server is shown while the VPN is on:
-long press the server on Home → **View details** → the **Tunnel** section. If WARP
-does not connect, the reason is there too; pick another jump server. If it is connected
+long press the server on Home → **View details** → the **Tunnel** section. It also shows
+the step while the tunnel opens; with a far jump server this can take about 11 seconds. If
+WARP does not connect, the section says why and what to change. If it is connected
 but sites do not open, try another name in the **SNI** line. If the tunnel
 opens and then goes silent, set **Warm up the direct path** under Handshake detour to
 **Always**; **Auto**, the default, tries with the warm-up and without it in turn;
@@ -3466,8 +3473,9 @@ packets, set the endpoint by hand or search for one:
   button does not test them: start the test with the speedometer icon in that
   folder. The variants that answer are working endpoints on your network.
 
-A WARP server you already have is changed in its settings: **Server** and
-**Port** open lists, the dice picks at random. **Through a NAT64 gateway** in the
+A WARP server you already have is changed in its settings: type into **Server** and
+**Port** or pick from their lists, the dice picks at random. A network in the list, such
+as `162.159.192.0/24`, gives a random address of it. **Through a NAT64 gateway** in the
 Server list changes the exit country. The gateway is reached only over IPv6: if
 your network has none, set another WARP server in **Detour** — the line under
 Detour says where IPv6 comes from and offers a server.
@@ -3503,8 +3511,11 @@ own screen showed the saved value. Version 2.26.1 shows the saved value on
 both, with `Applies after VPN restart.` until the restart.
 
 **Detour server** of a Tailscale node carries its connection to the control
-server. The direct WireGuard path between the phone and the devices of the
-tailnet does not go through the detour. A detour is needed when the control server is unreachable
+server and the relay. Direct connections between the phone and the devices of the
+tailnet bypass the detour, and the devices see the real address of the phone. To send
+them through the same server, turn on **Direct connections via detour** under Detour
+server (since 2.27.7, off by default). That server must carry UDP, and the connection
+becomes slower; some devices may go to a relay. A detour is needed when the control server is unreachable
 directly. The Detour server window does not offer servers of a subscription;
 the way round is a direction with **Use as detour** whose filter picks those
 servers: see

@@ -118,10 +118,10 @@
   занимают всю ширину экрана. Окно с короткими строками, например Ping устройства Tailscale, сжималось до ширины
   текста и стояло по центру.)
 - **Get WARP → Auto: the server that opens through another one always gets an address that can do it.** It could get
-  `162.159.198.1` or `162.159.199.1`, which do not work with a handshake detour. The dice in the settings of such a
-  server picks only a suitable address too. (RU: Get WARP → Auto: сервер, который открывается через другой, всегда
-  получает подходящий для этого адрес. Раньше ему могли достаться `162.159.198.1` или `162.159.199.1`, а с Detour
-  рукопожатия они не работают. Кубик в настройках такого сервера тоже берёт только подходящий адрес.)
+  `162.159.198.1` or `162.159.199.1`, which then did not work with a handshake detour; now they do if the jump
+  server carries UDP. The dice in the settings of such a server picks only a suitable address too. (RU: Get WARP → Auto: сервер, который открывается через другой, всегда
+  получает подходящий для этого адрес. Раньше ему могли достаться `162.159.198.1` или `162.159.199.1`, которые с
+  Detour рукопожатия тогда не работали; теперь работают, если jump-сервер пропускает UDP. Кубик в настройках такого сервера тоже берёт только подходящий адрес.)
 - **Tailscale: `derp_dialer` and `wireguard_dialer` in the JSON of a server no longer stop the VPN from starting**
   when the server they name is gone or the core does not accept them next to the other fields. Only that `detour` is
   removed, with a warning. (RU: `derp_dialer` и `wireguard_dialer` в JSON узла Tailscale больше не мешают VPN
