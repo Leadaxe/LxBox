@@ -44,6 +44,10 @@
 
 ### Fixed
 
+- **Windows that slide up from the bottom take the whole width of the screen.** A window with short lines, such as
+  Ping of a Tailscale device, shrank to its text and stood in the middle. (RU: Окна, которые выезжают снизу,
+  занимают всю ширину экрана. Окно с короткими строками, например Ping устройства Tailscale, сжималось до ширины
+  текста и стояло по центру.)
 - **Get WARP → Auto: the server that opens through another one always gets an address that can do it.** It could get
   `162.159.198.1` or `162.159.199.1`, which do not work with a handshake detour. The dice in the settings of such a
   server picks only a suitable address too. (RU: Get WARP → Auto: сервер, который открывается через другой, всегда
