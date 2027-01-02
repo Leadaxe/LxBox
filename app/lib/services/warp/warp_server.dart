@@ -79,10 +79,15 @@ String withWarpServer(String raw, NodeSpec node, String host, int port) {
           : {'server': host, 'server_port': port});
 }
 
+/// Годится ли для Handshake detour адрес MASQUE с версиями [http]. Ядро
+/// открывает туннель по HTTP/2 и переходит на HTTP/3: нужны обе. Единственное
+/// место этого правила: пометка в списке, кубик, Get WARP → Auto, Debug API.
+bool takesHandshakeHttp(List<MasqueHttp> http) => http.length > 1;
+
 /// Строка списка Server.
 class WarpServerOption {
   const WarpServerOption(this.host,
-      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false, this.unreliable = false});
+      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false, this.zeroTrust = false, this.masque = false});
 
   /// Что пишется в узел; у [block] — блок адресов, пишется случайный из него.
   final String host;
@@ -99,20 +104,20 @@ class WarpServerOption {
   final List<MasqueHttp> http;
   final bool block;
 
-  /// Туннель через этот адрес работает не всегда.
-  final bool unreliable;
+  /// Сеть клиента Cloudflare Zero Trust: у [masque] обычная регистрация WARP
+  /// там не открывается вовсе.
+  final bool zeroTrust;
+  final bool masque;
 
   /// Адрес или блок IPv6: нужен IPv6 в сети или у detour.
   bool get ipv6 => host.contains(':');
 
-  /// Handshake detour открывает туннель по HTTP/2 и переходит на HTTP/3: адрес
-  /// должен принимать обе версии.
-  bool get handshakeDetour => http.length > 1;
+  bool get handshakeDetour => takesHandshakeHttp(http);
 
   Map<String, Object?> toJson() => {
         block ? 'block' : 'server': host,
         if (recommended) 'recommended': true,
-        if (unreliable) 'unreliable': true,
+        if (zeroTrust) 'zero_trust': true,
         if (ipv6 && gateway == null) 'needs_ipv6': true,
         if (http.isNotEmpty) ...{
           'http': [for (final h in http) h.name],
@@ -137,25 +142,21 @@ class WarpServerLists {
   /// попадают; при Auto видны все.
   final MasqueHttp http;
 
-  /// У узла выбран Handshake detour: кубик берёт адрес с обеими версиями HTTP.
+  /// У узла выбран Handshake detour: кубик берёт адрес, который для него
+  /// годится ([takesHandshakeHttp]).
   final bool handshake;
 
   static const _both = [MasqueHttp.h3, MasqueHttp.h2];
 
   Nat64Pool get nat64 => _pool?.nat64 ?? const Nat64Pool();
 
-  /// Прямые адреса, ненадёжные последними.
   List<WarpServerOption> get direct {
     final p = _pool;
     if (p == null) return const [];
     if (!masque) {
       return [
         for (final h in p.wgHostsPreset)
-          if (!p.wgUnreliableHosts.contains(h))
-            WarpServerOption(h, recommended: h == p.wgRecommendedHost),
-        for (final h in p.wgHostsPreset)
-          if (p.wgUnreliableHosts.contains(h))
-            WarpServerOption(h, unreliable: true),
+          WarpServerOption(h, recommended: h == p.wgRecommendedHost),
       ];
     }
     return [
@@ -174,25 +175,45 @@ class WarpServerLists {
       ? _pool?.masqueV4Cidr ?? const []
       : [...?_pool?.wgV4Cidr, ...?_pool?.wgV6Cidr];
 
+  List<String> get _zeroTrust =>
+      (masque ? _pool?.masqueZeroTrustCidr : _pool?.wgZeroTrustCidr) ??
+      const [];
+
   /// Блоки: выбирают блок, в узел идёт [randomIn].
   List<WarpServerOption> get blocks => [
         if (!masque || _fits(const [MasqueHttp.h2]))
           for (final b in _cidrs)
             WarpServerOption(b,
                 http: masque ? const [MasqueHttp.h2] : const [], block: true),
+        for (final b in _zeroTrust)
+          WarpServerOption(b, block: true, zeroTrust: true, masque: masque),
       ];
 
-  /// Строки списка Server без шлюзов: IPv4, IPv6, ненадёжные.
+  /// Строки списка Server без шлюзов: IPv4, IPv6, Zero Trust.
   List<WarpServerOption> get rows {
     final all = [...direct, ...blocks];
     return [
-      ...all.where((o) => !o.unreliable && !o.ipv6),
-      ...all.where((o) => !o.unreliable && o.ipv6),
-      ...all.where((o) => o.unreliable),
+      ...all.where((o) => !o.zeroTrust && !o.ipv6),
+      ...all.where((o) => !o.zeroTrust && o.ipv6),
+      ...all.where((o) => o.zeroTrust),
     ];
   }
 
-  bool isBlock(String s) => _cidrs.contains(s);
+  bool isBlock(String s) => _cidrs.contains(s) || _zeroTrust.contains(s);
+
+  static String? _inside(InternetAddress ip, List<String> nets) =>
+      nets.where((b) => ipInCidr(ip, b)).firstOrNull;
+
+  /// Адрес, который кубик не меняет: шлюз NAT64 или сеть Zero Trust (обычный
+  /// сервер регистрацию Zero Trust не примет).
+  bool keepsHost(String host) {
+    final ip = InternetAddress.tryParse(host);
+    return nat64.of(host) != null ||
+        ip != null && _inside(ip, _zeroTrust) != null;
+  }
+
+  /// Серверу [host] нужен IPv6 в сети или у Detour.
+  static bool needsIpv6(String host) => host.contains(':');
 
   String? randomIn(String block, Random rng) =>
       _pool?.randomInBlock(block, rng);
@@ -203,7 +224,7 @@ class WarpServerLists {
     final ip = InternetAddress.tryParse(host);
     final own = masque ? p?.masqueH3Hosts : p?.wgHostsPreset;
     if (ip == null || own == null || own.contains(host)) return null;
-    return _cidrs.where((b) => ipInCidr(ip, b)).firstOrNull;
+    return _inside(ip, [..._cidrs, ..._zeroTrust]);
   }
 
   /// Версии HTTP адреса MASQUE; пусто — адрес нам не знаком.
@@ -217,7 +238,9 @@ class WarpServerLists {
         p.masqueH3HostsV6.contains(host)) {
       return const [MasqueHttp.h3];
     }
-    return blockOf(host) == null ? const [] : const [MasqueHttp.h2];
+    return p.masqueV4Cidr.contains(blockOf(host))
+        ? const [MasqueHttp.h2]
+        : const [];
   }
 
   bool _fits(List<MasqueHttp> v) =>
@@ -288,12 +311,12 @@ class WarpServerLists {
     );
   }
 
-  /// Кубик: у прямого сервера — адрес и порт, у шлюза — только порт. `null` —
+  /// Кубик: адрес и порт, у [keepsHost] — только порт. `null` —
   /// выбирать не из чего.
   WarpServer? random(WarpServer now, Random rng) {
     int port(String host) {
       final ports = [...portsFor(host), ...extraPortsFor(host)];
-      final all = masque
+      final all = masque && nat64.of(host) == null
           ? _pool?.masqueDicePorts(http.name, ports) ?? ports
           : ports;
       final other = [for (final p in all) if (p != now.port) p];
@@ -301,7 +324,7 @@ class WarpServerLists {
       return from.isEmpty ? now.port : from[rng.nextInt(from.length)];
     }
 
-    if (nat64.of(now.host) != null) {
+    if (keepsHost(now.host)) {
       final p = port(now.host);
       return p == now.port ? null : (host: now.host, port: p);
     }
@@ -309,8 +332,13 @@ class WarpServerLists {
     if (p == null) return null;
     String? host;
     try {
-      host = masque && handshake && p.masqueHostsPreset.isNotEmpty
-          ? p.masqueHostsPreset[rng.nextInt(p.masqueHostsPreset.length)]
+      final helped = [
+        if (masque && handshake)
+          for (final h in p.masqueH3Hosts)
+            if (takesHandshakeHttp(httpOf(h))) h,
+      ];
+      host = helped.isNotEmpty
+          ? helped[rng.nextInt(helped.length)]
           : masque
           ? p.randomMasqueIp(http == MasqueHttp.h2 ? 'h2' : 'h3', rng)
           : p.wgV4Cidr.isEmpty

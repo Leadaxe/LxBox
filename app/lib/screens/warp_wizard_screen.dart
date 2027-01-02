@@ -116,6 +116,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   // _picker. Порт — combo из masque_ports_h3/h2 по транспорту + свободный ввод.
   final _masqueIp = TextEditingController();
   final _masquePort = TextEditingController();
+  final _ipv6 = Ipv6Watch();
 
   bool get _isMasque => _transport == 'masque';
 
@@ -158,6 +159,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         setState(() => _endpointAutoFilled = false);
       }
     });
+    _masqueIp.addListener(() => setState(() {})); // подсказки под адресом
     // §305 — IPv6 у сети устройства (гейтит v6-рандом endpoint): галка
     // Enable IPv6 говорит только об адресе туннеля.
     DeviceIpv6.available().then((v) {
@@ -226,8 +228,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     final host = colon < 0
         ? now
         : now.substring(0, colon).replaceAll(RegExp(r'^\[|\]$'), '');
-    // За шлюзом кубик меняет только порт.
-    final ep = _nat64.of(host) != null
+    // За шлюзом и в сети Zero Trust кубик меняет только порт.
+    final ep = _lists(masque: false).keepsHost(host)
         ? switch (_lists(masque: false).random(
             (host: host, port: int.tryParse(now.substring(colon + 1)) ?? 0),
             Random.secure())) {
@@ -267,7 +269,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// §305 — 🎲 у endpoint IP: случайный MASQUE-IP из блока + случайный порт из
   /// набора текущего транспорта.
   void _fillRandomMasqueIp() {
-    if (_masqueGateway) {
+    if (_lists(masque: true).keepsHost(_masqueIp.text.trim())) {
       final s = _lists(masque: true).random((
         host: _masqueIp.text.trim(),
         port: int.tryParse(_masquePort.text) ?? 0,
@@ -321,22 +323,41 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
         ),
       );
 
-  /// Список Endpoint у WireGuard: готовые адреса с портом, блоки,
-  /// ненадёжные.
-  List<DropdownMenuEntry<String>> _endpointEntries(BuildContext context) {
-    final bad = _picker?.scan?.wgUnreliableHosts ?? const <String>[];
-    bool unreliable(String e) => bad.any((h) => e.startsWith('$h:'));
-    return [
-      for (final e in _endpointsPreset)
-        if (!unreliable(e))
+  /// Список Endpoint у WireGuard: готовые адреса с портом, потом блоки.
+  List<DropdownMenuEntry<String>> _endpointEntries(BuildContext context) => [
+        for (final e in _endpointsPreset)
           _presetEntry(e, _picker?.recommendedEndpoint ?? ''),
-      for (final o in _lists(masque: false).rows)
-        if (o.block) _serverEntry(context, o),
-      for (final e in _endpointsPreset)
-        if (unreliable(e))
-          _noted(context, e, Text(e), getLocalText.s("unreliable")),
-    ];
+        for (final o in _lists(masque: false).rows)
+          if (o.block) _serverEntry(context, o),
+      ];
+
+  /// Предупреждение об IPv6 и строка о шлюзе под адресом [host].
+  Widget _serverNotes(String host) {
+    if (WarpServerLists.needsIpv6(host)) unawaited(_ipv6.start());
+    return ValueListenableBuilder(
+      valueListenable: _ipv6,
+      builder: (_, ipv6, _) =>
+          WarpServerNotes(host: host, nat64: _nat64, ipv6: ipv6),
+    );
   }
+
+  /// Какие серверы регистрации спрашивают и в каком порядке.
+  Widget _registrationNote(BuildContext context) =>
+      switch (_picker?.apiHosts ?? const <String>[]) {
+        [final a, final b, ...] => Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              getLocalText.s(
+                  "First %s, it is often easier to reach. Then %s, it works in most countries.",
+                  Uri.parse(a).host,
+                  Uri.parse(b).host),
+              key: const ValueKey('warp-registration-hosts'),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+          ),
+        _ => const SizedBox.shrink(),
+      };
 
   /// Список со своим вводом без лишних полей: IPv4 из 15 знаков и порт из
   /// пяти видны целиком на экране 360 dp.
@@ -420,6 +441,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     _masqueKeepAlive.dispose();
     _masqueIp.dispose();
     _masquePort.dispose();
+    _ipv6.dispose();
     _jc.dispose();
     _jmin.dispose();
     _jmax.dispose();
@@ -860,14 +882,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           ),
                         ],
                       ),
-                      if (_masqueGateway) ...[
-                        const SizedBox(height: 6),
-                        Text(nat64Note(),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: cs.onSurfaceVariant)),
-                      ],
+                      _serverNotes(masqueIp),
                       if (masqueIp.isNotEmpty)
                         WarpServerFixHint(
                           server: (
@@ -952,6 +967,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                         title: Text(getLocalText.s("Re-register (force new account)")),
                         subtitle: Text(getLocalText.s("Ignore the cached account and register a fresh one.")),
                       ),
+                      _registrationNote(context),
                     ],
                   ),
                 ),
@@ -1085,18 +1101,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           builder: (context, _) {
                             final t = _endpoint.text.trim();
                             final end = t.indexOf(']');
-                            return end > 1 &&
-                                    _nat64.of(t.substring(1, end)) != null
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: Text(nat64Note(),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                                color: cs.onSurfaceVariant)),
-                                  )
-                                : const SizedBox.shrink();
+                            return _serverNotes(
+                                end > 1 ? t.substring(1, end) : '');
                           },
                         ),
                         const SizedBox(height: 6),
@@ -1177,6 +1183,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           title: Text(getLocalText.s("Re-register (force new account)")),
                           subtitle: Text(getLocalText.s("Ignore the cached account and register a fresh one.")),
                         ),
+                        _registrationNote(context),
                       ],
                     ),
                   ),

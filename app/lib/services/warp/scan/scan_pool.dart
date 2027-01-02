@@ -27,7 +27,7 @@ class ScanPool {
     this.wgRecommendedEndpoint = '',
     this.wgHostsPreset = const [],
     this.wgRecommendedHost = '',
-    this.wgUnreliableHosts = const [],
+    this.wgZeroTrustCidr = const [],
     this.nat64 = const Nat64Pool(),
     required this.wgPorts,
     required this.wgPortsExtra,
@@ -37,6 +37,7 @@ class ScanPool {
     this.masqueHostsPreset = const [],
     this.masqueRecommendedHost = '',
     this.masqueReliablePorts = const [],
+    this.masqueZeroTrustCidr = const [],
     this.masqueHostsV6 = const [],
     this.masqueH3HostsV6 = const [],
     required this.masqueV4Cidr,
@@ -74,9 +75,10 @@ class ScanPool {
   final List<String> wgHostsPreset;
   final String wgRecommendedHost;
 
-  /// Адреса WireGuard, через которые туннель работает не всегда
-  /// (`unreliable_hosts`): в списках последние и помечены, кубик их не берёт.
-  final List<String> wgUnreliableHosts;
+  /// Сети клиента Cloudflare Zero Trust (`zero_trust_cidr`), у MASQUE —
+  /// [masqueZeroTrustCidr]: последние в списках, случайно не берутся.
+  final List<String> wgZeroTrustCidr;
+  final List<String> masqueZeroTrustCidr;
 
   /// Публичные шлюзы NAT64 (секция `nat64`).
   final Nat64Pool nat64;
@@ -307,7 +309,8 @@ class ScanPool {
       wgRecommendedEndpoint: (wg['recommended_endpoint'] as String?) ?? '',
       wgHostsPreset: strs(wg, 'hosts_preset'),
       wgRecommendedHost: str(wg, 'recommended_host'),
-      wgUnreliableHosts: strs(wg, 'unreliable_hosts'),
+      wgZeroTrustCidr: strs(wg, 'zero_trust_cidr'),
+      masqueZeroTrustCidr: strs(mq, 'zero_trust_cidr'),
       nat64: Nat64Pool.fromJson(json['nat64']),
       wgPorts: ints(wg, 'ports'),
       wgPortsExtra: ints(wg, 'ports_extra'),

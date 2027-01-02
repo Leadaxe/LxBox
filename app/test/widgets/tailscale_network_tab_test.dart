@@ -158,6 +158,25 @@ class _RunningActions extends TailscaleNetworkActions {
   Map<String, dynamic>? runningBody(String tag) => running;
 }
 
+/// Ответы Ping при теле узла [running].
+class _PingActions extends _RunningActions {
+  const _PingActions(super.running);
+
+  @override
+  Stream<CcTailscalePingResult> get pings => Stream.fromIterable(const [
+        CcTailscalePingResult(
+            latencyMs: 20, isDirect: true, endpoint: '192.0.2.7:41641'),
+        CcTailscalePingResult(latencyMs: 30, isDirect: true),
+        CcTailscalePingResult(latencyMs: 40, derpRegionCode: 'fra'),
+      ]);
+
+  @override
+  Future<void> startPing(String tag, String ip) async {}
+
+  @override
+  Future<void> stopPing() async {}
+}
+
 /// §707 итер. 9 — Android 10+ на фейке ([supported]).
 class _AutoSaveActions extends TailscaleNetworkActions {
   _AutoSaveActions({this.supported = true});
@@ -234,6 +253,40 @@ void main() {
     if (data != null) ctrl.add(data);
     await tester.pump();
   }
+
+  testWidgets('Ping: direct via detour — по работающему конфигу',
+      (tester) async {
+    for (final (body, lines) in [
+      (
+        const <String, dynamic>{'detour': 'a'},
+        ['20 ms, direct, 192.0.2.7:41641', '30 ms, direct'],
+      ),
+      (
+        const <String, dynamic>{
+          'detour': 'a',
+          'wireguard_dialer': {'detour': 'a'},
+        },
+        [
+          '20 ms, direct via detour, 192.0.2.7:41641',
+          '30 ms, direct via detour',
+        ],
+      ),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: TailscalePingSheet(
+              key: UniqueKey(),
+              tag: 'ts',
+              peer: _laptop,
+              actions: _PingActions(body)),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      for (final l in [...lines, '40 ms, relay fra']) {
+        expect(find.text(l), findsOneWidget);
+      }
+    }
+  });
 
   group('без данных', () {
     testWidgets('VPN выключен', (tester) async {

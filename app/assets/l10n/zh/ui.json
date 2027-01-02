@@ -2447,11 +2447,32 @@
   "most reliable": {
     "value": "最可靠"
   },
+  "for Zero Trust": {
+    "value": "用于 Zero Trust"
+  },
+  "Zero Trust only": {
+    "value": "仅限 Zero Trust"
+  },
+  "No IPv6 on your network. Set a WARP server in Detour.": {
+    "value": "您的网络没有 IPv6。请在 Detour 中选择另一个 WARP 服务器。"
+  },
+  "No IPv6 on your network. This address will not open.": {
+    "value": "您的网络没有 IPv6。此地址无法打开。"
+  },
+  "All traffic of this server goes through the gateway, which a third party runs.": {
+    "value": "此服务器的所有流量都经过由第三方运营的网关。"
+  },
+  "First %s, it is often easier to reach. Then %s, it works in most countries.": {
+    "value": "先使用 %s，通常更容易连接；然后使用 %s，在大多数国家可用。"
+  },
+  "%s ms, direct via detour": {
+    "value": "%s 毫秒，经 detour 直连"
+  },
+  "%s ms, direct via detour, %s": {
+    "value": "%s 毫秒，经 detour 直连，%s"
+  },
   "HTTP/3 not on every network": {
     "value": "HTTP/3 并非在所有网络可用"
-  },
-  "unreliable": {
-    "value": "不可靠"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"
@@ -4333,12 +4354,6 @@
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 和 HTTP/2"
   },
-  "Enter your own address…": {
-    "value": "输入自己的地址…"
-  },
-  "Enter your own port…": {
-    "value": "输入自己的端口…"
-  },
   "Not a valid address.": {
     "value": "地址无效。"
   },
@@ -4347,9 +4362,6 @@
   },
   "Fallback": {
     "value": "备用"
-  },
-  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
-    "value": "您的网络没有 IPv6？请在 Detour 中选择一个 WARP 服务器。此服务器的全部流量都经过网关。"
   },
   "The gateway is reached over IPv6.": {
     "value": "网关通过 IPv6 访问。"

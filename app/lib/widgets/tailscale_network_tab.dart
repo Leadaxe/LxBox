@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 
 import '../models/tunnel_status.dart';
 import '../screens/home/node_actions.dart' show endpointToggleErrorText;
+import '../services/builder/tailscale_direct_detour.dart' 
+    show tailscaleDirectViaDetour;
 import '../services/debug/debug_registry.dart';
 import '../services/builder/taildrop_emit.dart' show taildropAllowedByBody;
 import '../services/format_utils.dart' show formatBytes;
@@ -106,6 +108,11 @@ class TailscaleNetworkActions {
     if (hs == null || !hs.tunnelUp) return null;
     return hs.runningModel?.rawOf(tag);
   }
+
+  /// Идут ли прямые соединения узла [tag] через его detour в работающем
+  /// конфиге.
+  bool directViaDetour(String tag) =>
+      tailscaleDirectViaDetour(runningBody(tag) ?? const {});
 
   /// §706 — выключатель узла тем же путём, что Turn off / Turn on списка
   /// узлов: `null` — успех, иначе код отказа ([HomeController.setEndpointEnabled]).
@@ -1635,9 +1642,14 @@ class _TailscalePingSheetState extends State<TailscalePingSheet> {
     );
   }
 
-  static String _line(CcTailscalePingResult r) {
+  String _line(CcTailscalePingResult r) {
     if (r.error.isNotEmpty) return getLocalText.s("No reply: %s", r.error);
     final ms = r.latencyMs.toStringAsFixed(r.latencyMs < 10 ? 1 : 0);
+    if (r.isDirect && widget.actions.directViaDetour(widget.tag)) {
+      return r.endpoint.isEmpty
+          ? getLocalText.s("%s ms, direct via detour", ms)
+          : getLocalText.s("%s ms, direct via detour, %s", ms, r.endpoint);
+    }
     if (r.isDirect) {
       return r.endpoint.isEmpty
           ? getLocalText.s("%s ms, direct", ms)

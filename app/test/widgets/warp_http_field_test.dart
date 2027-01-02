@@ -71,7 +71,7 @@ void main() {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 4, 8),
                   child: WarpServerFields(
-                      server: server, lists: lists, onChanged: changed.add),
+                      server: server, lists: lists, onChanged: (s) async => changed.add(s)),
                 ),
                 if (masque) Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -136,7 +136,20 @@ void main() {
       await show(MasqueHttp.h2);
       expect(find.byKey(const ValueKey('masque-http-fix')), findsNothing);
 
-      tester.view.physicalSize = const Size(1080, 4200);
+      tester.view.physicalSize = const Size(1080, 7200);
+      Finder inField(String key, Finder f) =>
+          find.descendant(of: find.byKey(ValueKey(key)), matching: f);
+      Future<void> openList(String key) async {
+        await tester.tap(inField(key, find.byIcon(Icons.arrow_drop_down)));
+        await tester.pumpAndSettle();
+      }
+
+      // Отмеченная строка списка: значение.
+      bool marked(String text) => tester
+          .widgetList<MenuItemButton>(find.ancestor(
+              of: find.text(text), matching: find.byType(MenuItemButton)))
+          .any((b) => b.style != null);
+
       // Списки Server и Port: пометки, блоки по версии HTTP.
       for (final (http, h3Only, blocks) in [
         (MasqueHttp.auto, 3, 2),
@@ -144,8 +157,7 @@ void main() {
         (MasqueHttp.h2, 0, 2),
       ]) {
         await show(http, host: '162.159.198.77');
-        await tester.tap(find.byKey(const ValueKey('warp-server')));
-        await tester.pumpAndSettle();
+        await openList('warp-server');
         final no = getLocalText.s("no handshake detour");
         expect(find.text('${getLocalText.s("HTTP/3 only")} · $no'),
             findsNWidgets(h3Only));
@@ -153,7 +165,8 @@ void main() {
             find.text('${getLocalText.s("HTTP/2 only")} · $no · '
                 '${getLocalText.s("random address")}'),
             findsNWidgets(blocks));
-        expect(find.byIcon(Icons.check).evaluate().length, blocks ~/ 2);
+        if (blocks > 0) expect(marked('162.159.198.0/24'), isTrue);
+        expect(find.text('162.159.197.0/24'), findsOneWidget);
         await shot('5-server-${http.name}');
         await tester.pumpWidget(const SizedBox());
       }
@@ -163,8 +176,7 @@ void main() {
         (MasqueHttp.h2, 0),
       ]) {
         await show(http);
-        await tester.tap(find.byKey(const ValueKey('warp-port')));
-        await tester.pumpAndSettle();
+        await openList('warp-port');
         for (final (t, n) in [
           (getLocalText.s("most reliable"), 1),
           (getLocalText.s("reliable"), 1),
@@ -177,39 +189,59 @@ void main() {
       }
 
       await show(MasqueHttp.auto, masque: false, host: '8.39.204.7');
-      await tester.tap(find.byKey(const ValueKey('warp-server')));
-      await tester.pumpAndSettle();
+      await openList('warp-server');
       expect(find.text(getLocalText.s("random address")), findsNWidgets(13));
-      expect(find.text(getLocalText.s("unreliable")), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsOneWidget);
+      expect(
+          find.text('${getLocalText.s("for Zero Trust")} · '
+              '${getLocalText.s("random address")}'),
+          findsOneWidget);
+      expect(marked('8.39.204.0/24'), isTrue);
+      expect(marked('8.39.125.0/24'), isFalse);
       await shot('7-wireguard-server');
       await tester.pumpWidget(const SizedBox());
 
-      // Свой адрес и свой порт.
+      // Свой адрес и свой порт: печатают в поле, пишется по окончании ввода.
       await show(MasqueHttp.auto, masque: false);
-      for (final (key, text) in [
-        ('warp-server', getLocalText.s("Enter your own address…")),
-        ('warp-port', getLocalText.s("Enter your own port…")),
-      ]) {
-        await tester.tap(find.byKey(ValueKey(key)));
-        await tester.pumpAndSettle();
-        // Нижний край окна: до конца списка докручивают.
-        await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text(text));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text(text));
-        await tester.pumpAndSettle();
-        await tester.enterText(find.byType(TextField),
-            key == 'warp-port' ? '12345' : '203.0.113.7');
+      Future<void> type(String key, String text, {bool enter = true}) async {
+        await tester.enterText(inField(key, find.byType(TextField)), text);
         await tester.pump();
-        await tester.tap(find.byKey(const ValueKey('warp-own-ok')));
+        if (enter) {
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+        } else {
+          await tester.tapAt(const Offset(180, 1500));
+        }
         await tester.pumpAndSettle();
       }
+
+      final bad = find.byKey(const ValueKey('warp-server-error'));
+      await type('warp-server', '1.2.3');
+      expect(bad, findsOneWidget);
+      await type('warp-server', '162.159.198.2');
+      await type('warp-port', '99999');
+      expect(find.text(getLocalText.s("Enter a port from 1 to 65535.")),
+          findsOneWidget);
+      await type('warp-port', '2408');
+      expect(bad, findsNothing);
+      expect(changed, isEmpty);
+      await type('warp-server', '203.0.113.7');
+      await type('warp-port', '12345', enter: false);
       expect(changed, [
         (host: '203.0.113.7', port: 2408),
         (host: '162.159.198.2', port: 12345),
       ]);
+      // Не записалось — поле показывает прежнее.
+      expect(find.text('12345'), findsNothing);
+
+      // Из списка.
+      changed.clear();
+      await openList('warp-port');
+      await tester.tap(find.text('500'));
+      await tester.pumpAndSettle();
+      await openList('warp-server');
+      await tester.tap(find.text('8.39.204.0/24'));
+      await tester.pumpAndSettle();
+      expect(changed.first, (host: '162.159.198.2', port: 500));
+      expect(changed.last.host, matches(r'^8\.39\.204\.\d+$'));
     });
   }
 }

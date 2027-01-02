@@ -108,7 +108,13 @@ void main() {
     expect(p['answers'], [
       {'latency_ms': 12.5, 'direct': false, 'relay': 'fra'},
       {'error': 'timeout'},
+      {'latency_ms': 8.0, 'direct': true},
     ]);
+    fake.viaDetour = true;
+    final via = await ts('POST', '/tailscale/ping?tag=ts-b&peer=laptop');
+    expect((via['answers'] as List).last,
+        {'latency_ms': 8.0, 'direct': true, 'via_detour': true});
+    expect((via['answers'] as List).first, isNot(contains('via_detour')));
     await expectLater(ts('POST', '/tailscale/ping?tag=ts-b&peer=nobody'),
         throwsA(isA<NotFound>()));
     fake.up = false;
@@ -358,6 +364,10 @@ class _FakeActions extends TaildropDebugActions {
       canReceiveFiles: true);
 
   final pinged = <(String, String, int)>[];
+  bool viaDetour = false;
+
+  @override
+  bool directViaDetour(DebugContext ctx, String tag) => viaDetour;
 
   @override
   Future<List<CcTailscalePingResult>> ping(
@@ -366,6 +376,7 @@ class _FakeActions extends TaildropDebugActions {
     return const [
       CcTailscalePingResult(latencyMs: 12.5, derpRegionCode: 'fra'),
       CcTailscalePingResult(error: 'timeout'),
+      CcTailscalePingResult(latencyMs: 8, isDirect: true),
     ];
   }
 

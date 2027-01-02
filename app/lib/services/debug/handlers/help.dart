@@ -246,22 +246,27 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                   ?rebuild=true → regenerate config + reload core.
 GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in the settings of a WARP server:
                                                   {network_ipv6, wireguard:{direct:[{server,recommended?,
-                                                  unreliable?,needs_ipv6?,http?}], blocks:[{block,
-                                                  needs_ipv6?}], nat64_list:[{server,nat64,country,
+                                                  needs_ipv6?,http?}], blocks:[{block,needs_ipv6?,
+                                                  zero_trust?}], nat64_list:[{server,nat64,country,
                                                   needs_ipv6}], ports,
                                                   fallback_ports?, nat64_ports}, masque:{…, blocks:[{block,
                                                   http,handshake_detour}], reliable_ports}}. http = the HTTP
                                                   versions the address works over; handshake_detour = it can
                                                   be used with one. block = send it as "server" and a random
-                                                  address of it is set. unreliable = does not always work.
+                                                  address of it is set. zero_trust = addresses of
+                                                  the Cloudflare Zero Trust client: a usual WARP server
+                                                  over MASQUE does not open there, the dice never takes them.
                                                   reliable_ports: the others do not open over HTTP/3 on
                                                   every network. Any other address and port may be set too. NAT64 = the same
                                                   WARP server through a public NAT64 gateway: the exit country becomes the
                                                   country of the gateway, all traffic goes through the gateway, and it
-                                                  is reached only over IPv6: from the network (network_ipv6) or from
+                                                  is reached only over IPv6: from the network (network_ipv6,
+                                                  null = unknown) or from
                                                   another WARP server set as "detour". With tag: the lists of this
                                                   server, its server, port, vhttp and http_hint (MASQUE, see PATCH
-                                                  /nodes/{tag}), nat64 (gateway or null) and detour_hint
+                                                  /nodes/{tag}), nat64 (gateway or null), ipv6_warning (the
+                                                  address needs IPv6, the network has none and there is no
+                                                  detour) and detour_hint
                                                   {kind: network|noIpv6|detour|detourNoIpv6, text, warning,
                                                   use_as_detour?}. Set: PATCH /nodes/{tag} {"server","port"}, then
                                                   {"detour": use_as_detour}.
@@ -1025,7 +1030,8 @@ POST /usage/send                              Check and send now without the ran
 GET  /tailscale?tag=T                          What the Network tab of a Tailscale node shows: backend_state, health, self, exit_node, devices:
                                                  {name,dns_name,ips,os,online,path,endpoint,derp_region,last_handshake,last_seen}. 409 VPN off.
 POST /tailscale/ping?tag=T&peer=P[&seconds=5]  Tailscale ping of a device (id, name, MagicDNS name or IP; 1..20 s) → answers:[{latency_ms,
-                                                 direct,endpoint,relay}|{error}]; empty = no answer. Changes nothing.
+                                                 direct,via_detour?,endpoint,relay}|{error}]; via_detour = the direct connection goes through the
+                                                 detour of the node; empty = no answer. Changes nothing.
 
 === Taildrop (§707) ===
 
@@ -1424,7 +1430,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)', 'limit': '576..9000: search ceiling, sizes above the interface MTU are probed too (default: the interface MTU)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU or limit). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
-    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,blocks,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. block = send it as server, a random address of it is set; unreliable = does not always work. masque also has http and handshake_detour in direct and blocks, and reliable_ports (the others do not open over HTTP/3 on every network); http = the HTTP versions the address works over. Any other address and port may be set too. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
+    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,blocks,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. block = send it as server, a random address of it is set; zero_trust = addresses of the Cloudflare Zero Trust client. masque also has http and handshake_detour in direct and blocks, and reliable_ports (the others do not open over HTTP/3 on every network); http = the HTTP versions the address works over. Any other address and port may be set too. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
     {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~7 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules
@@ -1553,7 +1559,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/usage/send', 'params': {'skip_wait': 'true|false'}, 'description': 'Check and send now without the random delay; skip_wait=true also lifts the next-attempt time'},
     // Taildrop (§707 итер. 5)
     {'method': 'GET', 'path': '/tailscale', 'params': {'tag': 'node tag'}, 'description': 'Network of a Tailscale node, as on its Network tab: {backend_state, network, magic_dns_suffix, health, self, exit_node, devices:[{id,name,dns_name,ips,os,online,exit_node_option,expired,path,endpoint,peer_relay,derp_region,last_handshake,last_seen}]}. path = direct, through a device or through a DERP relay. 409 VPN off'},
-    {'method': 'POST', 'path': '/tailscale/ping', 'params': {'tag': 'node tag', 'peer': 'device id, name, MagicDNS name or IP', 'seconds': '1..20 (default 5)'}, 'description': 'Tailscale ping: does the device answer, how fast, directly or through a relay → {device, ip, answers:[{latency_ms,direct,endpoint,relay}|{error}]}; empty answers = no reply. Changes nothing.'},
+    {'method': 'POST', 'path': '/tailscale/ping', 'params': {'tag': 'node tag', 'peer': 'device id, name, MagicDNS name or IP', 'seconds': '1..20 (default 5)'}, 'description': 'Tailscale ping: does the device answer, how fast, directly or through a relay → {device, ip, answers:[{latency_ms,direct,via_detour?,endpoint,relay}|{error}]} (via_detour = the direct connection goes through the detour of the node); empty answers = no reply. Changes nothing.'},
     {'method': 'GET', 'path': '/taildrop', 'description': 'Tailscale nodes of the config: tag, allow (body), disable_taildrop (built), backend_state, can_share_files, autosave, commands, autosave_supported, inbox_files, receiving, self_id'},
     {'method': 'GET', 'path': '/taildrop/peers', 'params': {'tag': 'node tag', 'reveal': 'true|false'}, 'description': 'Node devices: id, os, online, can_receive_files, sharee; name with reveal. 409 VPN off'},
     {'method': 'GET', 'path': '/taildrop/inbox', 'params': {'tag': 'node tag', 'reveal': 'true|false'}, 'description': 'Received files {index,size,sha256,age_s,sender_id} and receiving with progress; names with reveal'},

@@ -78,6 +78,12 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       if (l.masque) kMasqueHttpKey: masqueHttpOf(node).name,
       'http_hint': ?await warpServerFix(node),
       'nat64': l.nat64.of(node.server)?.name,
+      if (WarpServerLists.needsIpv6(node.server) &&
+          ipv6 == false &&
+          detour.isEmpty)
+        'ipv6_warning': l.nat64.of(node.server) != null
+            ? 'No IPv6 on your network. Set a WARP server in Detour.'
+            : 'No IPv6 on your network. This address will not open.',
       if (hint != null)
         'detour_hint': {
           'kind': hint.kind.name,

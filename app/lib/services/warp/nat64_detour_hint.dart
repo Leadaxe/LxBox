@@ -95,7 +95,7 @@ Nat64Hint? nat64HintOf({
   required Nat64Pool pool,
   required NodeLink detour,
   required String detourName,
-  required bool networkIpv6,
+  required bool? networkIpv6,
   required List<ServerList> lists,
   Nat64Bridge? Function()? bridge,
 }) {
@@ -108,7 +108,7 @@ Nat64Hint? nat64HintOf({
       server: detourName,
     );
   }
-  return networkIpv6
+  return networkIpv6 != false
       ? const Nat64Hint(Nat64HintKind.network)
       : Nat64Hint(Nat64HintKind.noIpv6, bridge: bridge?.call());
 }
