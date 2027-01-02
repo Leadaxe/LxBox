@@ -34,6 +34,7 @@ import '../models/source_dialect.dart';
 import '../models/template_vars.dart';
 import '../models/tls_policy.dart';
 import '../widgets/banner_palette.dart' show warningSeverityStyle;
+import '../widgets/combo_field.dart' show ComboErrors;
 import '../widgets/detour_path_line.dart';
 import '../widgets/detour_target_picker.dart';
 import '../widgets/emoji_picker_button.dart';
@@ -830,7 +831,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   }
 
   /// Правка текста узла с этого экрана: пишется сразу, экран перечитывается.
-  Future<void> _editNode(Future<UiMsg?> Function() edit) async {
+  Future<void> _editNode(Future<UiMsg?> Function() edit) =>
+      _lastEdit = _runEdit(edit);
+
+  Future<void> _runEdit(Future<UiMsg?> Function() edit) async {
     if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
     final err = await edit();
     if (!mounted) return;
@@ -1026,7 +1030,10 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         savedMessage: () => ready.droppedExtras
             ? getLocalText.s(
                 "Only the nodes are saved. The rest of the input is not kept.")
-            : getLocalText.s("Saved"));
+            : _fieldErrors.isEmpty
+                ? getLocalText.s("Saved")
+                : getLocalText.s("Saved, except for one field. %s",
+                    _fieldErrors.values.first));
   }
 
   /// §686 — Save вкладки Source auto-узла: запись разбирается строго и
@@ -1140,7 +1147,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             _snack(getLocalText.s("Source has unsaved changes.")),
         domainPool: picker?.sniPool ?? const [],
         randomDomain: picker?.randomSni,
-        onChanged: _saveMasquerade,
+        onChanged: (m) => _lastEdit = _saveMasquerade(m),
       ),
     );
   }
@@ -1301,6 +1308,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
 
   bool _saving = false;
 
+  /// Ошибки полей со списком: вписанное в них не сохранено.
+  final _fieldErrors = <Object, String>{};
+
+  /// Последняя правка поля; Save её дожидается, иначе записал бы прежний
+  /// текст поверх неё.
+  Future<void> _lastEdit = Future.value();
+
   /// §626 — несохранённые правки: поле Tag (Settings) и текст Source
   /// отличаются от записанного. Detour, Masquerade, Skip Tailscale presets,
   /// переключатели входящих и поля вкладки Network пишутся сразу и правкой
@@ -1325,6 +1339,13 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     if (_saving) return false;
     _saving = true;
     try {
+      await _lastEdit;
+      if (!mounted) return false;
+      // Сохранять нечего, кроме негодного: «Saved» было бы неправдой.
+      if (!_dirty && _fieldErrors.isNotEmpty) {
+        _snack(_fieldErrors.values.first);
+        return false;
+      }
       return await (_autoGroup != null ? _saveAutoSource() : _saveSource());
     } finally {
       _saving = false;
@@ -1396,7 +1417,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             : FocusSafeTabBarView(
                 controller: _tabs,
                 children: [
-                  _buildSettingsTab(theme),
+                  ComboErrors(
+                      errors: _fieldErrors, child: _buildSettingsTab(theme)),
                   _buildSourceTab(theme),
                   _buildJsonTab(theme),
                   if (_isWireguard) _buildIniTab(theme),
@@ -1543,6 +1565,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                 nat64: lists.nat64,
                 ipv6: ipv6,
                 detour: _effectiveDetour.isNotEmpty,
+                handshake: _handshake.isNotEmpty,
               ),
             ),
           ),

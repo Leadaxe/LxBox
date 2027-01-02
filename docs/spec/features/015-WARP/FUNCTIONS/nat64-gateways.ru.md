@@ -39,7 +39,7 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 У WARP по WireGuard и по MASQUE вместо адреса только для чтения стоят
 **Server**, **Port** и кубик. Это поля со списком: стрелка открывает список, свой адрес или порт
 пишут в само поле, он сохраняется по окончании ввода (Enter или уход с поля); негодный не
-сохраняется, причина стоит под полем. В подписи Server назван протокол:
+сохраняется, причина стоит под полем и в сообщении Save. В подписи Server назван протокол:
 
 - **Server** — `Direct` (адреса и блоки пула, рекомендуемый помечен, у MASQUE — версии
   HTTP каждого; у IPv6 пометка `IPv6`, сеть клиента Zero Trust последняя) и `Through a NAT64 gateway` (город, флаг, пометка `IPv6`,
@@ -56,7 +56,8 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 ### Под адресом
 
 - В сети телефона нет IPv6, адресу он нужен, а Detour пуст — строка с треугольником: `No IPv6 on
-  your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
+  your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.` С Handshake detour, когда Detour
+  недоступен: `No IPv6 on your network. This address will not open with a handshake detour.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
 - У шлюза всегда: `All traffic of this server goes through the gateway, which a third party runs.`
 
 На вкладке `Manual` те же строки.

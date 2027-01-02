@@ -41,7 +41,7 @@ WARP server set as **Detour**.
 WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
 instead of the read-only address. Both are fields with a list: the arrow opens it, one's own
 address or port is typed into the field and is written when typing ends (Enter or leaving the
-field); a wrong one is not written, the reason stands under the field. The label of Server names
+field); a wrong one is not written, the reason stands under the field and in the message of Save. The label of Server names
 the protocol:
 
 - **Server** — `Direct` (addresses and blocks of the pool, the recommended one marked, at
@@ -61,7 +61,8 @@ lists.
 
 - The network of the phone has no IPv6, the address needs it and Detour is empty — a line with a
   warning sign: `No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6
-  server.` It follows the network; unknown — no
+  server.` With a handshake detour, where Detour is not available: `No IPv6 on your network. This address
+  will not open with a handshake detour.` It follows the network; unknown — no
   line. The choice is not forbidden.
 - At a gateway always: `All traffic of this server goes through the gateway, which a third party
   runs.`

@@ -104,8 +104,8 @@ void main() {
   }
 
   Future<SubscriptionController> open(WidgetTester tester, String raw,
-      {String lang = 'en'}) async {
-    tester.view.physicalSize = const Size(1080, 3900);
+      {String lang = 'en', String helper = '', double width = 360}) async {
+    tester.view.physicalSize = Size(width * 3, 3900);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     SettingsStorage.resetCacheForTesting();
@@ -137,6 +137,7 @@ void main() {
             'id': 's1',
             'enabled': true,
             'origin': {'kind': 'uri', 'raw': raw},
+            if (helper.isNotEmpty) 'handshake_detour': {'tag': helper},
           },
         ],
       }));
@@ -206,8 +207,56 @@ void main() {
         at(c).$1);
   });
 
-  testWidgets('адреса видны целиком на экране 360 dp', (tester) async {
-    await open(tester, _masque('162.159.199.204'));
+  testWidgets('Save при негодном поле: «Saved» нет, тег сохраняется',
+      (tester) async {
+    Finder snack(String text) => find.descendant(
+        of: find.byType(SnackBar), matching: find.textContaining(text));
+    Future<void> save() async {
+      ScaffoldMessenger.of(tester.element(find.byType(ListView).first))
+          .clearSnackBars();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.save));
+      await settle(tester, () => find.byType(SnackBar).evaluate().isNotEmpty);
+    }
+
+    for (final (raw, key, bad, error) in [
+      (_masque(), 'warp-server', 'bad_host!!', 'Not a valid address.'),
+      (_masque(), 'warp-port', '99999', 'Enter a port from 1 to 65535.'),
+      (_masque(), 'masque-sni', 'a b', 'Not a valid domain name.'),
+      (_wg(), 'masquerade-domain', 'a b', 'Not a valid domain name.'),
+    ]) {
+      final c = await open(tester, raw);
+      final was = at(c);
+      await tester.enterText(field(key), bad);
+      await save();
+      expect(snack('Saved'), findsNothing, reason: key);
+      expect(snack(error), findsOneWidget, reason: key);
+      expect(at(c), was);
+
+      final tag = find.byWidgetPredicate((w) =>
+          w is TextField && (w.controller?.text.startsWith('WARP ') ?? false));
+      await tester.enterText(tag, 'New tag');
+      await save();
+      expect(snack('Saved, except for one field. $error'), findsOneWidget,
+          reason: key);
+      expect(c.entries.first.list.nodes.first.tag, 'New tag');
+      expect(tester.widget<TextField>(field(key)).controller!.text, bad);
+    }
+
+    // Годное значение и сразу Save: записаны оба, сообщение обычное.
+    final c = await open(tester, _masque());
+    await tester.enterText(field('warp-server'), 'bad_host!!');
+    await tester.enterText(field('warp-server'), '203.0.113.7');
+    await save();
+    await settle(tester, () => at(c).$1 == '203.0.113.7');
+    expect(snack('Saved'), findsOneWidget);
+    expect(at(c).$1, '203.0.113.7');
+    await tester.pump(const Duration(seconds: 10));
+  });
+
+  for (final width in [360.0, 320.0]) {
+  testWidgets('адреса видны целиком на экране $width dp', (tester) async {
+    await open(tester, _masque('162.159.199.204'), width: width);
     await tester.enterText(field('warp-port'), '12345');
     for (final key in ['warp-server', 'warp-port']) {
       final f = find.descendant(
@@ -222,7 +271,9 @@ void main() {
         expect(tester.getSize(f).width, greaterThanOrEqualTo(painter.width));
       }
     }
+    await shot(tester, 'width-${width.round()}');
   });
+  }
 
   testWidgets('нет IPv6: строка под адресом следит за сетью', (tester) async {
     const warn = ValueKey('warp-no-ipv6');
@@ -259,6 +310,17 @@ void main() {
     await network6(true);
     expect(find.byKey(warn), findsNothing);
     expect(note, findsOneWidget);
+
+    // С Handshake detour обычный Detour недоступен: совета о нём нет.
+    ipv6 = false;
+    for (final host in ['2606:4700:103::2', _gateway]) {
+      await open(tester, _masque(host), helper: 'X');
+      expect(
+          find.text('No IPv6 on your network. This address will not open with '
+              'a handshake detour.'),
+          findsOneWidget);
+      expect(find.textContaining('Add an IPv4 WARP server'), findsNothing);
+    }
 
     await open(tester, _masque());
     await network6(false);

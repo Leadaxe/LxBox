@@ -2750,6 +2750,12 @@
   "Zero Trust only": {
     "value": "только для Zero Trust"
   },
+  "No IPv6 on your network. This address will not open with a handshake detour.": {
+    "value": "В вашей сети нет IPv6. С Detour рукопожатия этот адрес не откроется."
+  },
+  "Saved, except for one field. %s": {
+    "value": "Сохранено всё, кроме одного поля. %s"
+  },
   "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.": {
     "value": "В вашей сети нет IPv6. Добавьте IPv4 сервер WARP в Detour для подключения к этому серверу IPv6."
   },
