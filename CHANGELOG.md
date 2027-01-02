@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [2.27.7] — 2027-01-02
+
 ### Added
 
 - **Tailscale: a switch “Direct connections via detour”** under the detour server of a Tailscale node. A detour
