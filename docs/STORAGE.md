@@ -785,6 +785,7 @@ The `nodes` of a subscription are **not stored**: they are re-parsed from `sub_c
   "allow_local":   true,                      // §656 — optional, only `true` is written; see below
   "allow_lan":     true,                      // §656
   "allow_gateway": true,                      // §656
+  "direct_via_detour": true,                 // contract 1.1.306, Tailscale — optional, only `true` is written; see below
   "disable_taildrop_commands": true,          // §707 — optional, only `true` is written; see below
   "disable_taildrop_autosave": true,          // §707
   "state_dir_id":  "ts-ab12cd",               // §707, contract 1.1.160 — carried, not applied; see below
@@ -862,6 +863,12 @@ a node matched by its body takes `true` from the file, and a missing field
 does not reset the local value (only `true` is stored, so absence cannot be
 told from `false`). The Debug API returns them in the node record
 (read-only).
+
+**`direct_via_detour` (contract 1.1.306).** A bool field of a server and of a
+folder member by the same rules (only `true` is written, travels in a backup),
+for a Tailscale node: the direct connections between devices go through the
+detour of the node. It holds no tag and never reaches the config: the build
+writes `wireguard_dialer.detour` equal to the final `detour` of the node.
 
 **Taildrop node fields (§707, contract 1.1.159).** Two more bool fields of a
 server and of a folder member, by the same rules: only `true` is written, a

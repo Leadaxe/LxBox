@@ -54,7 +54,8 @@ Node tag: `🔥☁️ WARP`, `🔥☁️ WARP+`, `🔥⛈️ WARP (AWG 1.5)`,
 - **Presets.** The Endpoint list is taken from the pool's
   `wireguard.endpoints_preset`; the item equal to `recommended_endpoint` is
   marked "(recommended)" only in the menu — the clean value goes into the
-  field and the node.
+  field and the node. After them stand the blocks of the pool (a block puts in a random
+  address of it with the port 2408), the network of the Zero Trust client last.
 - **reserved.** By default it is written without obfuscation and not written
   with it (the binding to the device is cut by DPI); the checkbox overrides.
   A broken `client_id` (not 3 bytes) — `reserved` is not written.

@@ -155,6 +155,23 @@ void main() {
     expect(net.chains, ['3>1', '4>1', '5>3>1']);
   });
 
+  test('5 gets an address that takes both HTTP versions', () {
+    final pool = ScanPool.fromFullJson(
+        jsonDecode(File('assets/warp_endpoints.json').readAsStringSync())
+            as Map<String, dynamic>)!;
+    for (final (found, host) in [
+      ('162.159.199.2', '162.159.199.2'),
+      ('162.159.199.1', '162.159.198.2'),
+      ('162.159.199.77', '162.159.198.2'),
+      (null, '162.159.198.2'),
+    ]) {
+      expect(handshakeHost(pool, found), host, reason: '$found');
+    }
+    // По UDP jump-сервера (ядро rc.19) хватает HTTP/3.
+    expect(handshakeHost(pool, '162.159.199.1', udp: true), '162.159.199.1');
+    expect(handshakeHost(pool, '162.159.199.77', udp: true), '162.159.198.2');
+  });
+
   test('3 is silent: 5 opens through 4; 3 is named with its reason', () async {
     final net = _Net(
         gateway: (_, masque) => masque ? _nl : _down, helper: (_) => _nl);
@@ -196,6 +213,14 @@ void main() {
     expect(at(0)['detour'], isNull);
     expect(at(1)['detour'], cfg.tags[0]);
     expect(at(2)['handshake_detour'], cfg.tags[1]);
+    final rc19 = buildTraceConfig([
+      ProbeTraceNode(wg),
+      ProbeTraceNode(_direct(QuickServer.masque).node, handshake: 0),
+    ], coreVersion: '1.15.0-lx.1-rc.19')!;
+    final warp = ((jsonDecode(rc19.json) as Map)['endpoints'] as List)
+        .firstWhere((e) => (e as Map)['tag'] == rc19.tags[1]) as Map;
+    expect(warp['handshake'], {'detour': rc19.tags[0]});
+    expect(warp.containsKey('handshake_detour'), isFalse);
     expect(ProbeTrace.parse('fl=1\nloc=NL\ncolo=AMS\nwarp=on'),
         (loc: 'NL', colo: 'AMS'));
   });

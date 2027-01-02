@@ -7,7 +7,7 @@ import '../../models/mixin.dart';
 import '../../models/custom_rule.dart';
 import '../../models/dns_ref.dart';
 import '../../models/emit_context.dart';
-import '../../models/node_spec.dart' show AutoSelectSpec, NodeSpec;
+import '../../models/node_spec.dart' show AutoSelectSpec, NodeSpec, TailscaleSpec;
 import '../../models/node_warning.dart';
 import '../../models/parser_config.dart';
 import '../../models/server_list.dart';
@@ -40,6 +40,7 @@ import 'link_group_build.dart';
 import '../mixins/mixin_apply.dart';
 import '../rule_target_servers.dart' show folderTargetTags;
 import 'handshake_detour.dart';
+import 'tailscale_direct_detour.dart';
 import 'node_link_resolve.dart';
 import 'rule_order.dart';
 import 'post_steps.dart';
@@ -1312,6 +1313,24 @@ Future<BuildResult?> _buildConfig({
       reason: reason,
     )),
   ));
+  // Прямые соединения Tailscale через detour: после санитайзера, он последним
+  // снимает недоступный `detour`.
+  final directDetourCodes = [
+    for (final w in applyDirectViaDetour(
+      config,
+      {
+        for (final list in lists)
+          if (list.enabled)
+            for (final n in _directViaDetourNodes(list))
+              ?ctx.emittedTagByNode[n],
+      },
+      coreVersion: settings.coreVersion,
+    ))
+      // Свой ключ рядом с портом гард реестра уже снял и назвал.
+      if (!(registryReport.warningsByEmittedTag[w.ownerTag] ?? const [])
+          .any((x) => x is RegistryWarning && x.code == w.code))
+        w,
+  ];
   // Фича 033 — группа из ссылок, снятая санитайзером уже после сборки
   // (её единственный член — двойник `-auto`, который не написан, и т. п.):
   // правила и `route.final` на неё уводятся так же, иначе висячая цель
@@ -1539,6 +1558,10 @@ Future<BuildResult?> _buildConfig({
     for (final w in linkBuild.codes) (w, [w.ownerTag]),
     for (final w in graphCodes) (w, [w.ownerTag]),
     for (final w in membersDropped) (w, [w.ownerTag]),
+    for (final w in directDetourCodes) (w, [w.ownerTag]),
+    // Узел, выпавший по другой причине, назван ею.
+    for (final w in registryReport.codes)
+      if (entriesByTag.containsKey(w.ownerTag)) (w, [w.ownerTag]),
     ...detourCodes,
   ];
   for (final (w, _) in addressed) {
@@ -1613,6 +1636,12 @@ Future<BuildResult?> _buildConfig({
   final validation = mixed.issues.isEmpty
       ? checked
       : ValidationResult([...mixed.issues, ...checked.issues]);
+  // Графу, проверкам и миксинам ключи Handshake detour нужны плоскими, ядру с
+  // rc.19 — блоком.
+  foldHandshakes(built, coreVersion: settings.coreVersion);
+  if (!identical(built, config)) {
+    foldHandshakes(config, coreVersion: settings.coreVersion);
+  }
   // §555 — записи template_degraded идут первыми (паритет с «Итогом» desktop).
   final templateItems = templateWarnings.items;
   return BuildResult(
@@ -1664,6 +1693,17 @@ Future<Map<String, String>> cachedPresetRuleSetPaths(
   }
   return out;
 }
+
+/// Узлы Tailscale источника [list], у которых включено `directViaDetour`.
+Iterable<NodeSpec> _directViaDetourNodes(ServerList list) => switch (list) {
+      final UserServer u when u.directViaDetour =>
+        u.nodes.whereType<TailscaleSpec>(),
+      final FolderServers f => [
+          for (final m in f.members)
+            if (m.enabled && m.directViaDetour) ?m.node,
+        ].whereType<TailscaleSpec>(),
+      _ => const [],
+    };
 
 /// §578 — узлы конфига для обхода узлов в порядке конфига (`outbounds`, затем
 /// `endpoints`). Берутся только записи узлов из источников, у которых есть

@@ -12,7 +12,6 @@ class Nat64Gateway {
     required this.name,
     required this.country,
     required this.prefix,
-    this.slow = false,
   });
 
   /// Город.
@@ -23,7 +22,6 @@ class Nat64Gateway {
 
   /// Начало адреса; IPv4 сервера дописывается к нему как есть.
   final String prefix;
-  final bool slow;
 
   String get flag => countryFlag(country);
 
@@ -59,8 +57,7 @@ class Nat64Gateway {
     final g = Nat64Gateway(
         name: name,
         country: country,
-        prefix: prefix,
-        slow: raw['slow'] == true);
+        prefix: prefix);
     return g.address('192.0.2.1') == null ? null : g;
   }
 }

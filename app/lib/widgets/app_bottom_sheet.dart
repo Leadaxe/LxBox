@@ -11,7 +11,10 @@ import 'package:flutter/material.dart';
 ///
 /// Здесь оборачиваем контент шторки единообразно:
 ///  1. `Padding(bottom: viewInsets.bottom)` — поднять над клавиатурой;
-///  2. `SafeArea(top: false)` — отступ под системную панель навигации.
+///  2. `SafeArea(top: false)` — отступ под системную панель навигации;
+///  3. `SizedBox(width: infinity)` — шторка на всю ширину экрана. Без него
+///     контент из коротких строк сжимает её до ширины текста и ставит по
+///     центру. Предел ширины из `constraints` и темы остаётся в силе.
 ///
 /// Порядок важен: при открытой клавиатуре `MediaQuery.padding.bottom` уже
 /// равен нулю (панель скрыта клавиатурой), поэтому двойного зазора нет.
@@ -57,7 +60,7 @@ Future<T?> showAppBottomSheet<T>({
     clipBehavior: clipBehavior,
     constraints: constraints,
     builder: (ctx) {
-      Widget child = builder(ctx);
+      Widget child = SizedBox(width: double.infinity, child: builder(ctx));
       if (safeBottom) child = SafeArea(top: false, child: child);
       if (keyboardInset) {
         // Контент видит viewInsets.bottom == 0: подъём над клавиатурой уже

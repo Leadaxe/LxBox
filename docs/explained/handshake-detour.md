@@ -57,17 +57,28 @@ The two settings do not work together on one server.
 
 An example: you are in one country, the jump server is in Germany.
 
-1. L×Box opens a temporary tunnel to WARP through the jump server. It runs over HTTP/2,
-   that is, over TCP.
-2. Inside the temporary tunnel L×Box opens the main one, over HTTP/3. Cloudflare sees it
-   opened from Germany and gives a German exit.
+1. L×Box opens the main tunnel over HTTP/3, through the UDP of the jump server. Cloudflare
+   sees it opened from Germany and gives a German exit.
+2. If UDP through the jump server does not work, L×Box opens a temporary tunnel to WARP
+   through it over HTTP/2, that is, over TCP, and the main one inside the temporary one.
 3. If this attempt goes with the warm-up, L×Box makes one more full handshake with the same
    WARP server, now directly from your address, and drops it. No traffic goes through it,
    and it does not affect the country.
 4. L×Box starts to send the packets of the main tunnel directly, from your address.
 5. A test DNS query goes through the main tunnel. If the answer comes directly, the move
    has worked.
-6. The temporary tunnel closes, and the VPN starts to carry your traffic.
+6. The way through the jump server closes, and the VPN starts to carry your traffic.
+
+The **Mode** line under the warm-up says which way to try:
+
+| Mode | What L×Box does |
+|---|---|
+| **Auto**, the default | UDP first; if it does not work, the temporary tunnel. That UDP does not work is remembered for an hour. |
+| **UDP only** | Never opens the temporary tunnel. If UDP does not get through, WARP does not connect. |
+| **Over HTTP/2** | The temporary tunnel at once. A jump server with TCP only is enough. |
+
+The mode needs core 1.15.0-lx.1-rc.19 or newer. Older cores always open the temporary
+tunnel.
 
 **What the warm-up is for.** Some networks cut a flow whose beginning they have not seen, and
 the main tunnel comes to your line already open. The warm-up shows the network a usual
@@ -120,7 +131,10 @@ jump server or would exit in your country. L×Box does not verify the country it
 
 Three things are needed from the jump server:
 
-- It carries TCP. UDP is not required, so an HTTP or SOCKS proxy will do.
+- It carries TCP. UDP is not required, so an HTTP or SOCKS proxy will do. The exception is
+  the WARP addresses with HTTP/3 only, `162.159.198.1` and `162.159.199.1`: WARP opens
+  through them only if the jump server carries UDP. The Server list marks them “handshake
+  detour over UDP only”.
 - It exits in the country you want. Cloudflare looks at the exit address, not at the name
   or the flag of the server.
 - It is available every time the tunnel opens and does not itself go out through the same
@@ -199,11 +213,12 @@ Without the jump server WARP does not open at all. It never goes directly by its
 you would then exit in your own country without noticing. L×Box tries again by itself:
 after a second, then less often, down to once a minute.
 
-The reason is shown in the **Tunnel** section and in the core log:
+The **Tunnel** section shows the reason and what to do about it. The core log has more:
 
 | Text | What happened | What to do |
 |---|---|---|
 | `handshake detour …: the temporary tunnel did not open in time` | the jump server is silent | check it or pick another one |
+| `handshake detour …: the helper carries no UDP` | the mode is UDP only, and the jump server does not carry UDP | set Auto or pick another jump server |
 | `handshake detour …: the server that answered is not WARP` | the jump server did not lead to WARP: it goes by the site name and not by the address, or this address of WARP does not answer over HTTP/2 | pick another jump server or another address of WARP |
 | `…the server address is IPv6, the jump server has to support IPv6` | the jump server has no IPv6 | use an IPv4 address of WARP or another jump server |
 | `handshake through …` | the temporary tunnel opened, the main one inside it did not | wait for the next try, then change the jump server |
@@ -243,7 +258,7 @@ opening.
 
 ### Is UDP needed
 
-Not on the jump server, but yes in your network. Once open, the tunnel runs from you to
+Not necessarily on the jump server, though the tunnel opens faster with it. In your network it is. Once open, the tunnel runs from you to
 Cloudflare over HTTP/3, and that is UDP.
 
 ### How much traffic does the jump server spend

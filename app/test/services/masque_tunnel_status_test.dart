@@ -33,6 +33,11 @@ void main() {
           'http3_error': 'e3',
           'http3_error_unix': 1699999995,
           'handshake_detour': 'DE',
+          'handshake_detour_udp': 'failed',
+          'handshake_detour_tunnel': 'ok',
+          'handshake_detour_moved': true,
+          'handshake_detour_failure': 'direct_line',
+          'handshake_detour_stage': 'moving',
         };
       });
       final s = await CcChannel.instance.getMasqueStatus('warp');
@@ -47,6 +52,11 @@ void main() {
         'http3_error': 'e3',
         'http3_error_unix': 1699999995,
         'handshake_detour': 'DE',
+        'handshake_detour_udp': 'failed',
+        'handshake_detour_tunnel': 'ok',
+        'handshake_detour_moved': true,
+        'handshake_detour_failure': 'direct_line',
+        'handshake_detour_stage': 'moving',
       });
     });
 
@@ -109,6 +119,71 @@ void main() {
     test('up через помощника', () {
       const s = CcMasqueStatus(state: 'up', handshakeDetour: 'DE');
       expect(kinds(s), [MasqueTunnelLineKind.openedThrough]);
+    });
+
+    test('через jump-сервер: как открыт', () {
+      for (final (udp, tunnel, want) in [
+        ('ok', '', ['Opened through DE over UDP']),
+        ('', 'ok', ['Opened through DE over HTTP/2']),
+        (
+          'failed',
+          'ok',
+          ['Opened through DE over HTTP/2', 'UDP through DE did not work.']
+        ),
+        ('', '', ['Opened through DE']),
+      ]) {
+        final s = CcMasqueStatus(
+            state: 'up',
+            handshakeDetour: 'DE',
+            handshakeUdp: udp,
+            handshakeTunnel: tunnel);
+        expect([for (final l in v(s).lines) l.text], want);
+      }
+    });
+
+    test('через jump-сервер: шаги и причины отказа', () {
+      MasqueTunnelView j(CcMasqueStatus s) =>
+          masqueTunnelView(s, nowUnix: now, jump: 'DE')!;
+      for (final (stage, title) in [
+        ('udp', 'Opening over UDP through DE…'),
+        ('tunnel', 'Opening through a temporary HTTP/2 tunnel…'),
+        ('moving', 'Moving to the direct line…'),
+        ('', 'Connecting…'),
+        ('later', 'Connecting…'),
+      ]) {
+        expect(j(CcMasqueStatus(state: 'connecting', handshakeStage: stage)).title,
+            title);
+      }
+      for (final (code, raw) in [
+        ('helper', true),
+        ('no_udp', false),
+        ('server_no_http2', false),
+        ('server_no_http3', false),
+        ('handshake', true),
+        ('direct_line', false),
+        ('', true),
+        ('later', true),
+      ]) {
+        final s = CcMasqueStatus(
+            state: 'down',
+            lastError: 'EOF',
+            lastErrorUnix: now - 5,
+            handshakeFailure: code);
+        final lines = j(s).lines;
+        final known = !['', 'later'].contains(code);
+        expect([for (final l in lines) l.kind], [
+          if (known) MasqueTunnelLineKind.handshakeFailure,
+          if (raw) MasqueTunnelLineKind.lastError,
+        ], reason: code);
+        expect(lines.first.text, isNot(contains('later')));
+        // Новая попытка: причины ядро уже не отдаёт, строки те же.
+        final next = CcMasqueStatus(
+            state: 'connecting',
+            lastError: 'EOF',
+            lastErrorUnix: now - 5,
+            handshakeStage: 'udp');
+        expect(j(next.keepFailureOf(s)).lines, lines, reason: code);
+      }
     });
 
     test('connecting и down — одни и те же строки ошибок', () {
@@ -187,6 +262,26 @@ void main() {
         });
       });
     }
+
+    test('открывается через jump-сервер — раз в секунду', () {
+      for (final jump in [true, false]) {
+        fakeAsync((async) {
+          var calls = 0;
+          final p = MasqueTunnelPoller(
+            'warp',
+            jump: jump,
+            fetch: (_) async => CcMasqueStatus(
+                state: ++calls < 4 ? 'connecting' : 'up'),
+          )..update(tunnelUp: true, foreground: true);
+          async.elapse(const Duration(seconds: 3));
+          expect(calls, jump ? 4 : 2);
+          calls = 4;
+          async.elapse(const Duration(seconds: 4));
+          expect(calls, 6);
+          p.dispose();
+        });
+      }
+    });
 
     test('фон и выключенный VPN; поздний ответ не показывается', () {
       fakeAsync((async) {

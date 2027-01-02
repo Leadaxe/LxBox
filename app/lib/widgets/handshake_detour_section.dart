@@ -13,7 +13,8 @@ String handshakeConflictText(HandshakeConflict c, {bool folder = false}) =>
         getLocalText.s("Not available: the folder has a detour"),
       HandshakeConflict.detour =>
         getLocalText.s("Not available with a detour server"),
-      HandshakeConflict.http2 => getLocalText.s("Works only over HTTP/3"),
+      HandshakeConflict.http2 => getLocalText.s(
+          "Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version."),
       HandshakeConflict.ipv6 =>
         getLocalText.s("Needs an IPv4 server address"),
       HandshakeConflict.ownIpv6 => getLocalText.s(
@@ -34,6 +35,9 @@ class HandshakeDetourSection extends StatelessWidget {
     this.directNow = false,
     this.warmup = HandshakeWarmup.auto,
     this.onWarmup,
+    this.mode = HandshakeMode.auto,
+    this.modeSupported = true,
+    this.onMode,
   });
 
   /// Подпись выбранного помощника; пусто — не выбран.
@@ -60,6 +64,15 @@ class HandshakeDetourSection extends StatelessWidget {
 
   /// `null` — строки нет: в такую запись ключ не пишется.
   final ValueChanged<HandshakeWarmup>? onWarmup;
+
+  /// Путь через jump-сервер. Строка видна там же, где прогрев.
+  final HandshakeMode mode;
+
+  /// Ядро режим знает; иначе строка серая и называет нужную версию.
+  final bool modeSupported;
+
+  /// `null` — строки нет, как у [onWarmup].
+  final ValueChanged<HandshakeMode>? onMode;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +150,40 @@ class HandshakeDetourSection extends StatelessWidget {
             subtitle: Text(
                 '${warmupLabel(warmup)} — ${warmupNote(warmup)}'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => unawaited(_pickWarmup(context)),
+            onTap: () => unawaited(_pick(
+              context,
+              title: getLocalText.s("Warm up the direct path"),
+              keyPrefix: 'handshake-warmup',
+              values: HandshakeWarmup.values,
+              now: warmup,
+              label: warmupLabel,
+              note: warmupNote,
+              onPicked: onWarmup!,
+            )),
+          ),
+        if (chosen && onMode != null)
+          ListTile(
+            key: const ValueKey('handshake-mode'),
+            enabled: modeSupported,
+            leading: const Icon(Icons.alt_route, size: 20),
+            title: Text(getLocalText.s("Mode")),
+            subtitle: Text(modeSupported
+                ? '${modeLabel(mode)} — ${modeNote(mode)}'
+                : getLocalText.s(
+                    "Needs VPN core %s or newer.", kHandshakeBlockMinCore)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: !modeSupported
+                ? null
+                : () => unawaited(_pick(
+                      context,
+                      title: getLocalText.s("Mode"),
+                      keyPrefix: 'handshake-mode',
+                      values: HandshakeMode.values,
+                      now: mode,
+                      label: modeLabel,
+                      note: modeNote,
+                      onPicked: onMode!,
+                    )),
           ),
       ],
     );
@@ -158,25 +204,49 @@ class HandshakeDetourSection extends StatelessWidget {
           getLocalText.s("Connects without the warm-up."),
       };
 
+  static String modeLabel(HandshakeMode m) => switch (m) {
+        HandshakeMode.auto => getLocalText.s("Auto"),
+        HandshakeMode.h3 => getLocalText.s("UDP only"),
+        HandshakeMode.h2 => getLocalText.s("Over HTTP/2"),
+      };
+
+  static String modeNote(HandshakeMode m) => switch (m) {
+        HandshakeMode.auto => getLocalText.s(
+            "First over UDP; if that does not work, through a temporary HTTP/2 tunnel."),
+        HandshakeMode.h3 => getLocalText.s(
+            "Without UDP through the jump server the node does not open."),
+        HandshakeMode.h2 => getLocalText.s(
+            "Through a temporary HTTP/2 tunnel at once. A jump server with TCP only is enough."),
+      };
+
   /// Диалог того же вида, что у строк TLS этого экрана.
-  Future<void> _pickWarmup(BuildContext context) async {
-    final picked = await showDialog<HandshakeWarmup>(
+  Future<void> _pick<T extends Enum>(
+    BuildContext context, {
+    required String title,
+    required String keyPrefix,
+    required List<T> values,
+    required T now,
+    required String Function(T) label,
+    required String Function(T) note,
+    required ValueChanged<T> onPicked,
+  }) async {
+    final picked = await showDialog<T>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text(getLocalText.s("Warm up the direct path")),
+        title: Text(title),
         children: [
-          DpadRadioGroup<HandshakeWarmup>(
-            groupValue: warmup,
+          DpadRadioGroup<T>(
+            groupValue: now,
             onChanged: (v) => Navigator.pop(ctx, v),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (final w in HandshakeWarmup.values)
-                  RadioListTile<HandshakeWarmup>(
-                    key: ValueKey('handshake-warmup-${w.name}'),
-                    value: w,
-                    title: Text(warmupLabel(w)),
-                    subtitle: Text(warmupNote(w)),
+                for (final v in values)
+                  RadioListTile<T>(
+                    key: ValueKey('$keyPrefix-${v.name}'),
+                    value: v,
+                    title: Text(label(v)),
+                    subtitle: Text(note(v)),
                   ),
               ],
             ),
@@ -184,7 +254,7 @@ class HandshakeDetourSection extends StatelessWidget {
         ],
       ),
     );
-    if (picked != null && picked != warmup) onWarmup?.call(picked);
+    if (picked != null && picked != now) onPicked(picked);
   }
 
   Widget _note({

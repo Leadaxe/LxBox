@@ -163,6 +163,10 @@ final class FieldSchema {
   /// переносит и не снимает.
   bool get managed => raw['managed'] == true;
 
+  /// Контракт 1.1.307 — указатель в ядре: для связей соседей поле задано при
+  /// любом значении, кроме `null`, — и при 0, и при `false`.
+  bool get tristate => raw['tristate'] == true;
+
   late final bool required = raw['required'] == true;
 
   /// §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — когда снимается
@@ -238,7 +242,9 @@ final class FieldSchema {
 
   /// Контракт 1.1.248 — `id_space`: ёмкость пространства идентификаторов.
   /// Поле — диапазон длины, сосед `alphabet` — алфавит; ядро xhttp отвергает
-  /// весь конфиг, если len(alphabet)^min < `min` (см. [idSpaceSufficient]).
+  /// весь конфиг, если len(alphabet)^min < `min` (см. [idSpaceMinLength]).
+  /// `raised_code` (контракт 1.1.305) — нижняя граница поднимается внутри
+  /// диапазона, узел остаётся с этим кодом; без атрибута — сразу `action`.
   late final Map<String, dynamic>? idSpace =
       (raw['id_space'] as Map?)?.cast<String, dynamic>();
 
@@ -595,15 +601,22 @@ final class BodySchema {
 /// требование к ядру (`build_tag`/`min_core` того же уровня) не выполнено.
 final class CoreUnsupported {
   const CoreUnsupported(
-      {required this.action, required this.code, this.unknownVersion = false});
+      {required this.action,
+      required this.code,
+      this.unknownVersion = false,
+      this.withField});
 
-  /// Единственное значение схемы — `drop_node`.
+  /// `drop_node` — снять узел, `drop` (контракт 1.1.308, только у поля) — снять
+  /// поле и сказать об этом ([reportedDrops]).
   final String action;
   final String code;
 
   /// Неизвестная версия ядра требованию `min_core` тоже не отвечает (контракт
   /// 1.1.278, у тела протокола).
   final bool unknownVersion;
+
+  /// Только у `drop`: о снятом поле говорится, когда рядом задано это.
+  final String? withField;
 
   bool get dropsNode => action == 'drop_node';
 
@@ -615,7 +628,8 @@ final class CoreUnsupported {
     return CoreUnsupported(
         action: action,
         code: code,
-        unknownVersion: raw['unknown_version'] == true);
+        unknownVersion: raw['unknown_version'] == true,
+        withField: raw['with'] as String?);
   }
 }
 

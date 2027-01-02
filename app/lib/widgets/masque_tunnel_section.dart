@@ -18,6 +18,7 @@ class MasqueTunnelSection extends StatefulWidget {
     super.key,
     required this.tag,
     required this.tunnelUp,
+    this.jump = '',
     this.fetch,
   });
 
@@ -25,6 +26,9 @@ class MasqueTunnelSection extends StatefulWidget {
   final String tag;
 
   final bool tunnelUp;
+
+  /// Тег jump-сервера (Handshake detour) там же; пусто — без него.
+  final String jump;
 
   /// Тесты: свой источник вместо CcChannel.getMasqueStatus.
   @visibleForTesting
@@ -41,7 +45,8 @@ class _MasqueTunnelSectionState extends State<MasqueTunnelSection> {
   bool _onScreen = true;
 
   MasqueTunnelPoller _newPoller() =>
-      MasqueTunnelPoller(widget.tag, fetch: widget.fetch);
+      MasqueTunnelPoller(widget.tag,
+          fetch: widget.fetch, jump: widget.jump.isNotEmpty);
 
   @override
   void initState() {
@@ -69,6 +74,7 @@ class _MasqueTunnelSectionState extends State<MasqueTunnelSection> {
       _poller.dispose();
       _poller = _newPoller();
     }
+    _poller.jump = widget.jump.isNotEmpty;
     _sync();
   }
 
@@ -93,6 +99,7 @@ class _MasqueTunnelSectionState extends State<MasqueTunnelSection> {
           : masqueTunnelView(
               status,
               nowUnix: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+              jump: widget.jump,
             );
       if (view == null) return const SizedBox.shrink();
       return _section(context, view);

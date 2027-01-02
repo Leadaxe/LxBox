@@ -24,6 +24,9 @@ const _kOwnOnly = {
   'csd',
   'hip',
   'tncc',
+  // Тег внутри назван в чужом списке.
+  'derp_dialer',
+  'wireguard_dialer',
   // Снятое поле сборка ставит `true` (`applyTaildropDefault`).
   'disable_taildrop',
 };

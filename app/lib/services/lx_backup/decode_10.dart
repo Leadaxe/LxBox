@@ -343,6 +343,7 @@ LxServer? _server10(
     allowLan: node.allowLan,
     allowGateway: node.allowGateway,
     ownRoutes: node.ownRoutes,
+    directViaDetour: node.directViaDetour,
     disableTaildropCommands: node.disableTaildropCommands,
     disableTaildropAutosave: node.disableTaildropAutosave,
     stateDirId: node.stateDirId,
@@ -823,6 +824,7 @@ const Set<String> _node10Keys = {
   'allow_lan',
   'allow_gateway',
   'own_routes',
+  kDirectViaDetourKey,
   'warp_profile',
   // §707 итер. 9 (контракт 1.1.159) — Taildrop узла, знак «выключено»; пишется только true.
   'disable_taildrop_commands',

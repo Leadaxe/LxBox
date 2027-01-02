@@ -5,6 +5,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lxbox/services/warp/device_ipv6.dart';
+import 'package:lxbox/services/warp/masque_http.dart';
+import 'package:lxbox/widgets/warp_http_field.dart';
 import 'package:lxbox/controllers/home_controller.dart';
 import 'package:lxbox/controllers/subscription_controller.dart';
 import 'package:lxbox/models/codec/source_record.dart';
@@ -91,6 +94,17 @@ void main() {
     await Directory('${tempDir.path}/support').create();
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
+    DeviceIpv6.changes = () => const Stream.empty();
+    // IPv6 в сети есть: предупреждение под адресом здесь ни при чём.
+    DeviceIpv6.networks = () async => const [
+          {
+            'type': 'wifi',
+            'internet': true,
+            'default': true,
+            'default_routes': {'ipv6': '1'},
+            'addresses': ['2a00:1450::2/64'],
+          },
+        ];
   });
 
   tearDown(() async {
@@ -235,7 +249,7 @@ void main() {
       ),
       'HTTP/2': (
         (h) => _server('w', _warp(extra: '&vhttp=h2'), helper: h),
-        'Works only over HTTP/3'
+        'Works only over HTTP/3. Choose Auto or HTTP/3 in HTTP version.'
       ),
       'IPv6 без своего IPv6': (
         (h) => _server('w', _warp(host: '[2606:4700:103::2]'), helper: h),
@@ -406,6 +420,72 @@ void main() {
     });
   }
 
+  for (final folder in [false, true]) {
+    testWidgets(
+        'версия HTTP: три положения, пишется сразу; '
+        '${folder ? 'член папки' : 'сервер'}', (tester) async {
+      const row = ValueKey('masque-http');
+      const fix = ValueKey('masque-http-fix');
+      final c = await open(tester, [
+        folder
+            ? _folder(_warp(host: '162.159.198.1'))
+            : _server('w', _warp(host: '162.159.198.1')),
+      ]);
+      NodeSpec node() => c.entries.first.list.nodes.first;
+      MasqueHttp shown() =>
+          tester.widget<DropdownButton<MasqueHttp>>(find.byKey(row)).value!;
+      // Ссылка без ключа — HTTP/3, пока человек не выбрал иное.
+      expect(shown(), MasqueHttp.h3);
+      for (final h in [
+        MasqueHttp.h2,
+        MasqueHttp.h3,
+        MasqueHttp.auto,
+        MasqueHttp.h2,
+      ]) {
+        await tester.ensureVisible(find.byKey(row));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(row));
+        await tester.pumpAndSettle();
+        for (final t in ['Auto (h3 → h2)', 'HTTP/3 (QUIC)', 'HTTP/2 (TCP)']) {
+          expect(find.text(t).hitTestable(), findsWidgets);
+        }
+        await tester.tap(find.byKey(ValueKey('masque-http-${h.name}')).last);
+        await settle(tester, () => shown() == h);
+        expect(find.text(WarpHttpField.note(h)), findsOneWidget);
+        expect((node() as MasqueSpec).vhttp, h.name);
+        // Адрес сам не меняется, у HTTP/2 предложен подходящий.
+        expect(node().server, '162.159.198.1');
+        expect(find.byKey(fix).evaluate().isNotEmpty, h == MasqueHttp.h2);
+      }
+      expect(find.text('This address works only over HTTP/3.'),
+          findsOneWidget);
+      expect(find.text('Use 162.159.198.2'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('masque-http-use')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('masque-http-use')));
+      await settle(tester, () => find.byKey(fix).evaluate().isEmpty);
+      expect((node().server, node().port, (node() as MasqueSpec).vhttp),
+          ('162.159.198.2', 443, 'h2'));
+    });
+  }
+
+  testWidgets('версия HTTP: с помощником HTTP/2 недоступен, причина рядом',
+      (tester) async {
+    final c = await open(tester,
+        [_server('w', _warp(), helper: _de), _server('d', _vless(_de.tag))]);
+    await tester.ensureVisible(find.byKey(const ValueKey('masque-http')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('masque-http')));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Not available with a handshake detour: '
+            'it works only over HTTP/3.'),
+        findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('masque-http-h2')).last);
+    await tester.pumpAndSettle();
+    expect((c.entries.first.list.nodes.first as MasqueSpec).vhttp, 'h3');
+  });
+
   testWidgets('формат WARP: строка у WARP по WireGuard, пишется сразу',
       (tester) async {
     const row = ValueKey('warp-profile');
@@ -458,36 +538,35 @@ void main() {
   });
 
   testWidgets('SNI: список имён и свой ввод, пустое убирает', (tester) async {
-    const row = ValueKey('masque-sni'), ok = ValueKey('masque-sni-ok');
+    const row = ValueKey('masque-sni');
     final c = await open(tester, [_server('s1', _warp())]);
     String sni() => (c.entries.first.list.nodes.first as MasqueSpec).sni;
-    Finder inRow(String t) =>
-        find.descendant(of: find.byKey(row), matching: find.text(t));
-    Future<void> openDialog() async {
-      await tester.ensureVisible(find.byKey(row));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(row));
+    Finder inRow(Finder f) => find.descendant(of: find.byKey(row), matching: f);
+    Future<void> type(String text) async {
+      await tester.enterText(inRow(find.byType(TextField)), text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
     }
 
-    expect(inRow('Empty: the core uses www.cloudflare.com.'), findsOneWidget);
-    final field = find.descendant(
-        of: find.byType(AlertDialog), matching: find.byType(TextField));
-    await openDialog();
-    await tester.tap(find.byIcon(Icons.arrow_drop_down).hitTestable());
+    await tester.scrollUntilVisible(find.byKey(row), 200,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first);
+    await tester.ensureVisible(find.byKey(row));
+    await tester.pumpAndSettle();
+    expect(inRow(find.text('Empty: the core uses www.cloudflare.com.')),
+        findsOneWidget);
+    await tester.tap(inRow(find.byIcon(Icons.arrow_drop_down)));
     await tester.pumpAndSettle();
     await tester.tap(find.text('www.microsoft.com').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ok));
     await settle(tester, () => sni() == 'www.microsoft.com');
-    await settle(tester, () => inRow('www.microsoft.com').evaluate().isNotEmpty);
-    await openDialog();
-    await tester.enterText(field, 'https://a b');
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilledButton>(find.byKey(ok)).onPressed, isNull);
-    await tester.enterText(field, '');
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(ok));
+    await settle(tester,
+        () => inRow(find.text('www.microsoft.com')).evaluate().isNotEmpty);
+    await type('https://a b');
+    expect(inRow(find.text('Not a valid domain name.')), findsOneWidget);
+    expect(sni(), 'www.microsoft.com');
+    await type('');
     await settle(tester, () => sni().isEmpty);
   });
 

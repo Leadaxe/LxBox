@@ -270,6 +270,12 @@ bool _fieldRuleCoreRejects(FieldSchema f, String code) {
     final m = r[k];
     if (m is Map) see(m['code'], m['core_rejects']);
   }
+  // Контракт 1.1.305 — у `id_space` два кода: узел снят и граница поднята.
+  final ids = r['id_space'];
+  if (ids is Map) {
+    see(ids['code'], ids['core_rejects']);
+    see(ids['raised_code'], ids['core_rejects']);
+  }
   final mw = r['max_when'];
   if (mw is Map) see(mw['note_code'], false);
   for (final rel in [...f.conflicts, ...f.requires]) {

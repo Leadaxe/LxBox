@@ -21,6 +21,8 @@ library;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import '../models/server_list.dart' show kDirectViaDetourKey;
+
 /// Вид записи хранения, чьи поля перечисляет [kBackupFields].
 enum BackupRecord {
   subscription,
@@ -147,6 +149,8 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.server, 'allow_gateway', _c),
   // Пресет `tunnel-routes` — поле записи узла.
   BackupField(BackupRecord.server, 'own_routes', _c),
+  // Прямые соединения Tailscale через detour (запрос в контракт).
+  BackupField(BackupRecord.server, kDirectViaDetourKey, _c),
   // §707 итер. 9 (контракт 1.1.159) — Taildrop узла, знак «выключено».
   BackupField(BackupRecord.server, 'disable_taildrop_commands', _c),
   BackupField(BackupRecord.server, 'disable_taildrop_autosave', _c),
@@ -193,6 +197,7 @@ const List<BackupField> kBackupFields = [
   BackupField(BackupRecord.folderNode, 'allow_gateway', _c),
   // Пресет `tunnel-routes` — поле записи узла.
   BackupField(BackupRecord.folderNode, 'own_routes', _c),
+  BackupField(BackupRecord.folderNode, kDirectViaDetourKey, _c),
   // §707 итер. 9 (контракт 1.1.159) — Taildrop узла, знак «выключено».
   BackupField(BackupRecord.folderNode, 'disable_taildrop_commands', _c),
   BackupField(BackupRecord.folderNode, 'disable_taildrop_autosave', _c),

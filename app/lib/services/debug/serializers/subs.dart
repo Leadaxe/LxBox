@@ -1,5 +1,10 @@
 import '../../builder/handshake_detour.dart'
-    show handshakeWarmupOf, kHandshakeWarmupKey;
+    show
+        handshakeModeOf,
+        handshakeWarmupOf,
+        kHandshakeModeKey,
+        kHandshakeWarmupKey;
+import '../../warp/masque_http.dart';
 import '../../warp/masque_sni.dart' show isWarpMasque, masqueSniOf;
 import '../../warp/warp_profile.dart';
 import '../../../controllers/subscription_controller.dart';
@@ -182,6 +187,8 @@ Map<String, Object?> serializeSubEntry(
       'allow_lan': list.allowLan,
       'allow_gateway': list.allowGateway,
       'own_routes': list.ownRoutes,
+      if (list.nodes.any((n) => n is TailscaleSpec))
+        kDirectViaDetourKey: list.directViaDetour,
     },
     // §636 — TLS-политика: у подписки и папки — уровень источника, у
     // одиночного сервера — узловой.
@@ -425,6 +432,7 @@ Map<String, Object?> serializeFolderMember(
       'allow_lan': m.allowLan,
       'allow_gateway': m.allowGateway,
       'own_routes': m.ownRoutes,
+      if (m.node is TailscaleSpec) kDirectViaDetourKey: m.directViaDetour,
       'tls': serializeTlsPolicy(m.tls), // §636 — узловая политика члена
     };
 
@@ -449,6 +457,8 @@ Map<String, Object?> _warp(NodeSpec? node, bool? profile) => switch (node) {
         },
       _ when isWarpMasque(node) => {
           kHandshakeWarmupKey: handshakeWarmupOf(node).api,
+          kHandshakeModeKey: handshakeModeOf(node).name,
+          kMasqueHttpKey: masqueHttpOf(node).name,
           'sni': switch (masqueSniOf(node)) { '' => null, final s => s },
           'server': node.server,
           'port': node.port,

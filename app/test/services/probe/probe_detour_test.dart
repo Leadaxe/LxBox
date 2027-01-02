@@ -466,6 +466,11 @@ void main() {
       expect(node['handshake_detour'], 'de');
       expect(node.containsKey('detour'), isFalse);
       expect(entries(cfg).map((e) => e['tag']), contains('de'));
+      final rc19 = entries(buildProbeConfig(w.nodes,
+              coreVersion: '1.15.0-lx.1-rc.19', detourPlan: plan))
+          .firstWhere((e) => e['tag'] == 'warp');
+      expect(rc19['handshake'], {'detour': 'de'});
+      expect(rc19.containsKey('handshake_detour'), isFalse);
     });
 
     test('сервер IPv6 — в пробе с rc.13', () {

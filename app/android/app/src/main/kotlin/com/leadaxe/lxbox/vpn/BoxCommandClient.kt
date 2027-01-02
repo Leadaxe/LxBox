@@ -67,10 +67,13 @@ import java.util.concurrent.atomic.AtomicReference
 ///    См. feature 123.
 ///  - `screenDnsClient` — только `CommandDNS` (§816), пока на вкладке Conns
 ///    включён DNS. Спит в фоне вместе с screenClient.
-///  - `pingClient`     — голый `CcPingHandler`, БЕЗ подписок (§175). §209: носитель
-///    ВСЕХ unary RPC роли UI (urlTestOutbound + getPool/getGroups/getRules +
-///    select/close*). lifecycle-НЕзависим — pause не трогает → unary работают в
-///    фоне. Поднимается лениво, дисконнект лишь в cancelPing/resync/shutdown.
+///  - `callClient`     — голый `CcPingHandler`, БЕЗ подписок. §209: носитель
+///    ВСЕХ unary RPC роли UI (одиночный urlTestOutbound, диагностики,
+///    getPool/getGroups/getRules, select/close*). lifecycle-НЕзависим — pause
+///    не трогает → unary работают в фоне. Поднимается лениво, дисконнект лишь
+///    в resync/shutdown.
+///  - `pingClient`     — такой же голый, но только под замеры прогона
+///    (масс-пинг, повтор автопинга, замер списка узлов): его рвёт `cancelPing`.
 ///
 /// **Подписка в gomobile-фасаде** = `CommandClientOptions.addCommand(int)` + колбэки
 /// `CommandClientHandler.write*` (НЕ прямые `subscribe*`-методы — их в AAR нет).
@@ -126,14 +129,16 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     // §175 — ОТДЕЛЬНЫЙ клиент под масс-пинг: свой ctx/conn, чтобы его
     // disconnect() (отмена) рвал per-call ctx тестов (ядро SPEC 015 §3.6,
     // rc.5: disconnect отменяет уже-ушедшие в dial тесты), НЕ задевая
-    // status/screen/profiler-стримы. Поднимается лениво под прогон.
+    // status/screen/profiler-стримы. Поднимается лениво под прогон. Ничего,
+    // кроме замеров прогона, сюда не пускать: `cancelPing` это оборвёт.
     private val pingClient = AtomicReference<CommandClient?>(null)
-    // §786 — клиент диагностик (Check узла и группы, STUN, тест качества
-    // сети). Не pingClient: масс-пинг по окончании и по отмене рвёт pingClient
-    // (`cancelPing`), и идущий долгий тест обрывался — ядро отменяло его, а
-    // окно ждало итог до таймаута (первый тест в свежем окне совпадал с
-    // авто-пингом). Снимается только в `shutdownAll`.
-    private val testClient = AtomicReference<CommandClient?>(null)
+    // §209/§786 — клиент всех остальных unary RPC: одиночный замер узла,
+    // диагностики (Check узла и группы, STUN, тест качества сети), снапшоты,
+    // выбор узла, закрытие соединений. Не pingClient: масс-пинг по окончании и
+    // по отмене рвёт pingClient (`cancelPing`), и всё, что шло по нему в этот
+    // момент, обрывалось («Canceled» у одиночного пинга, тест качества ждал
+    // итог до таймаута). Снимается в `resyncForReopen` и `shutdownAll`.
+    private val callClient = AtomicReference<CommandClient?>(null)
     // §261 — DNS больше НЕ отдельная подписка: это команда мультиплекса
     // (addCommand(CommandDNS)), приходит через ProfilerHandler.writeDNSQuery,
     // живёт/умирает/реконнектится вместе с profilerClient. Поля dnsSubscription
@@ -270,15 +275,27 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     ///
     /// ИДЕМПОТЕНТНО и безопасно при ЛЮБОМ старте: первый запуск (refs=0,
     /// клиенты null) — connectStatus поднимет statusClient штатно, screen — no-op
-    /// до первого connectScreen, ping — no-op (null). profilerClient чистит
+    /// до первого connectScreen, ping/call — no-op (null). profilerClient чистит
     /// отдельно через handler (VpnPlugin → disconnectProfiler, публичный API).
     ///
-    /// Итог cold-start по 4 клиентам:
+    /// Итог cold-start по клиентам:
     ///  - statusClient   — пере-поднят (NORMAL),
     ///  - screenClient   — почищен + пере-поднимется на следующем connectScreen,
     ///  - profilerClient — остановлен+почищен (handler),
-    ///  - pingClient     — остановлен+почищен (тут).
-    fun resyncForReopen() = lane.post("resyncForReopen") {
+    ///  - pingClient, callClient — остановлены+почищены (тут).
+    fun resyncForReopen() {
+        // pingClient/callClient — могли остаться живыми с прошлой сессии (масс-пинг
+        // шёл в момент swipe, cancelPing не вызвался). Не подписочные (unary, без
+        // sink) — UI не ломают, но висящий gRPC-клиент держит ресурс ядра зря.
+        // Снимаем сразу, не на полосе: иначе закрытие задело бы первые вызовы
+        // нового окна, пришедшие следом.
+        detachAndDisconnect(pingClient, "resyncForReopen")
+        detachAndDisconnect(callClient, "resyncForReopen")
+        lane.post("resyncForReopen") { resyncStreams() }
+    }
+
+    /// Стримовая часть [resyncForReopen]; исполняется на полосе.
+    private fun resyncStreams() {
         // screenClient — сброс протухшего refcount + закрыть осиротевший.
         screenRefs.set(0)
         screenPaused = false
@@ -286,10 +303,6 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         // §816 — экран прошлого движка мёртв, его DNS-подписка тоже.
         screenDnsWanted = false
         disconnectClient(screenDnsClient, "resyncForReopen")
-        // pingClient — мог остаться живым с прошлой сессии (масс-пинг шёл в момент
-        // swipe, cancelPing не вызвался). Не подписочный (unary, без sink) — UI не
-        // ломает, но висящий gRPC-клиент держит ресурс ядра зря. Чистим.
-        disconnectClient(pingClient, "resyncForReopen")
         // statusClient — форс-переподнятие на свежий движок (минуя ранний return
         // setStatusFast). Сбрасываем интервал на NORMAL — дефолт главного экрана.
         // На cold-start ВСЕГДА виден HomeScreen (main.dart: home=HomeScreen, нет
@@ -371,7 +384,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         profilerDnsActive = false
         disconnectClient(screenDnsClient, "shutdownAll")
         disconnectClient(pingClient, "shutdownAll") // §175
-        disconnectClient(testClient, "shutdownAll") // §786
+        disconnectClient(callClient, "shutdownAll") // §209/§786
         stopTailscaleStatus() // §579
         stopTailscalePing() // §581
         stopTaildropInbox() // §707
@@ -537,7 +550,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// нет, тег не найден, endpoint не запущен); ядро без метода —
     /// [UnsupportedOperationException].
     fun getTailscaleStatus(tag: String): Map<String, Any>? {
-        val client = ensurePingClient() ?: return null
+        val client = ensureCallClient() ?: return null
         val e = try {
             client.getTailscaleStatus(tag)
         } catch (_: LinkageError) {
@@ -556,14 +569,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §581 — выбор (`stableID`) или снятие (`""`) exit node на ходу. Блокирующий
     /// gRPC — звать с `Dispatchers.IO`. `null` = успех, иначе текст ошибки ядра.
     fun setTailscaleExitNode(tag: String, stableID: String): String? {
-        val client = ensurePingClient() ?: return "no command client"
+        val client = ensureCallClient() ?: return "no command client"
         return runCatching { client.setTailscaleExitNode(tag, stableID); null }
             .getOrElse { Log.w(TAG, "setTailscaleExitNode failed"); it.message ?: "failed" }
     }
 
     /// §581 — выход узла из аккаунта. `null` = успех, иначе текст ошибки.
     fun tailscaleLogout(tag: String): String? {
-        val client = ensurePingClient() ?: return "no command client"
+        val client = ensureCallClient() ?: return "no command client"
         return runCatching { client.tailscaleLogout(tag); null }
             .getOrElse { Log.w(TAG, "tailscaleLogout failed"); it.message ?: "failed" }
     }
@@ -574,7 +587,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// иначе `{"error": <код>, "message": <текст>}` с кодами как у
     /// [setEndpointEnabled]. Ключ в лог не пишется.
     fun tailscaleLogin(tag: String, authKey: String): Map<String, String>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "tailscaleLogin: no command client (paused/down)")
             return mapOf("error" to "error", "message" to "no command client")
         }
@@ -653,14 +666,14 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     /// Удалить принятый файл. `null` = успех, иначе текст ошибки ядра.
     fun taildropDelete(tag: String, name: String): String? =
-        taildropDeleteVia(ensurePingClient(), tag, name)
+        taildropDeleteVia(ensureCallClient(), tag, name)
 
     /// Прервать приём файла. `null` = успех, иначе текст ошибки ядра.
     fun taildropCancelReceiving(tag: String, senderID: String, name: String): String? =
-        taildropCancelReceivingVia(ensurePingClient(), tag, senderID, name)
+        taildropCancelReceivingVia(ensureCallClient(), tag, senderID, name)
 
     fun taildropMarkRead(tag: String): String? {
-        val client = ensurePingClient() ?: return "no command client"
+        val client = ensureCallClient() ?: return "no command client"
         return runCatching { client.markTaildropInboxRead(tag); null }
             .getOrElse { Log.w(TAG, "markTaildropInboxRead failed"); it.message ?: "failed" }
     }
@@ -824,7 +837,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         headers: List<List<String>>,
         timeoutMs: Int,
     ): Map<String, Any> {
-        val client = ensureTestClient()
+        val client = ensureCallClient()
             ?: return mapOf("error" to "command client not connected")
         val done = java.util.concurrent.CountDownLatch(1)
         val stages = java.util.concurrent.ConcurrentLinkedQueue<Map<String, Any>>()
@@ -880,7 +893,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         network: String,
         protocol: String,
     ): Map<String, Any> {
-        val client = ensureTestClient()
+        val client = ensureCallClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val request = matchRouteRequest().apply {
@@ -942,15 +955,18 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
 
     // ═══════════════════════ Imperative (unary) ═══════════════════════
     // Прямые методы CommandClient. Дёргаются из VpnPlugin через MethodChannel.
-    // Все идут через lifecycle-независимый pingClient (§209).
+    // Все идут через lifecycle-независимый callClient (§209), кроме замеров
+    // прогона — те через pingClient, который рвёт `cancelPing`.
 
     /// §4.6 — per-node delay. ИНВАРИАНТ: `error` — единственный признак провала,
     /// `delay==0 && error==""` = успех 0мс. `timeout` — МИЛЛИСЕКУНДЫ.
     ///
-    /// §175 — идёт через ОТДЕЛЬНЫЙ pingClient (лениво поднимается), чтобы
-    /// `cancelPing()` мог оборвать in-flight тесты, не задев другие стримы.
-    fun urlTestOutbound(tag: String, link: String, timeoutMs: Int): Map<String, Any> {
-        val client = ensurePingClient()
+    /// §175 — [massRun] (замер прогона: масс-пинг, повтор автопинга, список
+    /// узлов) идёт через ОТДЕЛЬНЫЙ pingClient, чтобы `cancelPing()` оборвал
+    /// in-flight тесты. Одиночный замер — через callClient: конец или отмена
+    /// прогона его не касаются.
+    fun urlTestOutbound(tag: String, link: String, timeoutMs: Int, massRun: Boolean): Map<String, Any> {
+        val client = (if (massRun) ensurePingClient() else ensureCallClient())
             ?: return mapOf("delay" to 0, "error" to "command client not connected")
         return runCatching {
             val r = client.urlTestOutbound(tag, link, timeoutMs)
@@ -968,7 +984,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// Не-2xx исключением НЕ является — это результат (403/429 от сервиса —
     /// говорящие данные), приезжает со статусом и телом.
     ///
-    /// Идёт через тот же pingClient, что и остальные unary RPC (§209):
+    /// Идёт через тот же callClient, что и остальные unary RPC (§209):
     /// lifecycle-независим, работает и когда приложение в фоне.
     fun getUrlViaOutbound(
         tag: String,
@@ -978,7 +994,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         userAgent: String,
         headers: List<List<String>> = emptyList(),
     ): Map<String, Any> {
-        val client = ensureTestClient()
+        val client = ensureCallClient()
             ?: return mapOf("error" to "command client not connected")
         return runCatching {
             val r = client.getURLViaOutbound(
@@ -991,17 +1007,17 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     }
 
     /// §774 — STUN-проверка через исходящий [tag] ("" — по умолчанию) на
-    /// клиенте замеров; блокирует до итога или таймаута ([StunTestBridge]).
+    /// callClient; блокирует до итога или таймаута ([StunTestBridge]).
     fun stunTest(server: String, tag: String, timeoutMs: Int): Map<String, Any> {
-        val client = ensureTestClient()
+        val client = ensureCallClient()
             ?: return mapOf("error" to "command client not connected")
         return StunTestBridge.run(client, server, tag, timeoutMs)
     }
 
-    /// §778 — тест качества сети через исходящий [tag] на клиенте замеров;
+    /// §778 — тест качества сети через исходящий [tag] на callClient;
     /// блокирует до итога или бюджета ([NetworkQualityBridge]).
     fun networkQualityTest(configUrl: String, tag: String, maxRuntimeSeconds: Int): Map<String, Any> {
-        val client = ensureTestClient()
+        val client = ensureCallClient()
             ?: return mapOf("error" to "command client not connected")
         return NetworkQualityBridge.run(client, configUrl, tag, maxRuntimeSeconds)
     }
@@ -1012,7 +1028,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// без результатов — новый selected приедет groups-стримом, делеи членов
     /// лягут в history. true = команда принята ядром.
     fun urlTestGroup(tag: String): Boolean {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "urlTestGroup: no command client (paused/down)")
             return false
         }
@@ -1020,39 +1036,41 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
             .getOrElse { Log.w(TAG, "urlTestGroup failed: ${it.message}"); false }
     }
 
-    /// §175/§209 — поднять pingClient лениво. Голый `CcPingHandler`: подписок нет,
-    /// только unary RPC. Свой ctx/conn — disconnect рвёт лишь его вызовы.
-    /// Идемпотентно (CAS): возвращает живой если есть.
-    ///
-    /// §209 — это ЕДИНСТВЕННЫЙ lifecycle-независимый клиент: `pauseStatus`/
-    /// `pauseScreen` (фон, §164) его НЕ трогают. Поэтому ВСЕ unary RPC
-    /// (urlTestOutbound + getPool/getGroups/getRules + select/close*) идут через
-    /// него — работают и когда приложение в фоне. Дисконнект только в `cancelPing`
-    /// / `resyncForReopen` / `shutdownAll` (явные события, не lifecycle-парковка).
+    /// §175 — поднять pingClient лениво, под замеры прогона и только под них.
+    /// Дисконнект — в `cancelPing` / `resyncForReopen` / `shutdownAll`.
     private fun ensurePingClient(): CommandClient? = ensureUnaryClient(pingClient)
 
-    /// §786 — клиент диагностик, которого не касается отмена масс-пинга.
-    private fun ensureTestClient(): CommandClient? = ensureUnaryClient(testClient)
+    /// §209 — поднять callClient лениво. Голый `CcPingHandler`: подписок нет,
+    /// только unary RPC. `pauseStatus`/`pauseScreen` (фон, §164) его НЕ трогают,
+    /// поэтому ВСЕ unary RPC, кроме замеров прогона, идут через него — работают и
+    /// когда приложение в фоне. Дисконнект только в `resyncForReopen` /
+    /// `shutdownAll`; `cancelPing` его не касается (§786).
+    private fun ensureCallClient(): CommandClient? = ensureUnaryClient(callClient)
 
     /// §175 — отмена масс-пинга: disconnect pingClient → ядро отменяет per-call
     /// ctx уже-ушедших в dial тестов (SPEC 015 §3.6, rc.5), in-flight рвутся, не
-    /// дожидаясь TCPTimeout. status/screen/profiler-стримы целы (другие клиенты).
-    /// Следующий urlTestOutbound поднимет свежий pingClient (ensurePingClient).
-    fun cancelPing() {
-        // §732 — не на главном потоке (вызов в ядро) и мимо полосы: отмена не
-        // должна ждать connect(), занявший полосу. Порядок с другими
-        // операциями не нужен — pingClient снимается атомарно.
-        Thread({ disconnectClient(pingClient, "cancelPing") }, "lxbox-cc-cancel")
+    /// дожидаясь TCPTimeout. Остальные клиенты целы: и стримы, и callClient.
+    /// Следующий замер прогона поднимет свежий pingClient (ensurePingClient).
+    fun cancelPing() = detachAndDisconnect(pingClient, "cancelPing")
+
+    /// Снять клиента с [ref] сразу, в потоке вызова, а разорвать — в своём.
+    /// Вызовы окна приходят по порядку, поэтому начатое после отмены (новый
+    /// прогон) получит уже нового клиента, а не тот, что закрывается.
+    /// §732 — разрыв (вызов в ядро) не на главном потоке и мимо полосы: отмена
+    /// не должна ждать connect(), занявший полосу.
+    private fun detachAndDisconnect(ref: AtomicReference<CommandClient?>, reason: String) {
+        val client = ref.getAndSet(null) ?: return
+        Thread({ disconnectClient(AtomicReference(client), reason) }, "lxbox-cc-cancel")
             .apply { isDaemon = true }
             .start()
     }
 
     /// §4.7 — снапшот route+DNS правил со счётчиками срабатываний (вкладка
     /// Rules, ядро SPEC 167).
-    /// §209 — через ensurePingClient (lifecycle-независим). `null` = клиент
+    /// §209 — через ensureCallClient (lifecycle-независим). `null` = клиент
     /// недоступен, `[]` = правил нет.
     fun getRules(): List<Map<String, Any>>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getRules: no command client (paused/down)")
             return null
         }
@@ -1080,12 +1098,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// §122/SPEC015 — unary pull-снапшот групп (разбор и контракт null/[] —
     /// `getGroupsVia`).
     ///
-    /// §209 — через `ensurePingClient()`: pingClient lifecycle-независим (не
+    /// §209 — через `ensureCallClient()`: callClient lifecycle-независим (не
     /// паркуется в фоне §164) → pull работает и в фоне.
-    fun getGroups(): List<Map<String, Any>>? = getGroupsVia(ensurePingClient())
+    fun getGroups(): List<Map<String, Any>>? = getGroupsVia(ensureCallClient())
 
-    /// §795 — одна группа полностью (`getGroupVia`), тот же pingClient.
-    fun getGroup(tag: String): Map<String, Any>? = getGroupVia(ensurePingClient(), tag)
+    /// §795 — одна группа полностью (`getGroupVia`), тот же callClient.
+    fun getGroup(tag: String): Map<String, Any>? = getGroupVia(ensureCallClient(), tag)
 
     /// Задача 811 — свежий снимок групп в поток окна после выбора, сделанного
     /// не окном (служба отдала ядру выбор, сделанный без VPN): ядро о
@@ -1103,13 +1121,13 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// копирует), ни поток `SubscribeOutbounds` (его список ядро собирает
     /// апстримным кодом) их не несут, поэтому `serializeGroup` трогать нечего.
     ///
-    /// §209 — через `ensurePingClient()`: pingClient lifecycle-независим, так
+    /// §209 — через `ensureCallClient()`: callClient lifecycle-независим, так
     /// что состояние узлов читается и из фона. КОНТРАКТ тот же, что у
     /// `getGroups`: `null` = не смогли прочитать (клиент/RPC), `[]` = список
     /// пуст. `endpointState` пуст у всего, кроме WG/AWG-endpoint'ов — это не
     /// ошибка, а «состояние неизвестно», и UI такой узел не подсвечивает.
     fun getOutbounds(): List<Map<String, Any>>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getOutbounds: no command client (paused/down)")
             return null
         }
@@ -1136,7 +1154,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// urltest без balancer) → ПУСТОЙ список (не ошибка). `delay` мс, `0`=мёртвая
     /// /не измерена (живая всегда ≥1, ядро клампит).
     ///
-    /// §209 — идёт через `ensurePingClient()` (НЕ anyClient): pingClient
+    /// §209 — идёт через `ensureCallClient()` (НЕ anyClient): callClient
     /// lifecycle-независим (не паркуется в фоне §164), значит /pool и UI-попап
     /// работают и когда приложение в фоне. КОНТРАКТ: `null` = клиент недоступен
     /// (туннель down / RPC-фейл), `[]` = пул пуст (группа не round_robin / нет
@@ -1145,9 +1163,9 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// сервера `group`, SPEC 033): по группе mode/current + члены с
     /// clean/liveErrors/возрастом ошибки/liveWins/current/lastRtt.
     /// null = недоступен (down/paused/не-STARTED/ядро без метода);
-    /// [] = групп в конфиге нет. Через незасыпающий pingClient (§209).
+    /// [] = групп в конфиге нет. Через незасыпающий callClient (§209).
     fun getDnsGroups(): List<Map<String, Any>>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getDnsGroups: no command client (paused/down)")
             return null
         }
@@ -1183,7 +1201,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// старте. null = недоступен: клиент down/paused, ядро не-STARTED
     /// (FailedPrecondition), attached-путь (Unavailable), сборка без
     /// with_lx_command (Unimplemented), ядро < lx.16-rc.3 (нет метода).
-    /// Через незасыпающий pingClient (§209) — отдаёт и в фоне.
+    /// Через незасыпающий callClient (§209) — отдаёт и в фоне.
     ///
     /// kernel SPEC 038: метод возвращает `RunningConfig` с геттером
     /// `content()`, а НЕ голый `String`. Голая строка на android/arm64
@@ -1193,7 +1211,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// теоретический риск: так падало ядро 26.07 (см. §316). Требует
     /// ядро ≥ lx.17-rc.1.
     fun getRunningConfig(): String? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getRunningConfig: no command client (paused/down)")
             return null
         }
@@ -1211,7 +1229,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// выровненный MTU. Тот же `RunningConfig` с `content()`, что у
     /// [getRunningConfig]; null = недоступен.
     fun getEffectiveConfig(): String? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getEffectiveConfig: no command client (paused/down)")
             return null
         }
@@ -1227,7 +1245,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// `{tag, original, effective, changes}` (`GetOutboundConfig(tag)`, SPEC 165
     /// §2.2). null = недоступен или тег неизвестен (NotFound).
     fun getOutboundConfig(tag: String): String? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getOutboundConfig: no command client (paused/down)")
             return null
         }
@@ -1244,7 +1262,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// «проблемы в адресе» и заморозка. Вне round_robin всё нулевое. Dart
     /// (`CcPoolState.fromWire`) принимает и прежний список слотов.
     fun getPool(tag: String): Map<String, Any>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "getPool: no command client (paused/down)")
             return null
         }
@@ -1273,12 +1291,12 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         }
     }
 
-    // §209 — действия через ensurePingClient (lifecycle-независим). Команда
+    // §209 — действия через ensureCallClient (lifecycle-независим). Команда
     // применяется в ЯДРЕ (оно одно) → подписки screen/profiler-клиентов увидят
     // результат через свои стримы. anyClient давал тихий `true` при null-клиенте
     // (`?.` пропускал вызов, но `; true` срабатывал) — теперь честный false + лог.
     fun selectOutbound(group: String, tag: String): Boolean {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "selectOutbound: no command client (paused/down)")
             return false
         }
@@ -1293,7 +1311,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// `not_found` / `invalid_argument` / `failed_precondition` / `unavailable`,
     /// всё прочее (нет клиента, транспорт, старое ядро) — `error`.
     fun setEndpointEnabled(tag: String, enabled: Boolean): Map<String, String> {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "setEndpointEnabled: no command client (paused/down)")
             return mapOf("error" to "error", "message" to "no command client")
         }
@@ -1329,7 +1347,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
         tag: String,
         call: (CommandClient) -> ImpairStatus?,
     ): Map<String, String>? {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "$name: no command client (paused/down)")
             return null
         }
@@ -1369,7 +1387,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// или старше lx.12).
     /// `last_handshake_unix` — Unix-секунды, 0 = хендшейка не было.
     fun getWireGuardStatus(tag: String): Map<String, Any> {
-        val client = ensurePingClient() ?: return mapOf(
+        val client = ensureCallClient() ?: return mapOf(
             "error" to "error", "message" to "no command client")
         return runCatching {
             val st = client.getWireGuardStatus(tag)
@@ -1401,7 +1419,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// по тегу. Только чтение: туннель не открывается и не будится. No-throw,
     /// отказ — как у [getWireGuardStatus]. `*_unix` — Unix-секунды, 0 = не было.
     fun getMasqueStatus(tag: String): Map<String, Any> {
-        val client = ensurePingClient() ?: return mapOf(
+        val client = ensureCallClient() ?: return mapOf(
             "error" to "error", "message" to "no command client")
         return runCatching {
             val st = client.getMasqueStatus(tag)
@@ -1414,6 +1432,11 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
                 "http3_error" to st.http3Error,
                 "http3_error_unix" to st.http3ErrorUnix,
                 "handshake_detour" to st.handshakeDetour,
+                "handshake_detour_udp" to st.handshakeDetourUDP,
+                "handshake_detour_tunnel" to st.handshakeDetourTunnel,
+                "handshake_detour_moved" to st.handshakeDetourMoved,
+                "handshake_detour_failure" to st.handshakeDetourFailure,
+                "handshake_detour_stage" to st.handshakeDetourStage,
             )
         }.getOrElse {
             val msg = it.message ?: it.toString()
@@ -1430,7 +1453,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     /// кодами как у [setEndpointEnabled] плюс `unimplemented` (ядро без
     /// `with_lx_command` или старше lx.45).
     fun clearDnsCache(): Map<String, String> {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "clearDnsCache: no command client (paused/down)")
             return mapOf("error" to "not_running", "message" to "no command client")
         }
@@ -1447,7 +1470,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     }
 
     fun closeConnection(id: String): Boolean {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "closeConnection: no command client (paused/down)")
             return false
         }
@@ -1456,7 +1479,7 @@ class BoxCommandClient(private val logWarning: (String) -> Unit) {
     }
 
     fun closeConnections(): Boolean {
-        val client = ensurePingClient() ?: run {
+        val client = ensureCallClient() ?: run {
             Log.w(TAG, "closeConnections: no command client (paused/down)")
             return false
         }

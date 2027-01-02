@@ -39,18 +39,35 @@ WARP server set as **Detour**.
 ### Server and Port in the settings of a WARP server
 
 WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
-instead of the read-only address:
+instead of the read-only address. Both are fields with a list: the arrow opens it, one's own
+address or port is typed into the field and is written when typing ends (Enter or leaving the
+field); a wrong one is not written, the reason stands under the field and in the message of Save. The label of Server names
+the protocol:
 
-- **Server** — `Direct` (addresses of the pool, the recommended one marked, at
-  MASQUE the HTTP versions of each) and `Through a NAT64 gateway` (city, flag,
-  the `IPv6` mark, address), then `Enter your own address…`;
-- **Port** — the ports of the pool, `Fallback` ones at WireGuard, then
-  `Enter your own port…`; behind a gateway only the ports checked through
+- **Server** — `Direct` (addresses and blocks of the pool, the recommended one marked, at
+  MASQUE the HTTP versions of each; IPv6 ones have the mark `IPv6`, the network of the Zero Trust client is last) and `Through a NAT64 gateway` (city, flag,
+  the `IPv6` mark, address);
+- **Port** — the ports of the pool, at MASQUE 443 and 8443 marked as reliable and the rest, except with HTTP/2, as `HTTP/3 not on every network`, `Fallback` ones at WireGuard;
+  behind a gateway only the ports checked through
   gateways;
-- the dice — a new address and port; behind a gateway only a port.
+- the dice — a new address and port; behind a gateway and in the network of Zero Trust only a port, with a handshake detour only an
+  address that takes both HTTP versions. At MASQUE with Auto or HTTP/3 the port is 443 or 8443,
+  with HTTP/2 any of the list.
 
 The `Manual` tab of Get WARP offers the same gateways at the end of its address
 lists.
+
+### Under the address
+
+- The network of the phone has no IPv6, the address needs it and Detour is empty — a line with a
+  warning sign: `No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6
+  server.` With a handshake detour, where Detour is not available: `No IPv6 on your network. This address
+  will not open with a handshake detour.` It follows the network; unknown — no
+  line. The choice is not forbidden.
+- At a gateway always: `All traffic of this server goes through the gateway, which a third party
+  runs.`
+
+The `Manual` tab has the same lines.
 
 ### The hint under Detour
 
@@ -59,7 +76,7 @@ Shown only while the server stands behind a gateway:
 | Case | Text |
 |------|------|
 | Detour is empty, the network has IPv6 | `The gateway is reached over IPv6.` |
-| Detour is empty, the network has no IPv6 | orange: `Your network has no IPv6. Set a WARP server here.` and the button `Use <server> as detour` |
+| Detour is empty, the network has no IPv6 | only the button `Use <server> as detour` |
 | Detour is set | `IPv6 comes from <server>.` |
 | The server in Detour has no IPv6 address of its own | orange: `<server> has no IPv6 address, the gateway will not answer. Choose another server.` |
 
@@ -67,8 +84,8 @@ IPv6 is judged by the network the phone uses now, without the VPN.
 
 ## Parameters
 
-Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`,
-`slow`), `wireguard` and `masque` (`server` — the IPv4 behind the gateway,
+Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`),
+`wireguard` and `masque` (`server` — the IPv4 behind the gateway,
 `ports` — the ports checked through gateways). The order of `gateways` is the
 order of the search.
 
@@ -99,9 +116,14 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P29. Address and port are saved together,** one edit of the source; the
   rest of the source stays. Changing the server does not change the port.
   **Witness:** units of the group "address and port in the source".
-- **P30. HTTP/3-only addresses are not offered to a node set to HTTP/2.**
-  **Witness:** unit "lists: engage first everywhere, last in ru; HTTP/2 hides
-  HTTP/3 only".
+- **P30. The Server list of a MASQUE node has only what its HTTP version can
+  open.** Auto: all. HTTP/3: no blocks. HTTP/2: no `162.159.198.1` and
+  `162.159.199.1`. Every item names its HTTP versions; all but the addresses with
+  both say "no handshake detour": it opens over HTTP/2 and moves to HTTP/3. With core
+  1.15.0-lx.1-rc.19 the HTTP/3-only addresses say "handshake detour over UDP only",
+  except in the mode Over HTTP/2, and the dice picks them too. A block
+  puts a random address of it into the node, never one that has an item of its own.
+  **Witness:** unit "lists: MASQUE addresses and blocks by the HTTP version".
 - A gateway is asked twice before the next one.
 - The Test button measures 5 with the VPN off too, through its whole chain.
   The Test of a folder with such servers waits 12 s: WireGuard repeats a lost

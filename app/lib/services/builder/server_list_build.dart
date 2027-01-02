@@ -450,6 +450,7 @@ DeferredDetour? _handshakeOf(
 }) {
   // Помощник у узла другого протокола: ключ ему не вписать, а настройка есть —
   // узел выпадает. Сервер из нескольких узлов судит по каждому WARP ([shared]).
+  unfoldHandshake(main.map);
   final own =
       helper.isNotEmpty && (takesHandshakeDetour(server) || !shared);
   String? foreign = own ? null : sourceHandshakeDetourOf(server);

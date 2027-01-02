@@ -15,19 +15,17 @@ library;
 
 import 'dart:convert';
 
+import '../../models/handshake_block.dart';
 import '../../models/node_spec.dart';
 import '../../models/node_warning.dart' show RegistryWarning;
 import '../../models/template_vars.dart';
 import '../contract/body_sanitizer.dart'
-    show coreAtLeast, managedConflictOf;
+    show coreAtLeast, coreKnownAtLeast, managedConflictOf;
 import '../contract/registry.dart';
 import '../contract/registry_warning.dart' show RegistryLang, registryLangForTag;
 import '../l10n/locale_controller.dart';
 
-const String kHandshakeDetourKey = 'handshake_detour';
-
-/// Соединение по прямой линии до перехода на неё ([HandshakeWarmup]).
-const String kHandshakeWarmupKey = 'handshake_detour_warmup';
+export '../../models/handshake_block.dart';
 
 /// Помощника нет в конфиге, он ведёт обратно к узлу или ключ не дошёл.
 const String kHandshakeDetourUnavailableCode = 'handshake_detour_unavailable';
@@ -49,9 +47,6 @@ const String kHandshakeDetourMinCore = '1.15.0-lx.1-rc.10';
 
 const _oldType = 'masque';
 const _newType = 'masque-client';
-
-bool isMasqueBody(Map<String, dynamic> body) =>
-    body['type'] == _oldType || body['type'] == _newType;
 
 /// Действует ли на узле помощник: MASQUE своей моделью или телом новой формы.
 bool takesHandshakeDetour(NodeSpec node) =>
@@ -87,10 +82,59 @@ HandshakeWarmup handshakeWarmupOf(NodeSpec node) =>
         node.emit(TemplateVars.empty).map[kHandshakeWarmupKey]) ??
     HandshakeWarmup.auto;
 
-/// Значение ключа в записи конфига; `null` — не задан.
-String? handshakeDetourOf(Map<String, dynamic> body) {
-  final v = body[kHandshakeDetourKey];
-  return v is String && v.isNotEmpty ? v : null;
+/// Путь через jump-сервер (ядро с rc.19): сначала UDP, не вышло — временный
+/// туннель по HTTP/2; только UDP; сразу туннель.
+enum HandshakeMode {
+  auto(null),
+  h3('h3'),
+  h2('h2');
+
+  const HandshakeMode(this.body);
+
+  /// Значение ключа в теле узла; `null` — ключа нет. В Debug API — [name].
+  final String? body;
+
+  /// По значению тела или Debug API; `null` — такого нет.
+  static HandshakeMode? of(Object? v) => switch (v) {
+        null || 'auto' => auto,
+        'h3' => h3,
+        'h2' => h2,
+        _ => null,
+      };
+}
+
+/// Режим узла: ключа нет — [HandshakeMode.auto].
+HandshakeMode handshakeModeOf(NodeSpec node) =>
+    HandshakeMode.of(node.emit(TemplateVars.empty).map[kHandshakeModeKey]) ??
+    HandshakeMode.auto;
+
+/// Ядро [coreVersion] знает режим и блок; `null` — версия ещё не известна.
+bool? handshakeBlockOn(String? coreVersion) =>
+    coreVersion == null || coreVersion.isEmpty
+        ? null
+        : coreKnownAtLeast(coreVersion, kHandshakeBlockMinCore);
+
+/// Handshake detour открывает туннель по UDP jump-сервера (ядро с
+/// [kHandshakeBlockMinCore], режим не HTTP/2): годятся и адреса WARP «только
+/// HTTP/3».
+bool handshakeOverUdp(String? coreVersion, HandshakeMode mode) =>
+    mode != HandshakeMode.h2 && handshakeBlockOn(coreVersion) == true;
+
+/// Последний шаг сборки, после графа и всех проверок: узлам `masque-client`
+/// ядра с [kHandshakeBlockMinCore] ключи пишутся блоком `handshake`, прочим —
+/// плоскими и без режима. Меняет [config] на месте.
+void foldHandshakes(Map<String, dynamic> config,
+    {required String coreVersion}) {
+  final on = handshakeBlockOn(coreVersion) ?? false;
+  for (final e in config['endpoints'] as List<dynamic>? ?? const []) {
+    if (e is! Map<String, dynamic> || e['type'] != _newType) continue;
+    if (on) {
+      foldHandshake(e);
+    } else {
+      unfoldHandshake(e);
+      e.remove(kHandshakeModeKey);
+    }
+  }
 }
 
 /// Ключ в исходнике узла (тело JSON, вписанное руками или из подписки).
@@ -243,7 +287,8 @@ List<HandshakeDrop> dropLostHandshakes(
     final list = config[key];
     if (list is! List) continue;
     list.removeWhere((e) {
-      if (e is! Map<String, dynamic>) return false;
+      // Тёзка другого типа (`block` шаблона) — не узел WARP.
+      if (e is! Map<String, dynamic> || !isMasqueBody(e)) return false;
       final target = carriers[e['tag']];
       if (target == null) return false;
       final kept = handshakeDetourOf(e) != null;

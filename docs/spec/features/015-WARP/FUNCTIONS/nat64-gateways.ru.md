@@ -37,17 +37,30 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 ### Server и Port в настройках сервера WARP
 
 У WARP по WireGuard и по MASQUE вместо адреса только для чтения стоят
-**Server**, **Port** и кубик:
+**Server**, **Port** и кубик. Это поля со списком: стрелка открывает список, свой адрес или порт
+пишут в само поле, он сохраняется по окончании ввода (Enter или уход с поля); негодный не
+сохраняется, причина стоит под полем и в сообщении Save. В подписи Server назван протокол:
 
-- **Server** — `Direct` (адреса пула, рекомендуемый помечен, у MASQUE — версии
-  HTTP каждого) и `Through a NAT64 gateway` (город, флаг, пометка `IPv6`,
-  адрес), затем `Enter your own address…`;
-- **Port** — порты пула, у WireGuard ещё запасные (`Fallback`), затем
-  `Enter your own port…`; за шлюзом — только порты, проверенные через шлюзы;
-- кубик — новые адрес и порт; за шлюзом только порт.
+- **Server** — `Direct` (адреса и блоки пула, рекомендуемый помечен, у MASQUE — версии
+  HTTP каждого; у IPv6 пометка `IPv6`, сеть клиента Zero Trust последняя) и `Through a NAT64 gateway` (город, флаг, пометка `IPv6`,
+  адрес);
+- **Port** — порты пула, у MASQUE 443 и 8443 помечены надёжными, остальные, кроме HTTP/2, — `HTTP/3 not on every network`, у WireGuard ещё запасные (`Fallback`);
+  за шлюзом — только порты, проверенные через шлюзы;
+- кубик — новые адрес и порт; за шлюзом и в сети Zero Trust только порт, с Handshake detour
+  только адрес, который принимает обе версии HTTP. У MASQUE при Auto и HTTP/3 порт 443 или 8443,
+  при HTTP/2 — любой из списка.
 
 Вкладка `Manual` мастера Get WARP предлагает те же шлюзы в конце списков
 адресов.
+
+### Под адресом
+
+- В сети телефона нет IPv6, адресу он нужен, а Detour пуст — строка с треугольником: `No IPv6 on
+  your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server.` С Handshake detour, когда Detour
+  недоступен: `No IPv6 on your network. This address will not open with a handshake detour.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
+- У шлюза всегда: `All traffic of this server goes through the gateway, which a third party runs.`
+
+На вкладке `Manual` те же строки.
 
 ### Подсказка под Detour
 
@@ -56,7 +69,7 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 | Случай | Текст |
 |--------|-------|
 | Detour пуст, в сети есть IPv6 | `The gateway is reached over IPv6.` |
-| Detour пуст, в сети нет IPv6 | оранжевым: `Your network has no IPv6. Set a WARP server here.` и кнопка `Use <сервер> as detour` |
+| Detour пуст, в сети нет IPv6 | только кнопка `Use <сервер> as detour` |
 | Detour задан | `IPv6 comes from <сервер>.` |
 | У сервера в Detour нет своего IPv6-адреса | оранжевым: `<сервер> has no IPv6 address, the gateway will not answer. Choose another server.` |
 
@@ -64,7 +77,7 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 
 ## Параметры
 
-Секция `nat64` файла пула: `gateways` (`name`, `country`, `prefix`, `slow`),
+Секция `nat64` файла пула: `gateways` (`name`, `country`, `prefix`),
 `wireguard` и `masque` (`server` — IPv4 за шлюзом, `ports` — порты, проверенные
 через шлюзы). Порядок `gateways` — порядок поиска.
 
@@ -93,9 +106,14 @@ Debug API: `GET /warp/servers`, `PATCH /nodes/{tag}` `{"server","port"}`,
 - **P29. Адрес и порт сохраняются вместе,** одной правкой источника; прочее в
   источнике остаётся. Смена сервера порт не меняет. **Свидетель:** юниты группы
   «address and port in the source».
-- **P30. Адреса только для HTTP/3 не предлагаются узлу, у которого выбран
-  HTTP/2.** **Свидетель:** юнит «lists: engage first everywhere, last in ru;
-  HTTP/2 hides HTTP/3 only».
+- **P30. В списке Server у узла MASQUE только то, что открывает его версия
+  HTTP.** Auto — всё; HTTP/3 — без блоков; HTTP/2 — без `162.159.198.1` и
+  `162.159.199.1`. У каждого пункта названы версии HTTP, у всех, кроме адресов с
+  обеими, стоит «no handshake detour»: он открывается по HTTP/2 и переходит на
+  HTTP/3. С ядром 1.15.0-lx.1-rc.19 у адресов только с HTTP/3 стоит «Handshake detour
+  только по UDP», кроме режима Over HTTP/2, и кубик их тоже берёт. Блок ставит в узел случайный свой адрес, но не тот, у которого есть свой
+  пункт. **Свидетель:** юнит «lists: MASQUE addresses and blocks by the HTTP
+  version».
 - Каждый шлюз спрашивают дважды, прежде чем перейти к следующему.
 - Кнопка Test меряет 5 и при выключенном VPN, через всю его цепочку.
   Test папки с такими серверами ждёт 12 с: WireGuard повторяет потерянное

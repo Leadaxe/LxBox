@@ -21,21 +21,28 @@ const String kMasqueClientType = 'masque-client';
 /// Интервал опроса, пока блок на экране.
 const Duration kMasqueStatusPollInterval = Duration(seconds: 2);
 
+/// Он же, пока туннель открывается через jump-сервер: шаги короткие.
+const Duration kMasqueOpeningPollInterval = Duration(seconds: 1);
+
 /// Опрос состояния одного узла. Идёт, пока VPN поднят и приложение на
 /// переднем плане ([update]). `unimplemented`, `not_found` и
 /// `invalid_argument` прекращают его насовсем, прочие отказы — нет.
 /// `value == null` — показывать нечего.
 class MasqueTunnelPoller extends ValueNotifier<CcMasqueStatus?> {
-  MasqueTunnelPoller(this.tag, {this.fetch}) : super(null);
+  MasqueTunnelPoller(this.tag, {this.fetch, this.jump = false}) : super(null);
 
   /// Тег узла в работающем конфиге. Другой узел — другой опросчик.
   final String tag;
+
+  /// Узел открывается через jump-сервер.
+  bool jump;
 
   /// Тесты: свой источник вместо [CcChannel.getMasqueStatus].
   @visibleForTesting
   final Future<CcMasqueStatus> Function(String tag)? fetch;
 
   Timer? _timer;
+  Duration _interval = kMasqueStatusPollInterval;
   bool _inFlight = false;
   bool _stopped = false;
   bool _active = false;
@@ -51,11 +58,14 @@ class MasqueTunnelPoller extends ValueNotifier<CcMasqueStatus?> {
       return;
     }
     if (_timer != null) return;
-    _timer = Timer.periodic(
-      kMasqueStatusPollInterval,
-      (_) => unawaited(_poll()),
-    );
+    _start(kMasqueStatusPollInterval);
     unawaited(_poll());
+  }
+
+  void _start(Duration interval) {
+    _timer?.cancel();
+    _interval = interval;
+    _timer = Timer.periodic(interval, (_) => unawaited(_poll()));
   }
 
   Future<void> _poll() async {
@@ -63,7 +73,12 @@ class MasqueTunnelPoller extends ValueNotifier<CcMasqueStatus?> {
     _inFlight = true;
     try {
       final st = await (fetch ?? CcChannel.instance.getMasqueStatus)(tag);
-      if (_active) value = st;
+      if (!_active) return;
+      value = st.keepFailureOf(value);
+      final interval = jump && st.state == CcMasqueState.connecting
+          ? kMasqueOpeningPollInterval
+          : kMasqueStatusPollInterval;
+      if (interval != _interval) _start(interval);
     } on PlatformException catch (e) {
       if (!_active) return;
       if (e.code == CcStatusError.unimplemented ||
@@ -109,6 +124,12 @@ enum MasqueTunnelLineKind {
   /// Через какой узел открыт туннель.
   openedThrough,
 
+  /// По UDP через jump-сервер не вышло, туннель открыт по HTTP/2.
+  udpFailed,
+
+  /// Почему через jump-сервер открыться не удалось и что сделать.
+  handshakeFailure,
+
   /// Почему туннель идёт не по HTTP/3.
   http3Error,
 
@@ -139,13 +160,23 @@ class MasqueTunnelView {
 /// новое открытие попадают в одну. При `connecting` ошибка бывает давней,
 /// поэтому возраст пишется всегда. `connecting` и `down` чередуются, и строки
 /// ошибок у них одни и те же — иначе блок прыгал бы.
-MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
+///
+/// [jump] — jump-сервер узла в работающем конфиге: пока туннеля нет, ядро его не
+/// называет.
+MasqueTunnelView? masqueTunnelView(CcMasqueStatus s,
+    {required int nowUnix, String jump = ''}) {
   MasqueTunnelLine line(MasqueTunnelLineKind kind, String text) =>
       (kind: kind, text: text);
   String age(int unix) => wgAgeLabel(nowUnix - unix);
 
+  final why = jump.isEmpty ? null : _handshakeFailureText(s, jump);
   List<MasqueTunnelLine> failure() => [
-    if (s.lastError.isNotEmpty) ...[
+    if (why != null) line(MasqueTunnelLineKind.handshakeFailure, why),
+    // Под понятной причиной текст ядра нужен, только когда она общая.
+    if (s.lastError.isNotEmpty &&
+        (why == null ||
+            s.handshakeFailure == CcHandshakeFailure.helper ||
+            s.handshakeFailure == CcHandshakeFailure.handshake)) ...[
       line(
         MasqueTunnelLineKind.lastError,
         getLocalText.s("Last error, %s: %s", age(s.lastErrorUnix),
@@ -159,7 +190,7 @@ MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
     '' => null,
     CcMasqueState.connecting => MasqueTunnelView(
       MasqueTunnelDot.grey,
-      getLocalText.s("Connecting…"),
+      jump.isEmpty ? getLocalText.s("Connecting…") : _stageTitle(s, jump),
       failure(),
     ),
     CcMasqueState.down => MasqueTunnelView(
@@ -196,7 +227,20 @@ MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
         if (s.handshakeDetour.isNotEmpty)
           line(
             MasqueTunnelLineKind.openedThrough,
-            getLocalText.s("Opened through %s", s.handshakeDetour),
+            switch (s) {
+              CcMasqueStatus(handshakeUdp: 'ok') => getLocalText.s(
+                  "Opened through %s over UDP", s.handshakeDetour),
+              CcMasqueStatus(handshakeTunnel: 'ok') => getLocalText.s(
+                  "Opened through %s over HTTP/2", s.handshakeDetour),
+              _ => getLocalText.s("Opened through %s", s.handshakeDetour),
+            },
+          ),
+        if (s.handshakeDetour.isNotEmpty &&
+            s.handshakeUdp == 'failed' &&
+            s.handshakeTunnel == 'ok')
+          line(
+            MasqueTunnelLineKind.udpFailed,
+            getLocalText.s("UDP through %s did not work.", s.handshakeDetour),
           ),
         // У туннеля по HTTP/3 отказ HTTP/3 — прошлое.
         if (s.transport != 'h3' && s.http3Error.isNotEmpty)
@@ -215,6 +259,37 @@ MasqueTunnelView? masqueTunnelView(CcMasqueStatus s, {required int nowUnix}) {
     _ => MasqueTunnelView(MasqueTunnelDot.grey, s.state),
   };
 }
+
+String _stageTitle(CcMasqueStatus s, String jump) =>
+    switch (s.handshakeStage) {
+      CcHandshakeStage.udp =>
+        getLocalText.s("Opening over UDP through %s…", jump),
+      CcHandshakeStage.tunnel =>
+        getLocalText.s("Opening through a temporary HTTP/2 tunnel…"),
+      CcHandshakeStage.moving =>
+        getLocalText.s("Moving to the direct line…"),
+      _ => getLocalText.s("Connecting…"),
+    };
+
+/// `null` — кода нет или он незнаком: показывается текст ядра.
+String? _handshakeFailureText(CcMasqueStatus s, String jump) =>
+    switch (s.handshakeFailure) {
+      CcHandshakeFailure.helper => getLocalText.s(
+          "Could not connect through %s. Check that this server works.", jump),
+      CcHandshakeFailure.noUdp => getLocalText.s(
+          "%s carries no UDP, and the mode is UDP only. Set the mode to Auto or choose another jump server.",
+          jump),
+      CcHandshakeFailure.serverNoHttp2 => getLocalText.s(
+          "This WARP address opens only through a jump server with UDP. Choose another WARP address or another jump server."),
+      CcHandshakeFailure.serverNoHttp3 => getLocalText.s(
+          "This WARP address does not accept HTTP/3. Choose another WARP address."),
+      CcHandshakeFailure.handshake => getLocalText.s(
+          "WARP was reached through %s but did not open the tunnel.", jump),
+      CcHandshakeFailure.directLine => getLocalText.s(
+          "Opened through %s, but your network does not pass UDP to WARP directly.",
+          jump),
+      _ => null,
+    };
 
 /// Отказы открытия через jump-сервер (ядро rc.13) — понятной фразой, текст ядра
 /// в скобках: в нём имя сервера и причина. Прочие ошибки — как есть.

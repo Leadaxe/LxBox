@@ -225,21 +225,28 @@ bool fieldAllowedOn(Map<String, dynamic> body, String path) {
         _Ctx.finalAt(body, p);
   }
 
+  bool isSet(String p) => _Ctx.setForRelations(type, p, at(p));
+
   for (final c in f!.conflicts) {
     final withPath = c['with'];
     if (withPath is! String) continue;
     final when = c['when'];
     if (when != null && !_Ctx.conditionOnFinalBody(when, body)) continue;
-    if (!_Ctx._meaningful(at(withPath))) continue;
+    if (!isSet(withPath)) continue;
     final unless = c['unless_set'];
     if (unless is List &&
-        unless.any((u) => u is String && _Ctx._meaningful(at(u)))) {
+        unless.any((u) => u is String && isSet(u))) {
       continue;
     }
     return false;
   }
   return true;
 }
+
+/// Задано ли для связей поле [path] (от корня) готового тела [body].
+bool setOnFinalBody(Map<String, dynamic> body, String path) =>
+    _Ctx.setForRelations(
+        '${body['type'] ?? ''}', path, _Ctx.finalAt(body, path));
 
 /// Контракт 1.1.65 (`YieldsTo`) — поля, которые УСТУПАЮТ managed-полю
 /// [managed] (сборка дописала его после санитайзера, у ядра это `detour`):
@@ -272,7 +279,7 @@ List<RegistryWarning> yieldToManaged(
         final unless = c['unless_set'];
         if (unless is List &&
             unless.any((u) =>
-                u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+                u is String && setOnFinalBody(body, u))) {
           continue;
         }
         obj.remove(e.key);
@@ -313,7 +320,7 @@ Map<String, dynamic>? managedConflictOf(
     final maxCore = c['max_core'];
     if (maxCore is String && coreKnownAtLeast(coreVersion, maxCore)) continue;
     final with0 = c['with'];
-    if (with0 is! String || !_Ctx._meaningful(_Ctx.finalAt(body, with0))) {
+    if (with0 is! String || !setOnFinalBody(body, with0)) {
       continue;
     }
     if (c['when'] != null && !_Ctx.conditionOnFinalBody(c['when'], body)) {
@@ -322,7 +329,7 @@ Map<String, dynamic>? managedConflictOf(
     final unless = c['unless_set'];
     if (unless is List &&
         unless.any((u) =>
-            u is String && _Ctx._meaningful(_Ctx.finalAt(body, u)))) {
+            u is String && setOnFinalBody(body, u))) {
       continue;
     }
     return c;
@@ -614,11 +621,19 @@ final class _Ctx {
 
   /// Код связи поля [order]`[i]` — на место поля в обходе, а не в хвост.
   void _relWarn(List<String> order, int i, String prefix, String code,
-      {String? path, Map<String, String> params = const {}}) {
+      {String? path,
+      Object? value,
+      Map<String, String> params = const {}}) {
     final me = _join(prefix, order[i]);
     final pos = _fieldEnd[me] ?? warnings.length;
     warnings.insert(
-        pos, RegistryWarning(code: code, path: path, params: params));
+        pos,
+        RegistryWarning(
+            code: code,
+            path: path,
+            value:
+                value == null ? null : RegistrySanitizer.renderWarningValue(value),
+            params: params));
     final later = {for (final k in order.skip(i)) _join(prefix, k)};
     for (final e in _fieldEnd.entries.toList()) {
       if (e.value > pos || (e.value == pos && later.contains(e.key))) {
@@ -2260,15 +2275,12 @@ final class _Ctx {
         // Контракт 1.1.64 — сосед без точки, которого нет в своём объекте,
         // — поле корня (`tls.fragment` ↔ `vhttp` у masque); у схемы без
         // такого поля связь не срабатывает.
-        final rootRival = !with0.contains('.') &&
-            prefix.isNotEmpty &&
-            !fields.containsKey(with0);
-        if (rootRival
+        if (_rootPath(with0, prefix, fields)
             ? !_presentInSource(with0, const {}, '')
             : !_presentInSource(with0, kept, prefix)) {
           continue;
         }
-        if (_unlessHolds(rel, kept, prefix)) continue;
+        if (_unlessHolds(rel, kept, prefix, fields)) continue;
         final declared = kept.remove(key);
         // §597 — предикат «задано» ([_meaningful]) судит ОБЕ стороны связи,
         // не только соседа. Декларант в нулевой форме (`max_concurrency:
@@ -2305,9 +2317,11 @@ final class _Ctx {
         if (!_conditionHolds(rel['when'], kept)) continue;
         final ok = rel.containsKey('equals')
             ? _valueAt(need, kept, prefix) == rel['equals']
-            : _present(need, kept, prefix);
+            : _rootPath(need, prefix, fields)
+                ? _presentInSource(need, const {}, '')
+                : _present(need, kept, prefix);
         if (ok) continue;
-        if (_unlessHolds(rel, kept, prefix)) continue;
+        if (_unlessHolds(rel, kept, prefix, fields)) continue;
         // Контракт 1.1.61 — `requires[].set`: недостающий путь не снимает
         // поле, а материализуется значением `set` по готовому телу. Путь,
         // который схема не допускает, — обычное снятие ниже.
@@ -2342,6 +2356,10 @@ final class _Ctx {
     // Контракт 1.1.248 — `id_space`: пара алфавит/длина, которую ядро xhttp
     // (`resolveSessionID`) отвергает вместе со ВСЕМ конфигом. Судится только
     // когда заданы оба поля — одно без другого уже разобрал `requires`.
+    // Контракт 1.1.305 — `raised_code`: нижней границы мало, но внутри
+    // диапазона есть длина, которой ядру хватает, — граница поднимается до
+    // неё, узел остаётся. Идентификатор сочиняет клиент, сервер Xray длину не
+    // сверяет.
     // Зеркало `nodeflow.applyIDSpace` лаунчера.
     for (final key in order) {
       if (!kept.containsKey(key)) continue;
@@ -2359,7 +2377,23 @@ final class _Ctx {
       final l = '$length'.trim(), t = table.trim();
       if (l.isEmpty || t.isEmpty) continue;
       final named = (rule['named'] as Map?)?.cast<String, dynamic>() ?? {};
-      if (idSpaceSufficient(t, l, named, floor)) continue;
+      final need = idSpaceMinLength(t, named, floor);
+      final range = idSpaceRange(l);
+      if (need != null && range != null && range.$1 > 0) {
+        final (lo, hi) = range;
+        if (lo >= need) continue;
+        final raisedCode = rule['raised_code'] as String?;
+        if (hi >= need && raisedCode != null) {
+          final used = hi > need ? '$need-$hi' : '$need';
+          final raisedPath = _join(prefix, key);
+          _relWarn(order, order.indexOf(key), prefix, raisedCode,
+              path: raisedPath,
+              value: length,
+              params: {'path': raisedPath, 'value': l, 'used': used});
+          kept[key] = used;
+          continue;
+        }
+      }
       final path = _join(prefix, key);
       final shown = '${alphabetPath.split('.').last}=$t $key=$l';
       final code = rule['code'] as String?;
@@ -2564,11 +2598,11 @@ final class _Ctx {
   /// одного объекта так и написаны.
   bool _present(String path, Map<String, Object?> siblings, String prefix) {
     if (!path.contains('.')) {
-      return siblings.containsKey(path) && _meaningful(siblings[path]);
+      return siblings.containsKey(path) && _setAt(_join(prefix, path), siblings[path]);
     }
     // Абсолютный путь: сперва снимок санитайзера, и только если ветка ещё не
     // обработана (связь смотрит вперёд) — исходное тело.
-    if (sanitized.containsKey(path)) return _meaningful(sanitized[path]);
+    if (sanitized.containsKey(path)) return _setAt(path, sanitized[path]);
     final parent = path.substring(0, path.lastIndexOf('.'));
     // Родитель уже разобран, а ключа в снимке нет — значит поле снято.
     if (sanitized.containsKey(parent) || _branchDone(parent)) return false;
@@ -2579,7 +2613,7 @@ final class _Ctx {
       if (!cur.containsKey(seg)) return false;
       cur = cur[seg];
     }
-    return _meaningful(cur);
+    return _setAt(path, cur);
   }
 
   /// §544 (контракт 1.1.55) — `relation.unless_set`: связь НЕ действует, если
@@ -2588,15 +2622,27 @@ final class _Ctx {
   /// схемой и не выключатель ([switchedOff]). Пример реестра —
   /// `vless.flow ↔ transport`: с VLESS Encryption Vision идёт поверх слоя
   /// шифрования, и транспорт ему не помеха.
-  bool _unlessHolds(
-      Map<String, dynamic> rel, Map<String, Object?> siblings, String prefix) {
+  bool _unlessHolds(Map<String, dynamic> rel, Map<String, Object?> siblings,
+      String prefix, Map<String, FieldSchema> fields) {
     final unless = rel['unless_set'];
     if (unless is! List) return false;
     for (final p in unless) {
-      if (p is String && _presentInSource(p, siblings, prefix)) return true;
+      if (p is! String) continue;
+      if (_rootPath(p, prefix, fields)
+          ? _presentInSource(p, const {}, '')
+          : _presentInSource(p, siblings, prefix)) {
+        return true;
+      }
     }
     return false;
   }
+
+  /// Путь связи без точки, которого в своём объекте [prefix] нет, — поле
+  /// корня: `tls.fragment` ↔ `vhttp` у masque, `derp_dialer.detour` →
+  /// `derp_region` у tailscale (контракт 1.1.306).
+  static bool _rootPath(
+          String path, String prefix, Map<String, FieldSchema> fields) =>
+      !path.contains('.') && prefix.isNotEmpty && !fields.containsKey(path);
 
   /// §612 (контракт 1.1.110, PARSING_PRINCIPLES §6.3) — снимает ли
   /// `required_unless` обязательность отсутствующего поля [key] объекта
@@ -2697,29 +2743,33 @@ final class _Ctx {
       if (_managedAt(abs)) return false;
       // Сосед по тому же объекту: обход идёт по `order`, и поле, стоящее
       // позже, в `siblings` ещё не лежит — читаем исходную карту объекта.
-      if (siblings.containsKey(path)) return _meaningful(siblings[path]);
+      if (siblings.containsKey(path)) return _setAt(abs, siblings[path]);
       if (explainedDrops.contains(abs)) return false;
       if (_switchedOff(abs)) return false;
-      if (sanitized.containsKey(abs)) return _meaningful(sanitized[abs]);
-      return _meaningful(_rawAt(abs));
+      if (sanitized.containsKey(abs)) return _setAt(abs, sanitized[abs]);
+      return _setAt(abs, _rawAt(abs));
     }
     if (_managedAt(path)) return false;
     if (explainedDrops.contains(path)) return false;
     if (_switchedOff(path)) return false;
-    if (sanitized.containsKey(path)) return _meaningful(sanitized[path]);
+    if (sanitized.containsKey(path)) return _setAt(path, sanitized[path]);
     final parent = path.substring(0, path.lastIndexOf('.'));
     // Ветку уже разобрали, а ключа в снимке нет — поле снято проверкой
     // значения, и для конфликта его нет.
     if (sanitized.containsKey(parent) || _branchDone(parent)) return false;
-    return _meaningful(_rawAt(path));
+    return _setAt(path, _rawAt(path));
   }
+
+  bool _setAt(String path, Object? v) => setForRelations(scheme, path, v);
 
   /// Объявлено ли поле по абсолютному пути [path] схемой [scheme] как
   /// `managed` (его пишет сборка).
   bool _managedAt(String path) => _fieldAt(path)?.managed ?? false;
 
   /// Поле схемы [scheme] по абсолютному пути [path]; `null` — не объявлено.
-  FieldSchema? _fieldAt(String path) {
+  FieldSchema? _fieldAt(String path) => _schemaFieldAt(scheme, path);
+
+  static FieldSchema? _schemaFieldAt(String scheme, String path) {
     Map<String, FieldSchema>? fields =
         ContractRegistry.I.schemaFor(scheme)?.fields;
     FieldSchema? f;
@@ -2744,6 +2794,12 @@ final class _Ctx {
   /// Разобрана ли уже ветка [prefix] — есть ли в снимке хоть один её ключ.
   bool _branchDone(String prefix) =>
       sanitized.keys.any((k) => k.startsWith('$prefix.'));
+
+  /// Задан ли для связей сосед [path] схемы [scheme] со значением [v]:
+  /// [_meaningful], а у поля `tristate` — любое значение, кроме `null`.
+  static bool setForRelations(String scheme, String path, Object? v) =>
+      (v != null && (_schemaFieldAt(scheme, path)?.tristate ?? false)) ||
+      _meaningful(v);
 
   /// Предикат «задано» — ОДИН на весь слой связей (`conflicts`, `requires`,
   /// `forbidden_when`); §467, контракт §24.9.
@@ -3383,31 +3439,31 @@ final class _Repair {
   }
 }
 
-/// Контракт 1.1.248 — зеркало `resolveSessionID` ядра
-/// (`transport/v2rayxhttp/meta.go`) и `nodeflow.IDSpaceSufficient` лаунчера:
-/// имя алфавита разворачивается по [named] (регистр значим), алфавит обязан
-/// быть ASCII, длина — «N» или «N-M» (перевёрнутая пара допустима), нижняя
-/// граница выше нуля, len(alphabet)^min ≥ [minSpace].
-bool idSpaceSufficient(
-    String table, String length, Map<String, dynamic> named, num minSpace) {
+/// Контракт 1.1.305 — наименьшая длина, при которой ядро принимает алфавит
+/// (`resolveSessionID`, `transport/v2rayxhttp/meta.go`); зеркало
+/// `nodeflow.IDSpaceMinLength` лаунчера: имя разворачивается по [named]
+/// (регистр значим), len(alphabet)^length ≥ [minSpace]. `null` — такой длины
+/// нет: алфавит не ASCII или короче двух символов.
+int? idSpaceMinLength(String table, Map<String, dynamic> named, num minSpace) {
   final chars = named[table];
   if (chars is String) table = chars;
-  if (table.codeUnits.any((c) => c > 127)) return false;
-  int? lo;
-  if (!length.contains('-')) {
-    lo = int.tryParse(length);
-  } else {
-    final i = length.indexOf('-');
-    final a = int.tryParse(length.substring(0, i).trim());
-    final b = int.tryParse(length.substring(i + 1).trim());
-    if (a != null && b != null) lo = b < a ? b : a;
+  if (table.codeUnits.any((c) => c > 127)) return null;
+  if (table.length <= 1) return null;
+  var length = 1;
+  for (var space = table.length.toDouble();
+      space < minSpace;
+      space *= table.length) {
+    length++;
   }
-  if (lo == null || lo <= 0) return false;
-  if (table.length <= 1) return false;
-  var space = 1.0;
-  for (var i = 0; i < lo; i++) {
-    space *= table.length;
-    if (space >= minSpace) return true;
-  }
-  return space >= minSpace;
+  return length;
+}
+
+/// Границы диапазона так, как их читает `parseRange` ядра: «N» или «N-M»,
+/// перевёрнутая пара допустима. `null` — длина не разбирается.
+(int, int)? idSpaceRange(String text) {
+  final i = text.indexOf('-');
+  final a = int.tryParse((i < 0 ? text : text.substring(0, i)).trim());
+  final b = i < 0 ? a : int.tryParse(text.substring(i + 1).trim());
+  if (a == null || b == null) return null;
+  return b < a ? (b, a) : (a, b);
 }

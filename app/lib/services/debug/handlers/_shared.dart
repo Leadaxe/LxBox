@@ -27,6 +27,7 @@ import '../../parser/parse_all.dart';
 import '../../parser/source_classify.dart';
 import '../../rule_target_facts.dart';
 import '../../settings_storage.dart';
+import '../../warp/masque_http.dart';
 import '../context.dart';
 import '../contract/errors.dart';
 import '../serializers/subs.dart' show serializeParseDrop;
@@ -369,6 +370,9 @@ const kHandshakeKeyInText =
     'PATCH /nodes/{tag} {"handshake_detour": ...}';
 
 /// Поле видно в ответах сервера и члена папки, меняется другим вызовом.
+const kDirectViaDetourFieldNote = 'field "$kDirectViaDetourKey" is not changed '
+    'here; use PATCH /nodes/{tag} {"$kDirectViaDetourKey": true}';
+
 const kHandshakeFieldNote = 'field "handshake_detour" is not changed here; use '
     'PATCH /nodes/{tag} {"handshake_detour": ...}';
 
@@ -435,7 +439,9 @@ Future<void> refuseHandshakeDetour(SubscriptionController sub, ServerList list,
   );
   if (refusal != null) {
     throw BadRequest('Not saved: "${node.tag}" cannot take a handshake '
-        'detour: ${refusal.reason}.');
+        'detour: ${refusal.reason}.'
+        '${masqueHttpOf(node) == MasqueHttp.h2 ? ' Choose another HTTP version: PATCH '
+            '/nodes/{tag} {"vhttp": "auto"}.' : ''}');
   }
   final holder = [?nodeAddressIn(list, node)];
   final lists = [for (final e in sub.entries) e.list];

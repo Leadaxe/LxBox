@@ -38,6 +38,7 @@ void main() {
   late Directory tempDir;
   late HomeController home;
   late List<String> tested;
+  late List<Object?> massRun;
   late List<String> groupTests;
   late Future<bool> Function(String tag) answers;
 
@@ -77,6 +78,7 @@ void main() {
     SettingsStorage.resetCacheForTesting();
     HapticService.I.enabled = false;
     tested = [];
+    massRun = [];
     groupTests = [];
     answers = (tag) async => tag == 'warp-ok';
     messenger.setMockMethodCallHandler(methods, (c) async {
@@ -89,6 +91,7 @@ void main() {
           return true;
         case 'ccUrlTestOutbound':
           tested.add(tag);
+          massRun.add((c.arguments as Map)['massRun']);
           return await answers(tag)
               ? {'delay': 100}
               : {'delay': 0, 'error': 'any text'};
@@ -185,6 +188,21 @@ void main() {
     await until(() => tested.length == slow.length);
     await pastRetry();
     expect(tested.where((t) => t == 'warp'), hasLength(1));
+  });
+
+  // `cancelPing` рвёт в ядре только замеры с `massRun`: одиночный пинг,
+  // попавший на конец прогона, показывал «Canceled».
+  test('прогон и повтор помечены как массовые, одиночный пинг — нет', () async {
+    await autoPing();
+    expect(massRun, List.filled(all.length, true));
+    massRun.clear();
+
+    await home.runNodeUrltest('vless');
+    expect(massRun, [false]);
+    massRun.clear();
+
+    await until(() => massRun.length == slow.length);
+    expect(massRun, everyElement(isTrue));
   });
 
   test('VPN выключили — повтора нет, поздний ответ отброшен', () async {

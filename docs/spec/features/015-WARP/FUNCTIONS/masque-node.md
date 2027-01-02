@@ -60,14 +60,34 @@ snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".
 - **The HTTP version belongs to the node.** It is not written to the
   registration cache; one registration spawns nodes of any version, the WARP
   node's identity does not depend on the version.
+- **Changing it later.** The settings of the server have the list HTTP version under
+  Server and Port: Auto, HTTP/3, HTTP/2. It shows what the server has and writes at
+  once; a server nobody touched stays as it is. HTTP/2 is off while a handshake
+  detour is chosen, a handshake detour is off with HTTP/2, each with the reason.
+  An address that does not take the chosen version: the field says so and has a button
+  with one that does, nothing changes by itself.
+  Debug API: `vhttp` in `PATCH /nodes/{tag}`.
+- **Handshake detour: the mode.** Under the warm-up, only with a jump server chosen: Auto
+  (its UDP first, if that fails a temporary HTTP/2 tunnel), UDP only, Over HTTP/2. Core
+  from `1.15.0-lx.1-rc.19`; on an older one the line is grey and names the version. In
+  the record, the backup, the graph and the checks the keys are flat
+  (`handshake_detour`, `…_warmup`, `…_mode`; Auto is no key); the last step of the build
+  writes them as the block `handshake` for a core from rc.19, and flat without the mode,
+  with a report code, for an older one. A block in the JSON of a node is taken apart on
+  reading, a foreign tag in it has no effect. A node with a jump server never gets into
+  the config without it. The Tunnel section shows the step of the opening, the way the
+  tunnel was opened and the reason of a failure in words; while it opens, it is asked
+  once a second. Debug API: `handshake_detour_mode` in `PATCH /nodes/{tag}`. **Witness:**
+  units "rc.19: ключи блоком handshake", "rc.18: ключи плоские", "через jump-сервер:
+  шаги и причины отказа".
 - **IP:port.** A set IP or port goes only into the node, the cache keeps the
-  registration server. On a transport change, a port outside the new
-  transport's set is reset to the first one; a preset host the new transport
-  does not have (h3-only when switching to h2) is cleared; a manual IP is not
-  touched.
-- **Hosts per transport.** h3 — common + h3-only hosts; h2 and Auto — only
-  common. 🎲: h3 — from the h3 hosts, h2/Auto — a random address of the block
-  except exclusions; port — random from the transport's set.
+  registration server. What the person typed or picked stays on a
+  transport change; if the address does not take the new version, the same advice
+  with a button stands under it. Any address and any port from 1 to 65535 can be typed.
+- **The list of hosts depends on the transport.** Auto — all addresses and blocks,
+  h3 — no blocks, h2 — no `.198.1` and `.199.1`; the marks are those of the
+  [server settings](nat64-gateways.md). A block puts in a random address of it. 🎲: h3 — from the h3 hosts, h2/Auto — a random address of the block
+  except exclusions; port — with h3 and Auto 443 or 8443, with h2 any of the set.
 - **SNI, timeouts** are applied to the cache without a new registration.
 - **TLS fragmentation** (a global setting) reaches the node with `h2` and
   `auto`, not under a detour; with `h3` — silently not.

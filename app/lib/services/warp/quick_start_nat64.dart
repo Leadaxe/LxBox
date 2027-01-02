@@ -14,6 +14,7 @@ import 'nat64_gateway.dart';
 import 'quick_start_candidates.dart';
 import 'scan/scan_pool.dart';
 import 'warp_account.dart';
+import 'warp_server.dart' show WarpServerLists, takesHandshakeHttp;
 
 /// All servers of a full set. [name] — the key in the state, the log and the
 /// Debug API.
@@ -181,6 +182,19 @@ const kNat64Attempts = 2;
 
 typedef QuickTraceFn = Future<ProbeTraceReply> Function(
     List<ProbeTraceNode> nodes, List<int> targets);
+
+/// The address of server 5: [found], the one that answered, if it can be used
+/// with a handshake detour ([takesHandshakeHttp]; [udp] — over the UDP of the
+/// jump server).
+String handshakeHost(ScanPool pool, String? found, {bool udp = false}) =>
+    found != null &&
+            takesHandshakeHttp(
+                WarpServerLists(pool, masque: true).httpOf(found),
+                udp: udp)
+        ? found
+        : pool.masqueQuickHost.isEmpty
+            ? QuickDefaults.masqueHost
+            : pool.masqueQuickHost;
 
 /// Finds the servers of [QuickServer.nat64] missing in [have] and returns them
 /// with the reasons of the rest. [have] — working servers of the run; must

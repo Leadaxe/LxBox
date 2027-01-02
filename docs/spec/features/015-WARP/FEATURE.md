@@ -112,11 +112,11 @@ The feature protects five principles:
   **Witness:** unit "manual IP:port override не попадает в кеш аккаунта"
   (`test/warp/masque_manual_override_test.dart`). **Mutation:** the override is written to the cache
   and goes into all future nodes.
-- **P12. h3 is not offered where it is dead.** Randomisation and the host list
-  for `h3` — only the pool's h3 hosts; for `h2`/`auto` — the common hosts and
-  the block minus exclusions. **Witness:** units "§420 randomMasqueIp: h3 —
-  only from h3 hosts; h2 — the block minus exclude", "§420 masqueHostsFor: h3
-  — common + h3-only; h2 and auto — common only". **Mutation:** h3
+- **P12. A random address is taken from the list of its transport.** `h3` — the
+  pool's h3 hosts; `h2`/`auto` — the block minus exclusions. The list to choose
+  from by hand has only what the transport can open; `auto` shows all. **Witness:** units "§420
+  randomMasqueIp: h3 — only from h3 hosts; h2 — the block minus exclude", "lists:
+  MASQUE addresses and blocks by the HTTP version". **Mutation:** h3
   randomisation over the whole block.
 - **P13. The region edits the pool, not the logic.** The pool's
   `loc.<country>` section is overlaid on the root: objects are merged, lists
@@ -285,9 +285,9 @@ transports → N random candidates → links → the "WARP GENERATOR" folder.
   (TCP connects, TLS gets no answer; measured on T2 LTE 2026-11-29). That is why
   `api.devices.cloudflare.com` comes first; the built-in fallback list must
   match the pool's `api.hosts`.
-- **h3 lives on a handful of addresses.** In `162.159.198.0/24` and
-  `.199.0/24`: `.1` — h3 only, `.2` — both, the rest — h2 only. h3
-  randomisation over the block yields ~1% live ones.
+- **In our check h3 answered on a handful of addresses;** another network may
+  differ. In `162.159.198.0/24` and `.199.0/24`: `.1` — h3, `.2` — both, the
+  rest — h2. h3 randomisation over the block gave ~1% live ones.
 - **A naive probe lies about QUIC.** Measure MASQUE liveness through the
   production core (reconnect + URLTest), not with a probe while the VPN is
   off.
