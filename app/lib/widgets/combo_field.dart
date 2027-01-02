@@ -23,6 +23,17 @@ class ComboItem {
   final bool selected;
 }
 
+/// Ошибки полей [ComboField] экрана: Save смотрит сюда, всё ли записано.
+class ComboErrors extends InheritedWidget {
+  const ComboErrors({super.key, required this.errors, required super.child});
+
+  /// Поле → почему вписанное в него не сохранено.
+  final Map<Object, String> errors;
+
+  @override
+  bool updateShouldNotify(ComboErrors old) => old.errors != errors;
+}
+
 /// Поле со списком и своим вводом для экрана, где значение пишется сразу:
 /// стрелка открывает список, в поле печатают. Вписанное отдаётся по
 /// окончании ввода (Enter, уход с поля, скрытая клавиатура); негодное не
@@ -41,6 +52,7 @@ class ComboField extends StatefulWidget {
     this.digits = false,
     this.enabled = true,
     this.onError,
+    this.small = false,
   });
 
   final String label;
@@ -64,6 +76,9 @@ class ComboField extends StatefulWidget {
   /// Ошибку показывает родитель: у узкого поля ей нет места.
   final ValueChanged<String?>? onError;
 
+  /// Мелкий шрифт: узкий экран.
+  final bool small;
+
   @override
   State<ComboField> createState() => _ComboFieldState();
 }
@@ -76,6 +91,7 @@ class _ComboFieldState extends State<ComboField> with WidgetsBindingObserver {
   bool _editing = false;
   bool _keyboard = false;
   String? _error;
+  Map<Object, String>? _errors;
 
   /// Скобки IPv6 люди вставляют вместе с адресом.
   String get _typed => _text.text.trim().replaceAll(RegExp(r'^\[|\]$'), '');
@@ -90,11 +106,22 @@ class _ComboFieldState extends State<ComboField> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _errors =
+        context.dependOnInheritedWidgetOfExactType<ComboErrors>()?.errors;
+  }
+
+  @override
   void didUpdateWidget(ComboField old) {
     super.didUpdateWidget(old);
     if (old.value != widget.value && !_focus.hasFocus) {
       _text.text = widget.value;
-      _error = null;
+      // Значение сменили мимо поля (кубик): прежняя ошибка не о нём.
+      if (_error != null) {
+        WidgetsBinding.instance
+            .addPostFrameCallback((_) => mounted ? _setError(null) : null);
+      }
     }
   }
 
@@ -109,6 +136,7 @@ class _ComboFieldState extends State<ComboField> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _errors?.remove(this);
     _focus.dispose();
     _text.dispose();
     super.dispose();
@@ -117,6 +145,7 @@ class _ComboFieldState extends State<ComboField> with WidgetsBindingObserver {
   void _setError(String? e) {
     if (e == _error) return;
     setState(() => _error = e);
+    e == null ? _errors?.remove(this) : _errors?[this] = e;
     widget.onError?.call(e);
   }
 
@@ -207,6 +236,7 @@ class _ComboFieldState extends State<ComboField> with WidgetsBindingObserver {
       controller: _text,
       focusNode: _focus,
       enabled: widget.enabled,
+      style: widget.small ? Theme.of(context).textTheme.bodyMedium : null,
       autocorrect: false,
       enableSuggestions: false,
       keyboardType: widget.digits ? TextInputType.number : TextInputType.url,

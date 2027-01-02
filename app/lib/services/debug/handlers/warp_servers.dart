@@ -56,7 +56,8 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
   for (final list in all) {
     final hit = _find(list, tag);
     if (hit == null) continue;
-    final (node, own) = hit;
+    final (node, own, helper) = hit;
+    final handshake = helper.isNotEmpty;
     if (!isWarpNode(node)) {
       throw BadRequest('node "$tag" is not a Cloudflare WARP server');
     }
@@ -88,10 +89,14 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
       if (WarpServerLists.needsIpv6(node.server) &&
           ipv6 == false &&
           detour.isEmpty)
-        'ipv6_warning':
-            'No IPv6 on your network. Add an IPv4 WARP server in Detour '
+        'ipv6_warning': handshake
+            ? 'No IPv6 on your network. This address will not open with a '
+                'handshake detour.'
+            : 'No IPv6 on your network. Add an IPv4 WARP server in Detour '
                 'to connect to this IPv6 server.',
-      if (hint != null)
+      // Совет поставить Detour: с Handshake detour он недоступен.
+      if (hint != null &&
+          !(handshake && hint.kind == Nat64HintKind.noIpv6))
         'detour_hint': {
           'kind': hint.kind.name,
           'text': hint.text,
@@ -108,13 +113,20 @@ Future<DebugResponse> _servers(DebugRequest req, DebugContext ctx) async {
   throw NotFound('node by tag: $tag');
 }
 
-(NodeSpec, NodeLink)? _find(ServerList list, String tag) {
+/// Узел, его detour и Handshake detour.
+(NodeSpec, NodeLink, NodeLink)? _find(ServerList list, String tag) {
   final base = TagResolver.stripPrefix(tag, list.tagPrefix);
   bool hit(NodeSpec? n) => n != null && (n.tag == base || n.tag == tag);
   if (list is FolderServers) {
     final m = list.members.where((m) => hit(m.node)).firstOrNull;
-    return m == null ? null : (m.node!, m.detour);
+    return m == null ? null : (m.node!, m.detour, m.handshakeDetour);
   }
   final n = list.nodes.where(hit).firstOrNull;
-  return n == null ? null : (n, list.detourPolicy.overrideDetour);
+  return n == null
+      ? null
+      : (
+          n,
+          list.detourPolicy.overrideDetour,
+          list is UserServer ? list.handshakeDetour : NodeLink.none,
+        );
 }

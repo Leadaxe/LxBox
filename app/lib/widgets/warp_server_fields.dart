@@ -88,8 +88,14 @@ class WarpServerFields extends StatefulWidget {
 class _WarpServerFieldsState extends State<WarpServerFields> {
   String? _serverError, _portError;
 
+  /// Уже этого IPv4 из 15 знаков обычным шрифтом в поле не помещается.
+  static const _narrow = 290.0;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, box) => _build(context, box.maxWidth < _narrow));
+
+  Widget _build(BuildContext context, bool small) {
     final WarpServerFields(:server, :lists) = widget;
     final rng = widget.random ?? Random.secure();
     final gateway = lists.nat64.of(server.host);
@@ -104,6 +110,7 @@ class _WarpServerFieldsState extends State<WarpServerFields> {
             Expanded(
               child: ComboField(
                 key: const ValueKey('warp-server'),
+                small: small,
                 // Протокол у поля: на экране узла видно, чьи это адреса.
                 label: '${getLocalText.s("Server")} · '
                     '${lists.masque ? 'MASQUE' : 'WireGuard'}',
@@ -122,11 +129,12 @@ class _WarpServerFieldsState extends State<WarpServerFields> {
                 )),
               ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: small ? 4 : 6),
             SizedBox(
-              width: 92,
+              width: small ? 81 : 92,
               child: ComboField(
                 key: const ValueKey('warp-port'),
+                small: small,
                 label: getLocalText.s("Port"),
                 value: '${server.port}',
                 digits: true,
@@ -144,7 +152,7 @@ class _WarpServerFieldsState extends State<WarpServerFields> {
               icon: const Icon(Icons.casino_outlined),
               style: IconButton.styleFrom(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size(36, 48),
+                minimumSize: Size(small ? 32 : 36, 48),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               tooltip: lists.keepsHost(server.host)
@@ -219,6 +227,7 @@ class WarpServerNotes extends StatelessWidget {
     required this.nat64,
     required this.ipv6,
     this.detour = false,
+    this.handshake = false,
   });
 
   final String host;
@@ -229,6 +238,9 @@ class WarpServerNotes extends StatelessWidget {
 
   /// У узла действует Detour: до сервера идут через него.
   final bool detour;
+
+  /// Задан Handshake detour: обычный Detour с ним недоступен.
+  final bool handshake;
 
   @override
   Widget build(BuildContext context) {
@@ -251,8 +263,11 @@ class WarpServerNotes extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    getLocalText.s(
-                        "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server."),
+                    handshake
+                        ? getLocalText.s(
+                            "No IPv6 on your network. This address will not open with a handshake detour.")
+                        : getLocalText.s(
+                            "No IPv6 on your network. Add an IPv4 WARP server in Detour to connect to this IPv6 server."),
                     style: theme.textTheme.bodySmall?.copyWith(color: color),
                   ),
                 ),

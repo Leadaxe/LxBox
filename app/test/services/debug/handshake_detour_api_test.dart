@@ -26,6 +26,7 @@ import 'package:lxbox/services/debug/transport/response.dart';
 import 'package:lxbox/services/settings_storage.dart';
 import 'package:lxbox/services/usage_stats/usage_features.dart'
     show kWarpPeerPublicKey;
+import 'package:lxbox/services/warp/device_ipv6.dart';
 
 import '../../parser/engine_test_setup.dart';
 
@@ -515,6 +516,25 @@ void main() {
     expect(server('wg').rawBody, wg);
     await expectLater(patch('wg', {'server': '162.159.198.0/24'}),
         throwsA(isA<BadRequest>()));
+    // В сети нет IPv6: с Handshake detour совета поставить Detour нет.
+    final networks = DeviceIpv6.networks;
+    addTearDown(() => DeviceIpv6.networks = networks);
+    DeviceIpv6.networks = () async => const [
+          {'type': 'wifi', 'internet': true, 'default': true},
+        ];
+    await patch('warp', {'server': gateway['server']});
+    final plain = await servers('warp');
+    expect(plain['ipv6_warning'], contains('Add an IPv4 WARP server in Detour'));
+    expect((plain['detour_hint'] as Map)['kind'], 'noIpv6');
+    await patch('warp', {'server': '162.159.198.2'});
+    await patch('warp', {'handshake_detour': 'de'});
+    await patch('warp', {'server': gateway['server']});
+    final helped = await servers('warp');
+    expect(helped['ipv6_warning'],
+        contains('will not open with a handshake detour'));
+    expect(helped.containsKey('detour_hint'), isFalse);
+    await patch('warp', {'handshake_detour': null});
+    await patch('warp', {'server': '162.159.198.2'});
     for (final (tag, body) in <(String, Map<String, Object?>)>[
       ('de', {'port': 500}),
       ('warp', {'server': '1.2.3.4:500'}),
