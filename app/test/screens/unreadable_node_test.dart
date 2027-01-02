@@ -90,6 +90,9 @@ void main() {
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
     DeviceIpv6.changes = () => const Stream.empty();
+    DeviceIpv6.networks = () async => const [
+          {'type': 'wifi', 'internet': true, 'default': true},
+        ];
   });
 
   tearDown(() async {

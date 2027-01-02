@@ -634,7 +634,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       }
     }
     if (isWarpNode(node) && WarpServerLists.needsIpv6(node.server)) {
-      await _ipv6.start();
+      unawaited(_ipv6.start());
     }
     return true;
   }
