@@ -293,7 +293,11 @@ internal object BgCcMethods {
         "ccGetEffectiveConfig" -> ensure()?.getEffectiveConfig()
         "ccGetOutboundConfig" -> ensure()?.getOutboundConfig(a.str("tag"))
         "ccGetPool" -> ensure()?.getPool(a.str("tag"))
-        "ccSelectOutbound" -> ensure()?.selectOutbound(a.str("group"), a.str("tag")) ?: false
+        "ccSelectOutbound" -> {
+            val selected = ensure()?.selectOutbound(a.str("group"), a.str("tag")) ?: false
+            if (selected) VpnWidgets.refresh(ctx)
+            selected
+        }
         // Запасной путь окна для выбора групп, сделанного без VPN: то же, что
         // служба делает сама после старта ядра (PendingGroupPicks). Число
         // принятых ядром выборов; -1 — ядро ещё не отвечает или туннеля нет.

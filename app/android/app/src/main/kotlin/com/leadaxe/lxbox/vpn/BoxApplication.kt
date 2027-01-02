@@ -128,6 +128,7 @@ class BoxApplication : Application() {
 
         // §747 G — завершение процесса, когда он никому не нужен.
         BgLifecycle.install(this)
+        VpnWidgets.refresh(this)
     }
 
     /**

@@ -5,6 +5,17 @@
 <resources>
     <string name="app_name" translatable="false">L×Box</string>
 
+    <!-- Home screen widgets -->
+    <string name="widget_toggle">L×Box VPN</string>
+    <string name="widget_servers">L×Box servers</string>
+    <string name="widget_empty">No servers available for manual selection</string>
+    <string name="widget_error">Could not apply the change. Try again.</string>
+    <string name="widget_previous">Previous page</string>
+    <string name="widget_next">Next page</string>
+    <string name="widget_refresh">Refresh server list</string>
+    <string name="widget_group">%1$s. Next group</string>
+    <string name="widget_selected">%1$s, selected</string>
+
     <!-- Quick Connect (tile / shortcuts consent flow) -->
     <string name="qc_first_open">Opening L×Box for VPN permission (one-time)</string>
     <string name="qc_consent_denied">VPN permission denied. Open L×Box to retry.</string>

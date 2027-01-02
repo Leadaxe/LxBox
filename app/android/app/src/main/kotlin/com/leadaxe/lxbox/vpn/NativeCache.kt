@@ -102,6 +102,16 @@ object NativeCache {
     }
 
     /// §747 — см. `BootReceiver.flushPrefs`.
+    fun widgetGroup(ctx: Context, id: Int): String? = prefs(ctx).getString("widget_group_$id", null)
+
+    fun widgetPage(ctx: Context, id: Int): Int = prefs(ctx).getInt("widget_page_$id", 0)
+
+    fun setWidgetPage(ctx: Context, id: Int, group: String?, page: Int = 0) {
+        val edit = prefs(ctx).edit().putString("widget_group_$id", group)
+        if (group == null) edit.remove("widget_page_$id") else edit.putInt("widget_page_$id", page)
+        edit.apply()
+    }
+
     fun flush(ctx: Context) {
         prefs(ctx).edit().commit()
     }

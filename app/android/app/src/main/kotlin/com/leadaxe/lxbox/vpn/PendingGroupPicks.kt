@@ -3,6 +3,9 @@ package com.leadaxe.lxbox.vpn
 import org.json.JSONObject
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption.ATOMIC_MOVE
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.security.MessageDigest
 
 /// Выбор сервера группы, которого ядро не видит (экран ручной группы без
@@ -126,15 +129,40 @@ internal object PendingGroupPicks {
         v != null && v != JSONObject.NULL && v != false
     }.getOrDefault(false)
 
-    private fun write(dir: File, base: String, p: Picks) {
+    private fun write(dir: File, base: String, p: Picks): Boolean {
         val f = File(dir, FILE)
         if (p.picks.isEmpty() && !replacedIn(base)) {
-            f.delete()
-            return
+            return f.delete()
         }
         val tmp = File(dir, "$FILE.bg.tmp")
-        tmp.writeText(encode(base, p))
-        if (!tmp.renameTo(f)) tmp.delete()
+        try {
+            tmp.writeText(encode(base, p))
+            // File.renameTo replaces an existing target on Android, but not on Windows.
+            if (File.separatorChar == '\\') {
+                Files.move(tmp.toPath(), f.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+                return true
+            }
+            return tmp.renameTo(f)
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    // Widget taps can outlive a workspace switch. Never rebind a tap to another config.
+    fun queue(dir: File, configSha: String, group: String, member: String): Boolean = locked(dir) {
+        val cfg = File(dir, CONFIG_FILE)
+        if (!cfg.exists() || sha256Hex(cfg.readBytes()) != configSha) return@locked false
+        val file = File(dir, FILE)
+        val base = if (file.exists()) file.readText() else ""
+        val old = if (base.isEmpty()) Picks(configSha, linkedMapOf()) else parse(base) ?: return@locked false
+        if (replacedIn(base)) {
+            val mark = JSONObject(base).opt(REPLACED_KEY)
+            if (mark !is String || mark.isEmpty() || mark == configSha) return@locked false
+        }
+        // As in the Dart writer, keep other groups waiting for a rebuild on SHA change.
+        if (old.configSha != configSha) old.picks.replaceAll { _, _ -> "" }
+        old.picks[group] = member
+        write(dir, base, Picks(configSha, old.picks))
     }
 
     /// Под блокировкой: снять из файла пары [done] (группа → значение на

@@ -666,6 +666,7 @@ class BoxService(
         if (current && TunnelState.status != VpnStatus.Stopped) {
             UsageJournal.onStopped(service.applicationContext)
             BoxVpnService.setCurrentStatus(VpnStatus.Stopped)
+            VpnWidgets.refresh(service)
             runCatching { LxBoxTileService.refreshTile(service.applicationContext) }
                 .onFailure { Log.w(TAG, "refreshTile in onDestroy failed: ${it.message}") }
         }
@@ -1029,6 +1030,7 @@ class BoxService(
         runCatching {
             val cc = ServiceCommandClient(commandClientHost)
             CoreSession.open(cc)
+            VpnWidgets.refresh(service)
             WakeGroupCheck.log.started()
             current = this
             CommandLane.warningSink = laneWarningSink
@@ -1433,6 +1435,7 @@ class BoxService(
         // doForceStop / onRevoke / stopAndAlert / exit) — желание снято,
         // сторож снят. Гибель процесса сюда не приходит — на то и сторож.
         val appCtx = service.applicationContext
+        VpnWidgets.refresh(appCtx)
         vpnDesiredAfter(newStatus)?.let { BootReceiver.setVpnDesired(appCtx, it) }
         when (newStatus) {
             VpnStatus.Started -> {
@@ -1577,6 +1580,7 @@ class BoxService(
             result
                 .onSuccess {
                     TunnelState.reloadDone()
+                    VpnWidgets.refresh(service)
                     // §654 C — после reload прежний стрим статуса мог
                     // закончиться молча, а состав endpoint'ов — смениться.
                     runCatching { CoreSession.client?.syncOpenConnectStatus(config) }

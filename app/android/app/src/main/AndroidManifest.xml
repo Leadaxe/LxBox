@@ -177,6 +177,37 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name=".vpn.WidgetConnectActivity"
+            android:process=":bg"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <receiver
+            android:name=".vpn.VpnWidgetProvider"
+            android:process=":bg"
+            android:exported="false"
+            android:label="@string/widget_toggle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/vpn_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".vpn.ServerWidgetProvider"
+            android:process=":bg"
+            android:exported="false"
+            android:label="@string/widget_servers">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/server_widget" />
+        </receiver>
+
         <receiver
             android:name=".vpn.BootReceiver"
             android:process=":bg"

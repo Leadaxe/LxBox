@@ -1,6 +1,6 @@
 [English](quick-toggle.md) · [Русский](quick-toggle.ru.md)
 
-# Quick toggle — one-touch VPN from the Quick Settings tile and icon menu
+# Quick toggle — one-touch VPN from the home screen and Quick Settings
 
 These entry points work without enabling automation.
 
@@ -16,6 +16,24 @@ One touch turns the tunnel on or off without opening the app: a tile in the
 system Quick Settings shade and menu items that appear on a long press of the
 app icon on the home screen. The tile and the menu show the current tunnel
 state; a long press on the tile opens the app.
+
+## Home screen widgets
+
+The compact widget starts as a round 1×1 power button. Stretch it horizontally
+to 2×1 to see the app name and tunnel state alongside the button. Shrink it
+to return to the single button. It is dark when off and mint green when
+connected. An amber arrow indicates connection in progress and an amber
+stop symbol indicates disconnection. The larger
+widget adds connection time and a two-column list of servers. Tap the group
+name to cycle through manually selectable groups. Use the arrows to change
+pages and the refresh button to reload the list. Each copy remembers its own
+group and page. All copies control one tunnel and show its actual state.
+
+The power button and server choices are inactive during connection and
+disconnection. Starting may require system consent. Declining leaves the
+tunnel off. Proxy mode skips consent. Choosing a server switches the running
+group immediately or queues the choice for the next start with the same
+configuration. Selecting a server alone never turns the tunnel on.
 
 ## Parameters
 
@@ -69,7 +87,6 @@ permission denied. Open L×Box to retry.".
 
 - There is no choice of node, group or mode from the tile — only the global
   toggle.
-- There is no home screen widget.
 - The Stop and "📋 Send" buttons in the service notification —
   010-VPN_SERVICE and 032-TAILDROP.
 - No second tile: there is no "Send clipboard" tile (owner decision
@@ -97,3 +114,4 @@ permission denied. Open L×Box to retry.".
 | 11 | [279F](../../../tasks/279F-localization/spec.md) | phases 0–7 done | Tile and menu labels in the app language, renaming on language change |
 | 12 | [510](../../../tasks/510-review-findings-after-v2251.md) | Released v2.25.2 | A stop from the tile shuts down the node safeguard cycle |
 | 13 | [707](../../../tasks/707-taildrop-send-receive-files.md), iteration 7 | Implemented, not verified on a device | 2026-11-03: no "Send clipboard" tile, the button lives in the notification; Reconnect removed from the notification |
+| 14 | [823](../../../tasks/823-android-vpn-widgets.md) | Device check pending | Home screen switch and server picker |
