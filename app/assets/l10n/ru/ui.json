@@ -2646,7 +2646,7 @@
     "value": "Через %s открылся, но ваша сеть не пропускает UDP до WARP напрямую."
   },
   "handshake detour over UDP only": {
-    "value": "Handshake detour только по UDP"
+    "value": "detour рукопожатия только по UDP"
   },
   "Warm up the direct path": {
     "value": "Прогрев прямой линии"
