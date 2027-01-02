@@ -1402,7 +1402,7 @@ They are baked in the core (on the 1.15 line in `ffi.json`, on the 1.14 line in
 
 ```
 with_quic, with_wireguard, with_utls, with_naive_outbound,
-badlinkname, tfogo_checklinkname0,
+badlinkname, tfogo_checklinkname0, grpcnotrace,
 with_xhttp, with_awg, with_lx_command, with_lx_idle_suspend, with_lx_chain,
 with_openvpn, with_openconnect, with_ikev2, with_sstp, with_trusttunnel,
 with_lx_impair,
