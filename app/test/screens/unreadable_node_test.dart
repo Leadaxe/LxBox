@@ -17,6 +17,7 @@ import 'package:lxbox/screens/subscriptions_screen/widgets/subscription_entry_ti
 import 'package:lxbox/services/builder/build_config.dart';
 import 'package:lxbox/services/contract/registry_warning.dart';
 import 'package:lxbox/services/settings_storage.dart';
+import 'package:lxbox/services/warp/device_ipv6.dart';
 import 'package:lxbox/services/template_loader.dart';
 import 'package:lxbox/widgets/lx_code_editor.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
@@ -88,6 +89,10 @@ void main() {
     await Directory('${tempDir.path}/support').create();
     PathProviderPlatform.instance = _FakePathProvider(tempDir.path);
     SettingsStorage.resetCacheForTesting();
+    DeviceIpv6.changes = () => const Stream.empty();
+    DeviceIpv6.networks = () async => const [
+          {'type': 'wifi', 'internet': true, 'default': true},
+        ];
   });
 
   tearDown(() async {

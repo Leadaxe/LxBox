@@ -30,7 +30,7 @@ Pool file sections:
 | | `ports`, `ports_extra` | Reliable ports (2408/500/1701/4500) and empirical ones |
 | | `endpoints_preset`, `recommended_endpoint` | The Endpoint field list and the marked item |
 | | `hosts_preset`, `recommended_host` | Addresses without a port: the Server list in the settings of a WARP server |
-| | `unreliable_hosts` | Addresses of the lists that do not always work: last and marked, never random |
+| | `zero_trust_cidr` (also in `masque`) | Networks of the Cloudflare Zero Trust client: last in the lists and marked, never random |
 | | `keepalive` | Keepalive of experiment nodes, s; 0/absent — not written |
 | | `sni_pool` | AWG masquerade domains (without Cloudflare domains) |
 | `masque` | `hosts_preset`, `recommended_host` | Hosts where both h3 and h2 live |
@@ -75,13 +75,14 @@ the experiment's JSON window (same format).
   empty presets), the experiment button is hidden.
 - **Live data (as of 2026-10).** WG: `162.159.192/195.0/24`,
   `188.114.96.0/22`, `8.6.112`, `8.34.70`, `8.34.146`, `8.35.211`, `8.39.125`,
-  `8.39.204`, `8.39.214`, `8.47.69` (`/24`); `162.159.193.0/24` is unreliable, only `162.159.193.1`
-  stays in the lists; per-block measurements —
+  `8.39.204`, `8.39.214`, `8.47.69` (`/24`); `162.159.193.0/24` is the network of the Zero Trust client,
+  a usual WARP server does not always work there; per-block measurements —
   [§651](../../../tasks/651-warp-8x-blocks-return.md). MASQUE, checked on
   2027-01-01 from three countries with the same result: `.198.2`, `.199.2` — both transports;
   `.198.1`, `.199.1` — h3 only; the rest of `162.159.198/199.0/24` — h2 only; ports for
   both — 443/8443/500/1701/4500/4443/8095, 443 is the most reliable, 8443 is reliable, the other five do not open over h3 on every network;
-  IPv6 `2606:4700:103::2` — both transports, `::1` — h3 only. The `ru` region adds Russian
+  IPv6 `2606:4700:103::2` — both transports, `::1` — h3 only.
+  `162.159.197.0/24` is the network of the Zero Trust client, a usual registration does not open there. The `ru` region adds Russian
   domains to both SNI pools and puts `engage.cloudflareclient.com` last in the
   address lists, `162.159.192.1` first and recommended.
 

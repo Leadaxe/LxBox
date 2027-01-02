@@ -141,7 +141,6 @@ void main() {
       '188.114.96.1',
       '162.159.192.192',
       'engage.cloudflareclient.com',
-      '162.159.193.1',
     ]);
     expect(hosts('').map((h) => h.split(' ').first).toSet(),
         hosts('ru').map((h) => h.split(' ').first).toSet());
@@ -155,6 +154,7 @@ void main() {
     const h3Only = ['162.159.198.1', '162.159.199.1'];
     const v6Both = '2606:4700:103::2', v6H3 = '2606:4700:103::1';
     const nets = ['162.159.198.0/24', '162.159.199.0/24'];
+    const zt = '162.159.197.0/24';
     for (final (http, hosts, blocks) in [
       (MasqueHttp.auto, [...both, ...h3Only, v6Both, v6H3], nets),
       (MasqueHttp.h3, [...both, ...h3Only, v6Both, v6H3], <String>[]),
@@ -162,8 +162,10 @@ void main() {
     ]) {
       final l = WarpServerLists(_pool(), masque: true, http: http);
       expect(l.direct.map((o) => o.host), hosts, reason: '$http');
-      expect(l.blocks.map((o) => o.host), blocks, reason: '$http');
+      expect(l.blocks.map((o) => o.host), [...blocks, zt], reason: '$http');
+      expect(l.rows.last.toJson(), {'block': zt, 'zero_trust': true});
       for (final o in [...l.direct, ...l.blocks]) {
+        if (o.zeroTrust) continue;
         final j = o.toJson();
         expect(
             (j['http'], j['handshake_detour']).toString(),
@@ -225,24 +227,42 @@ void main() {
       expect(l.portsFor(gateway), _pool().nat64.masquePorts);
       expect(l.reliablePortsFor(gateway), isEmpty);
       expect(l.h3NotEverywhere(gateway, 500), isFalse);
-      for (var i = 0; i < 50; i++) {
+      final gatewayPorts = <int>{443};
+      for (var i = 0; i < 100; i++) {
         final p = l.random((host: gateway, port: 443), Random(i))!.port;
-        if (http != MasqueHttp.h2) expect(p, 8443);
+        gatewayPorts.add(p);
+      }
+      expect(gatewayPorts, _pool().nat64.masquePorts.toSet());
+    }
+  });
+
+  test('Zero Trust: the address stays, the dice changes the port', () {
+    for (final (masque, host) in [
+      (true, '162.159.197.3'),
+      (false, '162.159.193.1'),
+    ]) {
+      final l = WarpServerLists(_pool(), masque: masque);
+      expect(l.httpOf(host), isEmpty);
+      expect(l.serverFix((host: host, port: 443)), isNull);
+      for (var i = 0; i < 50; i++) {
+        final s = l.random((host: host, port: 443), Random(i))!;
+        expect(s.host, host);
+        expect(s.port, isNot(443));
       }
     }
   });
 
-  test('lists: WireGuard blocks, the unreliable address is last', () {
+  test('lists: WireGuard blocks, the Zero Trust network is last', () {
     for (final region in ['', 'ru']) {
       final l = WarpServerLists(_pool(region), masque: false);
       final rows = l.rows;
-      expect(rows.last.host, '162.159.193.1');
-      expect(rows.where((o) => o.unreliable).length, 1);
+      expect(rows.last.toJson(),
+          {'block': '162.159.193.0/24', 'zero_trust': true});
       expect([for (final o in rows) if (o.block) o.host], [
         '162.159.192.0/24', '162.159.195.0/24', '188.114.96.0/22', //
         '8.6.112.0/24', '8.34.70.0/24', '8.34.146.0/24', '8.35.211.0/24',
         '8.39.125.0/24', '8.39.204.0/24', '8.39.214.0/24', '8.47.69.0/24',
-        '2606:4700:d0::/64', '2606:4700:d1::/64',
+        '2606:4700:d0::/64', '2606:4700:d1::/64', '162.159.193.0/24',
       ]);
       for (final b in rows.where((o) => o.block)) {
         for (var i = 0; i < 300; i++) {
@@ -255,7 +275,7 @@ void main() {
         final s = l.random((host: 'x.example', port: 1), Random(i))!;
         expect(s.host, isNot(startsWith('162.159.193.')));
       }
-      expect(l.blockOf('162.159.193.77'), isNull);
+      expect(l.blockOf('162.159.193.1'), '162.159.193.0/24');
     }
   });
 

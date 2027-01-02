@@ -507,8 +507,8 @@ void main() {
       expect('${r['server']}'.contains(':'), b['needs_ipv6'] == true);
       expect(server('wg').nodes.first.server, r['server']);
     }
-    expect((lists['direct'] as List).last,
-        {'server': '162.159.193.1', 'unreliable': true});
+    expect((lists['blocks'] as List).last,
+        {'block': '162.159.193.0/24', 'zero_trust': true});
     final own = await patch('wg', {'server': '203.0.113.7', 'port': 12345});
     expect([own['server'], own['port']], ['203.0.113.7', 12345]);
     await patch('wg', {'server': '162.159.192.1', 'port': 2408});

@@ -39,20 +39,34 @@ WARP server set as **Detour**.
 ### Server and Port in the settings of a WARP server
 
 WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
-instead of the read-only address:
+instead of the read-only address. Both are fields with a list: the arrow opens it, one's own
+address or port is typed into the field and is written when typing ends (Enter or leaving the
+field); a wrong one is not written, the reason stands under the field. The label of Server names
+the protocol:
 
 - **Server** — `Direct` (addresses and blocks of the pool, the recommended one marked, at
-  MASQUE the HTTP versions of each; IPv6 ones have the mark `IPv6`, the unreliable one is last) and `Through a NAT64 gateway` (city, flag,
-  the `IPv6` mark, address), then `Enter your own address…`;
-- **Port** — the ports of the pool, at MASQUE 443 and 8443 marked as reliable and the rest, except with HTTP/2, as `HTTP/3 not on every network`, `Fallback` ones at WireGuard, then
-  `Enter your own port…`; behind a gateway only the ports checked through
+  MASQUE the HTTP versions of each; IPv6 ones have the mark `IPv6`, the network of the Zero Trust client is last) and `Through a NAT64 gateway` (city, flag,
+  the `IPv6` mark, address);
+- **Port** — the ports of the pool, at MASQUE 443 and 8443 marked as reliable and the rest, except with HTTP/2, as `HTTP/3 not on every network`, `Fallback` ones at WireGuard;
+  behind a gateway only the ports checked through
   gateways;
-- the dice — a new address and port; behind a gateway only a port, with a handshake detour only an
+- the dice — a new address and port; behind a gateway and in the network of Zero Trust only a port, with a handshake detour only an
   address that takes both HTTP versions. At MASQUE with Auto or HTTP/3 the port is 443 or 8443,
   with HTTP/2 any of the list.
 
 The `Manual` tab of Get WARP offers the same gateways at the end of its address
 lists.
+
+### Under the address
+
+- The network of the phone has no IPv6, the address needs it and Detour is empty — a line with a
+  warning sign: `No IPv6 on your network. This address will not open.`, at a gateway
+  `No IPv6 on your network. Set a WARP server in Detour.` It follows the network; unknown — no
+  line. The choice is not forbidden.
+- At a gateway always: `All traffic of this server goes through the gateway, which a third party
+  runs.`
+
+The `Manual` tab has the same lines.
 
 ### The hint under Detour
 

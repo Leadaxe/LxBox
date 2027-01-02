@@ -29,6 +29,10 @@ List<(String, String)> innerDetoursOf(Map<String, dynamic> e) => [
             (key, d),
     ];
 
+/// Прямые соединения узла с телом [e] идут через detour.
+bool tailscaleDirectViaDetour(Map<String, dynamic> e) =>
+    _ownDialerDetour(e);
+
 /// Поле включено, а тело узла держит порт: ключ не пишется. Текст — за
 /// реестром контракта.
 const String kTailscaleDirectDetourListenConflictCode =

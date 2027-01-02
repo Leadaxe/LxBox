@@ -210,15 +210,20 @@ void main() {
       await tap(block);
       expect(own.text, matches(r'^8\.39\.204\.\d+:2408$'));
       await tap(field.first);
-      await tester.ensureVisible(find.text('162.159.193.1:2408').last);
+      await tester.ensureVisible(find.text('162.159.193.0/24').last);
       await tester.pump(const Duration(seconds: 1));
       expect(
-        find.text(getLocalText.s("unreliable")).hitTestable(),
+        find
+            .text(
+              '${getLocalText.s("for Zero Trust")} · '
+              '${getLocalText.s("random address")}',
+            )
+            .hitTestable(),
         findsOneWidget,
       );
       await shot('wireguard-endpoint-end');
-      await tap(find.text('162.159.193.1:2408').last);
-      expect(own.text, '162.159.193.1:2408');
+      await tap(find.text('162.159.193.0/24').last);
+      expect(own.text, matches(r'^162\.159\.193\.\d+:2408$'));
       await type(field.first, '162.159.192.1:24');
       expect(own.text, '162.159.192.1:24');
     });

@@ -174,7 +174,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   bool _allowTailscaleSsh = true;
 
   /// IPv6 в сети телефона, без VPN: подсказка у Detour для шлюза NAT64.
-  bool _networkIpv6 = true;
+  final _ipv6 = Ipv6Watch();
   // Узел = AmneziaWG (WireguardSpec с непустыми AWG-obfuscation полями). У WG и
   // AWG одинаковый protocol == 'wireguard'; различие — поле `awg`. Используется
   // только для подписи схемы «AmneziaWG (wireguard)».
@@ -324,6 +324,7 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
     for (final c in _nodeTagCtrls) {
       c.dispose();
     }
+    _ipv6.dispose();
     _tabs.dispose();
     super.dispose();
   }
@@ -632,8 +633,8 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         _picker = null;
       }
     }
-    if (isWarpNode(node) && _picker?.scan?.nat64.of(node.server) != null) {
-      _networkIpv6 = await DeviceIpv6.onCurrentNetwork();
+    if (isWarpNode(node) && WarpServerLists.needsIpv6(node.server)) {
+      unawaited(_ipv6.start());
     }
     return true;
   }
@@ -799,20 +800,23 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
       .subController
       .setMasqueHttp(_record.index, _record.memberIndex, to));
 
+  /// Свой detour узла или общий у папки.
+  NodeLink get _effectiveDetour => _detour.isEmpty && _underDetour
+      ? _record.entry.list.detourPolicy.overrideDetour
+      : _detour;
+
   Nat64Hint? _nat64Hint() {
     final lists = _warpLists;
     if (lists == null) return null;
     final own = _record.entry.list;
     final all = [for (final e in widget.subController.entries) e.list];
-    final detour = _detour.isEmpty && _underDetour
-        ? own.detourPolicy.overrideDetour
-        : _detour;
+    final detour = _effectiveDetour;
     return nat64HintOf(
       host: _node!.server,
       pool: lists.nat64,
       detour: detour,
       detourName: detour.isEmpty ? '' : _detourDisplayPlain(detour),
-      networkIpv6: _networkIpv6,
+      networkIpv6: _ipv6.value,
       lists: all,
       bridge: _detourBlocked
           ? null
@@ -823,20 +827,6 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
   Future<void> _useBridge(Nat64Bridge b) async {
     setState(() => _detour = b.link);
     await _persistDetour(b.link);
-  }
-
-  Future<void> _pickSni(String current) async {
-    if (_dirty) return _snack(getLocalText.s("Source has unsaved changes."));
-    final picked = await showMasqueSniDialog(
-      context,
-      current: current,
-      pool: _picker?.masqueSniPool ?? const [],
-      recommended: _picker?.recommendedMasqueSni ?? '',
-      random: _picker?.randomMasqueSni,
-    );
-    if (picked == null || picked == current || !mounted) return;
-    await _editNode(() => widget.subController
-        .setMasqueSni(_record.index, _record.memberIndex, picked));
   }
 
   /// Правка текста узла с этого экрана: пишется сразу, экран перечитывается.
@@ -1541,7 +1531,19 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
             child: WarpServerFields(
               server: warpServerOf(_node!),
               lists: lists,
-              onChanged: (s) => unawaited(_setWarpServer(s)),
+              onChanged: _setWarpServer,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: ValueListenableBuilder(
+              valueListenable: _ipv6,
+              builder: (context, ipv6, _) => WarpServerNotes(
+                host: _node!.server,
+                nat64: lists.nat64,
+                ipv6: ipv6,
+                detour: _effectiveDetour.isNotEmpty,
+              ),
             ),
           ),
           if (lists.masque)
@@ -1648,8 +1650,14 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
                 ),
         ),
         ..._buildDirectViaDetour(),
-        if (_nat64Hint() case final hint?)
-          Nat64DetourHint(hint: hint, onUse: (b) => unawaited(_useBridge(b))),
+        ValueListenableBuilder(
+          valueListenable: _ipv6,
+          builder: (_, _, _) => switch (_nat64Hint()) {
+            final hint? => Nat64DetourHint(
+                hint: hint, onUse: (b) => unawaited(_useBridge(b))),
+            null => const SizedBox.shrink(),
+          },
+        ),
         // У узла, который перестал быть WARP, строка остаётся, пока помощник
         // выбран: иначе его не снять, а узел из-за него вне конфига.
         if (_node case final node?
@@ -1658,15 +1666,17 @@ class _NodeSettingsScreenState extends State<NodeSettingsScreen>
         // Запись из нескольких узлов правят вкладкой Source.
         if (_node case final node?
             when _recordNodes.length == 1 && isWarpMasque(node))
-          ListTile(
-            key: const ValueKey('masque-sni'),
-            leading: const Icon(Icons.language, size: 20),
-            title: const Text('SNI'), // l10n-exempt: protocol term
-            subtitle: Text(masqueSniOf(node).isEmpty
-                ? getLocalText.s("Empty: the core uses %s.", kMasqueCoreSni)
-                : masqueSniOf(node)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => unawaited(_pickSni(masqueSniOf(node))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+            child: MasqueSniCombo(
+              key: const ValueKey('masque-sni'),
+              value: masqueSniOf(node),
+              pool: _picker?.masqueSniPool ?? const [],
+              recommended: _picker?.recommendedMasqueSni ?? '',
+              random: _picker?.randomMasqueSni,
+              onChanged: (s) => _editNode(() => widget.subController
+                  .setMasqueSni(_record.index, _record.memberIndex, s)),
+            ),
           ),
         // §636 — TLS: узловое переопределение ручек «TLS Fragmentation».
         const SizedBox(height: 16),

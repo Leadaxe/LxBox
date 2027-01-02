@@ -34,7 +34,7 @@ Diagnostics и Debug API.
 | Replace key | видна в `NeedsLogin`, когда у узла есть запись источника; одно скрытое поле, Save неактивна, пока оно пустое |
 | Node enabled, Restart node | пока VPN поднят и ядро отдаёт состояние узла; Restart node — только у включённого узла |
 | Записываемое значение | адрес Tailscale действующего пира, IPv4 первым; без адресов — MagicDNS-имя, затем имя хоста; None убирает `exit_node` |
-| Ping | до пяти ответов или до закрытия листа; задержка, direct или relay, адрес endpoint'а или регион ретранслятора |
+| Ping | до пяти ответов или до закрытия листа; задержка, direct (`direct via detour`, когда прямые соединения идут через detour узла) или relay, адрес endpoint'а или регион ретранслятора |
 | Debug API | `GET /state` → `tailscale: {тег: {backend_state, devices}}` |
 
 ## Входы / Выходы

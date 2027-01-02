@@ -1,14 +1,14 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../services/l10n/locale_controller.dart';
 import '../services/warp/masque_http.dart';
 import '../services/warp/nat64_detour_hint.dart';
 import '../services/warp/nat64_gateway.dart';
 import '../services/warp/warp_server.dart';
-import 'app_bottom_sheet.dart';
+import 'combo_field.dart';
 
 /// Пометка «нужен IPv6» у шлюза NAT64.
 class Ipv6Badge extends StatelessWidget {
@@ -67,7 +67,7 @@ class WarpServerLabel extends StatelessWidget {
 }
 
 /// Server, Port и кубик сервера WARP. Любой выбор отдаёт адрес и порт вместе.
-class WarpServerFields extends StatelessWidget {
+class WarpServerFields extends StatefulWidget {
   const WarpServerFields({
     super.key,
     required this.server,
@@ -78,238 +78,209 @@ class WarpServerFields extends StatelessWidget {
 
   final WarpServer server;
   final WarpServerLists lists;
-  final void Function(WarpServer next) onChanged;
+  final Future<void> Function(WarpServer next) onChanged;
   final Random? random;
 
   @override
+  State<WarpServerFields> createState() => _WarpServerFieldsState();
+}
+
+class _WarpServerFieldsState extends State<WarpServerFields> {
+  String? _serverError, _portError;
+
+  @override
   Widget build(BuildContext context) {
+    final WarpServerFields(:server, :lists) = widget;
+    final rng = widget.random ?? Random.secure();
     final gateway = lists.nat64.of(server.host);
-    final dice = lists.random(server, random ?? Random.secure()) != null;
-    return Row(
+    final dice = lists.random(server, rng) != null;
+    final error = _serverError ?? _portError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          flex: 5,
-          child: _field(
-            context,
-            key: const ValueKey('warp-server'),
-            label: getLocalText.s("Server"),
-            onTap: () => _pickServer(context),
-            child: gateway != null
-                ? Nat64GatewayLabel(gateway)
-                : Text(server.host,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: ComboField(
+                key: const ValueKey('warp-server'),
+                // Протокол у поля: на экране узла видно, чьи это адреса.
+                label: '${getLocalText.s("Server")} · '
+                    '${lists.masque ? 'MASQUE' : 'WireGuard'}',
+                value: server.host,
+                display: gateway == null ? null : Nat64GatewayLabel(gateway),
+                items: _servers,
+                error: (s) => isValidWarpHost(s)
+                    ? null
+                    : getLocalText.s("Not a valid address."),
+                onError: (e) => setState(() => _serverError = e),
+                onChanged: (s) => widget.onChanged((
+                  host: lists.isBlock(s)
+                      ? lists.randomIn(s, rng) ?? server.host
+                      : s,
+                  port: server.port,
+                )),
+              ),
+            ),
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 92,
+              child: ComboField(
+                key: const ValueKey('warp-port'),
+                label: getLocalText.s("Port"),
+                value: '${server.port}',
+                digits: true,
+                items: _ports,
+                error: (s) => isValidPort(int.tryParse(s))
+                    ? null
+                    : getLocalText.s("Enter a port from 1 to 65535."),
+                onError: (e) => setState(() => _portError = e),
+                onChanged: (s) =>
+                    widget.onChanged((host: server.host, port: int.parse(s))),
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('warp-dice'),
+              icon: const Icon(Icons.casino_outlined),
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(36, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              tooltip: lists.keepsHost(server.host)
+                  ? getLocalText.s("Pick another random port")
+                  : getLocalText.s("Pick another random IP:port"),
+              onPressed: dice
+                  ? () {
+                      final next = lists.random(widget.server, rng);
+                      if (next != null) unawaited(widget.onChanged(next));
+                    }
+                  : null,
+            ),
+          ],
+        ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 0, 0),
+            child: Text(error,
+                key: const ValueKey('warp-server-error'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.error)),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 3,
-          child: _field(
-            context,
-            key: const ValueKey('warp-port'),
-            label: getLocalText.s("Port"),
-            onTap: () => _pickPort(context),
-            child: Text('${server.port}', maxLines: 1),
-          ),
-        ),
-        IconButton(
-          key: const ValueKey('warp-dice'),
-          icon: const Icon(Icons.casino_outlined),
-          tooltip: gateway != null
-              ? getLocalText.s("Pick another random port")
-              : getLocalText.s("Pick another random IP:port"),
-          onPressed: dice
-              ? () {
-                  final next =
-                      lists.random(server, random ?? Random.secure());
-                  if (next != null) onChanged(next);
-                }
-              : null,
-        ),
       ],
     );
   }
 
-  Widget _field(BuildContext context,
-          {required Key key,
-          required String label,
-          required VoidCallback onTap,
-          required Widget child}) =>
-      InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            suffixIcon: const Icon(Icons.arrow_drop_down),
-            suffixIconConstraints:
-                const BoxConstraints(minWidth: 28, minHeight: 24),
-          ),
-          child: child,
+  List<ComboItem> _servers() {
+    final WarpServerFields(:server, :lists) = widget;
+    final gateways = lists.gateways;
+    return [
+      ComboItem.header(Text(getLocalText.s("Direct"))),
+      for (final o in lists.rows)
+        ComboItem(
+          o.host,
+          title: WarpServerLabel(o),
+          note: warpServerNote(o),
+          selected: o.host ==
+              (o.block ? lists.blockOf(server.host) : server.host),
         ),
-      );
-
-  Future<void> _pickServer(BuildContext context) async {
-    final host = await _sheet<String>(
-      context,
-      title: getLocalText.s("Server"),
-      build: (context, pick) {
-        final gateways = lists.gateways;
-        return [
-          _group(context, getLocalText.s("Direct")),
-          for (final o in lists.rows)
-            _option(context,
-                title: WarpServerLabel(o),
-                subtitle: warpServerNote(o),
-                selected: o.host ==
-                    (o.block ? lists.blockOf(server.host) : server.host),
-                onTap: () => pick(o.block
-                    ? lists.randomIn(o.host, random ?? Random.secure()) ??
-                        server.host
-                    : o.host)),
-          if (gateways.isNotEmpty) ...[
-            _group(context, getLocalText.s("Through a NAT64 gateway")),
-            for (final o in gateways)
-              _option(context,
-                  title: Nat64GatewayLabel(o.gateway!),
-                  subtitle: o.shown,
-                  selected: lists.nat64.of(server.host)?.name == o.gateway!.name,
-                  onTap: () => pick(o.host)),
-            _note(context, nat64Note()),
-          ],
-          _option(context,
-              title: Text(getLocalText.s("Enter your own address…")),
-              onTap: () async {
-            final v = await _ask(
-              context,
-              title: getLocalText.s("Server"),
-              value: server.host,
-              error: (s) => isValidWarpHost(s)
-                  ? null
-                  : getLocalText.s("Not a valid address."),
-            );
-            if (v != null) pick(v);
-          }),
-        ];
-      },
-    );
-    if (host == null || host == server.host) return;
-    onChanged((host: host, port: server.port));
+      if (gateways.isNotEmpty)
+        ComboItem.header(Text(getLocalText.s("Through a NAT64 gateway"))),
+      for (final o in gateways)
+        ComboItem(
+          o.host,
+          title: Nat64GatewayLabel(o.gateway!),
+          note: o.shown,
+          selected: lists.nat64.of(server.host)?.name == o.gateway!.name,
+        ),
+    ];
   }
 
-  Future<void> _pickPort(BuildContext context) async {
-    final port = await _sheet<int>(
-      context,
-      title: getLocalText.s("Port"),
-      build: (context, pick) {
-        Widget row(int p) => _option(context,
-            title: Text('$p'),
-            subtitle: warpPortNote(lists, server.host, p),
-            selected: p == server.port,
-            onTap: () => pick(p));
-        final extra = lists.extraPortsFor(server.host);
-        return [
-          for (final p in lists.portsFor(server.host)) row(p),
-          if (extra.isNotEmpty) ...[
-            _group(context, getLocalText.s("Fallback")),
-            for (final p in extra) row(p),
-          ],
-          _option(context,
-              title: Text(getLocalText.s("Enter your own port…")),
-              onTap: () async {
-            final v = await _ask(
-              context,
-              title: getLocalText.s("Port"),
-              value: '${server.port}',
-              digits: true,
-              error: (s) => isValidPort(int.tryParse(s))
-                  ? null
-                  : getLocalText.s("Enter a port from 1 to 65535."),
-            );
-            if (v != null) pick(int.parse(v));
-          }),
-        ];
-      },
-    );
-    if (port == null || port == server.port) return;
-    onChanged((host: server.host, port: port));
+  List<ComboItem> _ports() {
+    final WarpServerFields(:server, :lists) = widget;
+    final extra = lists.extraPortsFor(server.host);
+    ComboItem row(int p) => ComboItem('$p',
+        note: warpPortNote(lists, server.host, p), selected: p == server.port);
+    return [
+      for (final p in lists.portsFor(server.host)) row(p),
+      if (extra.isNotEmpty)
+        ComboItem.header(Text(getLocalText.s("Fallback"))),
+      for (final p in extra) row(p),
+    ];
   }
-
-  static Future<T?> _sheet<T>(
-    BuildContext context, {
-    required String title,
-    required List<Widget> Function(
-            BuildContext context, void Function(T value) pick)
-        build,
-  }) =>
-      showAppBottomSheet<T>(
-        context: context,
-        isScrollControlled: true,
-        showDragHandle: true,
-        useSafeArea: true,
-        builder: (context) => ConstrainedBox(
-          constraints: BoxConstraints(
-              maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.only(bottom: 12),
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child:
-                    Text(title, style: Theme.of(context).textTheme.titleLarge),
-              ),
-              ...build(context, (v) => Navigator.pop(context, v)),
-            ],
-          ),
-        ),
-      );
-
-  static Widget _group(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
-        child: Text(text,
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600)),
-      );
-
-  static Widget _note(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-        child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-      );
-
-  static Widget _option(BuildContext context,
-          {required Widget title,
-          String? subtitle,
-          bool selected = false,
-          required VoidCallback onTap}) =>
-      ListTile(
-        dense: true,
-        visualDensity: VisualDensity.compact,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        title: DefaultTextStyle.merge(
-            style: Theme.of(context).textTheme.bodyLarge, child: title),
-        subtitle: subtitle == null ? null : Text(subtitle),
-        selected: selected,
-        selectedTileColor: Theme.of(context).colorScheme.secondaryContainer,
-        trailing: selected ? const Icon(Icons.check, size: 20) : null,
-        onTap: onTap,
-      );
-
-  static Future<String?> _ask(BuildContext context,
-          {required String title,
-          required String value,
-          required String? Function(String) error,
-          bool digits = false}) =>
-      showDialog<String>(
-        context: context,
-        builder: (_) => _AskDialog(title, value, error, digits),
-      );
 }
+
+/// Под адресом сервера WARP: в сети телефона нет IPv6, а он нужен, и куда
+/// идёт трафик через шлюз. Сказать нечего — пусто.
+class WarpServerNotes extends StatelessWidget {
+  const WarpServerNotes({
+    super.key,
+    required this.host,
+    required this.nat64,
+    required this.ipv6,
+    this.detour = false,
+  });
+
+  final String host;
+  final Nat64Pool nat64;
+
+  /// IPv6 в сети телефона; `null` — неизвестно.
+  final bool? ipv6;
+
+  /// У узла действует Detour: до сервера идут через него.
+  final bool detour;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final gateway = nat64.of(host) != null;
+    final noIpv6 =
+        WarpServerLists.needsIpv6(host) && ipv6 == false && !detour;
+    final color = _warningColor(theme);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (noIpv6)
+          Padding(
+            key: const ValueKey('warp-no-ipv6'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber, size: 16, color: color),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    gateway
+                        ? getLocalText.s(
+                            "No IPv6 on your network. Set a WARP server in Detour.")
+                        : getLocalText.s(
+                            "No IPv6 on your network. This address will not open."),
+                    style: theme.textTheme.bodySmall?.copyWith(color: color),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (gateway)
+          Padding(
+            key: const ValueKey('warp-gateway-note'),
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              getLocalText.s(
+                  "All traffic of this server goes through the gateway, which a third party runs."),
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+Color _warningColor(ThemeData theme) => theme.brightness == Brightness.dark
+    ? Colors.orange.shade300
+    : Colors.orange.shade900;
 
 /// Пометка порта в списке. `null` — сказать нечего.
 String? warpPortNote(WarpServerLists lists, String host, int port) {
@@ -326,83 +297,24 @@ String? warpPortNote(WarpServerLists lists, String host, int port) {
 String? warpServerNote(WarpServerOption o) {
   final parts = [
     if (o.recommended) getLocalText.s("recommended"),
-    if (o.unreliable) getLocalText.s("unreliable"),
     if (o.http.length > 1)
       getLocalText.s("HTTP/3 and HTTP/2")
     else if (o.http.isNotEmpty) ...[
       o.http.single == MasqueHttp.h3
           ? getLocalText.s("HTTP/3 only")
           : getLocalText.s("HTTP/2 only"),
-      o.handshakeUdpOnly
-          ? getLocalText.s("handshake detour over UDP only")
-          : getLocalText.s("no handshake detour"),
+      if (o.handshakeUdpOnly)
+        getLocalText.s("handshake detour over UDP only")
+      else if (!o.handshakeDetour)
+        getLocalText.s("no handshake detour"),
     ],
+    if (o.zeroTrust)
+      o.masque
+          ? getLocalText.s("Zero Trust only")
+          : getLocalText.s("for Zero Trust"),
     if (o.block) getLocalText.s("random address"),
   ];
   return parts.isEmpty ? null : parts.join(' · ');
-}
-
-/// Что надо знать о шлюзах: одна строка в списке Server и в мастере.
-String nat64Note() => getLocalText.s(
-    "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.");
-
-class _AskDialog extends StatefulWidget {
-  const _AskDialog(this.title, this.value, this.error, this.digits);
-
-  final String title;
-  final String value;
-  final String? Function(String) error;
-  final bool digits;
-
-  @override
-  State<_AskDialog> createState() => _AskDialogState();
-}
-
-class _AskDialogState extends State<_AskDialog> {
-  late final _text = TextEditingController(text: widget.value);
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  /// Скобки IPv6 люди вставляют вместе с адресом.
-  String get _value =>
-      _text.text.trim().replaceAll(RegExp(r'^\[|\]$'), '');
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: _text,
-        builder: (context, _) {
-          final error = widget.error(_value);
-          return AlertDialog(
-            title: Text(widget.title),
-            content: TextField(
-              controller: _text,
-              autofocus: true,
-              keyboardType:
-                  widget.digits ? TextInputType.number : TextInputType.url,
-              inputFormatters: [
-                if (widget.digits) FilteringTextInputFormatter.digitsOnly,
-              ],
-              decoration: InputDecoration(errorText: error),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(getLocalText.s("Cancel")),
-              ),
-              FilledButton(
-                key: const ValueKey('warp-own-ok'),
-                onPressed:
-                    error != null ? null : () => Navigator.pop(context, _value),
-                child: Text(getLocalText.s("OK")),
-              ),
-            ],
-          );
-        },
-      );
 }
 
 /// Подсказка под Detour у сервера за шлюзом NAT64.
@@ -416,9 +328,7 @@ class Nat64DetourHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = hint.warning
-        ? (theme.brightness == Brightness.dark
-            ? Colors.orange.shade300
-            : Colors.orange.shade900)
+        ? _warningColor(theme)
         : theme.colorScheme.onSurfaceVariant;
     final bridge = hint.bridge;
     return Padding(

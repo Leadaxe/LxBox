@@ -37,19 +37,30 @@ IPv6. В сети без IPv6 его даёт другой сервер WARP, п
 ### Server и Port в настройках сервера WARP
 
 У WARP по WireGuard и по MASQUE вместо адреса только для чтения стоят
-**Server**, **Port** и кубик:
+**Server**, **Port** и кубик. Это поля со списком: стрелка открывает список, свой адрес или порт
+пишут в само поле, он сохраняется по окончании ввода (Enter или уход с поля); негодный не
+сохраняется, причина стоит под полем. В подписи Server назван протокол:
 
 - **Server** — `Direct` (адреса и блоки пула, рекомендуемый помечен, у MASQUE — версии
-  HTTP каждого; у IPv6 пометка `IPv6`, ненадёжный последний) и `Through a NAT64 gateway` (город, флаг, пометка `IPv6`,
-  адрес), затем `Enter your own address…`;
-- **Port** — порты пула, у MASQUE 443 и 8443 помечены надёжными, остальные, кроме HTTP/2, — `HTTP/3 not on every network`, у WireGuard ещё запасные (`Fallback`), затем
-  `Enter your own port…`; за шлюзом — только порты, проверенные через шлюзы;
-- кубик — новые адрес и порт; за шлюзом только порт, с Handshake detour
+  HTTP каждого; у IPv6 пометка `IPv6`, сеть клиента Zero Trust последняя) и `Through a NAT64 gateway` (город, флаг, пометка `IPv6`,
+  адрес);
+- **Port** — порты пула, у MASQUE 443 и 8443 помечены надёжными, остальные, кроме HTTP/2, — `HTTP/3 not on every network`, у WireGuard ещё запасные (`Fallback`);
+  за шлюзом — только порты, проверенные через шлюзы;
+- кубик — новые адрес и порт; за шлюзом и в сети Zero Trust только порт, с Handshake detour
   только адрес, который принимает обе версии HTTP. У MASQUE при Auto и HTTP/3 порт 443 или 8443,
   при HTTP/2 — любой из списка.
 
 Вкладка `Manual` мастера Get WARP предлагает те же шлюзы в конце списков
 адресов.
+
+### Под адресом
+
+- В сети телефона нет IPv6, адресу он нужен, а Detour пуст — строка с треугольником: `No IPv6 on
+  your network. This address will not open.`, у шлюза `No IPv6 on your network. Set a WARP server
+  in Detour.` Строка следит за сетью; неизвестно — строки нет. Выбор не запрещается.
+- У шлюза всегда: `All traffic of this server goes through the gateway, which a third party runs.`
+
+На вкладке `Manual` те же строки.
 
 ### Подсказка под Detour
 

@@ -141,7 +141,7 @@ void main() {
                 ),
             ],
           ),
-          states.length * 170,
+          states.length * (shots == null ? 400 : 170),
         );
         expect(find.byIcon(Icons.more_horiz), findsNWidgets(states.length));
         expect(find.textContaining('DE Frankfurt'), findsWidgets);

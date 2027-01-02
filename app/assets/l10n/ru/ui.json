@@ -2744,11 +2744,32 @@
   "most reliable": {
     "value": "самый надёжный"
   },
+  "for Zero Trust": {
+    "value": "для Zero Trust"
+  },
+  "Zero Trust only": {
+    "value": "только для Zero Trust"
+  },
+  "No IPv6 on your network. Set a WARP server in Detour.": {
+    "value": "В вашей сети нет IPv6. Выберите другой сервер WARP в Detour."
+  },
+  "No IPv6 on your network. This address will not open.": {
+    "value": "В вашей сети нет IPv6. Этот адрес не откроется."
+  },
+  "All traffic of this server goes through the gateway, which a third party runs.": {
+    "value": "Весь трафик этого сервера идёт через шлюз, его держит третья сторона."
+  },
+  "First %s, it is often easier to reach. Then %s, it works in most countries.": {
+    "value": "Сначала %s, он часто доступнее. Затем %s, он работает в большинстве стран."
+  },
+  "%s ms, direct via detour": {
+    "value": "%s мс, напрямую через detour"
+  },
+  "%s ms, direct via detour, %s": {
+    "value": "%s мс, напрямую через detour, %s"
+  },
   "HTTP/3 not on every network": {
     "value": "по HTTP/3 не в каждой сети"
-  },
-  "unreliable": {
-    "value": "ненадёжный"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "Если по HTTP/2 не подключается, попробуйте другой порт."
@@ -4666,12 +4687,6 @@
   "HTTP/3 and HTTP/2": {
     "value": "HTTP/3 и HTTP/2"
   },
-  "Enter your own address…": {
-    "value": "Ввести свой адрес…"
-  },
-  "Enter your own port…": {
-    "value": "Ввести свой порт…"
-  },
   "Not a valid address.": {
     "value": "Адрес записан неверно."
   },
@@ -4680,9 +4695,6 @@
   },
   "Fallback": {
     "value": "Запасные"
-  },
-  "No IPv6 on your network? Set a WARP server in Detour. All traffic of this server goes through the gateway.": {
-    "value": "В вашей сети нет IPv6? Выберите сервер WARP в Detour. Весь трафик этого сервера идёт через шлюз."
   },
   "The gateway is reached over IPv6.": {
     "value": "Шлюз доступен по IPv6."
