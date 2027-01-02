@@ -233,10 +233,13 @@ Future<DebugResponse> _setDetour(
         ?.trim()
         .replaceAll(RegExp(r'^\[|\]$'), '');
     final port = fieldInt(body, 'port');
-    final masque =
-        WarpServerLists((await WarpEndpointPicker.load()).scan, masque: true);
+    final pool = (await WarpEndpointPicker.load()).scan;
+    final lists = [
+      for (final m in [true, false]) WarpServerLists(pool, masque: m),
+    ];
+    bool isBlock(String s) => lists.any((l) => l.isBlock(s));
     if (body.containsKey('server') &&
-        (host == null || !isValidWarpHost(host) && !masque.isBlock(host))) {
+        (host == null || !isValidWarpHost(host) && !isBlock(host))) {
       throw const BadRequest('field "server" must be an IP address, a host '
           'name without a port or a block of GET /warp/servers');
     }
@@ -246,12 +249,14 @@ Future<DebugResponse> _setDetour(
     return _editWarp(tag, 'server', host, req, ctx,
         (sub, i, member, node) {
       var to = host ?? node.server;
-      if (masque.isBlock(to)) {
-        if (!isWarpMasque(node)) {
-          throw const BadRequest(
-              'a block of addresses works only for Cloudflare WARP over MASQUE');
+      if (isBlock(to)) {
+        final own = lists.firstWhere((l) => l.masque == isWarpMasque(node));
+        if (!own.isBlock(to)) {
+          throw BadRequest('block $to is for Cloudflare WARP over '
+              '${own.masque ? 'WireGuard' : 'MASQUE'}, this server is over '
+              '${own.masque ? 'MASQUE' : 'WireGuard'}');
         }
-        to = masque.randomIn(to, Random.secure()) ?? node.server;
+        to = own.randomIn(to, Random.secure()) ?? node.server;
       }
       return sub.setWarpServer(i, member, to, port ?? node.port);
     });

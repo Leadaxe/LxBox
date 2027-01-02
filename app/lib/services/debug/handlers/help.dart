@@ -245,13 +245,17 @@ POST /warp[?rebuild=true]                      Registers a WARP node (same path 
                                                                  "ib":"chrome","jc":4,"jmin":40,"jmax":70}}
                                                   ?rebuild=true → regenerate config + reload core.
 GET  /warp/servers[?tag=<tag>]                 The lists of Server and Port in the settings of a WARP server:
-                                                  {network_ipv6, wireguard:{direct:[{server,recommended?,http?}],
-                                                  nat64_list:[{server,nat64,country,needs_ipv6,slower?}], ports,
+                                                  {network_ipv6, wireguard:{direct:[{server,recommended?,
+                                                  unreliable?,needs_ipv6?,http?}], blocks:[{block,
+                                                  needs_ipv6?}], nat64_list:[{server,nat64,country,
+                                                  needs_ipv6}], ports,
                                                   fallback_ports?, nat64_ports}, masque:{…, blocks:[{block,
                                                   http,handshake_detour}], reliable_ports}}. http = the HTTP
                                                   versions the address works over; handshake_detour = it can
                                                   be used with one. block = send it as "server" and a random
-                                                  address of it is set. NAT64 = the same
+                                                  address of it is set. unreliable = does not always work.
+                                                  reliable_ports: the others do not open over HTTP/3 on
+                                                  every network. Any other address and port may be set too. NAT64 = the same
                                                   WARP server through a public NAT64 gateway: the exit country becomes the
                                                   country of the gateway, all traffic goes through the gateway, and it
                                                   is reached only over IPv6: from the network (network_ipv6) or from
@@ -1420,7 +1424,7 @@ const Map<String, dynamic> _capabilityJson = {
     {'method': 'POST', 'path': '/action/pathmtu', 'params': {'target': 'host or IP (default 8.8.8.8)', 'limit': '576..9000: search ceiling, sizes above the interface MTU are probed too (default: the interface MTU)'}, 'description': '§725: Path MTU past the tunnel (ICMP echo with DF on the physical network, binary search up to the interface MTU or limit). Sync, up to ~25 s → {target,ip,iface,transport,iface_mtu,vpn_running,path_mtu,status:ok|unreachable|no_network|below_floor|cancelled|error,recommend:{wireguard,masque}|null,probes:[{size,status,rtt_ms}]}'},
     // WARP
     {'method': 'POST', 'path': '/warp', 'params': {'rebuild': 'true|false'}, 'body': '{licenseKey?, endpoint?, obfuscate?, forceNew?, quicParams?:{sni,ip,ib,jc,jmin,jmax}}', 'description': 'Register Cloudflare WARP node (same path as Get WARP wizard). All fields optional. obfuscate=true → QUIC masquerade via quicParams. ?rebuild=true regenerates config.'},
-    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. masque also has blocks:[{block,http,handshake_detour}] and reliable_ports; http = the HTTP versions the address works over. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
+    {'method': 'GET', 'path': '/warp/servers', 'params': {'tag': 'tag of a WARP server'}, 'description': 'Servers, NAT64 gateways and ports a WARP server may use → {network_ipv6, wireguard:{direct,blocks,nat64_list,ports,fallback_ports?,nat64_ports}, masque:{…}}; with tag: the lists of that server, its server, port, nat64 and detour_hint {kind,text,warning,use_as_detour?}. block = send it as server, a random address of it is set; unreliable = does not always work. masque also has http and handshake_detour in direct and blocks, and reliable_ports (the others do not open over HTTP/3 on every network); http = the HTTP versions the address works over. Any other address and port may be set too. NAT64 changes the exit country and needs IPv6 from the network or from a WARP server in detour'},
     {'method': 'GET', 'path': '/warp/last-attempt', 'description': 'Last WARP registration attempt → {attempt:{started_at,network_type,ok,final_host,final_mode,split_used,bypassed,attempts:[{host,mode,address,http_status,ok,stages:[{stage:DNS|TCP|TLS|HTTP|Response,ms,error?}]}]}|null}'},
     {'method': 'POST', 'path': '/warp/quick', 'body': '{retry?:awg|masque, url?, timeout_ms?}', 'description': 'WARP quick start headless: registrations (cache first), 15 candidates per transport tested in order, kept nodes into a new folder WARP (WARP 2… if taken; auto-select), plus up to three servers through a NAT64 gateway with another exit country (nat64:[…]); retry adds to the last run\'s folder. VPN not started; VPN on → 409. Sync up to ~7 min → {ok,steps,transports:[{name,tested,kept,summary}],outcome,outcome_text,folder?,bypassed?}'},
     // Rules

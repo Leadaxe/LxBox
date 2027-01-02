@@ -66,6 +66,7 @@ void main() {
     for (var i = 0; i < 500; i++) {
       final ep = p.randomEndpoint()!;
       if (ep.startsWith('[')) continue; // v6 — пропускаем для этой проверки
+      expect(ep, isNot(startsWith('162.159.193.')));
       final prefix = ep.substring(0, ep.lastIndexOf('.') + 1);
       seen.add(prefix);
     }
@@ -219,8 +220,12 @@ void main() {
     expect(h2seen.length, greaterThan(h3hosts.length),
         reason: 'h2 должен разбрасываться шире, чем h3-список');
     const allPorts = [443, 500, 1701, 4500, 4443, 8443, 8095];
-    expect(allPorts, contains(p.randomMasquePortFor('h3')));
-    expect(allPorts, contains(p.randomMasquePortFor('h2')));
+    Set<int?> ports(String net) =>
+        {for (var i = 0; i < 400; i++) p.randomMasquePortFor(net)};
+    // По HTTP/3, а значит и при Auto, остальные открываются не в каждой сети.
+    expect(ports('h3'), {443, 8443});
+    expect(ports('auto'), {443, 8443});
+    expect(ports('h2'), allPorts.toSet());
   });
 
   test('§418 api.hosts из asset: devices первым, legacy запасным; '

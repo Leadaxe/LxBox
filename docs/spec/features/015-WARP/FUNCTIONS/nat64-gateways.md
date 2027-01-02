@@ -41,14 +41,15 @@ WARP server set as **Detour**.
 WARP over WireGuard and over MASQUE have **Server**, **Port** and the dice
 instead of the read-only address:
 
-- **Server** — `Direct` (addresses of the pool, the recommended one marked, at
-  MASQUE the HTTP versions of each and the blocks of addresses) and `Through a NAT64 gateway` (city, flag,
+- **Server** — `Direct` (addresses and blocks of the pool, the recommended one marked, at
+  MASQUE the HTTP versions of each; IPv6 ones have the mark `IPv6`, the unreliable one is last) and `Through a NAT64 gateway` (city, flag,
   the `IPv6` mark, address), then `Enter your own address…`;
-- **Port** — the ports of the pool, 443 and 8443 marked at MASQUE, `Fallback` ones at WireGuard, then
+- **Port** — the ports of the pool, at MASQUE 443 and 8443 marked as reliable and the rest, except with HTTP/2, as `HTTP/3 not on every network`, `Fallback` ones at WireGuard, then
   `Enter your own port…`; behind a gateway only the ports checked through
   gateways;
 - the dice — a new address and port; behind a gateway only a port, with a handshake detour only an
-  address that takes both HTTP versions.
+  address that takes both HTTP versions. At MASQUE with Auto or HTTP/3 the port is 443 or 8443,
+  with HTTP/2 any of the list.
 
 The `Manual` tab of Get WARP offers the same gateways at the end of its address
 lists.
@@ -68,8 +69,8 @@ IPv6 is judged by the network the phone uses now, without the VPN.
 
 ## Parameters
 
-Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`,
-`slow`), `wireguard` and `masque` (`server` — the IPv4 behind the gateway,
+Section `nat64` of the pool file: `gateways` (`name`, `country`, `prefix`),
+`wireguard` and `masque` (`server` — the IPv4 behind the gateway,
 `ports` — the ports checked through gateways). The order of `gateways` is the
 order of the search.
 

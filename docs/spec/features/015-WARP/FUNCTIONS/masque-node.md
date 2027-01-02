@@ -68,13 +68,13 @@ snack "Added MASQUE node"; on a build failure — "Invalid MASQUE config".
   with one that does, nothing changes by itself.
   Debug API: `vhttp` in `PATCH /nodes/{tag}`.
 - **IP:port.** A set IP or port goes only into the node, the cache keeps the
-  registration server. On a transport change, a port outside the new
-  transport's set is reset to the first one; an address that
-  does not take the new version is cleared, others stay.
+  registration server. What the person typed or picked stays on a
+  transport change; if the address does not take the new version, the same advice
+  with a button stands under it. Any address and any port from 1 to 65535 can be typed.
 - **The list of hosts depends on the transport.** Auto — all addresses and blocks,
   h3 — no blocks, h2 — no `.198.1` and `.199.1`; the marks are those of the
   [server settings](nat64-gateways.md). A block puts in a random address of it. 🎲: h3 — from the h3 hosts, h2/Auto — a random address of the block
-  except exclusions; port — random from the transport's set.
+  except exclusions; port — with h3 and Auto 443 or 8443, with h2 any of the set.
 - **SNI, timeouts** are applied to the cache without a new registration.
 - **TLS fragmentation** (a global setting) reaches the node with `h2` and
   `auto`, not under a detour; with `h3` — silently not.

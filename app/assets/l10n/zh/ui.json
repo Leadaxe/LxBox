@@ -2447,8 +2447,11 @@
   "most reliable": {
     "value": "最可靠"
   },
-  "Port %s is the most reliable, %s is reliable.": {
-    "value": "端口 %s 最可靠，%s 可靠。"
+  "HTTP/3 not on every network": {
+    "value": "HTTP/3 并非在所有网络可用"
+  },
+  "unreliable": {
+    "value": "不可靠"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "如果通过 HTTP/2 无法连接，请尝试其他端口。"
@@ -4323,9 +4326,6 @@
   },
   "Through a NAT64 gateway": {
     "value": "通过 NAT64 网关"
-  },
-  "slower": {
-    "value": "较慢"
   },
   "recommended": {
     "value": "推荐"

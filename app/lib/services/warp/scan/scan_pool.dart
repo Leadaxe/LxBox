@@ -2,7 +2,7 @@
 // транспорту (`wireguard` / `masque`), парсится из assets/warp_endpoints.json.
 //
 // WireGuard (secion `wireguard`): v4/v6 CIDR-блоки Cloudflare-first-party
-// (cloudflare.com/ips: 162.159.192/193/195; 188.114.96.0/22), порты 2408/500/
+// (cloudflare.com/ips: 162.159.192/195; 188.114.96.0/22), порты 2408/500/
 // 1701/4500 (достоверные) + ports_extra (empirical, §132 — ниже приоритетом),
 // keepalive (§313 — секунды, попадает в каждый сгенерированный WG/AWG-узел).
 //
@@ -27,6 +27,7 @@ class ScanPool {
     this.wgRecommendedEndpoint = '',
     this.wgHostsPreset = const [],
     this.wgRecommendedHost = '',
+    this.wgUnreliableHosts = const [],
     this.nat64 = const Nat64Pool(),
     required this.wgPorts,
     required this.wgPortsExtra,
@@ -36,6 +37,8 @@ class ScanPool {
     this.masqueHostsPreset = const [],
     this.masqueRecommendedHost = '',
     this.masqueReliablePorts = const [],
+    this.masqueHostsV6 = const [],
+    this.masqueH3HostsV6 = const [],
     required this.masqueV4Cidr,
     this.masqueH3HostsExtra = const [],
     this.masqueH2Exclude = const [],
@@ -70,6 +73,10 @@ class ScanPool {
   /// что помечен рекомендуемым: список Server в настройках узла.
   final List<String> wgHostsPreset;
   final String wgRecommendedHost;
+
+  /// Адреса WireGuard, через которые туннель работает не всегда
+  /// (`unreliable_hosts`): в списках последние и помечены, кубик их не берёт.
+  final List<String> wgUnreliableHosts;
 
   /// Публичные шлюзы NAT64 (секция `nat64`).
   final Nat64Pool nat64;
@@ -115,6 +122,11 @@ class ScanPool {
   /// Порты, которые в проверке открывались во всех сетях (`reliable_ports`):
   /// в списке Port помечены.
   final List<int> masqueReliablePorts;
+
+  /// IPv6-адреса MASQUE: обе версии HTTP (`hosts_v6`) и только HTTP/3
+  /// (`h3.hosts_v6`). Только для списка Server: кубик и Auto их не берут.
+  final List<String> masqueHostsV6;
+  final List<String> masqueH3HostsV6;
 
   /// §305/§420 — CIDR-блоки h2 (`h2.v4_cidr`): h2 живёт по всему блоку, кроме
   /// [masqueH2Exclude]. h3 их НЕ использует.
@@ -196,13 +208,15 @@ class ScanPool {
     return null;
   }
 
-  /// Случайный адрес блока [cidr] из [masqueV4Cidr]: только HTTP/2, без
-  /// адресов, у которых в списке свой пункт. `null` — выбирать не из чего.
-  String? randomInMasqueBlock(String cidr, Random rng) {
+  /// Случайный адрес блока [cidr] из списка Server, без адресов, у которых в
+  /// списке свой пункт. `null` — выбирать не из чего.
+  String? randomInBlock(String cidr, Random rng) {
     try {
       for (var i = 0; i < 16; i++) {
         final ip = randomIpInCidr(cidr, rng);
-        if (!masqueH2Exclude.contains(ip) && !masqueH3Hosts.contains(ip)) {
+        if (!masqueH2Exclude.contains(ip) &&
+            !masqueH3Hosts.contains(ip) &&
+            !wgHostsPreset.contains(ip)) {
           return ip;
         }
       }
@@ -223,6 +237,14 @@ class ScanPool {
   /// §305 — порты для транспорта: `h2` → h2-набор, иначе h3-набор.
   List<int> masquePortsFor(String network) =>
       network == 'h2' ? masquePortsH2 : masquePortsH3;
+
+  /// Порты из [ports] для случайного выбора: по HTTP/3, а значит и при Auto,
+  /// остальные открываются не в каждой сети. Надёжных нет — все.
+  List<int> masqueDicePorts(String network, List<int> ports) {
+    if (network == 'h2') return ports;
+    final r = [for (final p in ports) if (masqueReliablePorts.contains(p)) p];
+    return r.isEmpty ? ports : r;
+  }
 
   /// Парс полной структуры файла (`{wireguard:{...}, masque:{...}}`). Возвращает
   /// null, если структура битая/пустая (caller прячет генератор). Один парсер и
@@ -285,6 +307,7 @@ class ScanPool {
       wgRecommendedEndpoint: (wg['recommended_endpoint'] as String?) ?? '',
       wgHostsPreset: strs(wg, 'hosts_preset'),
       wgRecommendedHost: str(wg, 'recommended_host'),
+      wgUnreliableHosts: strs(wg, 'unreliable_hosts'),
       nat64: Nat64Pool.fromJson(json['nat64']),
       wgPorts: ints(wg, 'ports'),
       wgPortsExtra: ints(wg, 'ports_extra'),
@@ -294,6 +317,8 @@ class ScanPool {
       masqueHostsPreset: hostsPreset,
       masqueRecommendedHost: (mq['recommended_host'] as String?) ?? '',
       masqueReliablePorts: ints(mq, 'reliable_ports'),
+      masqueHostsV6: strs(mq, 'hosts_v6'),
+      masqueH3HostsV6: strs(h3, 'hosts_v6'),
       masqueV4Cidr: h2Cidr,
       masqueH3HostsExtra: h3Extra,
       masqueH2Exclude: strs(h2, 'exclude'),

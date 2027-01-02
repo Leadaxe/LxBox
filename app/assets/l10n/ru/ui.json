@@ -2687,8 +2687,11 @@
   "most reliable": {
     "value": "самый надёжный"
   },
-  "Port %s is the most reliable, %s is reliable.": {
-    "value": "Порт %s самый надёжный, %s — надёжный."
+  "HTTP/3 not on every network": {
+    "value": "по HTTP/3 не в каждой сети"
+  },
+  "unreliable": {
+    "value": "ненадёжный"
   },
   "If it does not connect over HTTP/2, try another port.": {
     "value": "Если по HTTP/2 не подключается, попробуйте другой порт."
@@ -4599,9 +4602,6 @@
   },
   "Through a NAT64 gateway": {
     "value": "Через шлюз NAT64"
-  },
-  "slower": {
-    "value": "медленнее"
   },
   "recommended": {
     "value": "рекомендуется"

@@ -8,7 +8,6 @@
   "wireguard": {
     "v4_cidr": [
       "162.159.192.0/24",
-      "162.159.193.0/24",
       "162.159.195.0/24",
       "188.114.96.0/22",
       "8.6.112.0/24",
@@ -44,6 +43,7 @@
       "162.159.193.1"
     ],
     "recommended_host": "engage.cloudflareclient.com",
+    "unreliable_hosts": ["162.159.193.1"],
     "ports": [2408, 500, 1701, 4500],
     "keepalive": 25,
     "ports_extra": [
@@ -61,6 +61,7 @@
   "masque": {
     "hosts_preset": ["162.159.198.2", "162.159.199.2"],
     "recommended_host": "162.159.198.2",
+    "hosts_v6": ["2606:4700:103::2"],
     "reliable_ports": [443, 8443],
     "quick_start": {
       "host": "162.159.198.2",
@@ -69,6 +70,7 @@
     },
     "h3": {
       "hosts_extra": ["162.159.198.1", "162.159.199.1"],
+      "hosts_v6": ["2606:4700:103::1"],
       "ports": [443, 8443, 500, 1701, 4500, 4443, 8095]
     },
     "h2": {
@@ -90,7 +92,7 @@
       { "name": "Amsterdam", "country": "NL", "prefix": "2a00:1098:2b::1:" },
       { "name": "London", "country": "GB", "prefix": "2a00:1098:2c::5:" },
       { "name": "Helsinki", "country": "FI", "prefix": "2a01:4f9:c010:3f02:64::" },
-      { "name": "Chicago", "country": "US", "prefix": "2602:fc59:11:64::", "slow": true }
+      { "name": "Chicago", "country": "US", "prefix": "2602:fc59:11:64::" }
     ]
   },
   "loc": {

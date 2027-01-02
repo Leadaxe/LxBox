@@ -100,6 +100,7 @@ void main() {
         ('162.159.198.77', MasqueHttp.h3),
         ('own.example', null),
         ('162.159.192.1', null),
+        ('2606:4700:103::2', null),
       ]) {
         for (final h in MasqueHttp.values) {
           expect(l(h).serverFix((host: host, port: 12345)),
@@ -107,6 +108,8 @@ void main() {
               reason: '$host $h');
         }
       }
+      expect(l(MasqueHttp.h2).serverFix((host: '2606:4700:103::1', port: 443)),
+          (host: '2606:4700:103::2', port: 443));
       final pool = ScanPool.fromFullJson({
         'masque': {
           'hosts_preset': ['192.0.2.1'],
@@ -137,8 +140,8 @@ void main() {
       '162.159.192.1 *',
       '188.114.96.1',
       '162.159.192.192',
-      '162.159.193.1',
       'engage.cloudflareclient.com',
+      '162.159.193.1',
     ]);
     expect(hosts('').map((h) => h.split(' ').first).toSet(),
         hosts('ru').map((h) => h.split(' ').first).toSet());
@@ -150,11 +153,12 @@ void main() {
   test('lists: MASQUE addresses and blocks by the HTTP version', () {
     const both = ['162.159.198.2', '162.159.199.2'];
     const h3Only = ['162.159.198.1', '162.159.199.1'];
+    const v6Both = '2606:4700:103::2', v6H3 = '2606:4700:103::1';
     const nets = ['162.159.198.0/24', '162.159.199.0/24'];
     for (final (http, hosts, blocks) in [
-      (MasqueHttp.auto, [...both, ...h3Only], nets),
-      (MasqueHttp.h3, [...both, ...h3Only], <String>[]),
-      (MasqueHttp.h2, both, nets),
+      (MasqueHttp.auto, [...both, ...h3Only, v6Both, v6H3], nets),
+      (MasqueHttp.h3, [...both, ...h3Only, v6Both, v6H3], <String>[]),
+      (MasqueHttp.h2, [...both, v6Both], nets),
     ]) {
       final l = WarpServerLists(_pool(), masque: true, http: http);
       expect(l.direct.map((o) => o.host), hosts, reason: '$http');
@@ -164,22 +168,35 @@ void main() {
         expect(
             (j['http'], j['handshake_detour']).toString(),
             (
-              both.contains(o.host)
+              [...both, v6Both].contains(o.host)
                   ? ['h3', 'h2']
                   : [o.block ? 'h2' : 'h3'],
-              both.contains(o.host)
+              [...both, v6Both].contains(o.host)
             ).toString());
+        expect(j['needs_ipv6'], o.host.contains(':') ? true : null);
       }
       for (var i = 0; i < 2000; i++) {
         final ip = l.randomIn(nets[i % 2], Random(i))!;
         expect([...both, ...h3Only], isNot(contains(ip)));
         expect(l.blockOf(ip), nets[i % 2]);
       }
-      // Кубик даёт адрес, который выбранная версия открывает.
+      // Кубик даёт адрес, который выбранная версия открывает, не IPv6. Порт
+      // по HTTP/3 — только надёжный, по HTTP/2 — любой из списка.
+      final ports = <int>{443};
       for (var i = 0; i < 200; i++) {
-        expect(
-            l.fits(l.random((host: both.first, port: 443), Random(i))!.host),
-            isTrue);
+        final s = l.random((host: both.first, port: 443), Random(i))!;
+        expect(l.fits(s.host), isTrue);
+        expect(s.host, isNot(contains(':')));
+        ports.add(s.port);
+      }
+      expect(
+          ports,
+          http == MasqueHttp.h2
+              ? {443, 8443, 500, 1701, 4500, 4443, 8095}
+              : {443, 8443});
+      for (final p in [443, 8443, 500, 8095, 12345]) {
+        expect(l.h3NotEverywhere(both.first, p),
+            http != MasqueHttp.h2 && (p == 500 || p == 8095));
       }
       final shake = WarpServerLists(_pool(),
           masque: true, http: http, handshake: true);
@@ -193,8 +210,39 @@ void main() {
       final gateway = l.gateways.first.host;
       expect(l.portsFor(gateway), _pool().nat64.masquePorts);
       expect(l.reliablePortsFor(gateway), isEmpty);
+      expect(l.h3NotEverywhere(gateway, 500), isFalse);
+      for (var i = 0; i < 50; i++) {
+        final p = l.random((host: gateway, port: 443), Random(i))!.port;
+        if (http != MasqueHttp.h2) expect(p, 8443);
+      }
     }
-    expect(WarpServerLists(_pool(), masque: false).blocks, isEmpty);
+  });
+
+  test('lists: WireGuard blocks, the unreliable address is last', () {
+    for (final region in ['', 'ru']) {
+      final l = WarpServerLists(_pool(region), masque: false);
+      final rows = l.rows;
+      expect(rows.last.host, '162.159.193.1');
+      expect(rows.where((o) => o.unreliable).length, 1);
+      expect([for (final o in rows) if (o.block) o.host], [
+        '162.159.192.0/24', '162.159.195.0/24', '188.114.96.0/22', //
+        '8.6.112.0/24', '8.34.70.0/24', '8.34.146.0/24', '8.35.211.0/24',
+        '8.39.125.0/24', '8.39.204.0/24', '8.39.214.0/24', '8.47.69.0/24',
+        '2606:4700:d0::/64', '2606:4700:d1::/64',
+      ]);
+      for (final b in rows.where((o) => o.block)) {
+        for (var i = 0; i < 300; i++) {
+          final ip = l.randomIn(b.host, Random(i))!;
+          expect(l.blockOf(ip), b.host);
+          expect(l.direct.map((o) => o.host), isNot(contains(ip)));
+        }
+      }
+      for (var i = 0; i < 2000; i++) {
+        final s = l.random((host: 'x.example', port: 1), Random(i))!;
+        expect(s.host, isNot(startsWith('162.159.193.')));
+      }
+      expect(l.blockOf('162.159.193.77'), isNull);
+    }
   });
 
   test('dice: a direct server gets a new address, a gateway only a port', () {

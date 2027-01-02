@@ -7,11 +7,17 @@ import 'package:flutter/services.dart';
 import '../controllers/subscription_controller.dart';
 import '../widgets/masque_sni_field.dart';
 import '../widgets/ui_helpers.dart';
+import '../widgets/warp_http_field.dart' show WarpServerFixHint;
 import '../widgets/warp_server_fields.dart';
 import '../services/warp/nat64_gateway.dart';
 import '../services/warp/masque_http.dart' show MasqueHttp;
 import '../services/warp/warp_server.dart'
-    show WarpServerLists, WarpServerOption, hostPort;
+    show
+        WarpServerLists,
+        WarpServerOption,
+        hostPort,
+        isValidPort,
+        isValidWarpHost;
 import '../services/warp/masquerade_params.dart';
 import '../services/warp/warp_account.dart';
 import '../services/warp/masque_account.dart';
@@ -248,18 +254,14 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
     }
   }
 
-  /// §305 — дефолтный/консистентный порт для текущего транспорта: если поле
-  /// пусто ИЛИ значение не из набора этого транспорта (h3↔h2 сменили) —
-  /// ставим первый порт набора. Пустой набор → не трогаем.
+  /// §305 — в пустое поле порта ставится первый порт набора; вписанный порт
+  /// не меняется. Пустой набор → не трогаем.
   void _syncDefaultMasquePort([WarpEndpointPicker? picker]) {
     final ports = picker == null
         ? _masquePorts
         : picker.masquePortsFor(_masqueNetwork);
-    if (ports.isEmpty) return;
-    final cur = int.tryParse(_masquePort.text.trim());
-    if (cur == null || !ports.contains(cur)) {
-      _masquePort.text = '${ports.first}';
-    }
+    if (ports.isEmpty || _masquePort.text.trim().isNotEmpty) return;
+    _masquePort.text = '${ports.first}';
   }
 
   /// §305 — 🎲 у endpoint IP: случайный MASQUE-IP из блока + случайный порт из
@@ -289,25 +291,96 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   DropdownMenuEntry<String> _presetEntry(String value, String recommended) =>
       warpPresetEntry(value, recommended, getLocalText.s("(recommended)"));
 
-  /// Адрес или блок MASQUE с пометками под ним; выбор блока ставит случайный
-  /// адрес из него.
+  /// Адрес или блок с пометками под ним; выбор блока ставит случайный адрес
+  /// из него.
   DropdownMenuEntry<String> _serverEntry(
           BuildContext context, WarpServerOption o) =>
+      _noted(context, o.host, WarpServerLabel(o), warpServerNote(o));
+
+  DropdownMenuEntry<String> _noted(
+          BuildContext context, String value, Widget title, String? note) =>
       DropdownMenuEntry(
-        value: o.host,
-        label: o.host,
+        value: value,
+        label: value,
         labelWidget: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(o.host),
-              if (warpServerNote(o) case final note?)
-                Text(note,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                title,
+                if (note != null)
+                  Text(note,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// Список Endpoint у WireGuard: готовые адреса с портом, блоки,
+  /// ненадёжные.
+  List<DropdownMenuEntry<String>> _endpointEntries(BuildContext context) {
+    final bad = _picker?.scan?.wgUnreliableHosts ?? const <String>[];
+    bool unreliable(String e) => bad.any((h) => e.startsWith('$h:'));
+    return [
+      for (final e in _endpointsPreset)
+        if (!unreliable(e))
+          _presetEntry(e, _picker?.recommendedEndpoint ?? ''),
+      for (final o in _lists(masque: false).rows)
+        if (o.block) _serverEntry(context, o),
+      for (final e in _endpointsPreset)
+        if (unreliable(e))
+          _noted(context, e, Text(e), getLocalText.s("unreliable")),
+    ];
+  }
+
+  /// Список со своим вводом без лишних полей: IPv4 из 15 знаков и порт из
+  /// пяти видны целиком на экране 360 dp.
+  Widget _tightCombo({
+    required TextEditingController controller,
+    required double width,
+    required String label,
+    required String hint,
+    required List<DropdownMenuEntry<String>> entries,
+    required ValueChanged<String?> onSelected,
+    bool digits = false,
+  }) =>
+      IconButtonTheme(
+        data: IconButtonThemeData(
+          style: IconButton.styleFrom(
+            minimumSize: const Size(28, 48),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+        ),
+        // Ширину задаёт SizedBox: список шире узкого поля, пометки в строку.
+        child: SizedBox(
+          width: width,
+          child: DropdownMenu<String>(
+            controller: controller,
+            enabled: !_busy,
+            expandedInsets: EdgeInsets.zero,
+            requestFocusOnTap: true,
+            // Вписанное не подменяется похожим из списка.
+            enableSearch: false,
+            menuHeight: 280,
+            keyboardType: digits ? TextInputType.number : TextInputType.url,
+            inputFormatters: [
+              if (digits) FilteringTextInputFormatter.digitsOnly,
             ],
+            label: Text(label),
+            inputDecorationTheme: const InputDecorationTheme(
+              border: OutlineInputBorder(),
+              isCollapsed: true,
+              contentPadding: EdgeInsets.only(left: 8),
+              suffixIconConstraints: BoxConstraints(minWidth: 28, minHeight: 48),
+            ),
+            hintText: hint,
+            dropdownMenuEntries: entries,
+            onSelected: onSelected,
           ),
         ),
       );
@@ -532,7 +605,16 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// §130 — регистрация MASQUE-транспорта (ECDSA + enroll).
   Future<void> _registerMasque() async {
     final sni = _masqueSni.text.trim();
-    final ip = _masqueIp.text.trim();
+    final ip = _masqueIp.text.trim().replaceAll(RegExp(r'^\[|\]$'), '');
+    final port = _masquePort.text.trim();
+    if (ip.isNotEmpty && !isValidWarpHost(ip)) {
+      showSnack(getLocalText.s("Not a valid address."));
+      return;
+    }
+    if (port.isNotEmpty && !isValidPort(int.tryParse(port))) {
+      showSnack(getLocalText.s("Enter a port from 1 to 65535."));
+      return;
+    }
     final account = await widget.subController.addMasque(
       vhttp: _masqueNetwork,
       // Пустое поле — «не задано», а не «как в прошлый раз».
@@ -541,7 +623,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
       keepAlive: _durationOrNull(_masqueKeepAlive.text, 's') ?? '',
       // §305 — ручной override endpoint. Пусто → сервер из регистрации.
       server: ip.isEmpty ? null : ip,
-      port: int.tryParse(_masquePort.text.trim()),
+      port: int.tryParse(port),
       forceNew: _forceNew,
     );
     if (!mounted) return;
@@ -604,6 +686,8 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
   /// The `Manual` tab: the wizard's fields as before the quick start.
   Widget _buildManual(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final lists = _lists(masque: true);
+    final masqueIp = _masqueIp.text.trim();
     return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 24, 16, 32).withSafeBottom(context),
         child: Column(
@@ -699,16 +783,7 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                   ? null
                                   : (v) => setState(() {
                                         _masqueNetwork = v ?? 'auto';
-                                        // §305 — порт h3≠h2: пересинхронизируем
-                                        // под новый транспорт.
                                         _syncDefaultMasquePort();
-                                        // Адрес, который новую версию не
-                                        // принимает, уступает место серверу
-                                        // из регистрации.
-                                        if (!_lists(masque: true)
-                                            .fits(_masqueIp.text.trim())) {
-                                          _masqueIp.clear();
-                                        }
                                       }),
                             ),
                           ),
@@ -738,50 +813,25 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                           // IPv4 из 15 знаков виден целиком на экране 360 dp.
                           Expanded(
                             child: LayoutBuilder(
-                              builder: (ctx, c) => IconButtonTheme(
-                                data: IconButtonThemeData(
-                                  style: IconButton.styleFrom(
-                                    minimumSize: const Size(28, 48),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                  ),
-                                ),
-                                child: DropdownMenu<String>(
-                                  controller: _masqueIp,
-                                  enabled: !_busy,
-                                  width: c.maxWidth,
-                                  requestFocusOnTap: true,
-                                  menuHeight: 280,
-                                  label: Text(getLocalText.s("Endpoint IP")),
-                                  inputDecorationTheme:
-                                      const InputDecorationTheme(
-                                    border: OutlineInputBorder(),
-                                    isCollapsed: true,
-                                    contentPadding: EdgeInsets.only(left: 10),
-                                    suffixIconConstraints: BoxConstraints(
-                                        minWidth: 28, minHeight: 48),
-                                  ),
-                                  hintText: _masqueRegServer,
-                                  dropdownMenuEntries: [
-                                    for (final o in [
-                                      ..._lists(masque: true).direct,
-                                      ..._lists(masque: true).blocks,
-                                    ])
-                                      _serverEntry(context, o),
-                                    ..._gatewayEntries(
-                                        masque: true, value: (h) => h),
-                                  ],
-                                  // Порты у шлюза свои.
-                                  onSelected: (v) => setState(() {
-                                    final lists = _lists(masque: true);
-                                    if (v != null && lists.isBlock(v)) {
-                                      _masqueIp.text =
-                                          lists.randomIn(v, Random.secure()) ??
-                                              '';
-                                    }
-                                    _syncDefaultMasquePort();
-                                  }),
-                                ),
+                              builder: (ctx, c) => _tightCombo(
+                                controller: _masqueIp,
+                                width: c.maxWidth,
+                                label: getLocalText.s("Endpoint IP"),
+                                hint: _masqueRegServer,
+                                entries: [
+                                  for (final o in lists.rows)
+                                    _serverEntry(context, o),
+                                  ..._gatewayEntries(
+                                      masque: true, value: (h) => h),
+                                ],
+                                onSelected: (v) => setState(() {
+                                  if (v != null && lists.isBlock(v)) {
+                                    _masqueIp.text =
+                                        lists.randomIn(v, Random.secure()) ??
+                                            '';
+                                  }
+                                  _syncDefaultMasquePort();
+                                }),
                               ),
                             ),
                           ),
@@ -795,37 +845,18 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                             tooltip: getLocalText.s("Pick another random IP:port"),
                             onPressed: _busy ? null : _fillRandomMasqueIp,
                           ),
-                          // Порт — editable-combo той же высоты, что IP-поле
-                          // (DropdownButtonFormField isDense = высота TextField).
-                          SizedBox(
-                            width: 91,
-                            child: DropdownButtonFormField<String>(
-                              key: ValueKey(
-                                  'port-$_masqueGateway-${_masquePort.text}'),
-                              // Текущее значение порта; если его нет в наборе
-                              // транспорта — всё равно валидно (custom).
-                              initialValue: _masquePort.text.isEmpty
-                                  ? null
-                                  : _masquePort.text,
-                              isExpanded: true,
-                              decoration: _input('443').copyWith(
-                                labelText: getLocalText.s("Port"),
-                                contentPadding: const EdgeInsets.fromLTRB(
-                                    10, 10, 6, 10),
-                              ),
-                              items: [
-                                for (final p in {
-                                  ..._masquePorts,
-                                  ?int.tryParse(_masquePort.text),
-                                })
-                                  DropdownMenuItem(
-                                      value: '$p', child: Text('$p')),
-                              ],
-                              onChanged: _busy
-                                  ? null
-                                  : (v) => setState(
-                                      () => _masquePort.text = v ?? ''),
-                            ),
+                          _tightCombo(
+                            controller: _masquePort,
+                            width: 92,
+                            label: getLocalText.s("Port"),
+                            hint: '443',
+                            digits: true,
+                            entries: [
+                              for (final p in lists.portsFor(masqueIp))
+                                _noted(context, '$p', Text('$p'),
+                                    warpPortNote(lists, masqueIp, p)),
+                            ],
+                            onSelected: (_) => setState(() {}),
                           ),
                         ],
                       ),
@@ -837,20 +868,18 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                 .bodySmall
                                 ?.copyWith(color: cs.onSurfaceVariant)),
                       ],
-                      if (_lists(masque: true)
-                              .reliablePortsFor(_masqueIp.text.trim())
-                          case final ports when ports.length > 1) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                            getLocalText.s(
-                                "Port %s is the most reliable, %s is reliable.",
-                                ports.first,
-                                ports.skip(1).join(', ')),
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: cs.onSurfaceVariant)),
-                      ],
+                      if (masqueIp.isNotEmpty)
+                        WarpServerFixHint(
+                          server: (
+                            host: masqueIp,
+                            port: int.tryParse(_masquePort.text.trim()) ?? 0,
+                          ),
+                          lists: lists,
+                          onServer: (v) => setState(() {
+                            _masqueIp.text = v.host;
+                            if (v.port > 0) _masquePort.text = '${v.port}';
+                          }),
+                        ),
                       const SizedBox(height: 6),
                       Text(
                         getLocalText.s("Leave IP empty to use the server from registration. If it does not connect, try another address."),
@@ -1018,12 +1047,21 @@ class _WarpWizardScreenState extends State<WarpWizardScreen>
                                   enabled: !_busy,
                                   width: c.maxWidth,
                                   requestFocusOnTap: true,
+                                  // Вписанное не подменяется похожим.
+                                  enableSearch: false,
                                   menuHeight: 280,
                                   hintText: WarpAccount.defaultEndpoint,
+                                  onSelected: (v) {
+                                    final l = _lists(masque: false);
+                                    if (v == null || !l.isBlock(v)) return;
+                                    final ip = l.randomIn(v, Random.secure());
+                                    _endpoint.text = ip == null
+                                        ? ''
+                                        : hostPort(ip,
+                                            l.portsFor(ip).firstOrNull ?? 2408);
+                                  },
                                   dropdownMenuEntries: [
-                                    for (final e in _endpointsPreset)
-                                      _presetEntry(e,
-                                          _picker?.recommendedEndpoint ?? ''),
+                                    ..._endpointEntries(context),
                                     ..._gatewayEntries(
                                         masque: false,
                                         value: (h) => hostPort(

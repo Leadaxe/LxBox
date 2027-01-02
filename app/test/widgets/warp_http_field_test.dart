@@ -36,13 +36,15 @@ void main() {
                 ..addFont(Future.value(ByteData.sublistView(b))))
               .load();
         }
-        // Roboto of the SDK has no arrow.
-        final arrows = Platform.environment['ARROWS'];
-        if (arrows == null) return;
-        final b = File(arrows).readAsBytesSync();
-        await (FontLoader('Arrows')
-              ..addFont(Future.value(ByteData.sublistView(b))))
-            .load();
+        // Roboto of the SDK has no arrow and no flags.
+        for (final name in ['ARROWS', 'EMOJI']) {
+          final path = Platform.environment[name];
+          if (path == null) continue;
+          final b = File(path).readAsBytesSync();
+          await (FontLoader(name)
+                ..addFont(Future.value(ByteData.sublistView(b))))
+              .load();
+        }
       });
       addTearDown(LocaleController.I.resetForTesting);
       tester.view.physicalSize = const Size(1080, 2100);
@@ -50,25 +52,28 @@ void main() {
       addTearDown(tester.view.reset);
       final boundary = GlobalKey();
       const field = ValueKey('masque-http');
+      final changed = <WarpServer>[];
 
       Future<void> show(MasqueHttp http,
-          {String host = '162.159.198.2', bool handshake = false}) async {
+          {String host = '162.159.198.2',
+          bool handshake = false,
+          bool masque = true}) async {
         final lists = WarpServerLists(_pool,
-            masque: true, http: http);
-        final WarpServer server = (host: host, port: 443);
+            masque: masque, http: http);
+        final WarpServer server = (host: host, port: masque ? 443 : 2408);
         await tester.pumpWidget(RepaintBoundary(
           key: boundary,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(fontFamilyFallback: const ['Arrows']),
+            theme: ThemeData(fontFamilyFallback: const ['ARROWS', 'EMOJI']),
             home: Scaffold(
               body: ListView(children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 20, 4, 8),
                   child: WarpServerFields(
-                      server: server, lists: lists, onChanged: (_) {}),
+                      server: server, lists: lists, onChanged: changed.add),
                 ),
-                Padding(
+                if (masque) Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: WarpHttpField(
                     http: http,
@@ -131,10 +136,11 @@ void main() {
       await show(MasqueHttp.h2);
       expect(find.byKey(const ValueKey('masque-http-fix')), findsNothing);
 
+      tester.view.physicalSize = const Size(1080, 4200);
       // Списки Server и Port: пометки, блоки по версии HTTP.
       for (final (http, h3Only, blocks) in [
-        (MasqueHttp.auto, 2, 2),
-        (MasqueHttp.h3, 2, 0),
+        (MasqueHttp.auto, 3, 2),
+        (MasqueHttp.h3, 3, 0),
         (MasqueHttp.h2, 0, 2),
       ]) {
         await show(http, host: '162.159.198.77');
@@ -151,16 +157,59 @@ void main() {
         await shot('5-server-${http.name}');
         await tester.pumpWidget(const SizedBox());
       }
-      await show(MasqueHttp.auto);
-      await tester.tap(find.byKey(const ValueKey('warp-port')));
-      await tester.pumpAndSettle();
-      for (final t in [
-        getLocalText.s("most reliable"),
-        getLocalText.s("reliable"),
+      for (final (http, rest) in [
+        (MasqueHttp.auto, 5),
+        (MasqueHttp.h3, 5),
+        (MasqueHttp.h2, 0),
       ]) {
-        expect(find.text(t), findsOneWidget);
+        await show(http);
+        await tester.tap(find.byKey(const ValueKey('warp-port')));
+        await tester.pumpAndSettle();
+        for (final (t, n) in [
+          (getLocalText.s("most reliable"), 1),
+          (getLocalText.s("reliable"), 1),
+          (getLocalText.s("HTTP/3 not on every network"), rest),
+        ]) {
+          expect(find.text(t), findsNWidgets(n));
+        }
+        await shot('6-port-${http.name}');
+        await tester.pumpWidget(const SizedBox());
       }
-      await shot('6-port');
+
+      await show(MasqueHttp.auto, masque: false, host: '8.39.204.7');
+      await tester.tap(find.byKey(const ValueKey('warp-server')));
+      await tester.pumpAndSettle();
+      expect(find.text(getLocalText.s("random address")), findsNWidgets(13));
+      expect(find.text(getLocalText.s("unreliable")), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+      await shot('7-wireguard-server');
+      await tester.pumpWidget(const SizedBox());
+
+      // Свой адрес и свой порт.
+      await show(MasqueHttp.auto, masque: false);
+      for (final (key, text) in [
+        ('warp-server', getLocalText.s("Enter your own address…")),
+        ('warp-port', getLocalText.s("Enter your own port…")),
+      ]) {
+        await tester.tap(find.byKey(ValueKey(key)));
+        await tester.pumpAndSettle();
+        // Нижний край окна: до конца списка докручивают.
+        await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(text));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField),
+            key == 'warp-port' ? '12345' : '203.0.113.7');
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('warp-own-ok')));
+        await tester.pumpAndSettle();
+      }
+      expect(changed, [
+        (host: '203.0.113.7', port: 2408),
+        (host: '162.159.198.2', port: 12345),
+      ]);
     });
   }
 }

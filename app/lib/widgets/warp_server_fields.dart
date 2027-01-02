@@ -50,6 +50,22 @@ class Nat64GatewayLabel extends StatelessWidget {
       );
 }
 
+/// Адрес или блок строкой, у IPv6 — с пометкой.
+class WarpServerLabel extends StatelessWidget {
+  const WarpServerLabel(this.option, {super.key});
+
+  final WarpServerOption option;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: Text(option.host)),
+          if (option.ipv6) ...[const SizedBox(width: 6), const Ipv6Badge()],
+        ],
+      );
+}
+
 /// Server, Port и кубик сервера WARP. Любой выбор отдаёт адрес и порт вместе.
 class WarpServerFields extends StatelessWidget {
   const WarpServerFields({
@@ -145,28 +161,22 @@ class WarpServerFields extends StatelessWidget {
         final gateways = lists.gateways;
         return [
           _group(context, getLocalText.s("Direct")),
-          for (final o in lists.direct)
+          for (final o in lists.rows)
             _option(context,
-                title: Text(o.host),
+                title: WarpServerLabel(o),
                 subtitle: warpServerNote(o),
-                selected: o.host == server.host,
-                onTap: () => pick(o.host)),
-          for (final b in lists.blocks)
-            _option(context,
-                title: Text(b.host),
-                subtitle: warpServerNote(b),
-                selected: lists.blockOf(server.host) == b.host,
-                onTap: () => pick(
-                    lists.randomIn(b.host, random ?? Random.secure()) ??
-                        server.host)),
+                selected: o.host ==
+                    (o.block ? lists.blockOf(server.host) : server.host),
+                onTap: () => pick(o.block
+                    ? lists.randomIn(o.host, random ?? Random.secure()) ??
+                        server.host
+                    : o.host)),
           if (gateways.isNotEmpty) ...[
             _group(context, getLocalText.s("Through a NAT64 gateway")),
             for (final o in gateways)
               _option(context,
                   title: Nat64GatewayLabel(o.gateway!),
-                  subtitle: o.gateway!.slow
-                      ? '${o.shown} · ${getLocalText.s("slower")}'
-                      : o.shown,
+                  subtitle: o.shown,
                   selected: lists.nat64.of(server.host)?.name == o.gateway!.name,
                   onTap: () => pick(o.host)),
             _note(context, nat64Note()),
@@ -196,14 +206,9 @@ class WarpServerFields extends StatelessWidget {
       context,
       title: getLocalText.s("Port"),
       build: (context, pick) {
-        final reliable = lists.reliablePortsFor(server.host);
         Widget row(int p) => _option(context,
             title: Text('$p'),
-            subtitle: p == reliable.firstOrNull
-                ? getLocalText.s("most reliable")
-                : reliable.contains(p)
-                ? getLocalText.s("reliable")
-                : null,
+            subtitle: warpPortNote(lists, server.host, p),
             selected: p == server.port,
             onTap: () => pick(p));
         final extra = lists.extraPortsFor(server.host);
@@ -306,11 +311,22 @@ class WarpServerFields extends StatelessWidget {
       );
 }
 
+/// Пометка порта в списке. `null` — сказать нечего.
+String? warpPortNote(WarpServerLists lists, String host, int port) {
+  final reliable = lists.reliablePortsFor(host);
+  if (port == reliable.firstOrNull) return getLocalText.s("most reliable");
+  if (reliable.contains(port)) return getLocalText.s("reliable");
+  return lists.h3NotEverywhere(host, port)
+      ? getLocalText.s("HTTP/3 not on every network")
+      : null;
+}
+
 /// Пометки адреса или блока в списке: рекомендуемый, версии HTTP, Handshake
 /// detour. `null` — сказать нечего.
 String? warpServerNote(WarpServerOption o) {
   final parts = [
     if (o.recommended) getLocalText.s("recommended"),
+    if (o.unreliable) getLocalText.s("unreliable"),
     if (o.http.length > 1)
       getLocalText.s("HTTP/3 and HTTP/2")
     else if (o.http.isNotEmpty) ...[

@@ -82,7 +82,7 @@ String withWarpServer(String raw, NodeSpec node, String host, int port) {
 /// Строка списка Server.
 class WarpServerOption {
   const WarpServerOption(this.host,
-      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false});
+      {this.recommended = false, this.gateway, this.shown = '', this.http = const [], this.block = false, this.unreliable = false});
 
   /// Что пишется в узел; у [block] — блок адресов, пишется случайный из него.
   final String host;
@@ -99,6 +99,12 @@ class WarpServerOption {
   final List<MasqueHttp> http;
   final bool block;
 
+  /// Туннель через этот адрес работает не всегда.
+  final bool unreliable;
+
+  /// Адрес или блок IPv6: нужен IPv6 в сети или у detour.
+  bool get ipv6 => host.contains(':');
+
   /// Handshake detour открывает туннель по HTTP/2 и переходит на HTTP/3: адрес
   /// должен принимать обе версии.
   bool get handshakeDetour => http.length > 1;
@@ -106,6 +112,8 @@ class WarpServerOption {
   Map<String, Object?> toJson() => {
         block ? 'block' : 'server': host,
         if (recommended) 'recommended': true,
+        if (unreliable) 'unreliable': true,
+        if (ipv6 && gateway == null) 'needs_ipv6': true,
         if (http.isNotEmpty) ...{
           'http': [for (final h in http) h.name],
           'handshake_detour': handshakeDetour,
@@ -114,7 +122,6 @@ class WarpServerOption {
           'nat64': g.name,
           'country': g.country,
           'needs_ipv6': true,
-          if (g.slow) 'slower': true,
         },
       };
 }
@@ -137,52 +144,79 @@ class WarpServerLists {
 
   Nat64Pool get nat64 => _pool?.nat64 ?? const Nat64Pool();
 
+  /// Прямые адреса, ненадёжные последними.
   List<WarpServerOption> get direct {
     final p = _pool;
     if (p == null) return const [];
     if (!masque) {
       return [
         for (final h in p.wgHostsPreset)
-          WarpServerOption(h, recommended: h == p.wgRecommendedHost),
+          if (!p.wgUnreliableHosts.contains(h))
+            WarpServerOption(h, recommended: h == p.wgRecommendedHost),
+        for (final h in p.wgHostsPreset)
+          if (p.wgUnreliableHosts.contains(h))
+            WarpServerOption(h, unreliable: true),
       ];
     }
     return [
-      for (final h in p.masqueH3Hosts)
+      for (final h in [
+        ...p.masqueH3Hosts,
+        ...p.masqueHostsV6,
+        ...p.masqueH3HostsV6,
+      ])
         if (httpOf(h) case final v when _fits(v))
           WarpServerOption(h,
               recommended: h == p.masqueRecommendedHost, http: v),
     ];
   }
 
-  /// Блоки MASQUE: выбирают блок, в узел идёт [randomIn].
+  List<String> get _cidrs => masque
+      ? _pool?.masqueV4Cidr ?? const []
+      : [...?_pool?.wgV4Cidr, ...?_pool?.wgV6Cidr];
+
+  /// Блоки: выбирают блок, в узел идёт [randomIn].
   List<WarpServerOption> get blocks => [
-        if (masque && _fits(const [MasqueHttp.h2]))
-          for (final b in _pool?.masqueV4Cidr ?? const <String>[])
-            WarpServerOption(b, http: const [MasqueHttp.h2], block: true),
+        if (!masque || _fits(const [MasqueHttp.h2]))
+          for (final b in _cidrs)
+            WarpServerOption(b,
+                http: masque ? const [MasqueHttp.h2] : const [], block: true),
       ];
 
-  bool isBlock(String s) =>
-      masque && (_pool?.masqueV4Cidr.contains(s) ?? false);
+  /// Строки списка Server без шлюзов: IPv4, IPv6, ненадёжные.
+  List<WarpServerOption> get rows {
+    final all = [...direct, ...blocks];
+    return [
+      ...all.where((o) => !o.unreliable && !o.ipv6),
+      ...all.where((o) => !o.unreliable && o.ipv6),
+      ...all.where((o) => o.unreliable),
+    ];
+  }
+
+  bool isBlock(String s) => _cidrs.contains(s);
 
   String? randomIn(String block, Random rng) =>
-      _pool?.randomInMasqueBlock(block, rng);
+      _pool?.randomInBlock(block, rng);
 
   /// Блок, к которому относится адрес без своего пункта в списке.
   String? blockOf(String host) {
     final p = _pool;
     final ip = InternetAddress.tryParse(host);
-    if (!masque || p == null || ip == null || p.masqueH3Hosts.contains(host)) {
-      return null;
-    }
-    return p.masqueV4Cidr.where((b) => ipInCidr(ip, b)).firstOrNull;
+    final own = masque ? p?.masqueH3Hosts : p?.wgHostsPreset;
+    if (ip == null || own == null || own.contains(host)) return null;
+    return _cidrs.where((b) => ipInCidr(ip, b)).firstOrNull;
   }
 
   /// Версии HTTP адреса MASQUE; пусто — адрес нам не знаком.
   List<MasqueHttp> httpOf(String host) {
     final p = _pool;
     if (!masque || p == null) return const [];
-    if (p.masqueHostsPreset.contains(host)) return _both;
-    if (p.masqueH3HostsExtra.contains(host)) return const [MasqueHttp.h3];
+    if (p.masqueHostsPreset.contains(host) || p.masqueHostsV6.contains(host)) {
+      return _both;
+    }
+    if (p.masqueH3HostsExtra.contains(host) ||
+        p.masqueH3HostsV6.contains(host)) {
+      return const [MasqueHttp.h3];
+    }
     return blockOf(host) == null ? const [] : const [MasqueHttp.h2];
   }
 
@@ -216,6 +250,13 @@ class WarpServerLists {
       ? const []
       : _pool?.masqueReliablePorts ?? const [];
 
+  /// Порт MASQUE, который по HTTP/3 открывается не в каждой сети.
+  bool h3NotEverywhere(String host, int port) =>
+      http != MasqueHttp.h2 &&
+      portsFor(host).contains(port) &&
+      reliablePortsFor(host).isNotEmpty &&
+      !reliablePortsFor(host).contains(port);
+
   /// Запасные порты WireGuard, прямые адреса.
   List<int> extraPortsFor(String host) =>
       masque || nat64.of(host) != null ? const [] : _pool?.wgPortsExtra ?? const [];
@@ -238,6 +279,8 @@ class WarpServerLists {
     return (
       host: !badHost
           ? now.host
+          : now.host.contains(':') && p.masqueHostsV6.isNotEmpty
+          ? p.masqueHostsV6.first
           : p.masqueHostsPreset.contains(p.masqueRecommendedHost)
               ? p.masqueRecommendedHost
               : p.masqueHostsPreset.first,
@@ -249,7 +292,10 @@ class WarpServerLists {
   /// выбирать не из чего.
   WarpServer? random(WarpServer now, Random rng) {
     int port(String host) {
-      final all = [...portsFor(host), ...extraPortsFor(host)];
+      final ports = [...portsFor(host), ...extraPortsFor(host)];
+      final all = masque
+          ? _pool?.masqueDicePorts(http.name, ports) ?? ports
+          : ports;
       final other = [for (final p in all) if (p != now.port) p];
       final from = other.isEmpty ? all : other;
       return from.isEmpty ? now.port : from[rng.nextInt(from.length)];

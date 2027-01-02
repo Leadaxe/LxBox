@@ -33,17 +33,39 @@
   `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. Only the
   first two work with a handshake detour. With HTTP/3 or HTTP/2 chosen the list has only what suits it. If the
   address of a server does not take the chosen version, the app says so and offers another one. The port 443 is
-  marked as the most reliable, 8443 as reliable. The same is in Get WARP → Manual and in the Debug API: `GET /warp/servers`,
+  marked as the most reliable, 8443 as reliable; the other ports say that HTTP/3 does not open on them on every
+  network, and with Auto or HTTP/3 the dice no longer picks them. New IPv6 addresses: `2606:4700:103::2` for both
+  versions, `2606:4700:103::1` only for HTTP/3. The same is in Get WARP → Manual and in the Debug API: `GET /warp/servers`,
   and `PATCH /nodes/{tag}` takes a block as `server`. (RU: у каждого адреса WARP MASQUE в списке Server видно, по
   каким версиям HTTP он работает. `162.159.198.2` и `162.159.199.2` принимают обе, `162.159.198.1` и
   `162.159.199.1` — только HTTP/3. Добавлены блоки `162.159.198.0/24` и `162.159.199.0/24`: только HTTP/2,
   приложение берёт случайный адрес блока. С Detour рукопожатия работают только первые два адреса. Когда выбран
   HTTP/3 или HTTP/2, в списке остаётся только подходящее. Если адрес сервера не принимает выбранную версию,
-  приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный. То же самое в Get
+  приложение говорит об этом и предлагает другой. Порт 443 отмечен как самый надёжный, 8443 — как надёжный; у
+  остальных написано, что по HTTP/3 они открываются не в каждой сети, и при Auto и HTTP/3 кубик их больше не берёт.
+  Добавлены адреса IPv6: `2606:4700:103::2` для обеих версий, `2606:4700:103::1` только для HTTP/3. То же самое в Get
   WARP → Manual и в Debug API: `GET /warp/servers`, а `PATCH /nodes/{tag}` принимает блок в поле `server`.)
+
+- **WARP over WireGuard: blocks of addresses in the Server list.** Pick a block and the app takes a random address of
+  it: `162.159.192.0/24`, `162.159.195.0/24`, `188.114.96.0/22`, eight blocks that start with `8.` and two IPv6 ones.
+  `162.159.193.1` is now last and marked as unreliable, the dice no longer picks addresses next to it. Get WARP →
+  Manual has the same list, and the Debug API takes these blocks too. (RU: WARP по WireGuard: в списке Server
+  появились блоки адресов. Выберите блок, и приложение возьмёт случайный адрес из него: `162.159.192.0/24`,
+  `162.159.195.0/24`, `188.114.96.0/22`, восемь блоков на `8.` и два IPv6. `162.159.193.1` теперь последний, с
+  пометкой «ненадёжный», а соседние с ним адреса кубик больше не берёт. Тот же список в Get WARP → Manual, блоки
+  принимает и Debug API.)
+- **NAT64 gateway Chicago is no longer called slower:** that depends on where you are. (RU: Шлюз NAT64 Chicago больше
+  не подписан как медленный: скорость зависит от того, где вы сами.)
 
 ### Fixed
 
+- **Get WARP → Manual: your own address and port stay as you typed them.** The MASQUE port could only be picked from the
+  list; now any port can be typed. An address typed in part was replaced by a similar one of the list on Done. A change
+  of Transport cleared the address and the port; now they stay, and if the address does not take the chosen HTTP
+  version, the app says so and offers another one. (RU: Get WARP → Manual: свой адрес и свой порт остаются такими, как
+  вы их вписали. Порт MASQUE можно было только выбрать из списка, теперь можно вписать любой. Вписанный адрес по кнопке
+  «Готово» заменялся похожим из списка. Смена Transport стирала адрес и порт; теперь они остаются, а если адрес не
+  принимает выбранную версию HTTP, приложение говорит об этом и предлагает другой.)
 - **Windows that slide up from the bottom take the whole width of the screen.** A window with short lines, such as
   Ping of a Tailscale device, shrank to its text and stood in the middle. (RU: Окна, которые выезжают снизу,
   занимают всю ширину экрана. Окно с короткими строками, например Ping устройства Tailscale, сжималось до ширины

@@ -55,6 +55,8 @@ class MasqueSniField extends StatelessWidget {
                 enabled: enabled,
                 width: c.maxWidth,
                 requestFocusOnTap: true,
+                // Своё имя не подменяется похожим из списка.
+                enableSearch: false,
                 menuHeight: 280,
                 hintText: hint,
                 errorText: errorText,

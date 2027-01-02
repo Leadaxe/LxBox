@@ -143,9 +143,11 @@ class WarpEndpointPicker {
   List<int> masquePortsFor(String network) =>
       _scan?.masquePortsFor(network) ?? const [];
 
-  /// §305 — случайный MASQUE-порт для транспорта. null если набор пуст.
+  /// §305 — случайный MASQUE-порт для транспорта, см.
+  /// [ScanPool.masqueDicePorts]. null если набор пуст.
   int? randomMasquePortFor(String network) {
-    final ports = masquePortsFor(network);
+    final ports =
+        _scan?.masqueDicePorts(network, masquePortsFor(network)) ?? const [];
     return ports.isEmpty ? null : ports[_rng.nextInt(ports.length)];
   }
 
