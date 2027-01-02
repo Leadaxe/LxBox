@@ -41,6 +41,10 @@
 
 ### Changed
 
+- **Core: sing-box-lx `v1.15.0-lx.1-rc.19`,** upstream `v1.15.0-beta.8`. A rule for the protocol `bittorrent` now
+  catches DHT too. An error of a WARP MASQUE server names its address and the step that got no answer. (RU: Ядро
+  sing-box-lx `v1.15.0-lx.1-rc.19`, апстрим `v1.15.0-beta.8`. Правило для протокола `bittorrent` теперь ловит и DHT.
+  Ошибка сервера WARP MASQUE называет его адрес и шаг, на котором не было ответа.)
 - **WARP MASQUE: every address in the Server list says which HTTP versions it works over.** `162.159.198.2` and
   `162.159.199.2` take both, `162.159.198.1` and `162.159.199.1` only HTTP/3. New in the list are the blocks
   `162.159.198.0/24` and `162.159.199.0/24`: HTTP/2 only, the app takes a random address of the block. The
@@ -96,6 +100,17 @@
   вы их вписали. Порт MASQUE можно было только выбрать из списка, теперь можно вписать любой. Вписанный адрес по кнопке
   «Готово» заменялся похожим из списка. Смена Transport стирала адрес и порт; теперь они остаются, а если адрес не
   принимает выбранную версию HTTP, приложение говорит об этом и предлагает другой.)
+- **WARP over MASQUE answers a few seconds after the phone wakes up.** While the phone slept the server forgot the
+  connection, and the server in the app counted it as working for up to 30 seconds more. Core rc.19. (RU: WARP по
+  MASQUE отвечает через несколько секунд после пробуждения телефона. Пока телефон спал, сервер забывал соединение, а
+  приложение ещё до 30 секунд считало его рабочим. Ядро rc.19.)
+- **A change of the network can no longer hang the VPN core.** Core rc.19. (RU: Смена сети больше не может подвесить
+  ядро VPN. Ядро rc.19.)
+- **OpenVPN connects faster on a network that loses packets.** Core rc.19. (RU: OpenVPN быстрее подключается в сети с
+  потерями пакетов. Ядро rc.19.)
+- **Tailscale devices find each other through a peer relay, and a failed check of Tailnet Lock signatures no longer
+  stops the server.** Core rc.19. (RU: Устройства Tailscale находят друг друга через peer relay, а неудачная проверка
+  подписей Tailnet Lock больше не останавливает узел. Ядро rc.19.)
 - **Windows that slide up from the bottom take the whole width of the screen.** A window with short lines, such as
   Ping of a Tailscale device, shrank to its text and stood in the middle. (RU: Окна, которые выезжают снизу,
   занимают всю ширину экрана. Окно с короткими строками, например Ping устройства Tailscale, сжималось до ширины
